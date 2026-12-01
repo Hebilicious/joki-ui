@@ -1,0 +1,31 @@
+name: Release npm
+
+# Publishes the version a release tag names, with npm trusted publishing: npm trusts this workflow of this repository
+# (OIDC), so there is no npm token, and every version carries provenance. See .agents/skills/npm-release.
+on:
+  push:
+    tags: ["joki-ui@*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish to npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+        with:
+          auto-install: true
+      - run: pnpm install --frozen-lockfile
+      - run: moon run verify
+      - name: Publish
+        run: node packages/joki-ui/build/publish.ts --version "${GITHUB_REF_NAME#joki-ui@}"

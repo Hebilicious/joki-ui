@@ -7,6 +7,16 @@ the markup and every style are the consumer's.
 At runtime it needs Vue, `xstate` and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
 keeps one copy of it, which joki-ui shares. The rest of its manifest runs its own tests.
 
+## Install
+
+```sh
+pnpm add joki-ui vue xstate @xstate/vue
+```
+
+The package ships the components compiled twice: for the browser, in Vapor mode, and for Vue's server renderer, which
+Vite picks under its `node` export condition when it renders a page on the server. An app renders its pages with
+`renderToString` and hydrates them with `createVaporSSRApp`, or mounts with `createVaporApp`. Types come with it.
+
 ## Components
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
