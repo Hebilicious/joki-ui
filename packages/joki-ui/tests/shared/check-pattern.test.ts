@@ -1,0 +1,55 @@
+import { render } from "@joki-ui/vapor-testing";
+import { describe, expect, test } from "vite-plus/test";
+
+import { checkPattern, checkPatternInBothDirections } from "./check-pattern.ts";
+import FruitListbox, { type Fault } from "./fixtures/FruitListbox.vue";
+
+const checkFruit = (faults: readonly Fault[] = []) =>
+  checkPatternInBothDirections("listbox", async (container) => {
+    render(FruitListbox, { container, props: { faults } });
+  });
+
+describe("checkPattern", () => {
+  test("a listbox that follows the pattern passes, left to right and right to left", async () => {
+    await checkFruit();
+  });
+
+  test("a listbox with no name and two tab stops fails, naming both problems", async () => {
+    const failure = await checkFruit(["unnamed", "two-tab-stops"]).then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("checkPattern found 2 problems with the listbox pattern, left to right:");
+    expect(failure).toContain("checkPattern found 2 problems with the listbox pattern, right to left:");
+    expect(failure).toContain('div[role=listbox]: has no accessible name; give it aria-label or aria-labelledby');
+    expect(failure).toContain('div[role=listbox]: has 2 tab stops (span[role=option] "Apple", span[role=option] "Banana")');
+  });
+
+  test("arrows that ignore the reading direction pass left to right and fail right to left", async () => {
+    const failure = await checkFruit(["ignores-direction"]).then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).not.toContain("left to right");
+    expect(failure).toContain("with the listbox pattern, right to left:");
+    expect(failure).toContain('span[role=option] "Apple": ArrowLeft should move focus to the next option');
+  });
+
+  test("a key that removes the focused option fails, because focus fell to the body", async () => {
+    const view = render(FruitListbox, { props: { faults: ["drops-focus-on-end"] } });
+    await expect(checkPattern(view.container, "listbox")).rejects.toThrow(
+      'span[role=option] "Apple": after End, focus fell to the body; a key never loses focus',
+    );
+  });
+
+  test("an expected problem passes while it happens, and fails once it is gone", async () => {
+    const unnamed = render(FruitListbox, { props: { faults: ["unnamed"] } });
+    const expectedProblems = [{ issue: "JOKI-0", problem: /has no accessible name/ }] as const;
+    await checkPattern(unnamed.container, "listbox", { expectedProblems });
+    unnamed.unmount();
+    const named = render(FruitListbox);
+    await expect(checkPattern(named.container, "listbox", { expectedProblems })).rejects.toThrow(
+      "expected /has no accessible name/ (JOKI-0) didn't happen; if JOKI-0 is fixed, remove the entry.",
+    );
+  });
+});

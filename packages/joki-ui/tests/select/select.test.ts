@@ -1,8 +1,9 @@
-import { render, screen, waitFor, withModel } from "@joki-ui/vapor-testing";
+import { render, screen, waitFor, within, withModel } from "@joki-ui/vapor-testing";
 import { page, userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import { nextTick } from "vue";
 
+import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import { confirmCompositionWithEnter } from "./support/input-method.ts";
 import SelectField, { type SelectOption } from "./fixtures/SelectField.vue";
 
@@ -39,12 +40,11 @@ afterEach(() => {
 });
 
 describe("JokiSelect, select-only", () => {
-  test("arrows move focus over options, Escape keeps the choice, and typing then Enter chooses", async () => {
+  test("opening focuses the chosen option, ArrowDown skips an unavailable one, Escape keeps the choice, and Enter chooses", async () => {
     renderRegion();
     trigger().focus();
     await userEvent.keyboard("{ArrowDown}");
-    const list = await screen.findByRole("listbox", { name: "Region" });
-    expect(trigger().getAttribute("aria-controls")).toBe(list.id);
+    await screen.findByRole("listbox", { name: "Region" });
     expect(option("Calpheon").getAttribute("aria-selected")).toBe("true");
     await focusedOption("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
@@ -52,11 +52,9 @@ describe("JokiSelect, select-only", () => {
     await userEvent.keyboard("{Escape}");
     await closedShowing("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
-    await screen.findByRole("listbox");
-    await userEvent.keyboard("v");
-    await focusedOption("Valencia");
-    await userEvent.keyboard("{Enter}");
-    await closedShowing("Valencia");
+    await focusedOption("Calpheon");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await closedShowing("Mediah");
   });
   test("choosing the option already chosen reports the choice again", async () => {
     const view = render(SelectField, { props: { options: REGIONS, label: "Region", modelValue: "calpheon" } });
@@ -77,7 +75,6 @@ describe("JokiSelect, searchable", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("option").map((item) => item.textContent?.trim())).toEqual(["Mediah"]),
     );
-    expect(search.getAttribute("aria-activedescendant")).toBe(option("Mediah").id);
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await closedShowing("Mediah");
   });
@@ -108,6 +105,37 @@ describe("JokiSelect, searchable", () => {
     expect(screen.getByRole("combobox", { name: "Search Region" }).getAttribute("aria-activedescendant")).toBeNull();
     await userEvent.keyboard("{Enter}");
     await closedShowing("Calpheon");
+  });
+});
+
+describe("JokiSelect against its WAI-ARIA patterns, left to right and right to left", () => {
+  const openRegion = async (container: HTMLElement, searchable: boolean) => {
+    renderRegion(searchable, REGIONS, container);
+    // The keyboard opens it, so no pointer rests where the list may scroll under it.
+    within(container).getByRole(searchable ? "button" : "combobox", { name: "Region" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
+  };
+
+  test("a select-only control passes the combobox pattern check, but for focus moving into its list", async () => {
+    await checkPatternInBothDirections(
+      "combobox",
+      async (container) => {
+        renderRegion(false, REGIONS, container);
+      },
+      { expectedProblems: [{ issue: "JOKI-47", problem: /opening the popup moved DOM focus to .*\[role=option\]/ }] },
+    );
+  });
+
+  test("a select-only list passes the listbox pattern check", async () => {
+    await checkPatternInBothDirections("listbox", (container) => openRegion(container, false));
+  });
+
+  test("a searchable select's field passes the combobox pattern check", async () => {
+    await checkPatternInBothDirections("combobox", (container) => openRegion(container, true));
+  });
+
+  test("a searchable select's list passes the listbox pattern check", async () => {
+    await checkPatternInBothDirections("listbox", (container) => openRegion(container, true));
   });
 });
 
