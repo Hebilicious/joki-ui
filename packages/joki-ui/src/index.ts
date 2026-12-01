@@ -39,4 +39,5 @@ export type { PlacementOptions, Side } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
 export { isInputMethodKeydown } from "./shared/input-method.js";
+export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
 export { leaveTopLayer, promoteToTopLayer } from "./shared/top-layer.js";
