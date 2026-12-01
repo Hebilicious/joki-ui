@@ -16,8 +16,8 @@ concurrency:
 # job would pay the checkout and every restore again to save a few seconds of tasks.
 #
 # The caches, outermost first:
-#   1. the toolchain: proto's home (proto, Node, pnpm, Moon) and Moon's toolchain plugins;
-#   2. the dependencies: the pnpm store, and Chromium's headless shell;
+#   1. the toolchain: proto's home (proto, Node, pnpm, Moon), Moon's toolchain plugins and their compiled code;
+#   2. the dependencies: Chromium's headless shell;
 #   3. Moon's task cache: a task whose inputs did not change replays its last successful run.
 # On a pull request Moon runs only the tasks its changes affect (`moon ci`), and steps 2 run only when a task will.
 jobs:
@@ -33,7 +33,8 @@ jobs:
       # 1. The toolchain, keyed on the versions that decide it. On a hit nothing is downloaded, and `proto install`
       # does not run: it looks up every pinned version over the network, which took 6 s with every tool installed.
       # Moon downloads its toolchain plugins (5 s) into ~/.moon/plugins on its first run, and proto 0.63.1 into
-      # ~/.proto; the cache is saved after the job, so it holds both.
+      # ~/.proto. Each Moon run then compiles those WASM plugins into ~/.cache/wasmtime: 8 s in CI, 17 s locally from
+      # an empty folder, and 2.5 s once it is full. The cache is saved after the job, so it holds all three.
       - name: Restore the toolchain
         id: toolchain
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -42,7 +43,8 @@ jobs:
             ~/.proto
             !~/.proto/temp
             ~/.moon/plugins
-          key: toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}
+            ~/.cache/wasmtime
+          key: toolchain-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}
       - name: Install the toolchain
         if: steps.toolchain.outputs.cache-hit != 'true'
         uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
@@ -92,17 +94,8 @@ jobs:
           jq -r '"browser=\([.tasks[][] | select(.id == "browser" or any(.deps[]?; .target == "vapor-testing:browser"))] | length > 0)"' \
             "$RUNNER_TEMP/affected.json" >> "$GITHUB_OUTPUT"
 
-      # 2. The dependencies. The pnpm store, keyed on the lockfile: on a hit pnpm links every package from it.
-      - name: Find the pnpm store
-        id: pnpm
-        if: steps.plan.outputs.tasks == 'true'
-        run: echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
-      - name: Restore the pnpm store
-        if: steps.plan.outputs.tasks == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm.outputs.store }}
-          key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      # 2. The dependencies. pnpm downloads them: 1.3 s. A cache of the pnpm store was slower: finding, restoring and
+      # linking it took 4 to 7 s.
       - name: Install the Node dependencies
         if: steps.plan.outputs.tasks == 'true'
         run: pnpm install --frozen-lockfile
