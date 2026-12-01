@@ -16,7 +16,8 @@ concurrency:
 # job would pay the checkout and every restore again to save a few seconds of tasks.
 #
 # The caches, outermost first:
-#   1. the toolchain: proto's home (proto, Node, pnpm, Moon), Moon's toolchain plugins and their compiled code;
+#   1. the toolchain: proto's home (proto, Node, pnpm, Moon), Moon's toolchain plugins and their compiled code,
+#      one cache for each CPU model;
 #   2. the dependencies: Chromium's headless shell;
 #   3. Moon's task cache: a task whose inputs did not change replays its last successful run.
 # On a pull request Moon runs only the tasks its changes affect (`moon ci`), and steps 2 run only when a task will.
@@ -34,23 +35,33 @@ jobs:
       # does not run: it looks up every pinned version over the network, which took 6 s with every tool installed.
       # Moon downloads its toolchain plugins (5 s) into ~/.moon/plugins on its first run, and proto 0.63.1 into
       # ~/.proto. Each Moon run then compiles those WASM plugins into ~/.cache/wasmtime: 8 s in CI, 17 s locally from
-      # an empty folder, and 2.5 s once it is full. The cache is saved after the job, so it holds all three.
+      # an empty folder, and 0.3 s once it is full. wasmtime keys that code on the CPU's instruction set, and GitHub's
+      # runners have several CPU models (AMD EPYC 7763 and 9V74, Intel Xeon 6975P): code compiled on one is compiled
+      # again on another. So each CPU model has its own cache. A model without one restores another model's: the
+      # tools are the same, so nothing is installed, and the job saves the code it compiles under its own key.
+      - name: Name the CPU
+        id: cpu
+        run: |
+          model=$(grep -m1 '^model name' /proc/cpuinfo | cut -d: -f2 | xargs)
+          echo "model=${model//[^A-Za-z0-9]/-}" >> "$GITHUB_OUTPUT"
       - name: Restore the toolchain
         id: toolchain
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
+          path: &toolchain-paths |
             ~/.proto
             !~/.proto/temp
             ~/.moon/plugins
             ~/.cache/wasmtime
-          key: toolchain-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}
+          key: toolchain-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}-${{ steps.cpu.outputs.model }}
+          restore-keys: toolchain-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}-
       - name: Install the toolchain
-        if: steps.toolchain.outputs.cache-hit != 'true'
+        if: steps.toolchain.outputs.cache-matched-key == ''
         uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
         with:
           auto-install: true
-          # The step above caches more than this action does: ~/.proto/bin, ~/.proto/shims and ~/.moon/plugins.
+          # The cache above holds more than this action caches: ~/.proto/bin, ~/.proto/shims, ~/.moon/plugins and
+          # the compiled plugins. It is saved by the last step, after every Moon run has compiled what it needs.
           cache: false
       - name: Put the toolchain on PATH
         run: |
@@ -125,3 +136,10 @@ jobs:
       - name: moon run verify
         if: github.event_name != 'pull_request'
         run: moon run verify
+
+      - name: Save the toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: *toolchain-paths
+          key: ${{ steps.toolchain.outputs.cache-primary-key }}
