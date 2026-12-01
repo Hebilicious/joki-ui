@@ -82,7 +82,7 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
   // Tree shaking: an app that imports only JokiPopover ships none of the Select's, the Menu's or the Dialog's code.
   const popoverOnly = readBundle(join(project, "dist/popover-only/assets"));
   const fullPage = readBundle(join(project, "dist/client/assets"));
-  for (const foreign of ["JokiSelect", "JokiMenu", "JokiDialog", "showModal", "listbox", "menuitem", "aria-activedescendant"]) {
+  for (const foreign of ["JokiCommand", "JokiSelect", "JokiMenu", "JokiDialog", "showModal", "listbox", "menuitem", "aria-activedescendant"]) {
     if (popoverOnly.includes(foreign)) {
       throw new Error(`An app that imports only JokiPopover still ships "${foreign}": the package does not tree-shake.`);
     }

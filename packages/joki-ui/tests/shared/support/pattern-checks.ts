@@ -4,6 +4,7 @@
 // The design follows ui-sdk's pattern checker (https://github.com/vercel-labs/ui, packages/core/src/testing, at
 // commit c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the Apache License,
 // Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for a real browser.
+import type { CheckPatternOptions } from "../check-pattern.ts";
 import { describe, isDisabled, isEditable, isRtl, roleOf, tabStops, withRole } from "./pattern-dom.ts";
 import {
   arrowsFor,
@@ -255,9 +256,10 @@ async function checkSpaceSelects(run: PatternRun, composite: Composite, arrows: 
  * Combobox: a name, aria-expanded, a tab stop, ArrowDown opening its popup, and with a listbox popup DOM focus staying
  * on the combobox while ArrowDown and ArrowUp move the active option that aria-activedescendant names, then Escape
  * closing the popup. A combobox that sits inside the popup it filters closes with it, so focus then goes back to the
- * control that opened that popup.
+ * control that opened that popup. A combobox whose listbox is always shown (`alwaysExpanded`) is expanded from the
+ * start, and stays so after Escape, with focus on it.
  */
-export async function combobox(run: PatternRun): Promise<void> {
+export async function combobox(run: PatternRun, options: CheckPatternOptions): Promise<void> {
   const source = "combobox";
   const box = findWidget(run, ["combobox"]);
   if (box === undefined) {
@@ -273,6 +275,9 @@ export async function combobox(run: PatternRun): Promise<void> {
     );
   }
   if (!tabStops(box).includes(box)) run.problem(box, "isn't a tab stop; a combobox takes Tab (APG combobox).");
+  if (options.alwaysExpanded === true && !expanded()) {
+    run.problem(box, 'shows its listbox always, so it has aria-expanded="true" from the start (APG combobox).');
+  }
   if (run.active !== box) await run.focus(box);
   if (!expanded()) await run.press("ArrowDown");
   if (!expanded()) {
@@ -296,7 +301,13 @@ export async function combobox(run: PatternRun): Promise<void> {
   // The control that opened the popup the combobox sits in, if it sits in one.
   const opener = controlsOf(popup).find((el) => el !== box && !el.contains(box) && roleOf(el) !== "combobox");
   await run.press("Escape");
-  if (box.isConnected && expanded()) run.problem(box, "Escape should close its popup (APG combobox).");
+  if (options.alwaysExpanded === true) {
+    if (!expanded() || !isShown(popup)) {
+      run.problem(box, 'shows its listbox always, so Escape leaves it shown, with aria-expanded="true" (APG combobox).');
+    }
+  } else if (box.isConnected && expanded()) {
+    run.problem(box, "Escape should close its popup (APG combobox).");
+  }
   const expected = box.isConnected ? box : opener;
   if (expected !== undefined && run.active !== expected) {
     run.problem(

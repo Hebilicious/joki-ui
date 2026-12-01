@@ -28,6 +28,8 @@ export interface ListboxCoreOptions {
   readonly onOptionsChange: (enabled: readonly number[]) => void;
   /** Whether the list is shown. Defaults to always. */
   readonly shown?: () => boolean;
+  /** Whether a step past either end wraps around to the other end. Defaults to `false`. */
+  readonly loop?: () => boolean;
 }
 
 /** The active option once the enabled options change: it stays while it is enabled, else the first enabled one. */
@@ -49,9 +51,9 @@ export function useListboxCore(options: ListboxCoreOptions) {
 
   const optionId = (index: number) => `${options.id}-option-${index}`;
 
-  /** Moves the active option by a step among the enabled ones, stopping at either end. */
+  /** Moves the active option by a step among the enabled ones, stopping at either end unless `loop` wraps it. */
   function move(step: RovingStep): void {
-    const next = rovingTarget(enabledIndexes(), options.active(), step, false);
+    const next = rovingTarget(enabledIndexes(), options.active(), step, options.loop?.() ?? false);
     if (next !== undefined) options.onMove(next);
   }
 

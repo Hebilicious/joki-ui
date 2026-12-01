@@ -14,7 +14,12 @@ import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
 export type Pattern = "dialog" | "menu" | "listbox" | "combobox";
 
-const CHECKS: Readonly<Record<Pattern, (run: PatternRun) => Promise<void>>> = { dialog, menu, listbox, combobox };
+const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
+  dialog,
+  menu,
+  listbox,
+  combobox,
+};
 
 /**
  * A problem the checker reports today because of a known bug in a component, named by its Quadratique issue. The
@@ -27,15 +32,20 @@ export interface ExpectedProblem {
 
 export interface CheckPatternOptions {
   readonly expectedProblems?: readonly ExpectedProblem[];
+  /**
+   * The combobox's listbox is always shown under it, like a command palette's: it has `aria-expanded="true"` from
+   * the start, and Escape leaves it shown, with focus on the combobox.
+   */
+  readonly alwaysExpanded?: boolean;
 }
 
 /** The problems a check found, before expected problems are taken out. */
-async function findProblems(root: Element, pattern: Pattern): Promise<string[]> {
+async function findProblems(root: Element, pattern: Pattern, options: CheckPatternOptions): Promise<string[]> {
   const run = new PatternRun(root);
   await settle();
   run.checkReferences();
   try {
-    await CHECKS[pattern](run);
+    await CHECKS[pattern](run, options);
   } catch (error) {
     if (!(error instanceof StopPressing)) throw error;
   }
@@ -71,7 +81,7 @@ function report(pattern: Pattern, where: string, problems: readonly string[]): s
  * `inert` content. A menu check presses Enter on an item, which runs its action.
  */
 export async function checkPattern(root: Element, pattern: Pattern, options: CheckPatternOptions = {}): Promise<void> {
-  const problems = unexpected(await findProblems(root, pattern), options.expectedProblems ?? []);
+  const problems = unexpected(await findProblems(root, pattern, options), options.expectedProblems ?? []);
   if (problems.length > 0) throw new Error(report(pattern, "", problems));
 }
 
@@ -91,7 +101,7 @@ export async function checkPatternInBothDirections(
     container.dir = dir;
     try {
       const root = (await mount(container)) ?? container;
-      const problems = unexpected(await findProblems(root, pattern), options.expectedProblems ?? []);
+      const problems = unexpected(await findProblems(root, pattern, options), options.expectedProblems ?? []);
       const where = dir === "ltr" ? ", left to right" : ", right to left";
       if (problems.length > 0) reports.push(report(pattern, where, problems));
     } finally {
