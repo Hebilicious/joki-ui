@@ -1,0 +1,103 @@
+// Checks a rendered widget against its WAI-ARIA pattern, the way a keyboard and screen reader user meets it: roles,
+// states, names and id references first, then the pattern's keys pressed from the focused element. Every problem is
+// collected and thrown in one error.
+//
+// The design follows ui-sdk's checkPattern (https://github.com/vercel-labs/ui, packages/core/src/testing/
+// check-pattern.ts, at commit c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under
+// the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for
+// a real browser: keys go through Playwright, so Tab and focus are the browser's own.
+import { cleanup } from "@joki-ui/vapor-testing";
+
+import { combobox, dialog, listbox, menu } from "./support/pattern-checks.ts";
+import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
+
+/** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
+export type Pattern = "dialog" | "menu" | "listbox" | "combobox";
+
+const CHECKS: Readonly<Record<Pattern, (run: PatternRun) => Promise<void>>> = { dialog, menu, listbox, combobox };
+
+/**
+ * A problem the checker reports today because of a known bug in a component, named by its Quadratique issue. The
+ * check passes while the problem is there, and fails once it is gone, so the issue's fix also removes the entry.
+ */
+export interface ExpectedProblem {
+  readonly issue: `JOKI-${number}`;
+  readonly problem: RegExp;
+}
+
+export interface CheckPatternOptions {
+  readonly expectedProblems?: readonly ExpectedProblem[];
+}
+
+/** The problems a check found, before expected problems are taken out. */
+async function findProblems(root: Element, pattern: Pattern): Promise<string[]> {
+  const run = new PatternRun(root);
+  await settle();
+  run.checkReferences();
+  try {
+    await CHECKS[pattern](run);
+  } catch (error) {
+    if (!(error instanceof StopPressing)) throw error;
+  }
+  return [...run.problems];
+}
+
+/** Takes out the expected problems, and adds one for each expected problem that didn't happen. */
+function unexpected(problems: readonly string[], expected: readonly ExpectedProblem[]): string[] {
+  const left = problems.filter((problem) => !expected.some((entry) => entry.problem.test(problem)));
+  for (const entry of expected) {
+    if (!problems.some((problem) => entry.problem.test(problem))) {
+      const { issue, problem } = entry;
+      left.push(`expected ${problem} (${issue}) didn't happen; if ${issue} is fixed, remove the entry.`);
+    }
+  }
+  return left;
+}
+
+function report(pattern: Pattern, where: string, problems: readonly string[]): string {
+  const count = `${problems.length} problem${problems.length === 1 ? "" : "s"}`;
+  const list = problems.map((problem) => `- ${problem}`).join("\n");
+  return `checkPattern found ${count} with the ${pattern} pattern${where}:\n${list}`;
+}
+
+/**
+ * Checks a rendered widget against its WAI-ARIA pattern, and throws one error that lists every problem with its
+ * element and rule, or returns when there is none. `root` is the widget's element or one around it; a popup's trigger
+ * finds a popup rendered elsewhere. Open a menu, a dialog or a listbox popup before checking it.
+ *
+ * It checks roles, required states, accessible names, id references and one tab stop per composite, then presses the
+ * pattern's keys from the focused element: arrows by `aria-orientation`, swapped right to left; Home and End;
+ * typeahead; Escape; Enter and Space. After every key, focus must not fall to the body or land in `aria-hidden` or
+ * `inert` content. A menu check presses Enter on an item, which runs its action.
+ */
+export async function checkPattern(root: Element, pattern: Pattern, options: CheckPatternOptions = {}): Promise<void> {
+  const problems = unexpected(await findProblems(root, pattern), options.expectedProblems ?? []);
+  if (problems.length > 0) throw new Error(report(pattern, "", problems));
+}
+
+/**
+ * Renders a widget left to right, then right to left, with `dir` on the container `mount` renders into, and checks it
+ * each time. `mount` renders into the container and opens what the check needs open; it returns the root to check, or
+ * nothing to check the container. Every render is unmounted after its check. Throws one error for both directions.
+ */
+export async function checkPatternInBothDirections(
+  pattern: Pattern,
+  mount: (container: HTMLElement) => Promise<Element | void>,
+  options: CheckPatternOptions = {},
+): Promise<void> {
+  const reports: string[] = [];
+  for (const dir of ["ltr", "rtl"] as const) {
+    const container = document.body.appendChild(document.createElement("div"));
+    container.dir = dir;
+    try {
+      const root = (await mount(container)) ?? container;
+      const problems = unexpected(await findProblems(root, pattern), options.expectedProblems ?? []);
+      const where = dir === "ltr" ? ", left to right" : ", right to left";
+      if (problems.length > 0) reports.push(report(pattern, where, problems));
+    } finally {
+      cleanup();
+      container.remove();
+    }
+  }
+  if (reports.length > 0) throw new Error(reports.join("\n"));
+}

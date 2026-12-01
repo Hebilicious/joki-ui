@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from "@joki-ui/vapor-testing";
+import { render, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
 import JokiMenuTrigger from "../../src/menu/JokiMenuTrigger.vue";
+import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ActionsMenu from "./fixtures/ActionsMenu.vue";
 
 const button = () => screen.getByRole("button", { name: "Actions" });
@@ -61,5 +62,13 @@ describe("JokiMenu", () => {
 
   test("a part rendered outside its root names the root it needs", () => {
     expect(() => render(JokiMenuTrigger)).toThrow("<JokiMenuTrigger> must be used inside <JokiMenu>");
+  });
+
+  test("an open menu passes the menu pattern check, left to right and right to left", async () => {
+    await checkPatternInBothDirections("menu", async (container) => {
+      render(ActionsMenu, { container });
+      within(container).getByRole("button", { name: "Actions" }).focus();
+      await userEvent.keyboard("{ArrowDown}");
+    });
   });
 });

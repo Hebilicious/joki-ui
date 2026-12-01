@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from "@joki-ui/vapor-testing";
+import { render, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
+import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import DetailsPopover from "./fixtures/DetailsPopover.vue";
 
 const details = () => screen.getByRole("button", { name: "Details" });
@@ -26,5 +27,13 @@ describe("JokiPopover", () => {
     await userEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(details().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("an open popover passes the dialog pattern check, left to right and right to left", async () => {
+    await checkPatternInBothDirections("dialog", async (container) => {
+      render(DetailsPopover, { container });
+      within(container).getByRole("button", { name: "Details" }).focus();
+      await userEvent.keyboard("{Enter}");
+    });
   });
 });
