@@ -8,17 +8,18 @@
 // a real browser: keys go through Playwright, so Tab and focus are the browser's own.
 import { cleanup } from "@joki-ui/vapor-testing";
 
-import { combobox, dialog, listbox, menu } from "./support/pattern-checks.ts";
+import { combobox, dialog, disclosure, listbox, menu } from "./support/pattern-checks.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
-export type Pattern = "dialog" | "menu" | "listbox" | "combobox";
+export type Pattern = "dialog" | "menu" | "listbox" | "combobox" | "disclosure";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   dialog,
   menu,
   listbox,
   combobox,
+  disclosure,
 };
 
 /**

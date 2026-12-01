@@ -1,8 +1,8 @@
 # joki-ui
 
-Accessible, unstyled menus, selects, popovers and command lists for Vue 3.6 Vapor. Each panel opens in the browser's top layer, so
-no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui ships behavior, ARIA wiring and placement only;
-the markup and every style are the consumer's.
+Accessible, unstyled menus, selects, popovers, dialogs, command lists and collapsibles for Vue 3.6 Vapor. Each popup
+opens in the browser's top layer, so no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui ships
+behavior, ARIA wiring and placement only; the markup and every style are the consumer's.
 
 At runtime it needs Vue, `xstate` and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
 keeps one copy of it, which joki-ui shares. The rest of its manifest runs its own tests.
@@ -25,22 +25,23 @@ this on the packed package.
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
 
-| Root          | Parts                                                                                                                                          | Pattern                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `JokiDialog`  | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
-| `JokiPopover` | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
-| `JokiMenu`    | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
-| `JokiSelect`  | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
-| `JokiCommand` | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
+| Root              | Parts                                                                                                                                          | Pattern                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
+| `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
+| `JokiMenu`        | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
+| `JokiSelect`      | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
+| `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
+| `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 
 A part used outside its root throws `<Part> must be used inside <Root>`.
 
 ### Parts render their own elements
 
-Each part renders the element it binds: a trigger is a `<button>`, a content part and the list are a `<div>`, the
-search field is an `<input>`, a menu item or select option is a `<button>`, and a command's other parts are a
-`<div>`. Put your classes and attributes on the part and
-they land on that element, as your component's scoped styles do; the part's content is its default slot.
+Each part renders the element it binds: a trigger is a `<button>` (a collapsible's is a `<summary>`), a content part,
+a collapsible's panel and the list are a `<div>`, the search field is an `<input>`, a menu item or select option is a
+`<button>`, and a command's other parts are a `<div>`. Put your classes and attributes on the part and they land on
+that element, as your component's scoped styles do; the part's content is its default slot.
 
 ```vue
 <JokiPopover v-model:open="open" :placement="{ align: 'end', offset: 6, padding: 8 }">
@@ -49,8 +50,8 @@ they land on that element, as your component's scoped styles do; the part's cont
 </JokiPopover>
 ```
 
-- `as` names a different element for a trigger, a content part, a list or a command part other than the field, such
-  as `as="section"`, `as="a"` or `as="ul"`.
+- `as` names a different element for a trigger other than a collapsible's, a content part, a collapsible's panel, a
+  list or a command part other than the field, such as `as="section"`, `as="a"` or `as="ul"`.
 - Your attributes win over the part's, and a listener you add runs beside the part's.
 - Do not set a part's `id`, `role`, `tabindex` or any `aria-` attribute the family sets, such as `aria-expanded`,
   `aria-controls`, `aria-haspopup` or `aria-activedescendant`: the family finds its elements by the ids it gives them,
@@ -209,6 +210,40 @@ under a pointer that rests on it, and a finger never highlights.
 </JokiCommand>
 ```
 
+### `JokiCollapsible`
+
+| Prop / event   | Type      | Default | Meaning                                                                |
+| -------------- | --------- | ------- | ---------------------------------------------------------------------- |
+| `v-model:open` | `boolean` | `false` | Whether the panel is open                                              |
+| `disabled`     | `boolean` | `false` | Whether a press on the trigger is ignored; the trigger stays focusable |
+
+`JokiCollapsible` renders the browser's own `<details>`, `JokiCollapsibleTrigger` its `<summary>`, and
+`JokiCollapsiblePanel` a `<div>` (or the element `as` names) for the content. The browser opens and closes it, so a
+server-rendered page works before hydration, and the browser opens a closed one when a link's fragment, or find in page
+in a browser that searches closed `<details>`, reaches text inside; `v-model:open` reports each change. The summary
+needs no `aria-expanded`: the browser exposes the `<details>`'s state as its own. A `<details>` that the page opens or
+closes before hydration stays as it is, and `open` takes its state on mount.
+
+A disabled trigger carries `aria-disabled` and `data-disabled`. `disabled` stops only the trigger: `v-model:open`, find
+in page and a fragment still open the panel.
+
+The `<details>` carries `--joki-panel-height`, the panel's height in pixels, measured while closed too and again when
+its content changes size, for an open and close animation of the `<details>`'s content box:
+
+```css
+.shipping::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 0.2s, content-visibility 0.2s allow-discrete;
+}
+.shipping[open]::details-content {
+  height: var(--joki-panel-height, auto);
+}
+```
+
+Keep the panel at its own height: the variable measures it. Before hydration the variable is unset, so the `auto`
+fallback opens the panel without a transition.
+
 ## Placement
 
 `PlacementOptions` is `{ side?, align?, offset?, padding?, strategy? }`. The panel opens on `side` (default `bottom`)
@@ -252,6 +287,7 @@ Either way, the panel publishes three custom properties for its stylesheet:
 Style the elements you render. The library sets these attributes for state selectors:
 
 - every trigger and panel, the dialog included: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
+  a collapsible's `<details>` too, whose own `open` attribute says the same;
 - a menu item, select option or command item: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
   disabled;
 - a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`.

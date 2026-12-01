@@ -1,11 +1,12 @@
-// The patterns joki-ui has today: dialog (Popover), menu with its menu button (Menu), listbox and combobox (Select).
+// The patterns joki-ui has today: dialog (Popover), menu with its menu button (Menu), listbox and combobox (Select),
+// and disclosure (Collapsible).
 // Each checks roles, states and names, then drives the pattern's keys from the focused element.
 //
 // The design follows ui-sdk's pattern checker (https://github.com/vercel-labs/ui, packages/core/src/testing, at
 // commit c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the Apache License,
 // Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for a real browser.
 import type { CheckPatternOptions } from "../check-pattern.ts";
-import { describe, isDisabled, isEditable, isRtl, roleOf, tabStops, withRole } from "./pattern-dom.ts";
+import { byId, describe, ids, isDisabled, isEditable, isRtl, roleOf, tabStops, withRole } from "./pattern-dom.ts";
 import {
   arrowsFor,
   checkNavigation,
@@ -348,4 +349,72 @@ async function checkActiveOption(run: PatternRun, box: Element, popup: Element) 
   if (!stays("ArrowDown")) return;
   await expectStep(run, composite, "ArrowUp", false);
   stays("ArrowUp");
+}
+
+/** A `<details>` element's control: its first `<summary>` child. */
+function isDetailsSummary(el: Element): el is HTMLElement {
+  const details = el.parentElement;
+  return details instanceof HTMLDetailsElement && details.querySelector(":scope > summary") === el;
+}
+
+/** Whether a disclosure's content is shown: its `aria-expanded`, or for a `<summary>`, its `<details>`'s `open`. */
+function expandedOf(button: Element): string | null {
+  if (isDetailsSummary(button) && !button.hasAttribute("aria-expanded")) {
+    return String((button.parentElement as HTMLDetailsElement).open);
+  }
+  return button.getAttribute("aria-expanded");
+}
+
+/** The content a disclosure shows and hides: what its `aria-controls` names, or the rest of its `<details>`. */
+function disclosedBy(button: Element): Element[] {
+  const named = ids(button, "aria-controls").flatMap((id) => byId(button, id) ?? []);
+  if (named.length > 0 || !isDetailsSummary(button)) return named;
+  return [...button.parentElement!.children].filter((el) => el !== button);
+}
+
+/**
+ * Disclosure: a button with a name that says whether its content is shown, with `aria-expanded` or as the summary of
+ * a `<details>`, whose browser state carries it; Enter and then Space each toggle the content, shown or hidden as the
+ * state says, with focus staying on the button. A disabled button isn't pressed.
+ */
+export async function disclosure(run: PatternRun): Promise<void> {
+  const source = "disclosure";
+  const buttons = [run.root, ...withRole(run.root, ["button"])].filter(
+    (el) => roleOf(el) === "button" && (el.hasAttribute("aria-expanded") || isDetailsSummary(el)),
+  );
+  if (buttons.length === 0) {
+    run.problem(run.root, "has no disclosure button: a button with aria-expanded, or the summary of a details.");
+    return;
+  }
+  for (const button of buttons) {
+    run.requireName(button, source);
+    if (!["true", "false"].includes(expandedOf(button) ?? "")) {
+      run.problem(button, `has no aria-expanded; a disclosure button says whether its content is shown (APG ${source}).`);
+      continue;
+    }
+    if (isDisabled(button)) continue;
+    if (!tabStops(button).includes(button)) {
+      run.problem(button, `isn't a tab stop; a disclosure button takes Tab (APG ${source}).`);
+      continue;
+    }
+    await run.focus(button);
+    for (const key of ["Enter", "Space"]) {
+      const before = expandedOf(button);
+      await run.press(key);
+      const after = expandedOf(button);
+      if (after === before) {
+        run.problem(button, `${key} should show or hide its content and flip aria-expanded (APG ${source}).`);
+        continue;
+      }
+      if (run.active !== button) {
+        run.problem(button, `focus should stay here after ${key}, but went to ${describe(run.active)} (APG ${source}).`);
+      }
+      for (const content of disclosedBy(button)) {
+        if (isShown(content) !== (after === "true")) {
+          const now = after === "true" ? "expanded, but its content is hidden" : "collapsed, but its content shows";
+          run.problem(content, `after ${key}, its button is ${now} (APG ${source}).`);
+        }
+      }
+    }
+  }
 }
