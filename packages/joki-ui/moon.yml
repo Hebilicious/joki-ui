@@ -19,8 +19,8 @@ tasks:
   typecheck:
     description: "Type-check the components, their tests, the size fixture and their Vue fixtures with Vize."
     command: "vize"
-    args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests", "size"]
-    inputs: ["@group(sources)", "size/**/*", "@group(vaporTesting)"]
+    args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests", "size", "build"]
+    inputs: ["@group(sources)", "size/**/*", "build/**/*", "@group(vaporTesting)"]
 
   test:
     description: "Run the components' own tests in Chromium."
@@ -46,3 +46,17 @@ tasks:
       cache: false
       # The Lighthouse jobs in CI run it with their own arguments; `moon ci` must not run it without them.
       runInCI: false
+
+  build:
+    description: "Build the npm package into dist/: the components for the browser (Vapor) and for the server, and their .d.ts."
+    command: "node"
+    args: ["build/build.ts"]
+    inputs: ["src/**/*", "build/build.ts", "tsconfig.json"]
+    outputs: ["dist"]
+
+  package:
+    description: "Pack the package, install it in a new app outside the workspace, then type-check, build and server-render that app."
+    command: "node"
+    args: ["build/check-package.ts"]
+    deps: ["build"]
+    inputs: ["consumer/**/*", "build/check-package.ts", "README.md", "LICENSE"]

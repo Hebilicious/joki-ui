@@ -1,0 +1,42 @@
+/**
+ * Builds the npm package into dist/: the components compiled for the browser (dist/client, Vapor) and for the server
+ * (dist/server, Vue's server renderer), and a `.d.ts` for every export (dist/types). Vue, XState and their packages
+ * stay external: they are peer dependencies, so an app keeps one copy of each.
+ */
+import { execFileSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import vize from "@vizejs/vite-plugin";
+import { build } from "vite-plus";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));
+const external = ["vue", /^@vue\//, "xstate", /^@xstate\//];
+
+rmSync(dist, { recursive: true, force: true });
+
+for (const target of ["client", "server"] as const) {
+  await build({
+    configFile: false,
+    root,
+    mode: "production",
+    logLevel: "warn",
+    plugins: [...vize({ configMode: false, scanPatterns: [], vapor: true })],
+    build: {
+      outDir: `${dist}${target}`,
+      emptyOutDir: true,
+      // The server build compiles each component for Vue's server renderer, so an app renders it to HTML and the
+      // client build hydrates it.
+      ssr: target === "server",
+      minify: false,
+      lib: { entry: "src/index.ts", formats: ["es"], fileName: () => "index.js" },
+      rolldownOptions: { external },
+    },
+  });
+}
+
+execFileSync(
+  fileURLToPath(new URL("../node_modules/.bin/vize", import.meta.url)),
+  ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "--declaration", "--declaration-dir", "dist/types", "src"],
+  { cwd: root, stdio: "inherit" },
+);
