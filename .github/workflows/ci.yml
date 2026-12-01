@@ -186,7 +186,10 @@ jobs:
         run: |
           order=joki-ui-first
           if [ $((RUN % 2)) -eq 0 ]; then order=ui-sdk-first; fi
-          moon run joki-ui:lighthouse -- run "$RUNNER_TEMP/lighthouse" "$order"
+          # The Moon task stays out of CI (`runInCI: false`, so `moon ci` never runs it without arguments), which also
+          # keeps `moon run` from running it here: install Chromium through Moon, then run the script.
+          moon run vapor-testing:browser
+          node packages/joki-ui/size/lighthouse.ts run "$RUNNER_TEMP/lighthouse" "$order"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-${{ matrix.run }}
