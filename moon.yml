@@ -10,6 +10,6 @@ toolchains:
 
 tasks:
   verify:
-    description: "Every check: the type check and the browser tests of each package."
+    description: "Every check: the type check and the browser tests of each package, and joki-ui's size budget."
     command: "noop"
-    deps: ["joki-ui:typecheck", "joki-ui:test", "vapor-testing:typecheck", "vapor-testing:test"]
+    deps: ["joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "vapor-testing:typecheck", "vapor-testing:test"]

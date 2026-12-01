@@ -157,3 +157,10 @@ stack above an open panel.
 
 `moon run joki-ui:test` runs the library's tests in Chromium through
 [`@joki-ui/vapor-testing`](../vapor-testing/README.md); `moon run joki-ui:typecheck` checks its types.
+
+## Size budget
+
+`moon run joki-ui:size` builds `size/fixture`, a docs page with a `JokiPopover` and a `JokiSelect`, with Vite in
+production mode. It prints the page's JavaScript in bytes, gzip and Brotli, built with XState and with XState left
+external, and fails when the Brotli size passes `brotli` in `size/budget.json`. Raise the budget only when a change
+that adds bytes is meant to. `moon run verify` runs it.

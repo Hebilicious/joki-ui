@@ -17,10 +17,10 @@ fileGroups:
 
 tasks:
   typecheck:
-    description: "Type-check the components, their tests and their Vue fixtures with Vize."
+    description: "Type-check the components, their tests, the size fixture and their Vue fixtures with Vize."
     command: "vize"
-    args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests"]
-    inputs: ["@group(sources)", "@group(vaporTesting)"]
+    args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests", "size"]
+    inputs: ["@group(sources)", "size/**/*", "@group(vaporTesting)"]
 
   test:
     description: "Run the components' own tests in Chromium."
@@ -28,3 +28,11 @@ tasks:
     args: ["test", "run", "--config", "vitest.config.ts"]
     deps: ["vapor-testing:browser"]
     inputs: ["@group(sources)", "@group(vaporTesting)"]
+
+  size:
+    description: "Build the docs-page fixture for production and fail when its JavaScript passes the Brotli budget in size/budget.json."
+    command: "node"
+    args: ["size/check-size.ts"]
+    # Vite compiles the fixture's TypeScript with tsconfig.json. The lockfile and the workspace's overrides are
+    # implicit inputs of every task (.moon/tasks/all.yml).
+    inputs: ["src/**/*", "size/**/*", "tsconfig.json"]
