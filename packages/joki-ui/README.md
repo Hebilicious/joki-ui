@@ -97,9 +97,10 @@ hydrated. `JokiDialogTrigger` opens it and `JokiDialogClose` closes it; both are
   that panel.
 - A `<form method="dialog">` or a script's `close()` closes it, and `v-model:open` follows.
 
-A page may open the server-rendered `<dialog>` with `showModal()` from an inline script before the app loads. On
-hydration the dialog adopts it: `v-model:open` becomes `true`, and the focus, the caret and the text typed so far stay
-as they are.
+A page may open the server-rendered `<dialog>` with `showModal()` from an inline script before the app loads, such as
+with [`openDialogOnInput`](#before-hydration-joki-uiearly). On hydration the dialog adopts it: `v-model:open` becomes
+`true`, and the focus, the caret and the text typed so far stay as they are. A `showModal()` from a script after
+hydration opens it too, and `v-model:open` follows.
 
 Chromium stops letting a page cancel Escape when it is pressed again and again with no other input in between, so
 with `dismissible` set to `false`, Escape pressed several times in a row still closes the dialog (the third press, in
@@ -279,7 +280,7 @@ a hidden panel shows it and selects its tab. `JokiTabsPanel` takes `hiddenUntilF
 tabs'.
 
 Hydration adopts the tab the page's HTML shows selected: the server's choice, or one a script in the page changed
-before hydration. Such a script sets, on each tab, `aria-selected`, `tabindex` (`0` on the selected tab, `-1` on the
+before hydration, such as [`selectTabsOnInput`](#before-hydration-joki-uiearly). Such a script sets, on each tab, `aria-selected`, `tabindex` (`0` on the selected tab, `-1` on the
 others) and `data-state`, and on each panel `hidden` and `data-state`, as the tabs render them; each tab carries its
 value in `data-value`. Once mounted, the tabs report the adopted value through `v-model`.
 
@@ -316,6 +317,51 @@ The server cannot read the browser's storage, so the choice is `undefined` while
 the tabs show the server's tab, or the one a script selected before hydration, without a mismatch. Once the page has
 mounted, the ref reads the stored value and every bound group switches to it. From then on, each new choice is stored
 under `key`; the tab a group adopts at hydration is never stored, so it does not overwrite the reader's choice.
+
+## Before hydration: `joki-ui/early`
+
+Until the app's JavaScript has loaded and hydrated the page, the server's HTML does not answer a click. `joki-ui/early`
+exports functions for a small inline script in the page's `<head>` that answer the first input, and leave the page as
+the components adopt it on hydration. They use the DOM only: the entry imports nothing from Vue or XState, and nothing
+runs until a function is called. Each function adds one listener per event to the document, so elements rendered after
+it ran need nothing more, and it installs once per document: a second call with the same selector does nothing (the
+selectors installed are listed in `data-joki-dialog-input` and `data-joki-tabs-input` on `<html>`). A listener leaves
+alone an event that another listener already handled with `preventDefault()`.
+
+```ts
+// head-script.ts, bundled into an inline <script> in the page's <head>
+import { openDialogOnInput, selectTab, selectTabsOnInput } from "joki-ui/early";
+
+openDialogOnInput({
+  control: ".search-button",
+  dialog: "#search-dialog",
+  shortcut: (event) => (event.ctrlKey || event.metaKey) && event.key === "k",
+  opened: (dialog) => dialog.querySelector("input")?.focus(),
+});
+selectTabsOnInput({ chosen: (list, value) => localStorage.setItem("package-manager", value) });
+```
+
+- `openDialogOnInput({ control, dialog, shortcut?, opened? })` opens the `<dialog>` that `dialog` selects, the one a
+  `JokiDialogContent` renders, with `showModal()` when a click lands on an element that `control` selects or a key
+  makes `shortcut` return `true`, and calls `opened` with it. It calls `preventDefault()` on that click or key, so a
+  control may be a link to a search page for a browser without scripts. Text typed into the dialog stays through
+  hydration.
+- `selectTabsOnInput({ list?, loop?, activation?, chosen? })` answers the tab lists that `list` selects (every
+  `[role="tablist"]` by default) as `JokiTabs` does: a click selects a tab, and the arrows, Home and End move focus
+  between the enabled tabs, read from the list's `aria-orientation` and swapped right to left, and select the tab they
+  reach unless `activation` is `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `chosen`
+  receives the list and the value of each tab it selects, to remember the choice.
+- `selectTab(list, value)` selects a tab of a `JokiTabs` list by its value, as the tabs render it, and returns whether
+  the list has such an enabled tab: for a script that restores a remembered choice before the page paints. A panel
+  that hides takes the way of hiding (`hidden` or `hidden="until-found"`) of the panel it replaces.
+
+The listeners stay after hydration. A hydrated trigger opens its dialog before the click reaches the document, and the
+script then leaves it alone; the hydrated tabs handle their keys first. A dialog the shortcut opens after hydration
+reports `v-model:open` as `true`.
+
+Bundle the script into one file and inline it, for example with `vite build` and `rolldownOptions: { input:
+"head-script.ts", output: { format: "iife" } }`. The package check bundles `consumer/early.ts` that way from the packed
+package: 3073 bytes minified, 1326 bytes with gzip, and no module of Vue or XState in it.
 
 ## Placement
 

@@ -1,0 +1,113 @@
+import { hydrate, renderToHtml, screen, waitFor, within, withModel } from "@joki-ui/vapor-testing";
+import { userEvent } from "vite-plus/test/browser";
+import { describe, expect, test } from "vite-plus/test";
+
+import { openDialogOnInput, selectTabsOnInput } from "../../src/early/index.ts";
+import ProfileDialog from "../dialog/fixtures/ProfileDialog.vue";
+import InstallTabs from "../tabs/fixtures/InstallTabs.vue";
+
+/* Each test file runs in a page of its own, so the listeners these functions add to the document last for this file
+   only. */
+
+describe("openDialogOnInput", () => {
+  test("opens the server-rendered dialog on its trigger before hydration; JokiDialog adopts it with the typed text, and the shortcut still opens it after hydration", async () => {
+    const opened: HTMLDialogElement[] = [];
+    const install = (onOpen: (dialog: HTMLDialogElement) => void) =>
+      openDialogOnInput({
+        control: 'button[aria-haspopup="dialog"]',
+        dialog: "dialog",
+        shortcut: (event) => event.ctrlKey && event.key === "k",
+        opened: onOpen,
+      });
+    install((dialog) => {
+      opened.push(dialog);
+      dialog.querySelector("input")?.focus();
+    });
+    // Installed once per document: a second call for the same dialog adds no listeners.
+    install(() => {
+      throw new Error("The second call installed listeners");
+    });
+
+    const html = await renderToHtml("../dialog/fixtures/ProfileDialog.vue", { open: false });
+    await hydrate(withModel(ProfileDialog, { open: false }, "open"), {
+      html,
+      async beforeHydrate(container) {
+        await userEvent.click(within(container).getByRole("button", { name: "Edit profile" }));
+        await userEvent.keyboard("vapor");
+      },
+    });
+    const openState = () => screen.getByTestId("open-state").textContent;
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Profile settings" });
+    const field = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Display name" });
+    expect(opened).toEqual([dialog]);
+    await waitFor(() => expect(openState()).toBe("open"));
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe("vapor");
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(openState()).toBe("closed"));
+    // After hydration the script opens the dialog without JokiDialog, and v-model:open follows, so Escape closes it.
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await waitFor(() => expect(openState()).toBe("open"));
+    expect(dialog.open).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(openState()).toBe("closed"));
+    expect(dialog.open).toBe(false);
+
+    // The hydrated trigger opens the dialog before the click reaches the script's listener on the document, which then
+    // finds it open and leaves it to JokiDialog; Escape returns focus to the trigger.
+    const trigger = screen.getByRole("button", { name: "Edit profile" });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(openState()).toBe("open"));
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(openState()).toBe("closed"));
+    expect(document.activeElement).toBe(trigger);
+    expect(opened).toHaveLength(2); // The click before hydration and the shortcut.
+  });
+});
+
+/** Every attribute of the tabs and the panels, in page order, without the attributes' order. */
+function tabsAndPanels(page: ParentNode) {
+  return [...page.querySelectorAll('[role="tab"], [role="tabpanel"]')].map((element) =>
+    Object.fromEntries([...element.attributes].map((attribute) => [attribute.name, attribute.value])),
+  );
+}
+
+describe("selectTabsOnInput", () => {
+  test.each([
+    { name: "automatic", as: "button", hiddenUntilFound: false, activation: "automatic" },
+    { name: "linked", as: "a", hiddenUntilFound: true, activation: "automatic" },
+    { name: "manual", as: "button", hiddenUntilFound: false, activation: "manual" },
+  ] as const)(
+    "$name: the arrows and a click select tabs before hydration as JokiTabs renders them, and JokiTabs adopts the last one",
+    async ({ name, activation, ...props }) => {
+      const chosen: string[] = [];
+      const html = await renderToHtml("../tabs/fixtures/InstallTabs.vue", props);
+      const expected = document.createElement("div");
+      expected.innerHTML = await renderToHtml("../tabs/fixtures/InstallTabs.vue", { ...props, initial: "bun" });
+      const before = location.href;
+
+      const { container } = await hydrate(InstallTabs, {
+        html,
+        props,
+        async beforeHydrate(page) {
+          page.classList.add(name);
+          selectTabsOnInput({ list: `.${name} [role="tablist"]`, activation, chosen: (_, value) => chosen.push(value) });
+          within(page).getByRole("tab", { name: "npm" }).focus();
+          // ArrowRight skips the disabled pnpm.
+          await userEvent.keyboard("{ArrowRight}");
+          expect(document.activeElement).toBe(within(page).getByRole("tab", { name: "yarn" }));
+          if (activation === "manual") await userEvent.keyboard("{Enter}");
+          await userEvent.click(within(page).getByRole("tab", { name: "bun" }));
+          // The page now holds what the server renders with bun selected.
+          expect(tabsAndPanels(page)).toEqual(tabsAndPanels(expected));
+        },
+      });
+      expect(chosen).toEqual(["yarn", "bun"]);
+      expect(location.href).toBe(before);
+      await waitFor(() => expect(container.querySelector("output")?.textContent).toBe("bun"));
+      expect(container.querySelector('[role="tabpanel"]:not([hidden])')?.textContent).toBe("bun add joki-ui");
+    },
+  );
+});

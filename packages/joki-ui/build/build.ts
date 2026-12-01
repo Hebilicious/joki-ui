@@ -1,8 +1,8 @@
 /**
  * Builds the npm package into dist/: the components compiled for the browser (dist/client, Vapor) and for the server
  * (dist/server, Vue's server renderer), one file per source module so that an app keeps only what it imports, and a
- * `.d.ts` for every export (dist/types). Vue, XState and their packages
- * stay external: they are peer dependencies, so an app keeps one copy of each.
+ * `.d.ts` for every export (dist/types). `joki-ui/early` (src/early) is a second entry, built the same way. Vue,
+ * XState and their packages stay external: they are peer dependencies, so an app keeps one copy of each.
  */
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
@@ -30,7 +30,8 @@ for (const target of ["client", "server"] as const) {
       // client build hydrates it.
       ssr: target === "server",
       minify: false,
-      lib: { entry: "src/index.ts", formats: ["es"] },
+      // The two public entries: the components (`joki-ui`), and the inline-script functions (`joki-ui/early`).
+      lib: { entry: { index: "src/index.ts", "early/index": "src/early/index.ts" }, formats: ["es"] },
       rolldownOptions: {
         external,
         // One file per source module, and `"sideEffects": false` in package.json: an app's bundler then keeps only

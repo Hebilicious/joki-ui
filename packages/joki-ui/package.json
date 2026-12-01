@@ -11,7 +11,8 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./early": "./src/early/index.ts"
   },
   "files": [
     "dist"
@@ -23,6 +24,10 @@
         "types": "./dist/types/index.d.ts",
         "node": "./dist/server/index.js",
         "default": "./dist/client/index.js"
+      },
+      "./early": {
+        "types": "./dist/types/early/index.d.ts",
+        "default": "./dist/client/early/index.js"
       }
     }
   },
