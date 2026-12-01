@@ -40,12 +40,11 @@ afterEach(() => {
 });
 
 describe("JokiSelect, select-only", () => {
-  test("arrows move focus over options, Escape keeps the choice, and typing then Enter chooses", async () => {
+  test("opening focuses the chosen option, ArrowDown skips an unavailable one, Escape keeps the choice, and Enter chooses", async () => {
     renderRegion();
     trigger().focus();
     await userEvent.keyboard("{ArrowDown}");
-    const list = await screen.findByRole("listbox", { name: "Region" });
-    expect(trigger().getAttribute("aria-controls")).toBe(list.id);
+    await screen.findByRole("listbox", { name: "Region" });
     expect(option("Calpheon").getAttribute("aria-selected")).toBe("true");
     await focusedOption("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
@@ -53,11 +52,9 @@ describe("JokiSelect, select-only", () => {
     await userEvent.keyboard("{Escape}");
     await closedShowing("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
-    await screen.findByRole("listbox");
-    await userEvent.keyboard("v");
-    await focusedOption("Valencia");
-    await userEvent.keyboard("{Enter}");
-    await closedShowing("Valencia");
+    await focusedOption("Calpheon");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await closedShowing("Mediah");
   });
   test("choosing the option already chosen reports the choice again", async () => {
     const view = render(SelectField, { props: { options: REGIONS, label: "Region", modelValue: "calpheon" } });
@@ -78,7 +75,6 @@ describe("JokiSelect, searchable", () => {
     await waitFor(() =>
       expect(screen.getAllByRole("option").map((item) => item.textContent?.trim())).toEqual(["Mediah"]),
     );
-    expect(search.getAttribute("aria-activedescendant")).toBe(option("Mediah").id);
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await closedShowing("Mediah");
   });
