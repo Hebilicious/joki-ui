@@ -1,10 +1,10 @@
 /**
  * Lighthouse on the same docs page built with joki-ui (`size/joki-ui`) and with ui-sdk (`size/ui-sdk`).
  *
- * `node size/lighthouse.ts run <dir> [ui-sdk-first]` builds both pages for production, serves them, runs Lighthouse's
- * performance category on each once in Playwright's Chromium, and writes each full report to `<dir>/<page>.json` and
- * what Lighthouse measured (trace, network log) to `<dir>/<page>.artifacts/`.
- * CI runs it in parallel jobs, alternating which page goes first.
+ * `node size/lighthouse.ts run <dir> [ui-sdk-first]` builds both pages for production, rendered on the server and
+ * hydrated in the browser as a site serves them, serves them, runs Lighthouse's performance category on each once in
+ * Playwright's Chromium, and writes each full report to `<dir>/<page>.json` and what Lighthouse measured (trace,
+ * network log) to `<dir>/<page>.artifacts/`. CI runs it in parallel jobs, alternating which page goes first.
  *
  * `node size/lighthouse.ts compare <dir>` reads every report under `<dir>`, takes the median of each metric for each
  * page, as Lighthouse recommends for its run-to-run variance (five runs, the median), and fails when joki-ui's median
@@ -17,7 +17,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFile
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import vize from "@vizejs/vite-plugin";
 import lighthouse from "lighthouse";
 import { chromium } from "playwright";
@@ -67,16 +67,45 @@ const PAGES: readonly Page[] = [
   { name: "ui-sdk", root: fileURLToPath(new URL("./ui-sdk/", import.meta.url)), vapor: false },
 ];
 
-/** Builds a page for production into `dir`. */
+/**
+ * Builds a page for production into `dir`, server-rendered as a site serves it: its server entry renders the page's
+ * HTML into `#app` of the built index.html, and the client bundle hydrates it.
+ */
 async function buildPage(page: Page, dir: string): Promise<void> {
+  const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: page.vapor })];
+  const serverDir = `${dir}-server`;
   await build({
     configFile: false,
     root: page.root,
     mode: "production",
     logLevel: "silent",
-    plugins: [...vize({ configMode: false, scanPatterns: [], vapor: page.vapor })],
+    plugins: plugins(),
+    build: {
+      ssr: join(page.root, "entry-server.ts"),
+      outDir: serverDir,
+      emptyOutDir: true,
+      rolldownOptions: { output: { entryFileNames: "entry-server.js" } },
+    },
+  });
+  await build({
+    configFile: false,
+    root: page.root,
+    mode: "production",
+    logLevel: "silent",
+    plugins: plugins(),
     build: { outDir: dir, emptyOutDir: true },
   });
+  const server: unknown = await import(pathToFileURL(join(serverDir, "entry-server.js")).href);
+  if (typeof server !== "object" || server === null || !("render" in server) || typeof server.render !== "function") {
+    throw new Error(`${page.name}'s server entry has no render function.`);
+  }
+  const html: unknown = await server.render();
+  if (typeof html !== "string") throw new Error(`${page.name}'s server entry did not render a string.`);
+  const indexFile = join(dir, "index.html");
+  const index = readFileSync(indexFile, "utf8");
+  if (!index.includes('<div id="app"></div>')) throw new Error(`${page.name}'s index.html has no empty #app.`);
+  writeFileSync(indexFile, index.replace('<div id="app"></div>', `<div id="app">${html}</div>`));
+  rmSync(serverDir, { recursive: true, force: true });
 }
 
 /** Serves the files of `dir` on a free local port. */
@@ -131,8 +160,6 @@ async function run(outDir: string, uiSdkFirst: boolean): Promise<void> {
           logLevel: "error",
           gatherMode: artifacts,
           auditMode: artifacts,
-          // The JavaScript stack of each forced style and layout, in the saved trace.
-          additionalTraceCategories: "disabled-by-default-devtools.timeline.stack",
         });
         if (!result) throw new Error(`Lighthouse returned no result for ${page.name}.`);
         if (result.lhr.runtimeError) throw new Error(`Lighthouse failed on ${page.name}: ${result.lhr.runtimeError.message}`);
