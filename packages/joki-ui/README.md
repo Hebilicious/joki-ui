@@ -159,24 +159,23 @@ stack above an open panel.
 `moon run joki-ui:test` runs the library's tests in Chromium through
 [`@joki-ui/vapor-testing`](../vapor-testing/README.md); `moon run joki-ui:typecheck` checks its types.
 
-## Size budget
+## Size against ui-sdk
 
-`moon run joki-ui:size` builds `size/fixture`, a docs page with a `JokiPopover` and a `JokiSelect`, with Vite in
-production mode. It prints the page's JavaScript in bytes, gzip and Brotli, built with XState and with XState left
-external, and fails when the Brotli size passes `brotli` in `size/budget.json`. Raise the budget only when a change
-that adds bytes is meant to. `moon run verify` runs it.
+`moon run joki-ui:size` builds the same docs page twice, with Vite in production mode: `size/joki-ui` with a
+`JokiPopover` and a `JokiSelect`, and `size/ui-sdk` with ui-sdk's `Popover` and `Select` (`@ui-sdk/vue`, pinned in the
+workspace catalog). It fails unless joki-ui's JavaScript is smaller than ui-sdk's for the whole page and for the library
+with Vue left external, in raw bytes, gzip and Brotli. The reference is ui-sdk itself, so the check has no budget to
+keep up to date. `moon run verify` runs it, and in CI it writes the table to the job summary.
 
-Measured on 1 December 2026, against the same page built with ui-sdk 0.1.0-beta.23 (`@ui-sdk/vue/popover` and
-`@ui-sdk/vue/select`), each compressed at its tool's highest level:
+With ui-sdk 0.1.0-beta.20, each compressed at its tool's highest level:
 
-| Build                                           |   gzip | Brotli |
-| ----------------------------------------------- | -----: | -----: |
-| joki-ui, Vapor app: the whole page              |  59816 |  53618 |
-| joki-ui with XState, Vue left external          |  33523 |  29886 |
-| joki-ui alone, Vue and XState left external     |   6908 |   6176 |
-| ui-sdk, virtual-DOM app: the whole page         | 100341 |  88793 |
-| ui-sdk alone, Vue left external                 |  74695 |  65887 |
-| ui-sdk in a Vapor app with `vaporInteropPlugin` | 123832 | 109184 |
+| Build                                       |   gzip | Brotli |
+| ------------------------------------------- | -----: | -----: |
+| joki-ui, Vapor app: the whole page          |  59816 |  53618 |
+| ui-sdk, virtual-DOM app: the whole page     |  99823 |  88312 |
+| joki-ui with XState, Vue left external      |  33523 |  29886 |
+| ui-sdk, Vue left external                   |  74137 |  65410 |
+| joki-ui alone, Vue and XState left external |   6908 |   6176 |
 
 ui-sdk's components do more than joki-ui's (pages, async options, presentation modes), so the table compares what a
 docs page ships, not equal features. In an app that already ships XState, joki-ui adds only its own 6 kB.

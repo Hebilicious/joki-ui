@@ -17,13 +17,15 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "vue": "^3.6.0-rc.16",
     "@xstate/vue": "^6.0.0-alpha.3",
+    "vue": "^3.6.0-rc.16",
     "xstate": "^6.0.0-alpha.61"
   },
   "devDependencies": {
     "@joki-ui/vapor-testing": "workspace:*",
     "@types/node": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/vue": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vizejs/vite-plugin": "catalog:",
     "@vue/runtime-vapor": "catalog:",

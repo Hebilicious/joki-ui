@@ -30,7 +30,7 @@ tasks:
     inputs: ["@group(sources)", "@group(vaporTesting)"]
 
   size:
-    description: "Build the docs-page fixture for production and fail when its JavaScript passes the Brotli budget in size/budget.json."
+    description: "Build the same docs page with joki-ui and with ui-sdk, and fail unless joki-ui ships less JavaScript."
     command: "node"
     args: ["size/check-size.ts"]
     # Vite compiles the fixture's TypeScript with tsconfig.json. The lockfile and the workspace's overrides are
