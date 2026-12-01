@@ -5,7 +5,9 @@ import { createTypeahead } from "./typeahead.js";
 
 /* A list of options with one active option, and no popup: what Select puts in its popover, and
    what a command palette shows under its input. The caller holds the active option in its own
-   state (Select keeps it in its listbox machine) and tells the core whether the list is shown. */
+   state (Select keeps it in its listbox machine) and tells the core whether the list is shown.
+   DOM focus never moves onto an option: it stays on the element that owns the list (Select's trigger
+   or search field), whose `aria-activedescendant` names the active option. */
 
 export interface ListboxOption {
   readonly label: string;
@@ -26,8 +28,6 @@ export interface ListboxCoreOptions {
   readonly onOptionsChange: (enabled: readonly number[]) => void;
   /** Whether the list is shown. Defaults to always. */
   readonly shown?: () => boolean;
-  /** Whether DOM focus follows the active option; otherwise only `aria-activedescendant` points at it. */
-  readonly focusActive: () => boolean;
 }
 
 /** The active option once the enabled options change: it stays while it is enabled, else the first enabled one. */
@@ -84,9 +84,7 @@ export function useListboxCore(options: ListboxCoreOptions) {
   watch([options.active, shown], async ([index, isShown]) => {
     if (!isShown || index < 0) return;
     await nextTick();
-    const option = document.getElementById(optionId(index));
-    if (options.focusActive()) option?.focus({ preventScroll: true });
-    option?.scrollIntoView({ block: "nearest" });
+    document.getElementById(optionId(index))?.scrollIntoView({ block: "nearest" });
   });
 
   return {

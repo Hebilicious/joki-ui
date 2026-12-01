@@ -52,7 +52,6 @@ export function useJokiListbox(options: JokiListboxOptions) {
     onCommit: () => actor.send({ type: "COMMIT" }),
     onOptionsChange: (enabled) => actor.send({ type: "OPTIONS_CHANGED", enabled }),
     shown: () => isOpen.value,
-    focusActive: () => !searchable(),
   });
 
   function findTyped(key: string): void {
@@ -73,12 +72,32 @@ export function useJokiListbox(options: JokiListboxOptions) {
 
   const isTypeahead = (event: KeyboardEvent) => event.key !== " " && isTypeaheadKey(event);
 
+  /** Keys for the open list of a select-only control, pressed while DOM focus stays on its trigger. */
+  function handleOpenListKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      actor.send({ type: "CLOSE" });
+      return;
+    }
+    if (event.key === " ") {
+      event.preventDefault();
+      actor.send({ type: "COMMIT" });
+      return;
+    }
+    if (navigate(event)) return;
+    if (isTypeahead(event)) findTyped(event.key);
+  }
+
   function handleTriggerKeydown(event: KeyboardEvent): void {
     if (isOpen.value) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        actor.send({ type: "CLOSE" });
+      if (searchable()) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          actor.send({ type: "CLOSE" });
+        }
+        return;
       }
+      handleOpenListKeydown(event);
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
@@ -90,15 +109,10 @@ export function useJokiListbox(options: JokiListboxOptions) {
     if (!searchable() && isTypeahead(event)) findTyped(event.key);
   }
 
-  function handleListKeydown(event: KeyboardEvent): void {
-    if (searchable()) return;
-    if (event.key === " ") {
-      event.preventDefault();
-      actor.send({ type: "COMMIT" });
-      return;
-    }
-    if (navigate(event)) return;
-    if (isTypeahead(event)) findTyped(event.key);
+  // Focus lands on the panel only when a pointer presses its padding; its keys then work as on the trigger.
+  // A searchable select's keys come from its search field, which bubble here too, so they are left to it.
+  function handlePanelKeydown(event: KeyboardEvent): void {
+    if (!searchable()) handleOpenListKeydown(event);
   }
 
   return {
@@ -114,11 +128,13 @@ export function useJokiListbox(options: JokiListboxOptions) {
         "aria-haspopup": "listbox",
         "aria-disabled": toValue(options.disabled) ? "true" : undefined,
         "data-disabled": toValue(options.disabled) ? "" : undefined,
+        // A select-only trigger keeps DOM focus while its list is open, and names the active option.
+        "aria-activedescendant": searchable() ? undefined : core.activeDescendant(),
         onKeydown: handleTriggerKeydown,
       };
     },
     get panel() {
-      return { "data-state": popover.panel["data-state"], tabindex: -1, onKeydown: handleListKeydown };
+      return { "data-state": popover.panel["data-state"], tabindex: -1, onKeydown: handlePanelKeydown };
     },
     get listbox() {
       return core.listbox;
