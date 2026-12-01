@@ -8,11 +8,11 @@
 // a real browser: keys go through Playwright, so Tab and focus are the browser's own.
 import { cleanup } from "@joki-ui/vapor-testing";
 
-import { combobox, dialog, disclosure, listbox, menu } from "./support/pattern-checks.ts";
+import { combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
-export type Pattern = "dialog" | "menu" | "listbox" | "combobox" | "disclosure";
+export type Pattern = "dialog" | "menu" | "listbox" | "combobox" | "disclosure" | "tabs";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   dialog,
@@ -20,6 +20,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   listbox,
   combobox,
   disclosure,
+  tabs,
 };
 
 /**
@@ -79,7 +80,8 @@ function report(pattern: Pattern, where: string, problems: readonly string[]): s
  * It checks roles, required states, accessible names, id references and one tab stop per composite, then presses the
  * pattern's keys from the focused element: arrows by `aria-orientation`, swapped right to left; Home and End;
  * typeahead; Escape; Enter and Space. After every key, focus must not fall to the body or land in `aria-hidden` or
- * `inert` content. A menu check presses Enter on an item, which runs its action.
+ * `inert` content. A menu check presses Enter on an item, which runs its action. A tabs check also wants the selected
+ * tab's panel shown and the others hidden, and presses Enter and Space on tabs, which selects them.
  */
 export async function checkPattern(root: Element, pattern: Pattern, options: CheckPatternOptions = {}): Promise<void> {
   const problems = unexpected(await findProblems(root, pattern, options), options.expectedProblems ?? []);

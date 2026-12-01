@@ -2,6 +2,7 @@ import { markup, render } from "@joki-ui/vapor-testing";
 import { describe, expect, test } from "vite-plus/test";
 
 import { checkPattern, checkPatternInBothDirections } from "./check-pattern.ts";
+import InstallTabs from "../tabs/fixtures/InstallTabs.vue";
 import FruitListbox, { type Fault } from "./fixtures/FruitListbox.vue";
 
 const checkFruit = (faults: readonly Fault[] = []) =>
@@ -61,5 +62,13 @@ describe("checkPattern", () => {
     );
     expect(failure).toContain('button "Shipping": Enter should show or hide its content and flip aria-expanded');
     expect(failure).toContain('button "Shipping": Space should show or hide its content and flip aria-expanded');
+  });
+
+  test("tabs that show the panel of a tab that isn't selected fail, naming the panel", async () => {
+    const view = render(InstallTabs);
+    view.container.querySelectorAll('[role="tabpanel"]')[2]!.removeAttribute("hidden");
+    await expect(checkPattern(view.container, "tabs")).rejects.toThrow(
+      'div[role=tabpanel] "yarn": is shown, but its tab button[role=tab] "yarn" isn\'t selected (APG tabs).',
+    );
   });
 });

@@ -1,8 +1,8 @@
 # joki-ui
 
-Accessible, unstyled menus, selects, popovers, dialogs, command lists and collapsibles for Vue 3.6 Vapor. Each popup
-opens in the browser's top layer, so no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui ships
-behavior, ARIA wiring and placement only; the markup and every style are the consumer's.
+Accessible, unstyled menus, selects, popovers, dialogs, command lists, collapsibles and tabs for Vue 3.6 Vapor.
+Each popup opens in the browser's top layer, so no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui
+ships behavior, ARIA wiring and placement only; the markup and every style are the consumer's.
 
 At runtime it needs Vue, `xstate` and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
 keeps one copy of it, which joki-ui shares. The rest of its manifest runs its own tests.
@@ -33,6 +33,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiSelect`      | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
+| `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 
 A part used outside its root throws `<Part> must be used inside <Root>`.
 
@@ -164,7 +165,8 @@ as `options`.
 </JokiSelect>
 ```
 
-Every popup root's default slot and each trigger's default slot receive `open`; `JokiCommand`'s receives `count`.
+The default slot of every popup root, and of each trigger, receives `open`; `JokiCommand`'s receives `count`, and
+`JokiTabs`'s receives `value`, the selected tab's value.
 
 ### `JokiCommand`
 
@@ -244,6 +246,43 @@ its content changes size, for an open and close animation of the `<details>`'s c
 Keep the panel at its own height: the variable measures it. Before hydration the variable is unset, so the `auto`
 fallback opens the panel without a transition.
 
+### `JokiTabs`
+
+| Prop / event       | Type                         | Default        | Meaning                                                                   |
+| ------------------ | ---------------------------- | -------------- | ------------------------------------------------------------------------- |
+| `v-model`          | `string`                     |                | The selected tab's value; without it, the first enabled tab is selected   |
+| `orientation`      | `"horizontal" \| "vertical"` | `"horizontal"` | Which arrow keys move between tabs: Left and Right, or Up and Down        |
+| `activation`       | `"automatic" \| "manual"`    | `"automatic"`  | `manual` moves focus with the arrows and selects on Enter, Space or click |
+| `loop`             | `boolean`                    | `true`         | Whether the arrows wrap from the last tab to the first                    |
+| `hiddenUntilFound` | `boolean`                    | `false`        | Hides the other panels with `hidden="until-found"`                        |
+
+`JokiTabsTab` takes the `value` that pairs it with the `JokiTabsPanel` of the same `value`, `disabled`, and `as`.
+Arrow keys, Home and End move between the enabled tabs, swapped right to left, and skip disabled ones; a disabled tab
+never selects. Tab lands on the selected tab, and Tab again moves into its panel, which is a tab stop. With `as="a"`,
+a tab is a link to its panel, so it works before hydration; once hydrated, a click selects the tab without following
+the link. A `value` is fixed for the life of its tab and its panel: give them a `:key` to change it.
+
+```vue
+<JokiTabs v-model="manager">
+  <JokiTabsList aria-label="Package manager">
+    <JokiTabsTab v-for="item in managers" :key="item.value" :value="item.value">{{ item.label }}</JokiTabsTab>
+  </JokiTabsList>
+  <JokiTabsPanel v-for="item in managers" :key="item.value" :value="item.value">
+    <pre><code>{{ item.command }}</code></pre>
+  </JokiTabsPanel>
+</JokiTabs>
+```
+
+Every panel stays rendered, the server's HTML included: the panels of the tabs that aren't selected carry `hidden`,
+so find in page, search engines and copies of the page read them all. With `hiddenUntilFound`, a find-in-page match in
+a hidden panel shows it and selects its tab. `JokiTabsPanel` takes `hiddenUntilFound` too, which overrides the
+tabs'.
+
+Hydration adopts the tab the page's HTML shows selected: the server's choice, or one a script in the page changed
+before hydration. Such a script sets, on each tab, `aria-selected`, `tabindex` (`0` on the selected tab, `-1` on the
+others) and `data-state`, and on each panel `hidden` and `data-state`, as the tabs render them; each tab carries its
+value in `data-value`. Once mounted, the tabs report the adopted value through `v-model`.
+
 ## Placement
 
 `PlacementOptions` is `{ side?, align?, offset?, padding?, strategy? }`. The panel opens on `side` (default `bottom`)
@@ -290,7 +329,9 @@ Style the elements you render. The library sets these attributes for state selec
   a collapsible's `<details>` too, whose own `open` attribute says the same;
 - a menu item, select option or command item: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
   disabled;
-- a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`.
+- a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`;
+- a tab and a tab panel: `data-state`, `active` or `inactive`, and `data-orientation`, which the tab list carries
+  too; a disabled tab has `data-disabled` with `aria-disabled`.
 
 `promoteToTopLayer` and `leaveTopLayer` move any other element in and out of the top layer, for a surface that must
 stack above an open panel.
