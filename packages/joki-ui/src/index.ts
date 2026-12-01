@@ -1,3 +1,9 @@
+export { default as JokiDialog } from "./dialog/JokiDialog.vue";
+export { default as JokiDialogClose } from "./dialog/JokiDialogClose.vue";
+export { default as JokiDialogContent } from "./dialog/JokiDialogContent.vue";
+export { default as JokiDialogDescription } from "./dialog/JokiDialogDescription.vue";
+export { default as JokiDialogTitle } from "./dialog/JokiDialogTitle.vue";
+export { default as JokiDialogTrigger } from "./dialog/JokiDialogTrigger.vue";
 export { default as JokiMenu } from "./menu/JokiMenu.vue";
 export { default as JokiMenuContent } from "./menu/JokiMenuContent.vue";
 export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";

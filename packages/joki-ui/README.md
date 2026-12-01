@@ -25,11 +25,12 @@ this on the packed package.
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
 
-| Root          | Parts                                                                                              | Pattern                                    |
-| ------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `JokiPopover` | `JokiPopoverTrigger`, `JokiPopoverContent`                                                         | A dialog or region opened beside a control |
-| `JokiMenu`    | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                               | WAI-ARIA menu button                       |
-| `JokiSelect`  | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption` | WAI-ARIA combobox with a listbox popup     |
+| Root          | Parts                                                                                                   | Pattern                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `JokiDialog`  | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose` | WAI-ARIA modal dialog, on the native `<dialog>` |
+| `JokiPopover` | `JokiPopoverTrigger`, `JokiPopoverContent`                                                              | A dialog or region opened beside a control      |
+| `JokiMenu`    | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                    | WAI-ARIA menu button                            |
+| `JokiSelect`  | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`      | WAI-ARIA combobox with a listbox popup          |
 
 A part used outside its root throws `<Part> must be used inside <Root>`.
 
@@ -55,6 +56,49 @@ they land on that element, as your component's scoped styles do; the part's cont
 
 Vapor cannot clone the elements a slot renders, so joki-ui has no `asChild`; a part that rendered your element instead
 would have to hand you its bindings to place yourself.
+
+### `JokiDialog`
+
+| Prop / event   | Type      | Default | Meaning                                                                                       |
+| -------------- | --------- | ------- | --------------------------------------------------------------------------------------------- |
+| `v-model:open` | `boolean` | `false` | Whether the dialog is open                                                                    |
+| `dismissible`  | `boolean` | `true`  | Whether Escape and a click on the backdrop close it; the trigger, Close and `open` always can |
+
+`JokiDialogContent` renders a `<dialog>`, always in the page, and opens it with `showModal()`: the browser puts it in
+the top layer, makes the rest of the page inert and draws its `::backdrop`. `JokiDialogTitle` (an `<h2>`) names it and
+`JokiDialogDescription` (a `<p>`) describes it, through `aria-labelledby` and `aria-describedby` once the page has
+hydrated. `JokiDialogTrigger` opens it and `JokiDialogClose` closes it; both are `<button>`s and take `as`.
+
+```vue
+<JokiDialog v-model:open="open">
+  <JokiDialogTrigger>Search</JokiDialogTrigger>
+  <JokiDialogContent class="search-dialog">
+    <JokiDialogTitle>Search the docs</JokiDialogTitle>
+    <input type="search" aria-label="Search" />
+    <JokiDialogClose>Close</JokiDialogClose>
+  </JokiDialogContent>
+</JokiDialog>
+```
+
+- Opening focuses the element with `autofocus`, else the first focusable element, else the dialog. Tab and Shift+Tab
+  wrap inside it.
+- Closing returns focus to the trigger, or for a dialog without one, to the element that had focus before it opened.
+- Escape closes it, through the dialog's `cancel` event. A click on the backdrop closes it when the press also started
+  there, so a text selection dragged out of a field leaves it open.
+- In nested dialogs, Escape and a backdrop click close only the innermost one.
+- While it is open the page does not scroll: the root gets `overflow: hidden`, and `scrollbar-gutter: stable` when a
+  classic scrollbar takes room, so the page keeps its width and scroll position.
+- A `JokiPopover`, `JokiMenu` or `JokiSelect` inside it opens above it and keeps working; Escape there closes only
+  that panel.
+- A `<form method="dialog">` or a script's `close()` closes it, and `v-model:open` follows.
+
+A page may open the server-rendered `<dialog>` with `showModal()` from an inline script before the app loads. On
+hydration the dialog adopts it: `v-model:open` becomes `true`, and the focus, the caret and the text typed so far stay
+as they are.
+
+Chromium stops letting a page cancel Escape when it is pressed again and again with no other input in between, so
+with `dismissible` set to `false`, Escape pressed several times in a row still closes the dialog (the third press, in
+the Chromium the tests run); `v-model:open` then reports `false`.
 
 ### `JokiPopover`
 
@@ -160,7 +204,7 @@ Either way, the panel publishes three custom properties for its stylesheet:
 
 Style the elements you render. The library sets these attributes for state selectors:
 
-- every trigger and panel: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
+- every trigger and panel, the dialog included: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
 - a menu item or select option: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
   disabled;
 - a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`.
