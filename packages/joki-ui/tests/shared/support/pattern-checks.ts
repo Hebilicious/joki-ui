@@ -1,5 +1,5 @@
 // The patterns joki-ui has today: dialog (Popover), menu with its menu button (Menu), listbox and combobox (Select),
-// and disclosure (Collapsible).
+// disclosure (Collapsible) and tabs (Tabs).
 // Each checks roles, states and names, then drives the pattern's keys from the focused element.
 //
 // The design follows ui-sdk's pattern checker (https://github.com/vercel-labs/ui, packages/core/src/testing, at
@@ -417,4 +417,78 @@ export async function disclosure(run: PatternRun): Promise<void> {
       }
     }
   }
+}
+
+/**
+ * Tabs: a tab list with tabs that say whether they're selected, one selected, each naming its panel with
+ * aria-controls, the selected tab's panel shown and the others hidden, panels with a name, one tab stop on the
+ * selected tab, arrows by `aria-orientation`, Home and End, then Enter and Space selecting the focused tab whether or
+ * not selection follows focus.
+ */
+export async function tabs(run: PatternRun): Promise<void> {
+  const source = "tabs";
+  const list = findWidget(run, ["tablist"]);
+  if (list === undefined) {
+    run.problem(run.root, "has no element with role tablist, so it isn't a tab list.");
+    return;
+  }
+  run.watch(list);
+  run.checkOwned(list, ["tab"], source);
+  const composite: Composite = { container: list, items: () => withRole(list, ["tab"]), noun: "tab", source };
+  const items = composite.items();
+  if (items.length === 0) run.problem(list, "owns no tab; a tab list's items have role tab (APG tabs).");
+  for (const tab of items) {
+    if (!["true", "false"].includes(tab.getAttribute("aria-selected") ?? "")) {
+      run.problem(tab, `has no aria-selected; a tab says whether it's selected, "true" or "false" (APG tabs).`);
+    }
+    checkTabPanel(run, tab);
+  }
+  const selected = items.filter(isSelected);
+  if (selected.length !== 1) {
+    run.problem(list, `has ${selected.length} selected tabs; a tab list has one (APG tabs).`);
+  }
+  checkTabStop(run, composite, true);
+  if (items.length < 2) return;
+  const arrows = arrowsFor(orientationOf(list), isRtl(list));
+  const start = await enter(run, composite);
+  if (selected.length === 1 && start !== selected[0]) {
+    run.problem(
+      selected[0],
+      `Tab into the tab list should land on the selected tab, but landed on ${describe(start)} (APG tabs).`,
+    );
+  }
+  await checkNavigation(run, composite, arrows);
+  for (const key of ["Enter", "Space"]) await checkTabActivates(run, composite, arrows, key);
+  await returnTo(run, composite, start, arrows);
+  if (start !== undefined && !isSelected(start)) await run.press("Enter");
+}
+
+// The panel a tab's aria-controls names: there, shown while the tab is selected and hidden otherwise. A shown panel
+// has a name; a hidden one has none to compute, so its name is checked once its tab is selected.
+function checkTabPanel(run: PatternRun, tab: Element) {
+  const panel = popupOf(tab, ["tabpanel"]);
+  if (panel === undefined) {
+    run.problem(tab, "has no aria-controls naming a tabpanel; a tab names the panel it shows (APG tabs).");
+    return;
+  }
+  if (isShown(panel)) run.requireName(panel, "tabs");
+  if (isSelected(tab) && !isShown(panel)) {
+    run.problem(panel, `is hidden, but its tab ${describe(tab)} is selected (APG tabs).`);
+  }
+  if (!isSelected(tab) && isShown(panel)) {
+    run.problem(panel, `is shown, but its tab ${describe(tab)} isn't selected (APG tabs).`);
+  }
+}
+
+// `key` on a focused tab that isn't selected selects it and shows its panel.
+async function checkTabActivates(run: PatternRun, composite: Composite, arrows: Arrows, key: string) {
+  const target = composite.items().find((tab) => !isSelected(tab) && !isDisabled(tab));
+  await returnTo(run, composite, target, arrows);
+  if (target === undefined || currentItem(run, composite) !== target || isSelected(target)) return;
+  await run.press(key);
+  if (!isSelected(target)) {
+    run.problem(target, `${key} should select the focused tab (APG tabs).`);
+    return;
+  }
+  checkTabPanel(run, target);
 }

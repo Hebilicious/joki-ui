@@ -79,10 +79,14 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
   for (const expected of ['aria-haspopup="dialog"', 'aria-haspopup="listbox"', "On this page"]) {
     if (!html.includes(expected)) throw new Error(`The rendered page lacks ${expected}:\n${html}`);
   }
-  // Tree shaking: an app that imports only JokiPopover ships none of the Select's, the Menu's or the Dialog's code.
+  // Tree shaking: an app that imports only JokiPopover ships none of the other families' code.
   const popoverOnly = readBundle(join(project, "dist/popover-only/assets"));
   const fullPage = readBundle(join(project, "dist/client/assets"));
-  for (const foreign of ["JokiCollapsible", "JokiCommand", "JokiSelect", "JokiMenu", "JokiDialog", "showModal", "listbox", "menuitem", "aria-activedescendant"]) {
+  const foreignCode = [
+    ...["JokiCollapsible", "JokiCommand", "JokiDialog", "JokiMenu", "JokiSelect", "JokiTabs"],
+    ...["showModal", "listbox", "menuitem", "tablist", "aria-activedescendant"],
+  ];
+  for (const foreign of foreignCode) {
     if (popoverOnly.includes(foreign)) {
       throw new Error(`An app that imports only JokiPopover still ships "${foreign}": the package does not tree-shake.`);
     }
@@ -90,7 +94,7 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
   console.log(
     `The published package installs, type-checks, builds and renders on the server (${tarball}). An app with only ` +
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
-      "the select, and none of the Select's, the Menu's or the Dialog's code.",
+      "the select, and none of the other families' code.",
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
