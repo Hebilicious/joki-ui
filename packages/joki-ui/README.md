@@ -17,6 +17,10 @@ The package ships the components compiled twice: for the browser, in Vapor mode,
 Vite picks under its `node` export condition when it renders a page on the server. An app renders its pages with
 `renderToString` and hydrates them with `createVaporSSRApp`, or mounts with `createVaporApp`. Types come with it.
 
+Each module ships as its own file, and the package declares no side effects, so an app's bundler keeps only the
+components it imports: an app that uses only `JokiPopover` carries none of the Select's or the Menu's code. CI checks
+this on the packed package.
+
 ## Components
 
 Each widget is a family: a root that owns the state, and parts that render inside it.

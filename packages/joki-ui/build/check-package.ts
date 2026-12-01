@@ -65,6 +65,7 @@ import { build } from "vite-plus";
 const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: true })];
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
+await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/popover-only", rolldownOptions: { input: "popover-only.html" } } });
 `,
   );
   run("node", [build], project);
@@ -78,8 +79,27 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
   for (const expected of ['aria-haspopup="dialog"', 'aria-haspopup="listbox"', "On this page"]) {
     if (!html.includes(expected)) throw new Error(`The rendered page lacks ${expected}:\n${html}`);
   }
-  console.log(`The published package installs, type-checks, builds and renders on the server (${tarball}).`);
+  // Tree shaking: an app that imports only JokiPopover ships none of the Select's or the Menu's code.
+  const popoverOnly = readBundle(join(project, "dist/popover-only/assets"));
+  const fullPage = readBundle(join(project, "dist/client/assets"));
+  for (const foreign of ["JokiSelect", "JokiMenu", "listbox", "menuitem", "aria-activedescendant"]) {
+    if (popoverOnly.includes(foreign)) {
+      throw new Error(`An app that imports only JokiPopover still ships "${foreign}": the package does not tree-shake.`);
+    }
+  }
+  console.log(
+    `The published package installs, type-checks, builds and renders on the server (${tarball}). An app with only ` +
+      `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
+      "the select, and none of the Select's or the Menu's code.",
+  );
 } finally {
   rmSync(project, { recursive: true, force: true });
 }
 
+/** Every JavaScript file of a built app's assets, together. */
+function readBundle(assets: string): string {
+  return readdirSync(assets)
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => readFileSync(join(assets, file), "utf8"))
+    .join("\n");
+}
