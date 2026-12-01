@@ -8,16 +8,23 @@ project:
 toolchains:
   default: ["javascript", "node", "pnpm"]
 
+# The workspace-wide inputs are in `.moon/tasks/all.yml`.
+fileGroups:
+  sources: ["src/**/*", "tests/**/*", "tsconfig.json", "vitest.config.ts"]
+  # The tests import @joki-ui/vapor-testing from its source, through its package.json `exports`, and Vite compiles
+  # that source with the package's own tsconfig.json.
+  vaporTesting: ["/packages/vapor-testing/src/**/*", "/packages/vapor-testing/package.json", "/packages/vapor-testing/tsconfig.json"]
+
 tasks:
   typecheck:
     description: "Type-check the components, their tests and their Vue fixtures with Vize."
     command: "vize"
     args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests"]
-    inputs: ["src/**/*", "tests/**/*", "package.json", "tsconfig.json", "vitest.config.ts"]
+    inputs: ["@group(sources)", "@group(vaporTesting)"]
 
   test:
     description: "Run the components' own tests in Chromium."
     command: "vp"
     args: ["test", "run", "--config", "vitest.config.ts"]
     deps: ["vapor-testing:browser"]
-    inputs: ["src/**/*", "tests/**/*", "package.json", "tsconfig.json", "vitest.config.ts", "/packages/vapor-testing/src/**/*"]
+    inputs: ["@group(sources)", "@group(vaporTesting)"]

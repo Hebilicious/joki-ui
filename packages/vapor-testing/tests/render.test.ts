@@ -6,13 +6,9 @@ import GreetingCard from "./fixtures/GreetingCard.vue";
 import GreetingButton from "./fixtures/GreetingButton.vue";
 
 describe("render", () => {
-  test("mounts a component with its props in the page", () => {
-    render(GreetingButton, { props: { name: "Ada" } });
-    expect(screen.getByRole("button").textContent).toBe("Hello Ada");
-  });
-
-  test("rerender reaches the mounted component's props", async () => {
+  test("mounts a component with its props in the page, and rerender reaches those props", async () => {
     const view = render(GreetingButton, { props: { name: "Ada" } });
+    expect(screen.getByRole("button").textContent).toBe("Hello Ada");
     await view.rerender({ name: "Grace" });
     expect(screen.getByRole("button").textContent).toBe("Hello Grace");
   });

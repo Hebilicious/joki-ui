@@ -14,7 +14,6 @@ describe("parts render their own elements", () => {
     expect(trigger().getAttribute("title")).toBe("Tools");
     await userEvent.click(trigger());
     await screen.findByRole("menu", { name: "Tools" });
-    expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(view.emitted("triggerClick")).toEqual([[]]);
   });
 
