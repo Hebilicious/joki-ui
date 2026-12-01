@@ -283,6 +283,40 @@ before hydration. Such a script sets, on each tab, `aria-selected`, `tabindex` (
 others) and `data-state`, and on each panel `hidden` and `data-state`, as the tabs render them; each tab carries its
 value in `data-value`. Once mounted, the tabs report the adopted value through `v-model`.
 
+A bound value that none of the group's tabs has leaves the selection as it is.
+
+#### A choice shared by tab groups
+
+`useSyncedChoice(key, { storage })` returns a ref that every caller with the same `key` shares on the page. Bind it to
+the `v-model` of each tab group that shows the same choice, such as the package manager in each code group of a docs
+page: choosing a tab in one group selects it in the others, and a group without that tab keeps its own. `storage` is
+`localStorage` by default, which remembers the choice across pages and visits, or `null` to share it on the page only.
+A choice another tab of the browser stores arrives in the open page too.
+
+```vue
+<script setup lang="ts">
+import { JokiTabs, JokiTabsList, JokiTabsPanel, JokiTabsTab, useSyncedChoice } from "joki-ui";
+
+const manager = useSyncedChoice("docs-tabs:package-manager");
+</script>
+
+<template>
+  <JokiTabs v-model="manager">
+    <JokiTabsList aria-label="Package manager">
+      <JokiTabsTab v-for="item in managers" :key="item.value" :value="item.value">{{ item.label }}</JokiTabsTab>
+    </JokiTabsList>
+    <JokiTabsPanel v-for="item in managers" :key="item.value" :value="item.value">
+      <pre><code>{{ item.command }}</code></pre>
+    </JokiTabsPanel>
+  </JokiTabs>
+</template>
+```
+
+The server cannot read the browser's storage, so the choice is `undefined` while the page renders and hydrates, and
+the tabs show the server's tab, or the one a script selected before hydration, without a mismatch. Once the page has
+mounted, the ref reads the stored value and every bound group switches to it. From then on, each new choice is stored
+under `key`; the tab a group adopts at hydration is never stored, so it does not overwrite the reader's choice.
+
 ## Placement
 
 `PlacementOptions` is `{ side?, align?, offset?, padding?, strategy? }`. The panel opens on `side` (default `bottom`)

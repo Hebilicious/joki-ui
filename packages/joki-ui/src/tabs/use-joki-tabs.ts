@@ -70,16 +70,24 @@ export function useJokiTabs(options: JokiTabsOptions) {
   // owner hears of it once the tabs have mounted.
   const adopted = selectedInPage(listId);
   const chosen = shallowRef(adopted ?? options.modelValue());
-  watch(options.modelValue, (value) => {
-    if (value !== undefined) chosen.value = value;
-  });
   onMounted(() => {
     if (adopted !== undefined && adopted !== options.modelValue()) options.onChange(adopted);
   });
 
   // Tabs register in their setup, in document order, so the server and the hydrating client agree on the default.
   const tabs = shallowRef<readonly RegisteredTab[]>([]);
+  const hasTab = (value: string) => tabs.value.some((tab) => tab.value === value);
   const isEnabled = (value: string) => tabs.value.some((tab) => tab.value === value && !tab.disabled());
+
+  // A bound value no tab has leaves the selection as it is: several groups can share one choice, and a group without
+  // the tab chosen in another keeps its own. The check waits for the render, so a tab added with its value counts.
+  watch(
+    options.modelValue,
+    (value) => {
+      if (value !== undefined && hasTab(value)) chosen.value = value;
+    },
+    { flush: "post" },
+  );
   const selected = computed(() => chosen.value ?? tabs.value.find((tab) => !tab.disabled())?.value);
 
   // The tab focus is on, while it is in the list. It holds the tab stop, so Tab leaves the list from it even in
@@ -90,10 +98,12 @@ export function useJokiTabs(options: JokiTabsOptions) {
   const mounted = shallowRef(false);
   onMounted(() => {
     mounted.value = true;
+    // Every tab has registered: a first value none of them has gives way to the first enabled tab.
+    if (chosen.value !== undefined && !hasTab(chosen.value)) chosen.value = undefined;
   });
   const tabStop = computed(() => {
     const value = selected.value;
-    const known = tabs.value.some((tab) => tab.value === value);
+    const known = value !== undefined && hasTab(value);
     if (focused.value === undefined && value !== undefined && !known && !mounted.value) return value;
     const candidates = tabs.value.map((tab) => ({ disabled: tab.disabled(), preferred: tab.value === value }));
     const remembered = tabs.value.findIndex((tab) => tab.value === focused.value);
