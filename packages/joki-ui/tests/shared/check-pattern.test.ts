@@ -1,4 +1,4 @@
-import { render } from "@joki-ui/vapor-testing";
+import { markup, render } from "@joki-ui/vapor-testing";
 import { describe, expect, test } from "vite-plus/test";
 
 import { checkPattern, checkPatternInBothDirections } from "./check-pattern.ts";
@@ -51,5 +51,15 @@ describe("checkPattern", () => {
     await expect(checkPattern(named.container, "listbox", { expectedProblems })).rejects.toThrow(
       "expected /has no accessible name/ (JOKI-0) didn't happen; if JOKI-0 is fixed, remove the entry.",
     );
+  });
+
+  test("a disclosure button whose Enter and Space change nothing fails, naming both keys", async () => {
+    const view = render(markup('<div><button type="button" aria-expanded="false">Shipping</button></div>'));
+    const failure = await checkPattern(view.container, "disclosure").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('button "Shipping": Enter should show or hide its content and flip aria-expanded');
+    expect(failure).toContain('button "Shipping": Space should show or hide its content and flip aria-expanded');
   });
 });

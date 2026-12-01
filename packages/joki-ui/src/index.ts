@@ -1,3 +1,6 @@
+export { default as JokiCollapsible } from "./collapsible/JokiCollapsible.vue";
+export { default as JokiCollapsiblePanel } from "./collapsible/JokiCollapsiblePanel.vue";
+export { default as JokiCollapsibleTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
 export { default as JokiCommand } from "./command/JokiCommand.vue";
 export { default as JokiCommandEmpty } from "./command/JokiCommandEmpty.vue";
 export { default as JokiCommandGroup } from "./command/JokiCommandGroup.vue";

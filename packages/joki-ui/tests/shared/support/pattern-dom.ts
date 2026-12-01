@@ -47,7 +47,7 @@ export function roleOf(el: Element): string {
 export function accessibleName(el: Element): string {
   const role = roleOf(el);
   if (role === "") return "";
-  let name = "";
+  let name: string | undefined;
   // The query looks at the parent's descendants only, which keeps it cheap; references by id still resolve page-wide.
   within(el.parentElement ?? el.ownerDocument.body).queryAllByRole(role, {
     hidden: true,
@@ -56,7 +56,15 @@ export function accessibleName(el: Element): string {
       return false;
     },
   });
-  return name.trim();
+  // Testing Library gives a `<summary>` no role, so it never names one; a summary takes its name from its content.
+  if (name === undefined && el.tagName === "SUMMARY") return summaryName(el);
+  return (name ?? "").trim();
+}
+
+function summaryName(el: Element): string {
+  const labelledBy = ids(el, "aria-labelledby").map((id) => byId(el, id)?.textContent ?? "");
+  const name = labelledBy.length > 0 ? labelledBy.join(" ") : (el.getAttribute("aria-label") ?? el.textContent ?? "");
+  return name.replace(/\s+/g, " ").trim();
 }
 
 /** Not rendered, so no person meets it: removed, `hidden`, `inert`, or hidden by styles. */
