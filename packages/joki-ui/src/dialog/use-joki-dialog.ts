@@ -110,6 +110,11 @@ export function useJokiDialog(options: JokiDialogOptions) {
       event.preventDefault();
       if (options.dismissible()) open.value = false;
     },
+    // The dialog opened without the model: a script's `showModal()` after hydration, such as joki-ui/early's
+    // `openDialogOnInput` on its shortcut. The model opens, and `show` keeps the dialog's focus as it is.
+    onToggle(event: ToggleEvent) {
+      if (event.newState === "open" && !open.value) open.value = true;
+    },
     // The dialog closed without the model: a form with `method="dialog"`, a script's `close()`, or an Escape pressed
     // again and again, which Chromium stops letting a page cancel.
     onClose() {

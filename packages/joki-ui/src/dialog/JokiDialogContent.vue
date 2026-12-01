@@ -30,6 +30,7 @@ onMounted(() => {
     :aria-describedby="mounted && family.hasDescription.value ? family.descriptionId : undefined"
     :data-state="family.open.value ? 'open' : 'closed'"
     @cancel="listeners.onCancel"
+    @toggle="listeners.onToggle"
     @close="listeners.onClose"
     @keydown="listeners.onKeydown"
     @pointerdown="listeners.onPointerdown"

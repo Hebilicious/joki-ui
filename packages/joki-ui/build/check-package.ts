@@ -2,13 +2,16 @@
  * Checks the npm package as an app gets it: packs packages/joki-ui (after `joki-ui:build`), installs the tarball in a
  * new project outside the workspace with the versions of Vue, XState and the build tools from the workspace catalog,
  * then type-checks the app (`consumer/`) against the published types, builds it for the browser, and renders it on the
- * server from the published server build. It fails when any step fails or the rendered page lacks the components.
+ * server from the published server build, and bundles `joki-ui/early` into one inline script (`consumer/early.ts`). It
+ * fails when any step fails, the rendered page lacks the components, an app with only JokiPopover ships another
+ * family's code, or the inline script holds a module of Vue or XState.
  */
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
@@ -60,12 +63,16 @@ try {
   const build = join(project, "build.ts");
   writeFileSync(
     build,
-    `import vize from "@vizejs/vite-plugin";
+    `import { writeFileSync } from "node:fs";
+import vize from "@vizejs/vite-plugin";
 import { build } from "vite-plus";
 const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: true })];
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/popover-only", rolldownOptions: { input: "popover-only.html" } } });
+const early = await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", build: { write: false, rolldownOptions: { input: "early.ts", output: { format: "iife" } } } });
+const [script] = (Array.isArray(early) ? early[0] : early).output;
+writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: script.moduleIds }));
 `,
   );
   run("node", [build], project);
@@ -91,13 +98,30 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
       throw new Error(`An app that imports only JokiPopover still ships "${foreign}": the package does not tree-shake.`);
     }
   }
+  // joki-ui/early, bundled into one inline script as an app's head carries it: no module of Vue or XState is in it.
+  const early: unknown = JSON.parse(readFileSync(join(project, "dist/early.json"), "utf8"));
+  if (!isBundledScript(early)) throw new Error("The consumer's build wrote no inline script for joki-ui/early");
+  const fromJokiUi = early.modules.filter((id) => /[\\/]node_modules[\\/]joki-ui[\\/]dist[\\/]client[\\/]early[\\/]/.test(id));
+  if (fromJokiUi.length === 0) throw new Error(`The inline script holds no module of joki-ui/early:\n${early.modules.join("\n")}`);
+  const vueOrXState = early.modules.filter((id) => /[\\/]node_modules[\\/](vue|@vue|xstate|@xstate)[\\/]/.test(id));
+  if (vueOrXState.length > 0) throw new Error(`The joki-ui/early inline script bundles Vue or XState:\n${vueOrXState.join("\n")}`);
+
   console.log(
     `The published package installs, type-checks, builds and renders on the server (${tarball}). An app with only ` +
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
-      "the select, and none of the other families' code.",
+      "the select, and none of the other families' code. Its joki-ui/early inline script, minified, is " +
+      `${Buffer.byteLength(early.code)} B (${gzipSync(early.code, { level: 9 }).length} B gzip), from ` +
+      `${early.modules.length} modules, none of them Vue's or XState's.`,
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
+}
+
+/** The inline script the consumer's build bundles from joki-ui/early, with the modules it is made of. */
+function isBundledScript(value: unknown): value is { code: string; modules: string[] } {
+  if (typeof value !== "object" || value === null || !("code" in value) || !("modules" in value)) return false;
+  const { code, modules } = value;
+  return typeof code === "string" && Array.isArray(modules) && modules.every((id) => typeof id === "string");
 }
 
 /** Every JavaScript file of a built app's assets, together. */
