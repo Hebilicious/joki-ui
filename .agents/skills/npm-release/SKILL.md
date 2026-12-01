@@ -28,8 +28,6 @@ The npm package is `joki-ui` (packages/joki-ui). The workflow `release-npm.yml` 
 
 `publish.ts` skips a version that is on npm already, and publishes nothing while the package is not on npm.
 
-The first release is pinned with `"release-as": "0.1.0"` in `release-please-config.json`. Remove that line in the pull request after that release, or every later release proposes 0.1.0 again.
-
 ## Reserve the name and add the trusted publisher
 
 npm accepts a trusted publisher only for a package that exists, so the name needs a placeholder before the first release. A trusted publisher that npm has not validated with a publish from CI expires after 48 hours, so do this less than 48 hours before the release. Log in first (below).
