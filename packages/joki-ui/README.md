@@ -1,6 +1,6 @@
 # joki-ui
 
-Accessible, unstyled menus, selects and popovers for Vue 3.6 Vapor. Each panel opens in the browser's top layer, so
+Accessible, unstyled menus, selects, popovers and command lists for Vue 3.6 Vapor. Each panel opens in the browser's top layer, so
 no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui ships behavior, ARIA wiring and placement only;
 the markup and every style are the consumer's.
 
@@ -25,19 +25,21 @@ this on the packed package.
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
 
-| Root          | Parts                                                                                                   | Pattern                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `JokiDialog`  | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose` | WAI-ARIA modal dialog, on the native `<dialog>` |
-| `JokiPopover` | `JokiPopoverTrigger`, `JokiPopoverContent`                                                              | A dialog or region opened beside a control      |
-| `JokiMenu`    | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                    | WAI-ARIA menu button                            |
-| `JokiSelect`  | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`      | WAI-ARIA combobox with a listbox popup          |
+| Root          | Parts                                                                                                                                          | Pattern                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `JokiDialog`  | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
+| `JokiPopover` | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
+| `JokiMenu`    | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
+| `JokiSelect`  | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
+| `JokiCommand` | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 
 A part used outside its root throws `<Part> must be used inside <Root>`.
 
 ### Parts render their own elements
 
 Each part renders the element it binds: a trigger is a `<button>`, a content part and the list are a `<div>`, the
-search field is an `<input>`, and an item or option is a `<button>`. Put your classes and attributes on the part and
+search field is an `<input>`, a menu item or select option is a `<button>`, and a command's other parts are a
+`<div>`. Put your classes and attributes on the part and
 they land on that element, as your component's scoped styles do; the part's content is its default slot.
 
 ```vue
@@ -47,7 +49,8 @@ they land on that element, as your component's scoped styles do; the part's cont
 </JokiPopover>
 ```
 
-- `as` names a different element for a trigger, a content part or the list, such as `as="section"` or `as="a"`.
+- `as` names a different element for a trigger, a content part, a list or a command part other than the field, such
+  as `as="section"`, `as="a"` or `as="ul"`.
 - Your attributes win over the part's, and a listener you add runs beside the part's.
 - Do not set a part's `id`, `role`, `tabindex` or any `aria-` attribute the family sets, such as `aria-expanded`,
   `aria-controls`, `aria-haspopup` or `aria-activedescendant`: the family finds its elements by the ids it gives them,
@@ -160,7 +163,51 @@ as `options`.
 </JokiSelect>
 ```
 
-Every root's default slot and each trigger's default slot receive `open`.
+Every popup root's default slot and each trigger's default slot receive `open`; `JokiCommand`'s receives `count`.
+
+### `JokiCommand`
+
+A filter field over a list of results that is always shown, with no popup: a command palette, or the results of a
+site search inside a dialog. `JokiCommand` is generic over its items, `Item extends JokiCommandItemData`
+(`{ label, disabled? }`).
+
+| Prop / event | Type              | Default | Meaning                                                       |
+| ------------ | ----------------- | ------- | ------------------------------------------------------------- |
+| `items`      | `readonly Item[]` |         | The results the list shows, already filtered by the app       |
+| `loop`       | `boolean`         | `true`  | Whether the arrow keys wrap from the last result to the first |
+| `@select`    | `(item: Item)`    |         | A result was chosen, with Enter or a click                    |
+
+The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results it
+finds as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group.
+
+DOM focus stays in the field, a `combobox` whose `aria-activedescendant` names the highlighted result. ArrowDown and
+ArrowUp move the highlight, Home and End jump to the first and the last result, and disabled results are skipped.
+Enter chooses the highlighted result; an Enter or an Escape that ends an input method composition does nothing.
+Escape empties the field and calls `preventDefault()`; with the field already empty, Escape is left to the page, such
+as to close the dialog the command sits in. Each new `items` array highlights its first enabled result, so Enter
+chooses the best match. The pointer highlights the result it moves onto, but not when the list changes or scrolls
+under a pointer that rests on it, and a finger never highlights.
+
+- `JokiCommandList` is the `listbox`; give it an `aria-label`. Each `JokiCommandItem` is an `option`, with
+  `aria-selected` and `data-highlighted` on the highlighted one.
+- `JokiCommandGroup` is a `group` named by the `JokiCommandGroupLabel` inside it.
+- `JokiCommandEmpty` renders only while `items` is empty. Place it outside the list.
+- `JokiCommandStatus` is a polite live region with the count, `5 results` unless its slot, which receives `count`,
+  says otherwise. Keep it in the page, hidden visually if you like but not with `display: none`, so screen readers say
+  each new count.
+
+```vue
+<JokiCommand :items="results" @select="(result) => go(result.path)">
+  <JokiCommandInput v-model="query" aria-label="Search" />
+  <JokiCommandStatus class="sr-only" v-slot="{ count }">{{ count }} pages found</JokiCommandStatus>
+  <JokiCommandList aria-label="Results">
+    <JokiCommandItem v-for="(result, index) in results" :key="result.path" :index="index">
+      {{ result.label }}
+    </JokiCommandItem>
+  </JokiCommandList>
+  <JokiCommandEmpty>No results</JokiCommandEmpty>
+</JokiCommand>
+```
 
 ## Placement
 
@@ -205,7 +252,7 @@ Either way, the panel publishes three custom properties for its stylesheet:
 Style the elements you render. The library sets these attributes for state selectors:
 
 - every trigger and panel, the dialog included: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
-- a menu item or select option: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
+- a menu item, select option or command item: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
   disabled;
 - a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`.
 

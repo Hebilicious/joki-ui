@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test";
 import { nextTick } from "vue";
 
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
-import { confirmCompositionWithEnter } from "./support/input-method.ts";
+import { confirmCompositionWithEnter } from "../shared/support/input-method.ts";
 import SelectField, { type SelectOption } from "./fixtures/SelectField.vue";
 
 const REGIONS: readonly SelectOption[] = [
