@@ -81,12 +81,10 @@ export function render(component: Renderable, options: RenderOptions = {}) {
     app.provide(key, provided[key as keyof typeof provided]);
   }
   let mounted = false;
-  const unmount = (): void => {
-    if (!pendingUnmounts.delete(unmount)) return;
+  const unmount = trackUnmount(() => {
     if (mounted) app.unmount();
     if (options.container === undefined) container.remove();
-  };
-  pendingUnmounts.add(unmount);
+  });
   app.mount(container);
   mounted = true;
   return {
@@ -117,6 +115,15 @@ function declaredEmits(component: object): readonly string[] {
   const emits = typeof component === "object" && "emits" in component ? component.emits : undefined;
   if (Array.isArray(emits)) return emits.filter((event): event is string => typeof event === "string");
   return emits && typeof emits === "object" ? Object.keys(emits) : [];
+}
+
+/** Runs `teardown` once, when the test calls the returned function or at `cleanup`, whichever comes first. */
+export function trackUnmount(teardown: () => void): () => void {
+  const unmount = (): void => {
+    if (pendingUnmounts.delete(unmount)) teardown();
+  };
+  pendingUnmounts.add(unmount);
+  return unmount;
 }
 
 export function cleanup(): void {
