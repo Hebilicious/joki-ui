@@ -30,6 +30,7 @@
     "@vizejs/vite-plugin": "catalog:",
     "@vue/runtime-vapor": "catalog:",
     "@xstate/vue": "catalog:",
+    "lighthouse": "catalog:",
     "playwright": "catalog:",
     "tsrs": "catalog:",
     "vite-plus": "catalog:",

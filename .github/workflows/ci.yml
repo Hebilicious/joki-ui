@@ -39,12 +39,14 @@ jobs:
       # runners have several CPU models (AMD EPYC 7763 and 9V74, Intel Xeon 6975P): code compiled on one is compiled
       # again on another. So each CPU model has its own cache. A model without one restores another model's: the
       # tools are the same, so nothing is installed, and the job saves the code it compiles under its own key.
-      - name: Name the CPU
+      - &cpu-step
+        name: Name the CPU
         id: cpu
         run: |
           model=$(grep -m1 '^model name' /proc/cpuinfo | cut -d: -f2 | xargs)
           echo "model=${model//[^A-Za-z0-9]/-}" >> "$GITHUB_OUTPUT"
-      - name: Restore the toolchain
+      - &toolchain-restore
+        name: Restore the toolchain
         id: toolchain
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -55,7 +57,8 @@ jobs:
             ~/.cache/wasmtime
           key: toolchain-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}-${{ steps.cpu.outputs.model }}
           restore-keys: toolchain-v3-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}-
-      - name: Install the toolchain
+      - &toolchain-install
+        name: Install the toolchain
         if: steps.toolchain.outputs.cache-matched-key == ''
         uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
         with:
@@ -63,7 +66,8 @@ jobs:
           # The cache above holds more than this action caches: ~/.proto/bin, ~/.proto/shims, ~/.moon/plugins and
           # the compiled plugins. It is saved by the last step, after every Moon run has compiled what it needs.
           cache: false
-      - name: Put the toolchain on PATH
+      - &toolchain-path
+        name: Put the toolchain on PATH
         run: |
           echo "$HOME/.proto/bin" >> "$GITHUB_PATH"
           echo "$HOME/.proto/shims" >> "$GITHUB_PATH"
@@ -143,3 +147,70 @@ jobs:
         with:
           path: *toolchain-paths
           key: ${{ steps.toolchain.outputs.cache-primary-key }}
+
+  # Lighthouse on the same docs page built with joki-ui and with ui-sdk. Lighthouse's guidance for its run-to-run
+  # variance is five runs and the median, so five jobs run in parallel, each auditing both pages once, alternating
+  # which page goes first. The compare job takes the medians and fails when joki-ui's page does worse. The jobs restore
+  # the toolchain that the verify job caches.
+  lighthouse:
+    name: lighthouse run ${{ matrix.run }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Moon compares the pull request with its base even for `moon run`, so it needs the full history.
+        with:
+          fetch-depth: 0
+      - *cpu-step
+      - *toolchain-restore
+      - *toolchain-install
+      - *toolchain-path
+      - run: pnpm install --frozen-lockfile
+      - name: Find the Playwright version
+        id: playwright
+        run: |
+          version=$(grep -m1 -oE '^  playwright-core@[^:]+' pnpm-lock.yaml | cut -d@ -f2)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-headless-shell-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - name: Run Lighthouse on both pages
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          order=joki-ui-first
+          if [ $((RUN % 2)) -eq 0 ]; then order=ui-sdk-first; fi
+          # The Moon task stays out of CI (`runInCI: false`, so `moon ci` never runs it without arguments), which also
+          # keeps `moon run` from running it here: install Chromium through Moon, then run the script.
+          moon run vapor-testing:browser
+          node packages/joki-ui/size/lighthouse.ts run "$RUNNER_TEMP/lighthouse" "$order"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-${{ matrix.run }}
+          path: ${{ runner.temp }}/lighthouse/
+          if-no-files-found: error
+
+  lighthouse-compare:
+    name: lighthouse
+    needs: lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *cpu-step
+      - *toolchain-restore
+      - *toolchain-install
+      - *toolchain-path
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lighthouse-*
+          path: ${{ runner.temp }}/lighthouse
+      # Straight to the script: the Moon task depends on the Chromium install, which comparing does not need.
+      - name: Compare the medians
+        run: node packages/joki-ui/size/lighthouse.ts compare "$RUNNER_TEMP/lighthouse"
