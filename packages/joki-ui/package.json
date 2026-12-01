@@ -17,11 +17,9 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "vue": "^3.6.0-rc.16"
-  },
-  "dependencies": {
-    "@xstate/vue": "catalog:",
-    "xstate": "catalog:"
+    "vue": "^3.6.0-rc.16",
+    "@xstate/vue": "^6.0.0-alpha.3",
+    "xstate": "^6.0.0-alpha.61"
   },
   "devDependencies": {
     "@joki-ui/vapor-testing": "workspace:*",
@@ -29,11 +27,13 @@
     "@vitest/browser-playwright": "catalog:",
     "@vizejs/vite-plugin": "catalog:",
     "@vue/runtime-vapor": "catalog:",
+    "@xstate/vue": "catalog:",
     "playwright": "catalog:",
     "tsrs": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:",
     "vize": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "xstate": "catalog:"
   }
 }

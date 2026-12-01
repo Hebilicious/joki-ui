@@ -211,13 +211,6 @@ importers:
   .: {}
 
   packages/joki-ui:
-    dependencies:
-      '@xstate/vue':
-        specifier: 'catalog:'
-        version: 6.0.0-alpha.3(vue@3.6.0-rc.16)(xstate@6.0.0-alpha.61)
-      xstate:
-        specifier: 'catalog:'
-        version: 6.0.0-alpha.61
     devDependencies:
       '@joki-ui/vapor-testing':
         specifier: workspace:*
@@ -234,6 +227,9 @@ importers:
       '@vue/runtime-vapor':
         specifier: 'catalog:'
         version: 3.6.0-rc.16(@vue/runtime-dom@3.6.0-rc.16)
+      '@xstate/vue':
+        specifier: 'catalog:'
+        version: 6.0.0-alpha.3(vue@3.6.0-rc.16)(xstate@6.0.0-alpha.61)
       playwright:
         specifier: 'catalog:'
         version: 1.62.0
@@ -252,6 +248,9 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.6.0-rc.16
+      xstate:
+        specifier: 'catalog:'
+        version: 6.0.0-alpha.61
 
   packages/vapor-testing:
     dependencies:

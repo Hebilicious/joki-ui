@@ -4,7 +4,8 @@ Accessible, unstyled menus, selects and popovers for Vue 3.6 Vapor. Each panel o
 no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui ships behavior, ARIA wiring and placement only;
 the markup and every style are the consumer's.
 
-At runtime it needs Vue and XState only; the rest of its manifest runs its own tests.
+At runtime it needs Vue, `xstate` and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
+keeps one copy of it, which joki-ui shares. The rest of its manifest runs its own tests.
 
 ## Components
 
@@ -164,3 +165,18 @@ stack above an open panel.
 production mode. It prints the page's JavaScript in bytes, gzip and Brotli, built with XState and with XState left
 external, and fails when the Brotli size passes `brotli` in `size/budget.json`. Raise the budget only when a change
 that adds bytes is meant to. `moon run verify` runs it.
+
+Measured on 1 December 2026, against the same page built with ui-sdk 0.1.0-beta.23 (`@ui-sdk/vue/popover` and
+`@ui-sdk/vue/select`), each compressed at its tool's highest level:
+
+| Build                                           |   gzip | Brotli |
+| ----------------------------------------------- | -----: | -----: |
+| joki-ui, Vapor app: the whole page              |  59816 |  53618 |
+| joki-ui with XState, Vue left external          |  33523 |  29886 |
+| joki-ui alone, Vue and XState left external     |   6908 |   6176 |
+| ui-sdk, virtual-DOM app: the whole page         | 100341 |  88793 |
+| ui-sdk alone, Vue left external                 |  74695 |  65887 |
+| ui-sdk in a Vapor app with `vaporInteropPlugin` | 123832 | 109184 |
+
+ui-sdk's components do more than joki-ui's (pages, async options, presentation modes), so the table compares what a
+docs page ships, not equal features. In an app that already ships XState, joki-ui adds only its own 6 kB.
