@@ -27,10 +27,14 @@ function renderRegion(searchable = false, options: readonly SelectOption[] = REG
 const trigger = () =>
   screen.queryByRole("combobox", { name: "Region" }) ?? screen.getByRole("button", { name: "Region" });
 const option = (name: string) => screen.getByRole("option", { name });
-const focusedOption = (name: string) => waitFor(() => expect(document.activeElement).toBe(option(name)));
+async function activeOption(name: string): Promise<void> {
+  await waitFor(() => expect(trigger().getAttribute("aria-activedescendant")).toBe(option(name).id));
+  expect(document.activeElement).toBe(trigger());
+}
 async function closedShowing(label: string): Promise<void> {
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  expect(trigger().hasAttribute("aria-activedescendant")).toBe(false);
   expect(trigger().textContent?.trim()).toBe(label);
   expect(document.activeElement).toBe(trigger());
 }
@@ -40,19 +44,19 @@ afterEach(() => {
 });
 
 describe("JokiSelect, select-only", () => {
-  test("opening focuses the chosen option, ArrowDown skips an unavailable one, Escape keeps the choice, and Enter chooses", async () => {
+  test("opening makes the chosen option active, ArrowDown skips an unavailable one, Escape keeps the choice, and Enter chooses", async () => {
     renderRegion();
     trigger().focus();
     await userEvent.keyboard("{ArrowDown}");
     await screen.findByRole("listbox", { name: "Region" });
     expect(option("Calpheon").getAttribute("aria-selected")).toBe("true");
-    await focusedOption("Calpheon");
+    await activeOption("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
-    await focusedOption("Mediah");
+    await activeOption("Mediah");
     await userEvent.keyboard("{Escape}");
     await closedShowing("Calpheon");
     await userEvent.keyboard("{ArrowDown}");
-    await focusedOption("Calpheon");
+    await activeOption("Calpheon");
     await userEvent.keyboard("{ArrowDown}{Enter}");
     await closedShowing("Mediah");
   });
@@ -116,14 +120,10 @@ describe("JokiSelect against its WAI-ARIA patterns, left to right and right to l
     await userEvent.keyboard("{ArrowDown}");
   };
 
-  test("a select-only control passes the combobox pattern check, but for focus moving into its list", async () => {
-    await checkPatternInBothDirections(
-      "combobox",
-      async (container) => {
-        renderRegion(false, REGIONS, container);
-      },
-      { expectedProblems: [{ issue: "JOKI-47", problem: /opening the popup moved DOM focus to .*\[role=option\]/ }] },
-    );
+  test("a select-only control passes the combobox pattern check", async () => {
+    await checkPatternInBothDirections("combobox", async (container) => {
+      renderRegion(false, REGIONS, container);
+    });
   });
 
   test("a select-only list passes the listbox pattern check", async () => {
