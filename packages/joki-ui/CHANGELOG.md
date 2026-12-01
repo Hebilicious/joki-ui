@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.1.0...joki-ui@0.2.0) (2026-12-01)
+
+
+### Features
+
+* **collapsible:** add JokiCollapsible, a styled native details disclosure ([#22](https://github.com/Hebilicious/joki-ui/issues/22)) ([ce628d7](https://github.com/Hebilicious/joki-ui/commit/ce628d73ce0c62493758159cd1473717e09b2164))
+* **command:** add JokiCommand, a filter field with an always-shown result list ([#20](https://github.com/Hebilicious/joki-ui/issues/20)) ([01f5eb6](https://github.com/Hebilicious/joki-ui/commit/01f5eb6f3e9531c23df773acc8e11a3469693201))
+* **dialog:** add JokiDialog on the native dialog element, adopting a dialog opened before hydration ([#19](https://github.com/Hebilicious/joki-ui/issues/19)) ([f608d8e](https://github.com/Hebilicious/joki-ui/commit/f608d8eb1844e9f515154a4b62214c9895d188ee))
+* **early:** add joki-ui/early, DOM-only functions that open a dialog and select tabs before hydration ([#25](https://github.com/Hebilicious/joki-ui/issues/25)) ([ea423c6](https://github.com/Hebilicious/joki-ui/commit/ea423c61692a48594149f7dae2011cf25a1662cf))
+* **tabs:** add JokiTabs, whose hidden panels stay in the server HTML and adopt the tab chosen before hydration ([#23](https://github.com/Hebilicious/joki-ui/issues/23)) ([b5a3ed2](https://github.com/Hebilicious/joki-ui/commit/b5a3ed2ea6574083f4165f2ee703a406fda41ec5))
+* **tabs:** add useSyncedChoice, a choice every bound tab group shares and localStorage remembers ([#24](https://github.com/Hebilicious/joki-ui/issues/24)) ([97240c4](https://github.com/Hebilicious/joki-ui/commit/97240c45be2430de593d7cf3dc0be92755c8ec47))
+
 ## 0.1.0 (2026-12-01)
 
 
