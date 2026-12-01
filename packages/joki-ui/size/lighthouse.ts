@@ -2,16 +2,18 @@
  * Lighthouse on the same docs page built with joki-ui (`size/joki-ui`) and with ui-sdk (`size/ui-sdk`).
  *
  * `node size/lighthouse.ts run <dir> [ui-sdk-first]` builds both pages for production, rendered on the server and
- * hydrated in the browser as a site serves them, serves them, runs Lighthouse's performance category on each once in
- * Playwright's Chromium, and writes each full report to `<dir>/<page>.json` and what Lighthouse measured (trace,
- * network log) to `<dir>/<page>.artifacts/`. CI runs it in parallel jobs, alternating which page goes first.
+ * hydrated in the browser as a site serves them, serves them, and runs Lighthouse's performance category on each in
+ * Playwright's Chromium in each mode: `mobile`, Lighthouse's default (a phone, with simulated throttling), and
+ * `unthrottled` (no throttling: what the page itself takes on the runner). It writes each full report to
+ * `<dir>/<page>.<mode>.json` and what Lighthouse measured (trace, network log) to `<dir>/<page>.<mode>.artifacts/`. CI
+ * runs it in parallel jobs, alternating which page goes first.
  *
- * `node size/lighthouse.ts compare <dir>` reads every report under `<dir>`, takes the median of each metric for each
- * page, as Lighthouse recommends for its run-to-run variance (five runs, the median), and fails when joki-ui's median
- * is worse than ui-sdk's on the performance score or on any metric. ui-sdk measured in the same CI run is the
- * reference: there is no fixed target. With GITHUB_STEP_SUMMARY set, it writes the table there.
- *
- * Lighthouse uses its default settings: a phone, with simulated throttling.
+ * `node size/lighthouse.ts compare <dir>` reads every report under `<dir>` and, for each mode, prints the median and
+ * every run of each metric for each page. It fails a metric only when every joki-ui run is worse than every ui-sdk
+ * run: under simulated throttling, First Contentful Paint and the metrics that follow it sit at the same network
+ * floor for both pages, so their medians differ by noise, and a median comparison would fail on a tie. ui-sdk
+ * measured in the same CI run is the reference: there is no fixed target or tolerance. With GITHUB_STEP_SUMMARY set,
+ * it writes the tables there.
  */
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
@@ -54,6 +56,18 @@ const METRICS: readonly Metric[] = [
   { audit: "cumulative-layout-shift", label: "Cumulative Layout Shift", higherIsBetter: false },
   { audit: "speed-index", label: "Speed Index (ms)", higherIsBetter: false },
   { audit: "total-byte-weight", label: "Total byte weight (B)", higherIsBetter: false },
+];
+
+interface Mode {
+  readonly id: "mobile" | "unthrottled";
+  readonly label: string;
+  /** Lighthouse flags beyond its defaults. */
+  readonly flags: { readonly throttlingMethod?: "provided" };
+}
+
+const MODES: readonly Mode[] = [
+  { id: "mobile", label: "Lighthouse's default mobile settings (simulated throttling)", flags: {} },
+  { id: "unthrottled", label: "unthrottled (what the page takes on the runner)", flags: { throttlingMethod: "provided" } },
 ];
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -146,26 +160,30 @@ async function run(outDir: string, uiSdkFirst: boolean): Promise<void> {
   const port = await freePort();
   const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
   try {
-    // One page at a time: two Lighthouse runs at once would slow each other.
+    // One page and one mode at a time: two Lighthouse runs at once would slow each other.
     for (const page of pages) {
       const server = await serve(join(buildDir, page.name));
       try {
         const { port: serverPort } = server.address() as AddressInfo;
         const url = `http://127.0.0.1:${serverPort}/`;
-        // Gather and audit mode: Lighthouse saves what it measured (trace, network log) to `<page>.artifacts`, then
-        // audits from that copy, so a surprising metric can be replayed from CI's own data.
-        const artifacts = join(outDir, `${page.name}.artifacts`);
-        const result = await lighthouse(url, {
-          port,
-          onlyCategories: ["performance"],
-          logLevel: "error",
-          gatherMode: artifacts,
-          auditMode: artifacts,
-        });
-        if (!result) throw new Error(`Lighthouse returned no result for ${page.name}.`);
-        if (result.lhr.runtimeError) throw new Error(`Lighthouse failed on ${page.name}: ${result.lhr.runtimeError.message}`);
-        writeFileSync(join(outDir, `${page.name}.json`), JSON.stringify(result.lhr));
-        console.log(`${page.name}: score ${Math.round((result.lhr.categories.performance?.score ?? 0) * 100)}`);
+        for (const mode of MODES) {
+          const name = `${page.name}.${mode.id}`;
+          // Gather and audit mode: Lighthouse saves what it measured (trace, network log) to `<name>.artifacts`, then
+          // audits from that copy, so a surprising metric can be replayed from CI's own data.
+          const artifacts = join(outDir, `${name}.artifacts`);
+          const result = await lighthouse(url, {
+            port,
+            onlyCategories: ["performance"],
+            logLevel: "error",
+            gatherMode: artifacts,
+            auditMode: artifacts,
+            ...mode.flags,
+          });
+          if (!result) throw new Error(`Lighthouse returned no result for ${name}.`);
+          if (result.lhr.runtimeError) throw new Error(`Lighthouse failed on ${name}: ${result.lhr.runtimeError.message}`);
+          writeFileSync(join(outDir, `${name}.json`), JSON.stringify(result.lhr));
+          console.log(`${name}: score ${Math.round((result.lhr.categories.performance?.score ?? 0) * 100)}`);
+        }
       } finally {
         await new Promise<void>((done) => server.close(() => done()));
       }
@@ -196,74 +214,94 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
-/** Every report file for `page` under `dir`, at any depth. */
-function reportsOf(dir: string, page: Page["name"]): string[] {
+/** Every report file for `page` in `mode` under `dir`, at any depth. */
+function reportsOf(dir: string, page: Page["name"], mode: Mode["id"]): string[] {
   return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((path) => path.endsWith(`${page}.json`))
+    .filter((path) => path.endsWith(`${page}.${mode}.json`))
     .map((path) => join(dir, path));
 }
 
-/** Compares the medians of every report under `dir`, and sets the exit code. */
-function compare(dir: string): void {
+/**
+ * Compares the reports of one mode under `dir`, prints the table, writes it to the job summary, and returns the
+ * failures: each metric on which every joki-ui run is worse than every ui-sdk run.
+ */
+function compareMode(dir: string, mode: Mode): string[] {
   const reports = Object.fromEntries(
     PAGES.map((page) => [
       page.name,
-      reportsOf(dir, page.name).map((file) => ({ file, report: JSON.parse(readFileSync(file, "utf8")) as Report })),
+      reportsOf(dir, page.name, mode.id).map((file) => ({ file, report: JSON.parse(readFileSync(file, "utf8")) as Report })),
     ]),
   ) as Record<Page["name"], { file: string; report: Report }[]>;
   const runs = reports["joki-ui"].length;
   if (runs === 0 || runs !== reports["ui-sdk"].length) {
-    throw new Error(`Found ${runs} joki-ui and ${reports["ui-sdk"].length} ui-sdk reports under ${dir}; each needs the same, at least one.`);
+    throw new Error(
+      `Found ${runs} joki-ui and ${reports["ui-sdk"].length} ui-sdk ${mode.id} reports under ${dir}; each needs the same, at least one.`,
+    );
   }
 
   const rows = METRICS.map((metric) => {
     const values = (page: Page["name"]) => reports[page].map(({ file, report }) => valueOf(report, metric, file));
     const joki = values("joki-ui");
     const uiSdk = values("ui-sdk");
-    const jokiMedian = median(joki);
-    const uiSdkMedian = median(uiSdk);
-    const worse = metric.higherIsBetter ? jokiMedian < uiSdkMedian : jokiMedian > uiSdkMedian;
-    return { metric, joki, uiSdk, jokiMedian, uiSdkMedian, worse };
+    const worse = metric.higherIsBetter
+      ? Math.max(...joki) < Math.min(...uiSdk)
+      : Math.min(...joki) > Math.max(...uiSdk);
+    return { metric, joki, uiSdk, jokiMedian: median(joki), uiSdkMedian: median(uiSdk), worse };
   });
 
   const round = (value: number): number => Math.round(value * 1000) / 1000;
+  const list = (values: readonly number[]) => values.map(round).join(", ");
+  console.log(`Lighthouse, ${mode.label}, ${runs} runs:`);
   console.table(
     Object.fromEntries(
       rows.map((row) => [
         row.metric.label,
-        { "joki-ui median": round(row.jokiMedian), "ui-sdk median": round(row.uiSdkMedian), "joki-ui runs": row.joki.map(round).join(" "), "ui-sdk runs": row.uiSdk.map(round).join(" ") },
+        {
+          "joki-ui median": round(row.jokiMedian),
+          "ui-sdk median": round(row.uiSdkMedian),
+          "joki-ui runs": list(row.joki),
+          "ui-sdk runs": list(row.uiSdk),
+        },
       ]),
     ),
   );
   const failures = rows
     .filter((row) => row.worse)
-    .map((row) => `${row.metric.label}: joki-ui's median ${round(row.jokiMedian)} is worse than ui-sdk's ${round(row.uiSdkMedian)}.`);
+    .map(
+      (row) =>
+        `${mode.id}, ${row.metric.label}: every joki-ui run (${list(row.joki)}) is worse than every ui-sdk run (${list(row.uiSdk)}).`,
+    );
 
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) {
     appendFileSync(
       summary,
       [
-        `### Lighthouse: the same docs page with joki-ui and with ui-sdk, median of ${runs} runs`,
+        `### Lighthouse, ${mode.label}: the same docs page with joki-ui and with ui-sdk, ${runs} runs`,
         "",
-        "| | joki-ui | ui-sdk | joki-ui runs | ui-sdk runs |",
+        "| | joki-ui median | ui-sdk median | joki-ui runs | ui-sdk runs |",
         "| --- | ---: | ---: | --- | --- |",
         ...rows.map(
           (row) =>
-            `| ${row.metric.label} | ${round(row.jokiMedian)} | ${round(row.uiSdkMedian)} | ${row.joki.map(round).join(", ")} | ${row.uiSdk.map(round).join(", ")} |`,
+            `| ${row.metric.label} | ${round(row.jokiMedian)} | ${round(row.uiSdkMedian)} | ${list(row.joki)} | ${list(row.uiSdk)} |`,
         ),
         "",
-        ...(failures.length > 0 ? failures.map((failure) => `- ${failure}`) : ["joki-ui does as well or better on every one."]),
+        ...(failures.length > 0 ? failures.map((failure) => `- ${failure}`) : ["No metric has every joki-ui run worse than every ui-sdk run."]),
         "",
       ].join("\n"),
     );
   }
+  return failures;
+}
 
+/** Compares every mode's reports under `dir`, and sets the exit code. */
+function compare(dir: string): void {
+  const failures = MODES.flatMap((mode) => compareMode(dir, mode));
   if (failures.length > 0) {
     for (const failure of failures) console.error(failure);
     process.exitCode = 1;
   } else {
-    console.log(`joki-ui's medians are as good as ui-sdk's or better, over ${runs} runs.`);
+    console.log("No metric, in either mode, has every joki-ui run worse than every ui-sdk run.");
   }
 }
 

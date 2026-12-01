@@ -148,10 +148,11 @@ jobs:
           path: *toolchain-paths
           key: ${{ steps.toolchain.outputs.cache-primary-key }}
 
-  # Lighthouse on the same docs page built with joki-ui and with ui-sdk. Lighthouse's guidance for its run-to-run
-  # variance is five runs and the median, so five jobs run in parallel, each auditing both pages once, alternating
-  # which page goes first. The compare job takes the medians and fails when joki-ui's page does worse. The jobs restore
-  # the toolchain that the verify job caches.
+  # Lighthouse on the same docs page built with joki-ui and with ui-sdk, under its default mobile settings and
+  # unthrottled. Lighthouse's guidance for its run-to-run variance is five runs and the median, so five jobs run in
+  # parallel, each auditing both pages once in each mode, alternating which page goes first. The compare job reports
+  # the medians and fails a metric only when every joki-ui run is worse than every ui-sdk run. The jobs restore the
+  # toolchain that the verify job caches.
   lighthouse:
     name: lighthouse run ${{ matrix.run }}
     runs-on: ubuntu-latest

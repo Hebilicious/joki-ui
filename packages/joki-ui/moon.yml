@@ -38,7 +38,7 @@ tasks:
     inputs: ["src/**/*", "size/**/*", "tsconfig.json"]
 
   lighthouse:
-    description: "Lighthouse on the joki-ui and the ui-sdk docs page: `-- run <dir> [ui-sdk-first]` writes one report per page, `-- compare <dir>` compares the medians. CI runs it; see size/lighthouse.ts."
+    description: "Lighthouse on the joki-ui and the ui-sdk docs page: `-- run <dir> [ui-sdk-first]` writes one report per page, `-- compare <dir>` compares them. CI runs it; see size/lighthouse.ts."
     command: "node"
     args: ["size/lighthouse.ts"]
     deps: ["vapor-testing:browser"]
