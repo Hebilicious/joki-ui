@@ -1,6 +1,13 @@
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite-plus";
+import { RENDER_TO_HTML_COMMAND } from "./commands.ts";
+import {
+  externalizeDependencies,
+  renderToHtml,
+  SERVER_RENDER_ENVIRONMENT,
+  serverRenderEnvironment,
+} from "./server-render.ts";
 
 export const NODE_BUILTIN_SHIMS = {
   "node:assert/strict": "assert-strict",
@@ -29,8 +36,20 @@ export function vaporTesting(options: VaporTestingOptions = {}): Plugin {
           ]),
         ),
       },
+      environments: { [SERVER_RENDER_ENVIRONMENT]: serverRenderEnvironment },
+      // `renderToHtml` in the page calls this command, which renders a component on the server side.
+      test: { browser: { commands: { [RENDER_TO_HTML_COMMAND]: renderToHtml } } },
     }),
-    transform(code, id) {
+    configEnvironment: {
+      // After Vitest's own hook, which inlines every dependency.
+      order: "post",
+      handler(name, config) {
+        if (name === SERVER_RENDER_ENVIRONMENT) externalizeDependencies(config);
+      },
+    },
+    transform(code, id, transformOptions) {
+      // The server renderer takes the real component: a stand-in is a Vapor component, which it cannot render.
+      if (transformOptions?.ssr === true) return null;
       // A Vapor compiler serves each SFC's component as `<file>.vue?…`; its style and other block requests carry a
       // `type` parameter.
       const [path = "", query = ""] = id.split("?");
