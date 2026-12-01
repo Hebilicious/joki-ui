@@ -8,23 +8,31 @@ project:
 toolchains:
   default: ["javascript", "node", "pnpm"]
 
+# The workspace-wide inputs are in `.moon/tasks/all.yml`.
+fileGroups:
+  sources: ["src/**/*", "tests/**/*", "tsconfig.json", "vitest.config.ts"]
+
 tasks:
   typecheck:
     description: "Type-check the library, its tests and their Vue fixtures with Vize."
     command: "vize"
     args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests"]
-    inputs: ["src/**/*", "tests/**/*", "package.json", "tsconfig.json", "vitest.config.ts"]
+    inputs: ["@group(sources)"]
 
   test:
     description: "Run the library's own tests in Chromium."
     command: "vp"
     args: ["test", "run", "--config", "vitest.config.ts"]
     deps: ["vapor-testing:browser"]
-    inputs: ["src/**/*", "tests/**/*", "package.json", "tsconfig.json", "vitest.config.ts"]
+    inputs: ["@group(sources)"]
 
   browser:
-    description: "Install the Chromium that the browser tests run in. It does nothing if Chromium is installed."
+    description: >-
+      Install the headless Chromium shell that the browser tests run in (headless mode needs nothing more). It does
+      nothing if the shell is installed.
     command: "playwright"
-    args: ["install", "chromium"]
+    args: ["install", "--only-shell", "chromium"]
+    # The Playwright version decides the Chromium build: package.json and the lockfile (a workspace-wide input).
+    inputs: ["package.json"]
     options:
       cache: false

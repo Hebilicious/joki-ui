@@ -12,6 +12,14 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# One job. On cache hits each setup step below takes about a second, and the tasks run in parallel inside Moon. A second
+# job would pay the checkout and every restore again to save a few seconds of tasks.
+#
+# The caches, outermost first:
+#   1. the toolchain: proto's home (proto, Node, pnpm, Moon) and Moon's toolchain plugins;
+#   2. the dependencies: the pnpm store, and Chromium's headless shell;
+#   3. Moon's task cache: a task whose inputs did not change replays its last successful run.
+# On a pull request Moon runs only the tasks its changes affect (`moon ci`), and steps 2 run only when a task will.
 jobs:
   verify:
     name: moon run verify
@@ -22,18 +30,105 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+      # 1. The toolchain, keyed on the versions that decide it. On a hit nothing is downloaded, and `proto install`
+      # does not run: it looks up every pinned version over the network, which took 6 s with every tool installed.
+      # Moon downloads its toolchain plugins (5 s) into ~/.moon/plugins on its first run, and proto 0.63.1 into
+      # ~/.proto; the cache is saved after the job, so it holds both.
+      - name: Restore the toolchain
+        id: toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.proto
+            !~/.proto/temp
+            ~/.moon/plugins
+          key: toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.prototools', '.moon/toolchains.yml') }}
+      - name: Install the toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
         with:
           auto-install: true
+          # The step above caches more than this action does: ~/.proto/bin, ~/.proto/shims and ~/.moon/plugins.
+          cache: false
+      - name: Put the toolchain on PATH
+        run: |
+          echo "$HOME/.proto/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.proto/shims" >> "$GITHUB_PATH"
 
-      - run: pnpm install --frozen-lockfile
+      # 3. Moon's task cache. Only its hashes and outputs are portable between machines (moonrepo's CI guide). Moon
+      # replays a task only when the task's hash matches, and it caches successful runs only. The key is the
+      # checked-out tree, so a rerun of the same tree saves nothing new; any other run restores the newest cache of
+      # its branch, or else of main. After each run Moon deletes results older than a week (`autoCleanCache`), so the
+      # cache stays small.
+      - name: Name the checked-out tree
+        id: tree
+        run: echo "sha=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+      - name: Restore Moon's task cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .moon/cache/hashes
+            .moon/cache/outputs
+          key: moon-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.tree.outputs.sha }}
+          restore-keys: moon-v1-${{ runner.os }}-${{ runner.arch }}-
 
-      - id: playwright
-        run: echo "version=$(pnpm --filter @joki-ui/vapor-testing exec playwright --version)" >> "$GITHUB_OUTPUT"
-      - id: browsers
+      # Which tasks will run, so the dependencies are restored only when a task needs them. A pull request runs the
+      # tasks its changes affect, and the tasks that depend on those (`moon ci`); a push to main runs every task.
+      - name: Find the tasks to run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          MOON_BASE: ${{ github.event.pull_request.base.sha }}
+          MOON_HEAD: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "tasks=true" >> "$GITHUB_OUTPUT"
+            echo "browser=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          moon query tasks --affected --downstream deep > "$RUNNER_TEMP/affected.json"
+          jq -r '"Affected tasks: \([.tasks[][] | .target] | join(", "))"' "$RUNNER_TEMP/affected.json"
+          jq -r '"tasks=\([.tasks[][]] | length > 0)"' "$RUNNER_TEMP/affected.json" >> "$GITHUB_OUTPUT"
+          jq -r '"browser=\([.tasks[][] | select(.id == "browser" or any(.deps[]?; .target == "vapor-testing:browser"))] | length > 0)"' \
+            "$RUNNER_TEMP/affected.json" >> "$GITHUB_OUTPUT"
+
+      # 2. The dependencies. The pnpm store, keyed on the lockfile: on a hit pnpm links every package from it.
+      - name: Find the pnpm store
+        id: pnpm
+        if: steps.plan.outputs.tasks == 'true'
+        run: echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: steps.plan.outputs.tasks == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-store-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install the Node dependencies
+        if: steps.plan.outputs.tasks == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # Chromium's headless shell, keyed on the Playwright version, which decides its build. Moon's
+      # vapor-testing:browser task downloads it on a miss, and finds it installed on a hit.
+      - name: Find the Playwright version
+        id: playwright
+        if: steps.plan.outputs.browser == 'true'
+        run: |
+          version=$(grep -m1 -oE '^  playwright-core@[^:]+' pnpm-lock.yaml | cut -d@ -f2)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Chromium
+        if: steps.plan.outputs.browser == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+          key: chromium-headless-shell-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
 
-      - run: moon run verify
+      - name: moon ci
+        if: github.event_name == 'pull_request'
+        env:
+          MOON_BASE: ${{ github.event.pull_request.base.sha }}
+          MOON_HEAD: ${{ github.sha }}
+        run: moon ci
+      - name: moon run verify
+        if: github.event_name != 'pull_request'
+        run: moon run verify

@@ -1,0 +1,17 @@
+# Inputs that every task of every project depends on. Moon hashes them, so a change reruns the task instead of
+# replaying a cached result, and `moon ci` counts the task as affected by them.
+#
+# Moon already hashes `.moon/*.yml`, the task's own command, the Node and pnpm versions, and the versions of the
+# project's direct dependencies. These cover the rest: the lockfile and the workspace's overrides decide every
+# transitive dependency (Vite and Vitest come through overrides), a project's `moon.yml` and `package.json` configure
+# its tasks, and the CI workflow decides the environment the tasks run in there, so a change to it runs every task
+# again instead of trusting results from before it.
+implicitInputs:
+  - "/.prototools"
+  - "/.moon/tasks/**/*"
+  - "/.github/workflows/ci.yml"
+  - "/package.json"
+  - "/pnpm-lock.yaml"
+  - "/pnpm-workspace.yaml"
+  - "moon.yml"
+  - "package.json"
