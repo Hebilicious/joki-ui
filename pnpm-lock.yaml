@@ -170,6 +170,12 @@ catalogs:
     '@types/node':
       specifier: ^24.0.0
       version: 24.19.2
+    '@ui-sdk/core':
+      specifier: 0.1.0-beta.20
+      version: 0.1.0-beta.20
+    '@ui-sdk/vue':
+      specifier: 0.1.0-beta.20
+      version: 0.1.0-beta.20
     '@vitest/browser-playwright':
       specifier: 5.1.0
       version: 5.1.0
@@ -211,13 +217,6 @@ importers:
   .: {}
 
   packages/joki-ui:
-    dependencies:
-      '@xstate/vue':
-        specifier: 'catalog:'
-        version: 6.0.0-alpha.3(vue@3.6.0-rc.16)(xstate@6.0.0-alpha.61)
-      xstate:
-        specifier: 'catalog:'
-        version: 6.0.0-alpha.61
     devDependencies:
       '@joki-ui/vapor-testing':
         specifier: workspace:*
@@ -225,6 +224,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.20
+      '@ui-sdk/vue':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.16)
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.0(@types/node@24.19.2)(playwright@1.62.0)(vitest@5.1.0)
@@ -234,6 +239,9 @@ importers:
       '@vue/runtime-vapor':
         specifier: 'catalog:'
         version: 3.6.0-rc.16(@vue/runtime-dom@3.6.0-rc.16)
+      '@xstate/vue':
+        specifier: 'catalog:'
+        version: 6.0.0-alpha.3(vue@3.6.0-rc.16)(xstate@6.0.0-alpha.61)
       playwright:
         specifier: 'catalog:'
         version: 1.62.0
@@ -252,6 +260,9 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.6.0-rc.16
+      xstate:
+        specifier: 'catalog:'
+        version: 6.0.0-alpha.61
 
   packages/vapor-testing:
     dependencies:
@@ -1008,6 +1019,25 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@ui-sdk/core@0.1.0-beta.20':
+    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
+
+  '@ui-sdk/vue@0.1.0-beta.20':
+    resolution: {integrity: sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==}
+    peerDependencies:
+      '@nuxt/kit': ^4.0.0 || ^5.0.0-0
+      '@nuxt/schema': ^4.0.0 || ^5.0.0-0
+      '@ui-sdk/core': ^0.1.0-beta.20
+      nuxt: ^4.0.0 || ^5.0.0-0
+      vue: '>=3.5'
+    peerDependenciesMeta:
+      '@nuxt/kit':
+        optional: true
+      '@nuxt/schema':
+        optional: true
+      nuxt:
+        optional: true
 
   '@vitest/browser-playwright@5.1.0':
     resolution: {integrity: sha512-3PbVvX/KNeUEzUeTTXw5bQDyfJS+WqU/UJ8RNWIojHb0mE6d/IBjuLmt+i7OpJ00tjNWv0O6XBm5ler/tEf3eg==}
@@ -2182,6 +2212,13 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
+
+  '@ui-sdk/core@0.1.0-beta.20': {}
+
+  '@ui-sdk/vue@0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.16)':
+    dependencies:
+      '@ui-sdk/core': 0.1.0-beta.20
+      vue: 3.6.0-rc.16
 
   '@vitest/browser-playwright@5.1.0(@types/node@24.19.2)(playwright@1.62.0)(vitest@5.1.0)':
     dependencies:
