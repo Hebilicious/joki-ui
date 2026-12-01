@@ -36,3 +36,13 @@ tasks:
     # Vite compiles the fixture's TypeScript with tsconfig.json. The lockfile and the workspace's overrides are
     # implicit inputs of every task (.moon/tasks/all.yml).
     inputs: ["src/**/*", "size/**/*", "tsconfig.json"]
+
+  lighthouse:
+    description: "Lighthouse on the joki-ui and the ui-sdk docs page: `-- run <dir> [ui-sdk-first]` writes one report per page, `-- compare <dir>` compares the medians. CI runs it; see size/lighthouse.ts."
+    command: "node"
+    args: ["size/lighthouse.ts"]
+    deps: ["vapor-testing:browser"]
+    options:
+      cache: false
+      # The Lighthouse jobs in CI run it with their own arguments; `moon ci` must not run it without them.
+      runInCI: false

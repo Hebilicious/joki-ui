@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useFloatingLayer } from "../shared/floating-layer.js";
-import "../shared/panel.css";
 import { POPOVER } from "./popover-context.js";
 import { trackPanel, useFamily } from "../shared/context.js";
 
