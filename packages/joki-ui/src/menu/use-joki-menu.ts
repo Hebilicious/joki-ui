@@ -1,12 +1,12 @@
 import { nextTick, shallowRef, toValue } from "vue";
 import { useJokiPopover, type JokiPopoverOptions } from "../popover/use-joki-popover.js";
+import { createRovingFocus } from "../shared/roving-focus.js";
+import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 
 export interface JokiMenuItemOptions {
   readonly onSelect?: () => void;
   readonly disabled?: boolean;
 }
-
-const TYPEAHEAD_RESET_MS = 500;
 
 export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
   // An arrow key that opens the menu focuses the first or last item itself, once; the popover must not focus too.
@@ -17,64 +17,28 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
     focusOnOpen: () => !openedByArrow && options.focusOnOpen?.() !== false,
   });
   const highlighted = shallowRef<string | null>(null);
-  let typed = "";
-  let typedAt = 0;
-
-  function items(): HTMLElement[] {
-    return [...(toValue(options.panel)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
-  }
-
-  function enabled(): HTMLElement[] {
-    return items().filter((item) => item.getAttribute("aria-disabled") !== "true");
-  }
-
-  function focusItem(item: HTMLElement | undefined): void {
-    item?.focus({ preventScroll: true });
-  }
-
-  function moveFrom(current: Element | null, step: 1 | -1): void {
-    const choices = enabled();
-    if (choices.length === 0) return;
-    const index = current instanceof HTMLElement ? choices.indexOf(current) : -1;
-    const start = index === -1 ? (step === 1 ? -1 : choices.length) : index;
-    focusItem(choices[(start + step + choices.length) % choices.length]);
-  }
+  const roving = createRovingFocus({
+    items: () => [...(toValue(options.panel)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])],
+    loop: () => true,
+  });
+  const typeahead = createTypeahead();
 
   function findTyped(key: string): void {
-    const now = Date.now();
-    typed = now - typedAt > TYPEAHEAD_RESET_MS ? key : typed + key;
-    typedAt = now;
-    const choices = enabled();
+    const choices = roving.enabled();
     const focused = document.activeElement;
     const start = focused instanceof HTMLElement ? Math.max(0, choices.indexOf(focused)) : 0;
-    const ordered = [...choices.slice(start + (typed.length === 1 ? 1 : 0)), ...choices.slice(0, start + 1)];
-    focusItem(ordered.find((item) => item.textContent?.trim().toLowerCase().startsWith(typed.toLowerCase())));
+    const labels = choices.map((item) => item.textContent?.trim() ?? null);
+    const match = typeahead.find(key, labels, start);
+    roving.focus(match === undefined ? undefined : choices[match]);
   }
 
   function handlePanelKeydown(event: KeyboardEvent): void {
-    switch (event.key) {
-      case "ArrowDown":
-        event.preventDefault();
-        moveFrom(document.activeElement, 1);
-        return;
-      case "ArrowUp":
-        event.preventDefault();
-        moveFrom(document.activeElement, -1);
-        return;
-      case "Home":
-        event.preventDefault();
-        focusItem(enabled()[0]);
-        return;
-      case "End":
-        event.preventDefault();
-        focusItem(enabled().at(-1));
-        return;
-      case "Tab":
-        options.open.value = false;
-        return;
-      default:
-        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) findTyped(event.key);
+    if (roving.keydown(event, document.activeElement)) return;
+    if (event.key === "Tab") {
+      options.open.value = false;
+      return;
     }
+    if (isTypeaheadKey(event)) findTyped(event.key);
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
@@ -85,7 +49,8 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
     options.open.value = true;
     void nextTick(() => {
       openedByArrow = false;
-      focusItem(fromEnd ? enabled().at(-1) : enabled()[0]);
+      if (fromEnd) roving.focusLast();
+      else roving.focusFirst();
     });
   }
 
@@ -116,7 +81,7 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
         "data-disabled": item.disabled ? "" : undefined,
         "aria-disabled": item.disabled ? "true" : undefined,
         onPointermove: (event: PointerEvent) => {
-          if (!item.disabled && event.currentTarget instanceof HTMLElement) focusItem(event.currentTarget);
+          if (!item.disabled && event.currentTarget instanceof HTMLElement) roving.focus(event.currentTarget);
         },
         onClick: () => {
           if (item.disabled) return;

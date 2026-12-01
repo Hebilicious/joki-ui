@@ -1,4 +1,5 @@
 import { setup, types } from "xstate";
+import { activeAfterOptionsChange } from "../shared/listbox-core.js";
 
 export interface ListboxMachineInput {
   readonly commit: (index: number) => void;
@@ -51,10 +52,10 @@ export const listboxMachine = setup({
           if (args.context.active >= 0) enq(args.actions.commit, args);
           return { target: "closed", context: { ...args.context, active: -1 } };
         },
-        OPTIONS_CHANGED: ({ context, event }) =>
-          event.enabled.includes(context.active)
-            ? undefined
-            : { context: { ...context, active: event.enabled[0] ?? -1 } },
+        OPTIONS_CHANGED: ({ context, event }) => {
+          const active = activeAfterOptionsChange(context.active, event.enabled);
+          return active === context.active ? undefined : { context: { ...context, active } };
+        },
       },
     },
   },
