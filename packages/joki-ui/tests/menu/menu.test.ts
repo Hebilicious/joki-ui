@@ -33,6 +33,21 @@ describe("JokiMenu", () => {
     expect(view.emitted("choose")).toBeUndefined();
   });
 
+  test.each([
+    { open: "ArrowDown", first: "Rename", next: "Archive" },
+    { open: "ArrowUp", first: "Delete", next: "Archive" },
+  ])("a key pressed right after $open opens the menu is kept", async ({ open, first, next }) => {
+    render(ActionsMenu);
+    button().focus();
+    await userEvent.keyboard(`{${open}}`);
+    await focused(first);
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: open, bubbles: true }));
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: next }));
+    // Two frames: the opening focus moved items one frame late and undid the key.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: next }));
+  });
+
   test("Enter on an item runs it and closes the menu", async () => {
     const view = render(ActionsMenu);
     button().focus();

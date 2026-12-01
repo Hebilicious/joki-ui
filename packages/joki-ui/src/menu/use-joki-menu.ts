@@ -1,4 +1,4 @@
-import { shallowRef, toValue } from "vue";
+import { nextTick, shallowRef, toValue } from "vue";
 import { useJokiPopover, type JokiPopoverOptions } from "../popover/use-joki-popover.js";
 
 export interface JokiMenuItemOptions {
@@ -9,7 +9,13 @@ export interface JokiMenuItemOptions {
 const TYPEAHEAD_RESET_MS = 500;
 
 export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
-  const popover = useJokiPopover({ ...options, role: "menu" });
+  // An arrow key that opens the menu focuses the first or last item itself, once; the popover must not focus too.
+  let openedByArrow = false;
+  const popover = useJokiPopover({
+    ...options,
+    role: "menu",
+    focusOnOpen: () => !openedByArrow && options.focusOnOpen?.() !== false,
+  });
   const highlighted = shallowRef<string | null>(null);
   let typed = "";
   let typedAt = 0;
@@ -75,8 +81,12 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     const fromEnd = event.key === "ArrowUp";
+    openedByArrow = true;
     options.open.value = true;
-    requestAnimationFrame(() => focusItem(fromEnd ? enabled().at(-1) : enabled()[0]));
+    void nextTick(() => {
+      openedByArrow = false;
+      focusItem(fromEnd ? enabled().at(-1) : enabled()[0]);
+    });
   }
 
   return {
