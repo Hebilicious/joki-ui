@@ -73,7 +73,8 @@ const PAGES: readonly Page[] = [
  */
 async function buildPage(page: Page, dir: string): Promise<void> {
   const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: page.vapor })];
-  const serverDir = `${dir}-server`;
+  // Inside the package, where Node resolves the server bundle's imports (Vue, ui-sdk) from its node_modules.
+  const serverDir = fileURLToPath(new URL(`../.tmp/lighthouse-server/${page.name}/`, import.meta.url));
   await build({
     configFile: false,
     root: page.root,
