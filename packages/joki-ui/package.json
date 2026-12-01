@@ -9,10 +9,7 @@
     "directory": "packages/joki-ui"
   },
   "type": "module",
-  "sideEffects": [
-    "**/*.vue",
-    "**/*.css"
-  ],
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts"
   },
