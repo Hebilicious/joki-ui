@@ -40,6 +40,14 @@ function choose(value: string): void {
 }
 </script>
 
+<!--
+  One root <div> because of a vize bug, not a joki-ui need: vize writes a multi-root Vapor component's server HTML
+  wrapped in virtual-DOM fragment markers ("[" and "]" comments), but Vue 3.6.0-rc.15+ writes a Vapor range
+  ("[$" and "]" in rc.17), and its Vapor runtime only hydrates that range, so a multi-root fixture fails with
+  "Hydration node mismatch".
+  Bug: https://github.com/Hebilicious/vize/issues/19 (fix: https://github.com/Hebilicious/vize/pull/20).
+  Remove the wrapper once a vize release with the fix is in the catalog.
+-->
 <template>
   <div>
   <JokiTabs
