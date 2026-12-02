@@ -51,7 +51,7 @@ tasks:
     description: "Build the npm package into dist/: the components for the browser (Vapor) and for the server, and their .d.ts."
     command: "node"
     args: ["build/build.ts"]
-    inputs: ["src/**/*", "build/build.ts", "tsconfig.json"]
+    inputs: ["src/**/*", "build/build.ts", "tsconfig.json", "tsconfig.build.json"]
     outputs: ["dist"]
 
   package:

@@ -126,7 +126,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
         ...popover.trigger,
         role: searchable() ? undefined : "combobox",
         "aria-haspopup": "listbox",
-        "aria-disabled": toValue(options.disabled) ? "true" : undefined,
+        "aria-disabled": toValue(options.disabled) ? ("true" as const) : undefined,
         "data-disabled": toValue(options.disabled) ? "" : undefined,
         // A select-only trigger keeps DOM focus while its list is open, and names the active option.
         "aria-activedescendant": searchable() ? undefined : core.activeDescendant(),
@@ -144,7 +144,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
         role: "combobox",
         "aria-expanded": isOpen.value,
         "aria-controls": popover.panelId,
-        "aria-autocomplete": "list",
+        "aria-autocomplete": "list" as const,
         "aria-activedescendant": core.activeDescendant(),
         onKeydown: (event: KeyboardEvent) => void navigate(event),
       };

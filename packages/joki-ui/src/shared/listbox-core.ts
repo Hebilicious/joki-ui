@@ -106,7 +106,7 @@ export function useListboxCore(options: ListboxCoreOptions) {
         role: "option",
         tabindex: -1,
         "aria-selected": chosen,
-        "aria-disabled": option?.disabled ? "true" : undefined,
+        "aria-disabled": option?.disabled ? ("true" as const) : undefined,
         "data-state": chosen ? "checked" : "unchecked",
         "data-highlighted": options.active() === index ? "" : undefined,
         "data-disabled": option?.disabled ? "" : undefined,

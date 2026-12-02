@@ -79,7 +79,7 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
         "data-joki-item": key,
         "data-highlighted": highlighted.value === key ? "" : undefined,
         "data-disabled": item.disabled ? "" : undefined,
-        "aria-disabled": item.disabled ? "true" : undefined,
+        "aria-disabled": item.disabled ? ("true" as const) : undefined,
         onPointermove: (event: PointerEvent) => {
           if (!item.disabled && event.currentTarget instanceof HTMLElement) roving.focus(event.currentTarget);
         },

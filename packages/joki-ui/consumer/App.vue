@@ -13,7 +13,7 @@ import {
 } from "joki-ui";
 
 // An app that installs the published package, not the workspace's source.
-const versions: readonly JokiSelectItem[] = [
+const versions: readonly JokiSelectItem<string>[] = [
   { value: "0.2", label: "0.2 (next)" },
   { value: "0.1", label: "0.1" },
 ];
