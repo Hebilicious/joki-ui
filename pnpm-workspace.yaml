@@ -9,27 +9,22 @@ overrides:
   # Vite+ core takes TypeScript as an optional peer, which Vite did not; nothing here runs its TypeScript features.
   "@voidzero-dev/vite-plus-core>typescript": "-"
 
-# @vizejs/vite-plugin compiles every server build as virtual DOM, even with `vapor: true`, so a multi-root Vapor
-# component's server HTML does not hydrate on Vue 3.6.0-rc.17. The patch lets it compile the server build as Vapor.
-# Remove it once a vize release has the fix.
-patchedDependencies:
-  "@vizejs/vite-plugin@0.830.0": patches/@vizejs__vite-plugin@0.830.0.patch
-
-# vize 0.830.0 has the compiler half of that fix (https://github.com/ubugeeei-prod/vize/pull/14250, first released in
-# 0.829.0) and is newer than pnpm's default minimum release age. Remove these entries once it is older than that.
+# vize 0.832.0 is the first release whose Vite plugin compiles a Vapor app's server build as Vapor
+# (https://github.com/ubugeeei-prod/vize/pull/14285), so multi-root Vapor components hydrate on Vue 3.6.0-rc.17. It is
+# newer than pnpm's default minimum release age. Remove these entries once it is older than that.
 minimumReleaseAgeExclude:
-  - vize@0.830.0
-  - "@vizejs/vite-plugin@0.830.0"
-  - "@vizejs/native@0.830.0"
-  - "@vizejs/native-darwin-arm64@0.830.0"
-  - "@vizejs/native-darwin-x64@0.830.0"
-  - "@vizejs/native-linux-arm64-gnu@0.830.0"
-  - "@vizejs/native-linux-arm64-musl@0.830.0"
-  - "@vizejs/native-linux-x64-gnu@0.830.0"
-  - "@vizejs/native-linux-x64-musl@0.830.0"
-  - "@vizejs/native-win32-arm64-msvc@0.830.0"
-  - "@vizejs/native-win32-x64-msvc@0.830.0"
-  - "@vizejs/unplugin@0.830.0"
+  - vize@0.832.0
+  - "@vizejs/vite-plugin@0.832.0"
+  - "@vizejs/native@0.832.0"
+  - "@vizejs/native-darwin-arm64@0.832.0"
+  - "@vizejs/native-darwin-x64@0.832.0"
+  - "@vizejs/native-linux-arm64-gnu@0.832.0"
+  - "@vizejs/native-linux-arm64-musl@0.832.0"
+  - "@vizejs/native-linux-x64-gnu@0.832.0"
+  - "@vizejs/native-linux-x64-musl@0.832.0"
+  - "@vizejs/native-win32-arm64-msvc@0.832.0"
+  - "@vizejs/native-win32-x64-msvc@0.832.0"
+  - "@vizejs/unplugin@0.832.0"
 
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
@@ -39,7 +34,7 @@ catalog:
   "@ui-sdk/core": "0.1.0-beta.20"
   "@ui-sdk/vue": "0.1.0-beta.20"
   "@vitest/browser-playwright": "5.1.0"
-  "@vizejs/vite-plugin": "0.830.0"
+  "@vizejs/vite-plugin": "0.832.0"
   "@vue/runtime-vapor": "3.6.0-rc.17"
   "@xstate/vue": "6.0.0-alpha.3"
   lighthouse: "13.6.0"
@@ -47,6 +42,6 @@ catalog:
   tsrs: "7.1.0-beta.tsrs3"
   vite-plus: "1.7.0"
   vitest: "5.1.0"
-  vize: "0.830.0"
+  vize: "0.832.0"
   vue: "3.6.0-rc.17"
   xstate: "6.0.0-alpha.61"
