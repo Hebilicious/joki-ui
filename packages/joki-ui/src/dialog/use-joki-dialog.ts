@@ -105,10 +105,15 @@ export function useJokiDialog(options: JokiDialogOptions) {
   });
 
   const listeners = {
-    // Escape. The browser would close the dialog itself; the model closes it instead, so `dismissible` can refuse.
+    // Escape. The browser would close the dialog itself; the model closes it instead, so `dismissible` can refuse. A
+    // script's `showModal()` reaches the model only with the `toggle` event, a task of its own: an Escape before it
+    // finds the model still closed, so the dialog itself is closed; the `toggle` that follows does not report it open.
     onCancel(event: Event) {
       event.preventDefault();
-      if (options.dismissible()) open.value = false;
+      if (!options.dismissible()) return;
+      const element = dialog.value;
+      if (open.value) open.value = false;
+      else if (element !== null) hide(element);
     },
     // The dialog opened without the model: a script's `showModal()` after hydration, such as joki-ui/early's
     // `openDialogOnInput` on its shortcut. The model opens, and `show` keeps the dialog's focus as it is.

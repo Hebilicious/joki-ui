@@ -110,7 +110,8 @@ name. After hydration the parts that are rendered decide, so a Title removed lat
 A page may open the server-rendered `<dialog>` with `showModal()` from an inline script before the app loads, such as
 with [`openDialogOnInput`](#before-hydration-joki-uiearly). On hydration the dialog adopts it: `v-model:open` becomes
 `true`, and the focus, the caret and the text typed so far stay as they are. A `showModal()` from a script after
-hydration opens it too, and `v-model:open` follows.
+hydration opens it too, and `v-model:open` follows; an Escape pressed before `v-model:open` has followed still closes
+it.
 
 Chromium stops letting a page cancel Escape when it is pressed again and again with no other input in between, so
 with `dismissible` set to `false`, Escape pressed several times in a row still closes the dialog (the third press, in
