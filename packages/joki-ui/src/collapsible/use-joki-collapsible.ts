@@ -25,19 +25,36 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
   const state = computed(() => (open.value ? "open" : "closed"));
   const disabledAttribute = () => (options.disabled() ? "" : undefined);
 
-  /** Writes the panel's height, measured even while closed, where the `<details>` and its content inherit it. */
-  function measure(): void {
+  /**
+   * Writes the panel's height, where the `<details>` and its content inherit it, from a ResizeObserver entry: the
+   * observer reports it after the browser's own layout, so nothing here forces one.
+   */
+  function writeHeight(entries: readonly ResizeObserverEntry[]): void {
+    const size = entries[entries.length - 1]?.borderBoxSize[0];
+    if (size === undefined || details.value === null) return;
+    details.value.style.setProperty(PANEL_HEIGHT, `${size.blockSize}px`);
+  }
+
+  /**
+   * Reads the closed panel's height just before it opens, so a transition runs towards it. The observer cannot give
+   * it: the browser skips the content of a closed `<details>`, and reports no size for it. This read comes from a
+   * click or a change to `open`, never from mounting.
+   */
+  function measureBeforeOpening(): void {
     const element = panel.value;
-    if (element === null || details.value === null) return;
+    if (element === null || details.value === null || details.value.open) return;
     details.value.style.setProperty(PANEL_HEIGHT, `${element.getBoundingClientRect().height}px`);
   }
+  // `v-model:open` opening it: before the root's `open` binding writes the change to the element.
+  watch(open, (shown) => shown && measureBeforeOpening(), { flush: "sync" });
 
   onMounted(() => {
     const element = details.value;
     if (element !== null && element.open !== open.value) open.value = element.open;
   });
 
-  // The height follows the panel: measured once it mounts, and again when its content grows or shrinks.
+  // While open, the height follows the panel: the observer reports it once the panel shows, then again when its content
+  // grows or shrinks. Reading the height at mount instead would force a style and layout pass while the page hydrates.
   let resizes: ResizeObserver | undefined;
   watch(
     panel,
@@ -45,8 +62,7 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
       resizes?.disconnect();
       resizes = undefined;
       if (element === null) return;
-      measure();
-      resizes = new ResizeObserver(measure);
+      resizes = new ResizeObserver(writeHeight);
       resizes.observe(element);
     },
     { flush: "sync" },
@@ -68,12 +84,9 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
     "data-disabled": disabledAttribute(),
     onClick: (event: MouseEvent) => {
       // A click, or Enter or Space, on a disabled summary would still toggle its `<details>`; it stays focusable.
-      if (options.disabled()) {
-        event.preventDefault();
-        return;
-      }
+      if (options.disabled()) event.preventDefault();
       // Before the browser toggles it, so a transition starts towards the panel's current height.
-      measure();
+      else measureBeforeOpening();
     },
   }));
 
