@@ -42,6 +42,24 @@ async function closed(element: HTMLDialogElement): Promise<void> {
 const BACKDROP = { x: 5, y: 5 };
 
 describe("JokiDialog, hydration", () => {
+  test("with hasTitle and hasDescription, the server HTML names and describes the dialog, and hydration keeps it", async () => {
+    const html = await renderToHtml("./fixtures/ProfileDialog.vue", { open: false });
+    const parsed = new DOMParser().parseFromString(html, "text/html").querySelector("dialog")!;
+    const title = parsed.ownerDocument.getElementById(parsed.getAttribute("aria-labelledby") ?? "");
+    const description = parsed.ownerDocument.getElementById(parsed.getAttribute("aria-describedby") ?? "");
+    expect(title?.textContent).toBe("Profile settings");
+    expect(description?.textContent).toBe("Change how others see you.");
+    // `hydrate` rejects when Vue logs a hydration mismatch.
+    await hydrate(withModel(ProfileDialog, { open: false }, "open"), {
+      html,
+      beforeHydrate(container) {
+        container.querySelector("dialog")!.showModal();
+      },
+    });
+    await waitFor(() => expect(openState()).toBe("open"));
+    expect(dialog().getAttribute("aria-describedby")).toBe(description?.id);
+  });
+
   test("adopts a dialog that a script opened and typed into before hydration: open, v-model:open true, text, caret and focus kept, no mismatch", async () => {
     const html = await renderToHtml("./fixtures/ProfileDialog.vue", { open: false });
     // `hydrate` rejects when Vue logs a hydration mismatch.

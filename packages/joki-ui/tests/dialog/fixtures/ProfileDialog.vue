@@ -37,7 +37,7 @@ const REGIONS = [
   <div :class="{ tall: props.tall }">
     <JokiDialog v-model:open="open" :dismissible="props.dismissible">
       <JokiDialogTrigger v-if="props.withTrigger">Edit profile</JokiDialogTrigger>
-      <JokiDialogContent class="dialog">
+      <JokiDialogContent class="dialog" has-title has-description>
         <JokiDialogTitle>Profile settings</JokiDialogTitle>
         <JokiDialogDescription>Change how others see you.</JokiDialogDescription>
         <template v-if="!props.textOnly">

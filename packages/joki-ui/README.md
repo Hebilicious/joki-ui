@@ -69,15 +69,25 @@ would have to hand you its bindings to place yourself.
 | `v-model:open` | `boolean` | `false` | Whether the dialog is open                                                                    |
 | `dismissible`  | `boolean` | `true`  | Whether Escape and a click on the backdrop close it; the trigger, Close and `open` always can |
 
+| `JokiDialogContent` prop | Type      | Default | Meaning                                                                         |
+| ------------------------ | --------- | ------- | ------------------------------------------------------------------------------- |
+| `has-title`              | `boolean` | `false` | A `JokiDialogTitle` is inside: the server HTML carries `aria-labelledby`        |
+| `has-description`        | `boolean` | `false` | A `JokiDialogDescription` is inside: the server HTML carries `aria-describedby` |
+
 `JokiDialogContent` renders a `<dialog>`, always in the page, and opens it with `showModal()`: the browser puts it in
 the top layer, makes the rest of the page inert and draws its `::backdrop`. `JokiDialogTitle` (an `<h2>`) names it and
-`JokiDialogDescription` (a `<p>`) describes it, through `aria-labelledby` and `aria-describedby` once the page has
-hydrated. `JokiDialogTrigger` opens it and `JokiDialogClose` closes it; both are `<button>`s and take `as`.
+`JokiDialogDescription` (a `<p>`) describes it, through `aria-labelledby` and `aria-describedby`.
+`JokiDialogTrigger` opens it and `JokiDialogClose` closes it; both are `<button>`s and take `as`.
+
+The Title and the Description are set up after the `<dialog>`'s attributes are written, so on their own they add the
+references only once the page has hydrated. Set `has-title` and `has-description` on `JokiDialogContent` to say they
+are inside: the server HTML then carries their references, and a dialog that a script opens before hydration has its
+name. After hydration the parts that are rendered decide, so a Title removed later removes its reference.
 
 ```vue
 <JokiDialog v-model:open="open">
   <JokiDialogTrigger>Search</JokiDialogTrigger>
-  <JokiDialogContent class="search-dialog">
+  <JokiDialogContent class="search-dialog" has-title>
     <JokiDialogTitle>Search the docs</JokiDialogTitle>
     <input type="search" aria-label="Search" />
     <JokiDialogClose>Close</JokiDialogClose>
