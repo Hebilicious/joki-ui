@@ -4,6 +4,15 @@ import { useFamily } from "../shared/context.js";
 import { DIALOG } from "./dialog-context.js";
 import { useJokiDialog } from "./use-joki-dialog.js";
 
+const props = withDefaults(
+  defineProps<{
+    /** Whether a JokiDialogTitle is inside, so the server HTML can name the dialog. */
+    readonly hasTitle?: boolean;
+    /** Whether a JokiDialogDescription is inside, so the server HTML can describe the dialog. */
+    readonly hasDescription?: boolean;
+  }>(),
+  { hasTitle: false, hasDescription: false },
+);
 const family = useFamily(DIALOG, "JokiDialogContent", "JokiDialog");
 const element = useTemplateRef<HTMLDialogElement>("dialog");
 const { listeners } = useJokiDialog({
@@ -13,12 +22,14 @@ const { listeners } = useJokiDialog({
   dismissible: family.dismissible,
 });
 
-// The Title and the Description are set up after the dialog's attributes are rendered, on the server too, so the
-// references appear once the page is hydrated; the server HTML and the first client render then agree.
+// The Title and the Description are set up after the dialog's attributes are rendered, on the server too. Until the
+// dialog mounts, `hasTitle` and `hasDescription` say whether they are inside, the same on the server and in the first
+// client render; from then on, the parts that are set up decide.
 const mounted = shallowRef(false);
 onMounted(() => {
   mounted.value = true;
 });
+const reference = (said: boolean, present: boolean, id: string) => ((mounted.value ? present : said) ? id : undefined);
 </script>
 
 <template>
@@ -26,8 +37,8 @@ onMounted(() => {
     ref="dialog"
     :id="family.elements.panelId"
     tabindex="-1"
-    :aria-labelledby="mounted && family.hasTitle.value ? family.titleId : undefined"
-    :aria-describedby="mounted && family.hasDescription.value ? family.descriptionId : undefined"
+    :aria-labelledby="reference(props.hasTitle, family.hasTitle.value, family.titleId)"
+    :aria-describedby="reference(props.hasDescription, family.hasDescription.value, family.descriptionId)"
     :data-state="family.open.value ? 'open' : 'closed'"
     @cancel="listeners.onCancel"
     @toggle="listeners.onToggle"
