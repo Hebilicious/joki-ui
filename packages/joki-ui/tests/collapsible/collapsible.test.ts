@@ -51,23 +51,62 @@ describe("JokiCollapsible", () => {
   });
 
   describe("--joki-panel-height", () => {
-    test("holds the panel's height while closed, so a height transition runs from 0 to it", async () => {
-      const { container } = render(ShippingCollapsible);
-      // Three steps, 0, half and full height, and a delay that starts the transition at its middle: the height shows
-      // the transition's two ends without timing it. Chromium neither lists nor reports this pseudo-element's
-      // transitions, so the computed height is what a test can read.
+    /** Three steps, 0, half and full height, and a delay that starts the transition at its middle: the height shows
+     * the transition's two ends without timing it. Chromium neither lists nor reports this pseudo-element's
+     * transitions, so the computed height is what a test can read. */
+    function addHeightTransition(container: HTMLElement): void {
       const style = container.appendChild(document.createElement("style"));
       style.textContent = `
         .shipping::details-content { height: 0; overflow: clip; transition: height 600s steps(3, jump-none) -300s; }
         .shipping[open]::details-content { height: var(--joki-panel-height); }`;
+    }
+    const contentHeight = () => getComputedStyle(details(), "::details-content").height;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+    test.each([
+      ["a click on the summary", () => userEvent.click(trigger())],
+      ["v-model:open", () => userEvent.click(screen.getByRole("button", { name: "Toggle from outside" }))],
+    ])("holds the closed panel's height as %s opens it, so a height transition runs from 0 to it", async (_, opens) => {
+      const { container } = render(ShippingCollapsible);
+      addHeightTransition(container);
       const full = panel().getBoundingClientRect().height;
-      expect(panelHeight()).toBe(`${full}px`);
+      await opens();
+      await waitFor(() => expect(contentHeight()).toBe(`${full / 2}px`));
+    });
+
+    test("a panel whose content grew while closed opens towards its new height", async () => {
+      const { container } = render(ShippingCollapsible);
+      addHeightTransition(container);
+      await userEvent.click(screen.getByRole("button", { name: "Add a line" }));
+      const full = panel().getBoundingClientRect().height;
       await userEvent.click(trigger());
-      await waitFor(() => expect(getComputedStyle(details(), "::details-content").height).toBe(`${full / 2}px`));
+      await waitFor(() => expect(contentHeight()).toBe(`${full / 2}px`));
+    });
+
+    test.each([
+      ["a closed", false],
+      ["an open", true],
+    ])("mounting %s collapsible reads no layout, so it forces no style and layout pass", async (_, initialOpen) => {
+      // `getBoundingClientRect` makes the browser compute style and layout at once, while the page hydrates.
+      const original = Element.prototype.getBoundingClientRect;
+      let reads = 0;
+      Element.prototype.getBoundingClientRect = function (this: Element) {
+        if (this.classList.contains("shipping-panel")) reads += 1;
+        return original.call(this);
+      };
+      try {
+        render(ShippingCollapsible, { props: { initialOpen } });
+        await frame();
+        await frame();
+        expect(reads).toBe(0);
+      } finally {
+        Element.prototype.getBoundingClientRect = original;
+      }
     });
 
     test("follows the panel when its content grows while open", async () => {
       render(ShippingCollapsible, { props: { initialOpen: true } });
+      await waitFor(() => expect(panelHeight()).toBe(`${panel().getBoundingClientRect().height}px`));
       const before = panelHeight();
       await userEvent.click(screen.getByRole("button", { name: "Add a line" }));
       await waitFor(() => expect(panelHeight()).not.toBe(before));

@@ -230,8 +230,10 @@ closes before hydration stays as it is, and `open` takes its state on mount.
 A disabled trigger carries `aria-disabled` and `data-disabled`. `disabled` stops only the trigger: `v-model:open`, find
 in page and a fragment still open the panel.
 
-The `<details>` carries `--joki-panel-height`, the panel's height in pixels, measured while closed too and again when
-its content changes size, for an open and close animation of the `<details>`'s content box:
+The `<details>` carries `--joki-panel-height`, the panel's height in pixels, for an open and close animation of the
+`<details>`'s content box. The closed panel is measured just before a click on the summary or `v-model:open` opens
+it; while open, a `ResizeObserver` follows its size. Mounting reads no layout, so a page with many collapsibles
+hydrates without a forced style and layout pass for each:
 
 ```css
 .shipping::details-content {
@@ -245,7 +247,9 @@ its content changes size, for an open and close animation of the `<details>`'s c
 ```
 
 Keep the panel at its own height: the variable measures it. Before hydration the variable is unset, so the `auto`
-fallback opens the panel without a transition.
+fallback opens the panel without a transition. A panel that the browser opens itself, for find in page or a link's
+fragment, is not measured first: it opens towards the height last measured, which the `ResizeObserver` then corrects,
+or without a transition when it was never measured.
 
 ### `JokiTabs`
 
