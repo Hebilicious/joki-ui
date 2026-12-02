@@ -1,0 +1,6 @@
+{
+  // The build's declarations cover only the library: `vize check --declaration` emits every file the tsconfig
+  // includes and keeps their common root, so the tests and configs would push the declarations into dist/types/src.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

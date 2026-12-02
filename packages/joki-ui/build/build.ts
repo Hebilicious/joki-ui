@@ -44,6 +44,6 @@ for (const target of ["client", "server"] as const) {
 
 execFileSync(
   fileURLToPath(new URL("../node_modules/.bin/vize", import.meta.url)),
-  ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "--declaration", "--declaration-dir", "dist/types", "src"],
+  ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.build.json", "--declaration", "--declaration-dir", "dist/types", "src"],
   { cwd: root, stdio: "inherit" },
 );

@@ -1,0 +1,13 @@
+diff --git a/dist/plugin-Cp3tmIT5.mjs b/dist/plugin-Cp3tmIT5.mjs
+index 23bdb656cba0c1a87b8cfeff35c72846dc3493c7..b8b7e3c297379f83793b665edfff2f165c61f5cf 100644
+--- a/dist/plugin-Cp3tmIT5.mjs
++++ b/dist/plugin-Cp3tmIT5.mjs
+@@ -1243,7 +1243,7 @@ function getCompileOptionsForRequest(state, ssr, file) {
+ 		...state.srcResolutions?.size ? { srcResolutions: state.srcResolutions } : {},
+ 		sourceMap: mergedOptions?.sourceMap ?? (!state.isProduction || !!state.viteBuildSourcemap),
+ 		ssr,
+-		vapor: !ssr && (mergedOptions?.vapor ?? false),
++		vapor: mergedOptions?.vapor ?? false,
+ 		customRenderer: mergedOptions?.customRenderer ?? false,
+ 		templateSyntax: mergedOptions?.templateSyntax ?? "standard",
+ 		templateComments: !state.isProduction,

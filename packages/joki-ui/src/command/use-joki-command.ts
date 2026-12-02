@@ -72,10 +72,10 @@ export function useJokiCommand(options: JokiCommandOptions) {
         role: "combobox",
         autocomplete: "off",
         autocapitalize: "none",
-        spellcheck: "false",
-        "aria-expanded": "true",
+        spellcheck: "false" as const,
+        "aria-expanded": "true" as const,
         "aria-controls": listId,
-        "aria-autocomplete": "list",
+        "aria-autocomplete": "list" as const,
         "aria-activedescendant": core.activeDescendant(),
         onKeydown: (event: KeyboardEvent) => {
           if (core.navigate(event)) return;
