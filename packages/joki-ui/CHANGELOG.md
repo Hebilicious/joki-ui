@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.1...joki-ui@0.3.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **dialog:** Escape closes a dialog that a script opened before its toggle event ([#34](https://github.com/Hebilicious/joki-ui/issues/34)) ([79e8fa4](https://github.com/Hebilicious/joki-ui/commit/79e8fa478b8b19d129c69de2aacc6d3a5f185b4c))
+
 ## [0.3.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.0...joki-ui@0.3.1) (2026-12-02)
 
 

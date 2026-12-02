@@ -1,6 +1,6 @@
 {
   "name": "joki-ui",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Accessible, unstyled menus, selects and popovers for Vue Vapor, on the browser's top layer.",
   "license": "MIT",
   "repository": {
