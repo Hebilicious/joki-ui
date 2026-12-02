@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.0...joki-ui@0.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **build:** move to vize 0.830.0, patch its Vite plugin so multi-root Vapor components hydrate ([#32](https://github.com/Hebilicious/joki-ui/issues/32)) ([53b4e91](https://github.com/Hebilicious/joki-ui/commit/53b4e91069a82ae2db7a32c0b9b37094a59bd610))
+
 ## [0.3.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.2.0...joki-ui@0.3.0) (2026-12-02)
 
 
