@@ -151,6 +151,19 @@ describe("JokiDialog", () => {
     await closed(element);
   });
 
+  test("Escape before the toggle event of a script's showModal() closes it, and v-model:open stays false", async () => {
+    const { container } = renderProfile();
+    const element = container.querySelector("dialog")!;
+    // As joki-ui/early's `openDialogOnInput` does on its shortcut after hydration. The browser queues the `toggle` event
+    // that tells the component as a task of its own, so an Escape pressed at once fires `cancel` first. A `cancel`
+    // dispatched in the same task stands in for that Escape: a real key press cannot be timed into that gap.
+    element.showModal();
+    element.dispatchEvent(new Event("cancel", { cancelable: true }));
+    await settle();
+    expect(element.open).toBe(false);
+    expect(openState()).toBe("closed");
+  });
+
   test("a script's close() closes it, and v-model:open follows", async () => {
     renderProfile();
     const element = await openWithTrigger();
