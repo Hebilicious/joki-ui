@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.2.0...joki-ui@0.3.0) (2026-12-02)
+
+
+### Features
+
+* **dialog:** has-title and has-description put the dialog's name in the server HTML ([#30](https://github.com/Hebilicious/joki-ui/issues/30)) ([5064742](https://github.com/Hebilicious/joki-ui/commit/50647424b0f54e2cedbae5af9281d1351f863235))
+
+
+### Performance Improvements
+
+* **collapsible:** read no layout when a collapsible mounts ([#29](https://github.com/Hebilicious/joki-ui/issues/29)) ([d2a7cfa](https://github.com/Hebilicious/joki-ui/commit/d2a7cfa2b334fd62894d855b049b3e0a900e637d))
+
 ## [0.2.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.1.0...joki-ui@0.2.0) (2026-12-01)
 
 
