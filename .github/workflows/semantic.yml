@@ -9,10 +9,9 @@ permissions:
   contents: read
   pull-requests: read
 
-concurrency:
-  group: semantic-${{ github.ref }}
-  cancel-in-progress: true
-
+# No concurrency group: two events on one commit (a push and an edit of the description) start two runs at once, and
+# cancelling one can leave the cancelled run as the newest check of the commit, which blocks the merge. Each run reads
+# the current title, so letting both finish costs a few seconds.
 jobs:
   semantic:
     name: semantic
