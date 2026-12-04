@@ -1,19 +1,127 @@
-# joki-ui
+<div align="center">
 
-Accessible, unstyled menus, selects and popovers for Vue Vapor, on the browser's top layer.
+# 🪁 joki-ui
 
-The library is in [`packages/joki-ui`](packages/joki-ui/README.md). [`packages/vapor-testing`](packages/vapor-testing/README.md)
-renders Vapor components in Chromium for its tests and is not published. The work is tracked in Quadratique, project
-`JOKI`.
+**Accessible, unstyled components for Vue Vapor. Every popup opens in the browser's top layer.**
 
-## Development
+[![CI](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/joki-ui)](https://www.npmjs.com/package/joki-ui)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Vue Vapor](https://img.shields.io/badge/Vue_3.6-Vapor-42b883?logo=vuedotjs&logoColor=white)
+![XState](https://img.shields.io/badge/XState-2c3e50?logo=xstate&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![WAI-ARIA](https://img.shields.io/badge/WAI--ARIA-patterns-005a9c)
+![Moon](https://img.shields.io/badge/monorepo-moon-6E56CF)
 
-proto installs Node, pnpm and Moon at the versions in `.prototools` (`proto install`). Moon runs every operation.
+</div>
+
+> [!WARNING]
+> joki-ui is a work in progress. The package is `0.x`: a minor release can break its API. Pin an exact version.
+
+## ✨ What joki-ui is
+
+joki-ui is a component library for Vue. It is **Vapor native**: it is written for Vue's Vapor mode, with no virtual DOM.
+
+- ♿ **Accessible.** Each component follows a WAI-ARIA pattern. It sets the roles, the `aria-` attributes, the keyboard and the focus for you.
+- 🎨 **Unstyled.** joki-ui gives the behavior only. You write the classes and every style.
+- 🔝 **Top layer.** Popups open in the browser's top layer. A parent's `overflow`, `z-index` or `transform` cannot clip them.
+- 🖥️ **Server rendering.** The components render on the server and hydrate in the browser.
+- 🪶 **Small.** Your bundler keeps only the components that you import. joki-ui alone is about 7 kB with gzip.
+
+## 🧩 Components
+
+| Component | Use it for | Pattern |
+| --- | --- | --- |
+| 💬 `JokiDialog` | A modal window, on the native `<dialog>` | Modal dialog |
+| 🎈 `JokiPopover` | A panel beside a button | Dialog or region |
+| 📋 `JokiMenu` | A list of actions, or a context menu | Menu button |
+| 🔽 `JokiSelect` | A choice from a list, with an optional search | Combobox with a listbox |
+| ⌨️ `JokiCommand` | A command palette or a search list | Combobox with a listbox |
+| 📂 `JokiCollapsible` | A section that opens and closes, on `<details>` | Disclosure |
+| 🗂️ `JokiTabs` | Panels that you switch with tabs | Tabs |
+
+🚧 **More components will come over time.**
+
+## 🚀 Quick start
+
+### 1. Install
 
 ```sh
-moon run verify                 # every check: type check and browser tests of each package
-moon run joki-ui:test           # one package's tests, in Chromium
-moon run joki-ui:typecheck      # one package's types
+pnpm add joki-ui vue xstate @xstate/vue
 ```
 
-Moon installs the Node dependencies and Chromium before the tasks that need them.
+Vue, `xstate` and `@xstate/vue` are peer dependencies. If your app already uses XState, joki-ui shares that copy.
+
+### 2. Use a component
+
+Each component is a family: a root that keeps the state, and parts inside it. Each part renders its own element. Put your classes on the parts.
+
+```vue
+<script setup lang="ts" vapor>
+import { ref } from "vue";
+import { JokiPopover, JokiPopoverContent, JokiPopoverTrigger } from "joki-ui";
+
+const open = ref(false);
+</script>
+
+<template>
+  <JokiPopover v-model:open="open" :placement="{ side: 'bottom', offset: 6 }">
+    <JokiPopoverTrigger class="button">Details</JokiPopoverTrigger>
+    <JokiPopoverContent class="panel" aria-label="Details">
+      Hello from the top layer.
+    </JokiPopoverContent>
+  </JokiPopover>
+</template>
+```
+
+### 3. Style it
+
+Write your own CSS. joki-ui sets `data-` attributes for state, such as `data-state="open"` and `data-highlighted`:
+
+```css
+.panel[data-state="open"] {
+  animation: fade-in 120ms ease-out;
+  transform-origin: var(--joki-transform-origin);
+}
+```
+
+## 📚 Documentation
+
+The [package README](packages/joki-ui/README.md) has the full reference:
+
+| Section | Contents |
+| --- | --- |
+| [Components](packages/joki-ui/README.md#components) | The props, events and keyboard of each component |
+| [Before hydration](packages/joki-ui/README.md#before-hydration-joki-uiearly) | `joki-ui/early`: a small inline script that opens dialogs and selects tabs before the app loads |
+| [Placement](packages/joki-ui/README.md#placement) | Where a popup opens, with a script or with CSS anchor positioning |
+| [Styling](packages/joki-ui/README.md#styling) | The `data-` attributes and the CSS custom properties |
+| [Size against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) | The bundle size, compared with ui-sdk |
+
+## 📦 Packages
+
+| Package | Use |
+| --- | --- |
+| [`joki-ui`](packages/joki-ui/README.md) | 🪁 The component library, published to npm |
+| [`@joki-ui/vapor-testing`](packages/vapor-testing/README.md) | 🧪 Renders Vapor components in Chromium for the tests. Not published |
+
+## 🛠️ Development
+
+[proto](https://moonrepo.dev/proto) installs Node, pnpm and Moon at the versions in `.prototools`. [Moon](https://moonrepo.dev) runs every task. Moon installs the Node dependencies and Chromium before the tasks that need them.
+
+```sh
+proto install
+moon run verify   # every check, as in CI
+```
+
+| Command | Use |
+| --- | --- |
+| `moon run verify` | Run every check: the types and the browser tests of each package, the size against ui-sdk, and the npm package as an app installs it |
+| `moon run joki-ui:test` | Run the tests of joki-ui, in Chromium |
+| `moon run joki-ui:typecheck` | Check the types of joki-ui |
+| `moon run joki-ui:size` | Compare the bundle size with ui-sdk |
+
+The work is tracked in Quadratique, in the project `JOKI`. Pull requests are squash-merged, with titles like `fix(menu): close on Tab`.
+
+## 📄 License
+
+[MIT](packages/joki-ui/LICENSE)
