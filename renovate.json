@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Keep the libraries that packages/bundle-eval compares with joki-ui at their latest versions. Every other dependency stays as it is.",
+  "extends": [":semanticCommits"],
+  "enabledManagers": ["npm"],
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "matchPackageNames": ["*"],
+      "enabled": false
+    },
+    {
+      "description": "The compared libraries, in the workspace catalog. Renovate waits a day after a release, because pnpm refuses a version younger than its minimum release age.",
+      "matchPackageNames": ["reka-ui", "@headlessui/vue", "@ark-ui/vue", "@ui-sdk/vue", "@ui-sdk/core"],
+      "enabled": true,
+      "groupName": "bundle-eval libraries",
+      "semanticCommitType": "build",
+      "semanticCommitScope": "bundle-eval",
+      "minimumReleaseAge": "1 day"
+    }
+  ]
+}

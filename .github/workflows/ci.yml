@@ -141,6 +141,15 @@ jobs:
         if: github.event_name != 'pull_request'
         run: moon run verify
 
+      # bundle-eval:compare writes its tables to a file that Moon restores on a cache hit too, so the summary shows
+      # them whether the task ran or Moon replayed it. A pull request that does not affect the task has no file.
+      - name: Show the bundle size comparison
+        if: always()
+        run: |
+          if [ -f packages/bundle-eval/dist/results.md ]; then
+            cat packages/bundle-eval/dist/results.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Save the toolchain
         if: steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
