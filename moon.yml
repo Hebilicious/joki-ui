@@ -10,6 +10,6 @@ toolchains:
 
 tasks:
   verify:
-    description: "Every check: the type check and the browser tests of each package, joki-ui's size against ui-sdk, and the npm package as an app installs it."
+    description: "Every check: the type check and the browser tests of each package, joki-ui's size against ui-sdk, the bundle size comparison with other headless libraries, and the npm package as an app installs it."
     command: "noop"
-    deps: ["joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test"]
+    deps: ["joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test", "bundle-eval:compare"]

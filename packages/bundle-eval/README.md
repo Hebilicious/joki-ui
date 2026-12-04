@@ -45,10 +45,18 @@ The sizes are raw, gzip and Brotli, each at its highest level, in kB.
   the mount need, not the runtime code that real templates add. `moon run joki-ui:size` builds complete pages with
   joki-ui and ui-sdk.
 - Headless UI does not place its popups. An app adds a positioning library, such as Floating UI, to it.
-- The task is a comparison, not a check: it never fails on a size, and `moon run verify` does not run it.
+- The task is a comparison, not a check: it never fails on a size. `moon run verify` runs it, so CI runs it on each
+  pull request that changes an input and on each push to `main`. CI copies `dist/results.md` to the job summary.
+
+## Updates
+
+Renovate opens a pull request when Reka UI, Headless UI, Ark UI or ui-sdk publishes a new version, and merges it
+when every required check passes ([`renovate.json`](../../renovate.json)). ui-sdk is also the reference of `joki-ui:size`, so its update runs that check
+too.
 
 ## Add a library
 
 1. Add the package to the workspace catalog with an exact version: `pnpm add -D <package>@<version>` in this folder.
 2. Add an entry to `libraries` in [`src/libraries.ts`](src/libraries.ts), with the exports of each family.
-3. Run `moon run bundle-eval:test`. It fails when a listed export does not exist.
+3. Add the package to `matchPackageNames` in [`renovate.json`](../../renovate.json).
+4. Run `moon run bundle-eval:test`. It fails when a listed export does not exist.

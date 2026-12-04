@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Keep the libraries that packages/bundle-eval compares with joki-ui at their latest versions. Every other dependency stays as it is.",
+  "extends": [
+    ":semanticCommits"
+  ],
+  "enabledManagers": [
+    "npm"
+  ],
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "*"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The compared libraries, in the workspace catalog. Renovate merges the update when every required check passes.",
+      "matchPackageNames": [
+        "reka-ui",
+        "@headlessui/vue",
+        "@ark-ui/vue",
+        "@ui-sdk/vue",
+        "@ui-sdk/core"
+      ],
+      "enabled": true,
+      "groupName": "bundle-eval libraries",
+      "semanticCommitType": "build",
+      "semanticCommitScope": "bundle-eval",
+      "automerge": true
+    }
+  ]
+}
