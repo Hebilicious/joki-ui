@@ -1,0 +1,23 @@
+{
+  "name": "@joki-ui/bundle-eval",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compare the JavaScript that joki-ui and other headless Vue libraries add to an app.",
+  "type": "module",
+  "devDependencies": {
+    "@ark-ui/vue": "catalog:",
+    "@headlessui/vue": "catalog:",
+    "@types/node": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/vue": "catalog:",
+    "@vizejs/vite-plugin": "catalog:",
+    "@xstate/vue": "catalog:",
+    "reka-ui": "catalog:",
+    "tsrs": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
+    "vize": "catalog:",
+    "vue": "catalog:",
+    "xstate": "catalog:"
+  }
+}

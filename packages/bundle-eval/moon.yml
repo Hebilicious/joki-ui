@@ -1,0 +1,35 @@
+language: "typescript"
+layer: "tool"
+
+project:
+  title: "@joki-ui/bundle-eval"
+  description: "Compares the JavaScript that joki-ui and other headless Vue libraries add to an app."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+# The workspace-wide inputs are in `.moon/tasks/all.yml`.
+fileGroups:
+  sources: ["src/**/*", "tests/**/*", "tsconfig.json", "vitest.config.ts"]
+
+tasks:
+  typecheck:
+    description: "Type-check the comparison and its test."
+    command: "vize"
+    args: ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "src", "tests"]
+    inputs: ["@group(sources)"]
+
+  test:
+    description: "Check that each library still exports every part that the comparison imports."
+    command: "vp"
+    args: ["test", "run", "--config", "vitest.config.ts"]
+    inputs: ["@group(sources)", "/packages/joki-ui/src/index.ts"]
+
+  compare:
+    description: "Build the same component families from joki-ui, Reka UI, Headless UI, Ark UI and ui-sdk, and print their sizes. Moon replays the result until an input changes."
+    command: "node"
+    args: ["src/compare.ts"]
+    # joki-ui is measured as npm ships it. The library versions come from the lockfile (a workspace-wide input).
+    deps: ["joki-ui:build"]
+    inputs: ["src/**/*", "/packages/joki-ui/dist/client/**/*"]
+    outputs: ["dist/results.md"]

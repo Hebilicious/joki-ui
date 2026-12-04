@@ -103,6 +103,7 @@ The [package README](packages/joki-ui/README.md) has the full reference:
 | --- | --- |
 | [`joki-ui`](packages/joki-ui/README.md) | 🪁 The component library, published to npm |
 | [`@joki-ui/vapor-testing`](packages/vapor-testing/README.md) | 🧪 Renders Vapor components in Chromium for the tests. Not published |
+| [`@joki-ui/bundle-eval`](packages/bundle-eval/README.md) | 📏 Compares the bundle size of joki-ui with other headless Vue libraries. Not published |
 
 ## 🛠️ Development
 
@@ -119,6 +120,7 @@ moon run verify   # every check, as in CI
 | `moon run joki-ui:test` | Run the tests of joki-ui, in Chromium |
 | `moon run joki-ui:typecheck` | Check the types of joki-ui |
 | `moon run joki-ui:size` | Compare the bundle size with ui-sdk |
+| `moon run bundle-eval:compare` | Compare the bundle size with Reka UI, Headless UI, Ark UI and ui-sdk ([bundle eval](packages/bundle-eval/README.md)) |
 
 The work is tracked in Quadratique, in the project `JOKI`. Pull requests are squash-merged, with titles like `fix(menu): close on Tab`.
 
