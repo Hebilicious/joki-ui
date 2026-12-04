@@ -2,6 +2,7 @@ projects:
   workspace: "."
   joki-ui: "packages/joki-ui"
   vapor-testing: "packages/vapor-testing"
+  bundle-eval: "packages/bundle-eval"
 
 defaultProject: "workspace"
 telemetry: false

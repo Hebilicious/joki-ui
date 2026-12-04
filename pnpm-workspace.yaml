@@ -29,6 +29,8 @@ minimumReleaseAgeExclude:
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
 catalog:
+  '@ark-ui/vue': 5.40.1
+  '@headlessui/vue': 1.7.23
   "@testing-library/dom": "^10.4.2"
   "@types/node": "^24.0.0"
   "@ui-sdk/core": "0.1.0-beta.20"
@@ -39,6 +41,7 @@ catalog:
   "@xstate/vue": "6.0.0-alpha.3"
   lighthouse: "13.6.0"
   playwright: "1.62.0"
+  reka-ui: 2.12.0
   tsrs: "7.1.0-beta.tsrs3"
   vite-plus: "1.7.0"
   vitest: "5.1.0"
