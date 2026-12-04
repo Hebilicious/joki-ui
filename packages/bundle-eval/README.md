@@ -50,8 +50,8 @@ The sizes are raw, gzip and Brotli, each at its highest level, in kB.
 
 ## Updates
 
-Renovate opens a pull request when Reka UI, Headless UI, Ark UI or ui-sdk publishes a new version
-([`renovate.json`](../../renovate.json)). ui-sdk is also the reference of `joki-ui:size`, so its update runs that check
+Renovate opens a pull request when Reka UI, Headless UI, Ark UI or ui-sdk publishes a new version, and merges it
+when every required check passes ([`renovate.json`](../../renovate.json)). ui-sdk is also the reference of `joki-ui:size`, so its update runs that check
 too.
 
 ## Add a library
