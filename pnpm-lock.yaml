@@ -239,6 +239,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.20
+      '@ui-sdk/vue':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.17)
       '@vizejs/vite-plugin':
         specifier: 'catalog:'
         version: 0.832.0(@types/node@24.19.2)(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.2))(vite-plus@1.7.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(playwright@1.62.0))(vue@3.6.0-rc.17)

@@ -66,6 +66,20 @@ export const libraries: readonly Library[] = [
     },
   },
   {
+    name: "ui-sdk",
+    source: "@ui-sdk/vue",
+    vapor: false,
+    exports: {
+      popover: ["Popover", "PopoverTrigger", "PopoverContent"],
+      select: ["Select", "SelectTrigger", "SelectValue", "SelectContent", "SelectItem"],
+      dialog: ["Dialog", "DialogTrigger", "DialogContent", "DialogTitle", "DialogDescription", "DialogClose"],
+      menu: ["Menu", "MenuTrigger", "MenuContent", "MenuItem"],
+      command: ["Command", "CommandInput", "CommandList", "CommandItem", "CommandGroup", "CommandGroupLabel", "CommandEmpty"],
+      collapsible: ["Collapsible", "CollapsibleTrigger", "CollapsiblePanel"],
+      tabs: ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
+    },
+  },
+  {
     // Ark UI exports each family as one namespace object (`Popover.Root`, `Popover.Trigger`, …).
     name: "Ark UI",
     source: "@ark-ui/vue",

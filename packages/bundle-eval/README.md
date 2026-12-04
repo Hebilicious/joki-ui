@@ -18,6 +18,7 @@ the comparison, or to the lockfile runs the builds again (about 10 seconds).
 | Reka UI | `reka-ui` | the workspace catalog |
 | Headless UI | `@headlessui/vue` | the workspace catalog |
 | Ark UI | `@ark-ui/vue` | the workspace catalog |
+| ui-sdk | `@ui-sdk/vue` | the workspace catalog |
 
 For each library, the task builds the same component families with Vite for production, minified:
 
@@ -41,8 +42,8 @@ The sizes are raw, gzip and Brotli, each at its highest level, in kB.
 ## Limits
 
 - The entries import the components and render no template. The `+ Vue runtime` rows hold what the components and
-  the mount need, not the runtime code that real templates add. `moon run joki-ui:size` builds complete pages, against
-  ui-sdk.
+  the mount need, not the runtime code that real templates add. `moon run joki-ui:size` builds complete pages with
+  joki-ui and ui-sdk.
 - Headless UI does not place its popups. An app adds a positioning library, such as Floating UI, to it.
 - The task is a comparison, not a check: it never fails on a size, and `moon run verify` does not run it.
 

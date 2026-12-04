@@ -26,7 +26,7 @@ tasks:
     inputs: ["@group(sources)", "/packages/joki-ui/src/index.ts"]
 
   compare:
-    description: "Build the same component families from joki-ui, Reka UI, Headless UI and Ark UI, and print their sizes. Moon replays the result until an input changes."
+    description: "Build the same component families from joki-ui, Reka UI, Headless UI, Ark UI and ui-sdk, and print their sizes. Moon replays the result until an input changes."
     command: "node"
     args: ["src/compare.ts"]
     # joki-ui is measured as npm ships it. The library versions come from the lockfile (a workspace-wide input).
