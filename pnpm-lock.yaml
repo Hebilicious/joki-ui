@@ -177,11 +177,11 @@ catalogs:
       specifier: ^24.0.0
       version: 24.19.2
     '@ui-sdk/core':
-      specifier: 0.1.0-beta.20
-      version: 0.1.0-beta.20
+      specifier: 0.1.0-beta.24
+      version: 0.1.0-beta.24
     '@ui-sdk/vue':
-      specifier: 0.1.0-beta.20
-      version: 0.1.0-beta.20
+      specifier: 0.1.0-beta.24
+      version: 0.1.0-beta.24
     '@vitest/browser-playwright':
       specifier: 5.1.0
       version: 5.1.0
@@ -241,10 +241,10 @@ importers:
         version: 24.19.2
       '@ui-sdk/core':
         specifier: 'catalog:'
-        version: 0.1.0-beta.20
+        version: 0.1.0-beta.24
       '@ui-sdk/vue':
         specifier: 'catalog:'
-        version: 0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.17)
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.6.0-rc.17)
       '@vizejs/vite-plugin':
         specifier: 'catalog:'
         version: 0.832.0(@types/node@24.19.2)(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.2))(vite-plus@1.7.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(playwright@1.62.0))(vue@3.6.0-rc.17)
@@ -283,10 +283,10 @@ importers:
         version: 24.19.2
       '@ui-sdk/core':
         specifier: 'catalog:'
-        version: 0.1.0-beta.20
+        version: 0.1.0-beta.24
       '@ui-sdk/vue':
         specifier: 'catalog:'
-        version: 0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.17)
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.6.0-rc.17)
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.2))(playwright@1.62.0)(vitest@5.1.0)
@@ -1204,15 +1204,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@ui-sdk/core@0.1.0-beta.20':
-    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
+  '@ui-sdk/core@0.1.0-beta.24':
+    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
 
-  '@ui-sdk/vue@0.1.0-beta.20':
-    resolution: {integrity: sha512-j8lwhGYFUw8w8MYhfIMaWv2SLuEXypLg+Kk5oeit/QXsfCknks/20NDG1791QtUt2O5oRQaqxOs3O4YuBkWQ2A==}
+  '@ui-sdk/vue@0.1.0-beta.24':
+    resolution: {integrity: sha512-Da9sZh1ljIzIQd8IdNDeyQA9pJ37i7aB3BMUBEvSWRsU7zI6K4Nfn3RZgJL/zHhMbS66ngPLRB+k+s6dRh5qnA==}
     peerDependencies:
       '@nuxt/kit': ^4.0.0 || ^5.0.0-0
       '@nuxt/schema': ^4.0.0 || ^5.0.0-0
-      '@ui-sdk/core': ^0.1.0-beta.20
+      '@ui-sdk/core': ^0.1.0-beta.24
       nuxt: ^4.0.0 || ^5.0.0-0
       vue: '>=3.5'
     peerDependenciesMeta:
@@ -3219,11 +3219,11 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@ui-sdk/core@0.1.0-beta.20': {}
+  '@ui-sdk/core@0.1.0-beta.24': {}
 
-  '@ui-sdk/vue@0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)(vue@3.6.0-rc.17)':
+  '@ui-sdk/vue@0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.6.0-rc.17)':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.20
+      '@ui-sdk/core': 0.1.0-beta.24
       vue: 3.6.0-rc.17
 
   '@vitest/browser-playwright@5.1.0(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.2))(playwright@1.62.0)(vitest@5.1.0)':
