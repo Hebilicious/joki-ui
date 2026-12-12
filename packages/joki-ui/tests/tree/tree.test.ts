@@ -84,3 +84,12 @@ test("server rendering includes expanded descendants and one tab stop", async ()
   expect(doc.querySelectorAll('[role="treeitem"][tabindex="0"]')).toHaveLength(1);
   expect(doc.querySelector('[aria-level="3"]')?.textContent).toBe("Main");
 });
+
+test("collapse while outside updates the tab stop without taking focus", async () => {
+  render(Files, { props: { initial: ["src", "lib"] } });
+  item("Main").focus();
+  const button = screen.getByRole("button");
+  await userEvent.click(button);
+  expect(document.activeElement).toBe(button);
+  expect(item("Source").tabIndex).toBe(0);
+});

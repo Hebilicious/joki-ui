@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
+import { useActorRef, useSelector } from "@xstate/vue";
+import { treeMachine } from "./tree-machine.js";
 import { provideFamily } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js";
@@ -16,7 +18,10 @@ const props = defineProps<{
 const selection = defineModel<string | string[] | null>({ default: null });
 const expanded = defineModel<string[]>("expanded", { default: () => [] });
 const root = useTemplateRef<HTMLElement>("root");
-const active = ref<string>();
+const actor = useActorRef(treeMachine, {
+  input: { focus, select, toggle, selectAll, expandSiblings },
+});
+const active = useSelector(actor, (snapshot) => snapshot.context.active);
 const search = createTypeahead();
 const selected = (value: string) =>
   Array.isArray(selection.value) ? selection.value.includes(value) : selection.value === value;
@@ -53,20 +58,21 @@ function focus(index: number) {
 watch(rows, (next, previous) => {
   let row = previous.find((entry) => entry.item.value === active.value);
   if (!row || next.some((entry) => entry.item.value === active.value)) return;
-  const held = root.value?.contains(document.activeElement);
   while (row && !next.some((entry) => entry.item.value === row?.item.value)) row = row.parent;
-  active.value = row?.item.value ?? next[0]?.item.value;
-  if (held) focus(previous.findIndex((entry) => entry.item.value === active.value));
+  const value = row?.item.value ?? next[0]?.item.value;
+  actor.send({
+    type: "HIDDEN",
+    value,
+    index: previous.findIndex((entry) => entry.item.value === value),
+  });
 });
 
 function toggle(item: JokiTreeItemData) {
-  if (item.disabled || !item.children?.length) return;
   expanded.value = isOpen(item.value)
     ? expanded.value.filter((value) => value !== item.value)
     : [...expanded.value, item.value];
 }
 function select(item: JokiTreeItemData) {
-  if (item.disabled) return;
   const values = Array.isArray(selection.value) ? selection.value : [];
   selection.value = !props.multiple
     ? item.value
@@ -74,10 +80,27 @@ function select(item: JokiTreeItemData) {
       ? values.filter((value) => value !== item.value)
       : [...values, item.value];
 }
+function selectAll() {
+  const values = rows.value
+    .filter((entry) => !entry.item.disabled)
+    .map((entry) => entry.item.value);
+  selection.value = values.every(selected) ? [] : values;
+}
+
+function expandSiblings() {
+  const parent = rows.value.find((row) => row.item.value === active.value)?.parent;
+  const siblings = rows.value.filter(
+    (entry) => entry.parent === parent && entry.item.children?.length && !entry.item.disabled,
+  );
+  expanded.value = [...new Set([...expanded.value, ...siblings.map((entry) => entry.item.value)])];
+}
+
 function press(item: JokiTreeItemData) {
-  focus(rows.value.findIndex((row) => row.item.value === item.value));
-  select(item);
-  toggle(item);
+  actor.send({
+    type: "PRESS",
+    item,
+    index: rows.value.findIndex((row) => row.item.value === item.value),
+  });
 }
 
 provideFamily(TREE, {
@@ -91,9 +114,18 @@ provideFamily(TREE, {
   selected,
   press,
   focus(value) {
-    active.value = value;
+    actor.send({ type: "FOCUS", value });
   },
 });
+
+function leave(event: FocusEvent) {
+  if (!(event.relatedTarget instanceof Node && root.value?.contains(event.relatedTarget)))
+    actor.send({ type: "BLUR" });
+}
+
+function move(index: number) {
+  actor.send({ type: "MOVE", index });
+}
 
 function keydown(event: KeyboardEvent) {
   if (event.defaultPrevented || isInputMethodKeydown(event)) return;
@@ -105,36 +137,32 @@ function keydown(event: KeyboardEvent) {
   const key = event.key;
   const step = rovingStep(key, "vertical", false);
   if ((event.ctrlKey || event.metaKey) && props.multiple && key.toLowerCase() === "a") {
-    const values = list.filter((entry) => !entry.item.disabled).map((entry) => entry.item.value);
-    selection.value = values.every(selected) ? [] : values;
+    actor.send({ type: "SELECT_ALL" });
   } else if (event.ctrlKey || event.metaKey || event.altKey) return;
   else if (step !== undefined) {
     const target = moveIndex(index, step, list.length, false);
-    focus(target);
+    move(target);
   } else if (key === "ArrowLeft" || key === "ArrowRight") {
     const forward = key === (isRightToLeft(root.value) ? "ArrowLeft" : "ArrowRight");
-    if (forward) {
-      if (!item.children?.length) return;
-      if (isOpen(item.value)) focus(index + 1);
-      else toggle(item);
-    } else if (item.children?.length && isOpen(item.value) && !item.disabled) toggle(item);
-    else if (parent) focus(list.indexOf(parent));
+    if (forward && !item.children?.length) return;
+    actor.send({
+      type: "BRANCH",
+      item,
+      forward,
+      expanded: isOpen(item.value),
+      index: forward ? index + 1 : parent ? list.indexOf(parent) : -1,
+    });
   } else if (key === "*") {
-    const siblings = list.filter(
-      (entry) => entry.parent === parent && entry.item.children?.length && !entry.item.disabled,
-    );
-    expanded.value = [
-      ...new Set([...expanded.value, ...siblings.map((entry) => entry.item.value)]),
-    ];
+    actor.send({ type: "EXPAND_SIBLINGS" });
   } else if (key === "Enter") press(item);
-  else if (key === " ") select(item);
+  else if (key === " ") actor.send({ type: "SELECT", item });
   else if (isTypeaheadKey(event)) {
     const match = search.find(
       key,
       list.map((entry) => entry.item.label),
       index,
     );
-    if (match !== undefined) focus(match);
+    if (match !== undefined) move(match);
   } else return;
   event.preventDefault();
 }
@@ -145,6 +173,7 @@ function keydown(event: KeyboardEvent) {
     role="tree"
     :aria-multiselectable="props.multiple || undefined"
     @keydown="keydown"
+    @focusout="leave"
   >
     <TreeItems :items="props.items" :level="1">
       <template #default="row"><slot v-bind="row">{{ row.item.label }}</slot></template>
