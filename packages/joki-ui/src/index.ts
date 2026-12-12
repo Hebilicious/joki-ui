@@ -1,3 +1,7 @@
+export { default as JokiAccordion } from "./accordion/JokiAccordion.vue";
+export { default as JokiAccordionItem } from "./accordion/JokiAccordionItem.vue";
+export { default as JokiAccordionTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
+export { default as JokiAccordionPanel } from "./collapsible/JokiCollapsiblePanel.vue";
 export { default as JokiCollapsible } from "./collapsible/JokiCollapsible.vue";
 export { default as JokiCollapsiblePanel } from "./collapsible/JokiCollapsiblePanel.vue";
 export { default as JokiCollapsibleTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";

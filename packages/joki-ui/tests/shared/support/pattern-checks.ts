@@ -492,3 +492,10 @@ async function checkTabActivates(run: PatternRun, composite: Composite, arrows: 
   }
   checkTabPanel(run, target);
 }
+
+/** Native accordion headers are disclosures and keep the browser's normal Tab order. */
+export async function accordion(run: PatternRun): Promise<void> {
+  const headers = run.root.querySelectorAll("details > summary:first-child");
+  if (headers.length < 2) run.problem(run.root, "expected grouped disclosures (APG accordion).");
+  await disclosure(run);
+}
