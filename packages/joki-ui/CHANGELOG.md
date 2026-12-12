@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.2...joki-ui@0.4.0) (2026-12-12)
+
+
+### Features
+
+* **accordion:** group native disclosures with an array model ([#48](https://github.com/Hebilicious/joki-ui/issues/48)) ([9e38c75](https://github.com/Hebilicious/joki-ui/commit/9e38c75485143e5002bbf461eb502101864a7b38))
+* **tree:** add keyboard navigation and selection for nested items ([#49](https://github.com/Hebilicious/joki-ui/issues/49)) ([b97c2fc](https://github.com/Hebilicious/joki-ui/commit/b97c2fc2e034604c2f11a9aa9a1f917bca6f2855))
+
+
+### Code Refactoring
+
+* **focus:** model dialog, tab and popup transitions with XState ([#51](https://github.com/Hebilicious/joki-ui/issues/51)) ([17f3fb1](https://github.com/Hebilicious/joki-ui/commit/17f3fb1e3eb8a5c74e3129fac28cf02c16a78abb))
+
 ## [0.3.2](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.1...joki-ui@0.3.2) (2026-12-02)
 
 
