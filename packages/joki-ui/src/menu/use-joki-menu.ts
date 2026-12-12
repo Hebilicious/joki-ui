@@ -1,4 +1,4 @@
-import { nextTick, shallowRef, toValue } from "vue";
+import { shallowRef, toValue } from "vue";
 import { useJokiPopover, type JokiPopoverOptions } from "../popover/use-joki-popover.js";
 import { createRovingFocus } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
@@ -9,13 +9,7 @@ export interface JokiMenuItemOptions {
 }
 
 export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
-  // An arrow key that opens the menu focuses the first or last item itself, once; the popover must not focus too.
-  let openedByArrow = false;
-  const popover = useJokiPopover({
-    ...options,
-    role: "menu",
-    focusOnOpen: () => !openedByArrow && options.focusOnOpen?.() !== false,
-  });
+  const popover = useJokiPopover({ ...options, role: "menu" });
   const highlighted = shallowRef<string | null>(null);
   const roving = createRovingFocus({
     items: () => [...(toValue(options.panel)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])],
@@ -44,14 +38,7 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role">) {
   function handleTriggerKeydown(event: KeyboardEvent): void {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
-    const fromEnd = event.key === "ArrowUp";
-    openedByArrow = true;
-    options.open.value = true;
-    void nextTick(() => {
-      openedByArrow = false;
-      if (fromEnd) roving.focusLast();
-      else roving.focusFirst();
-    });
+    popover.openByArrow(event.key === "ArrowUp" ? roving.focusLast : roving.focusFirst);
   }
 
   return {

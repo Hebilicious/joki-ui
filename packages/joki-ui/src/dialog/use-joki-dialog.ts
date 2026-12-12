@@ -7,6 +7,8 @@
    c4d98a8), adapted to the native <dialog>. ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License,
    Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
 import { onBeforeUnmount, onMounted, watch, type Ref, type ShallowRef } from "vue";
+import { useActorRef } from "@xstate/vue";
+import { dialogMachine } from "./dialog-machine.js";
 import { lockScroll } from "./scroll-lock.js";
 
 export interface JokiDialogOptions {
@@ -53,9 +55,6 @@ export function useJokiDialog(options: JokiDialogOptions) {
   let releaseScroll: (() => void) | undefined;
   // The element focused before this dialog opened it, for a dialog without a trigger.
   let focusedBefore: Element | null = null;
-  // Whether the current press went down on the backdrop: a press that starts in a field and is released over the
-  // backdrop, as when a text selection is dragged out, clicks the dialog but must not close it.
-  let pressedBackdrop = false;
 
   function show(element: HTMLDialogElement): void {
     // A dialog that a script already opened with `showModal()` keeps its focus, caret and text.
@@ -79,23 +78,28 @@ export function useJokiDialog(options: JokiDialogOptions) {
     if (hadFocus && returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();
   }
 
-  watch(
-    open,
-    (shown) => {
-      const element = dialog.value;
-      if (element === null) return;
-      if (shown) show(element);
-      else hide(element);
+  const actor = useActorRef(dialogMachine, {
+    input: {
+      show: () => {
+        if (dialog.value) show(dialog.value);
+      },
+      hide: () => {
+        if (dialog.value) hide(dialog.value);
+      },
+      dismiss: () => {
+        open.value = false;
+      },
     },
-    { flush: "post" },
-  );
+  });
+
+  watch(open, (shown) => actor.send({ type: shown ? "OPEN" : "CLOSE" }), { flush: "post" });
 
   onMounted(() => {
     const element = dialog.value;
     if (element === null) return;
     // Adoption: a dialog open before hydration becomes open state, which the watcher then leaves as it is.
-    if (element.open) open.value = true;
-    else if (open.value) show(element);
+    if (element.open && !open.value) open.value = true;
+    else if (open.value) actor.send({ type: "OPEN" });
   });
 
   onBeforeUnmount(() => {
@@ -110,10 +114,7 @@ export function useJokiDialog(options: JokiDialogOptions) {
     // finds the model still closed, so the dialog itself is closed; the `toggle` that follows does not report it open.
     onCancel(event: Event) {
       event.preventDefault();
-      if (!options.dismissible()) return;
-      const element = dialog.value;
-      if (open.value) open.value = false;
-      else if (element !== null) hide(element);
+      if (options.dismissible()) actor.send({ type: "CANCEL" });
     },
     // The dialog opened without the model: a script's `showModal()` after hydration, such as joki-ui/early's
     // `openDialogOnInput` on its shortcut. The model opens, and `show` keeps the dialog's focus as it is.
@@ -146,13 +147,11 @@ export function useJokiDialog(options: JokiDialogOptions) {
     },
     onPointerdown(event: PointerEvent) {
       const element = dialog.value;
-      pressedBackdrop = element !== null && onBackdrop(element, event);
+      actor.send({ type: "PRESS", backdrop: element !== null && onBackdrop(element, event) });
     },
     onClick(event: MouseEvent) {
       const element = dialog.value;
-      const outside = pressedBackdrop && element !== null && onBackdrop(element, event);
-      pressedBackdrop = false;
-      if (outside && options.dismissible()) open.value = false;
+      actor.send({ type: "CLICK", backdrop: options.dismissible() && element !== null && onBackdrop(element, event) });
     },
   };
 

@@ -127,6 +127,18 @@ describe("JokiDialog", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  test("closing during a backdrop press forgets it before reopening", async () => {
+    renderProfile();
+    const element = await openWithTrigger();
+    element.dispatchEvent(new PointerEvent("pointerdown", { clientX: 5, clientY: 5 }));
+    await userEvent.keyboard("{Escape}");
+    await closed(element);
+    await openWithTrigger();
+    element.dispatchEvent(new MouseEvent("click", { clientX: 5, clientY: 5 }));
+    await settle();
+    expect(element.open).toBe(true);
+  });
+
   test("a press that starts in the field and ends on the backdrop, as a dragged text selection does, leaves it open", async () => {
     renderProfile();
     const element = await openWithTrigger();
