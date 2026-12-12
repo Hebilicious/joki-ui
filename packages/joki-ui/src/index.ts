@@ -33,6 +33,8 @@ export { default as JokiTabs } from "./tabs/JokiTabs.vue";
 export { default as JokiTabsList } from "./tabs/JokiTabsList.vue";
 export { default as JokiTabsPanel } from "./tabs/JokiTabsPanel.vue";
 export { default as JokiTabsTab } from "./tabs/JokiTabsTab.vue";
+export { default as JokiTree } from "./tree/JokiTree.vue";
+export type { JokiTreeItemData } from "./tree/tree-context.js";
 export type { JokiSelectItem } from "./select/select-context.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
 export type { PlacementOptions, Side } from "./shared/placement.js";
