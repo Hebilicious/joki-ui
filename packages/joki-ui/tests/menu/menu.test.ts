@@ -36,6 +36,18 @@ describe("JokiMenu", () => {
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: next }));
   });
 
+  test("the last arrow before rendering wins, and the next opening uses normal focus", async () => {
+    render(ActionsMenu);
+    button().focus();
+    for (const key of ["ArrowDown", "ArrowUp"]) {
+      button().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    }
+    await focused("Delete");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(button());
+    await focused("Rename");
+  });
+
   test("ArrowUp opens on the last item, and Enter runs it", async () => {
     const view = render(ActionsMenu);
     button().focus();

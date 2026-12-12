@@ -6,6 +6,8 @@
    Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
+import { useActorRef, useSelector } from "@xstate/vue";
+import { tabsMachine } from "./tabs-machine.js";
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from "vue";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 
@@ -69,7 +71,10 @@ export function useJokiTabs(options: JokiTabsOptions) {
   // Hydration must render what the page shows, so the tab chosen before hydration wins over the bound value; the
   // owner hears of it once the tabs have mounted.
   const adopted = selectedInPage(listId);
-  const chosen = shallowRef(adopted ?? options.modelValue());
+  const actor = useActorRef(tabsMachine, { input: { initial: adopted ?? options.modelValue(), change: options.onChange } });
+  const chosen = useSelector(actor, (snapshot) => snapshot.context.chosen);
+  const focused = useSelector(actor, (snapshot) => snapshot.context.focused);
+  const registering = useSelector(actor, (snapshot) => snapshot.matches("registering"));
   onMounted(() => {
     if (adopted !== undefined && adopted !== options.modelValue()) options.onChange(adopted);
   });
@@ -84,27 +89,19 @@ export function useJokiTabs(options: JokiTabsOptions) {
   watch(
     options.modelValue,
     (value) => {
-      if (value !== undefined && hasTab(value)) chosen.value = value;
+      if (value !== undefined && hasTab(value)) actor.send({ type: "MODEL", value });
     },
     { flush: "post" },
   );
   const selected = computed(() => chosen.value ?? tabs.value.find((tab) => !tab.disabled())?.value);
 
-  // The tab focus is on, while it is in the list. It holds the tab stop, so Tab leaves the list from it even in
-  // manual activation, where it isn't the selected one.
-  const focused = shallowRef<string | undefined>();
-  // Until the tabs mount, the selected tab may not have registered yet: it keeps the stop, so a tab rendered before
-  // it doesn't take the stop on the server or while hydrating. Once mounted, a value no tab has gives way.
-  const mounted = shallowRef(false);
   onMounted(() => {
-    mounted.value = true;
-    // Every tab has registered: a first value none of them has gives way to the first enabled tab.
-    if (chosen.value !== undefined && !hasTab(chosen.value)) chosen.value = undefined;
+    actor.send({ type: "MOUNT", known: chosen.value !== undefined && hasTab(chosen.value) });
   });
   const tabStop = computed(() => {
     const value = selected.value;
     const known = value !== undefined && hasTab(value);
-    if (focused.value === undefined && value !== undefined && !known && !mounted.value) return value;
+    if (focused.value === undefined && value !== undefined && !known && registering.value) return value;
     const candidates = tabs.value.map((tab) => ({ disabled: tab.disabled(), preferred: tab.value === value }));
     const remembered = tabs.value.findIndex((tab) => tab.value === focused.value);
     return tabs.value[tabStopIndex(candidates, remembered)]?.value;
@@ -118,8 +115,7 @@ export function useJokiTabs(options: JokiTabsOptions) {
 
   function select(value: string): void {
     if (!isEnabled(value) || value === selected.value) return;
-    chosen.value = value;
-    options.onChange(value);
+    actor.send({ type: "SELECT", value });
   }
 
   function tabOf(target: EventTarget | null): HTMLElement | undefined {
@@ -153,7 +149,7 @@ export function useJokiTabs(options: JokiTabsOptions) {
         "data-orientation": orientation,
         onKeydown: handleListKeydown,
         onFocusout: (event: FocusEvent) => {
-          if (tabOf(event.relatedTarget) === undefined) focused.value = undefined;
+          if (tabOf(event.relatedTarget) === undefined) actor.send({ type: "LEAVE" });
         },
       };
     },
@@ -185,7 +181,7 @@ export function useJokiTabs(options: JokiTabsOptions) {
         "data-orientation": options.orientation(),
         "data-value": tab.value,
         onFocus: () => {
-          focused.value = tab.value;
+          actor.send({ type: "FOCUS", value: tab.value });
         },
         onClick: (event: MouseEvent) => {
           // A link to its own panel is the fallback before hydration; once hydrated, selecting shows the panel.

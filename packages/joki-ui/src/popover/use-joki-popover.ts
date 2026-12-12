@@ -1,4 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, toValue, useId, watch, type MaybeRefOrGetter, type Ref } from "vue";
+import { useActorRef } from "@xstate/vue";
+import { focusMachine } from "./focus-machine.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { useAnchoredPlacement, type PlacementAnchor } from "../shared/use-anchored-placement.js";
 
@@ -37,17 +39,36 @@ export function useJokiPopover(options: JokiPopoverOptions) {
     options.open.value = false;
   }
 
+  const focus = useActorRef(focusMachine);
+
+  function focusPanel(): void {
+    const panel = toValue(options.panel);
+    (panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus({ preventScroll: true });
+  }
+
+  function rendered(): void {
+    focus.send({ type: "RENDERED", open: options.open.value });
+  }
+
+  function openByArrow(target: () => void): void {
+    focus.send({ type: "ARROW", focus: target });
+    options.open.value = true;
+    // Also settle a request the owner declined, or an arrow on an already open menu.
+    void nextTick(rendered);
+  }
+
   watch(
     () => options.open.value,
-    async (open, wasOpen) => {
+    (open, wasOpen) => {
       if (open) {
         document.addEventListener("pointerdown", dismissFromOutside, true);
-        if (options.focusOnOpen?.() === false) return;
-        await nextTick();
-        const panel = toValue(options.panel);
-        (panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus({ preventScroll: true });
+        if (!focus.getSnapshot().matches("waiting")) {
+          focus.send({ type: "OPEN", focus: options.focusOnOpen?.() === false ? undefined : focusPanel });
+          void nextTick(rendered);
+        }
         return;
       }
+      focus.send({ type: "CLOSE" });
       document.removeEventListener("pointerdown", dismissFromOutside, true);
       const panel = toValue(options.panel);
       if (wasOpen && panel !== null && panel.contains(document.activeElement)) {
@@ -72,6 +93,7 @@ export function useJokiPopover(options: JokiPopoverOptions) {
 
   return {
     panelId,
+    openByArrow,
     get trigger() {
       return trigger.value;
     },

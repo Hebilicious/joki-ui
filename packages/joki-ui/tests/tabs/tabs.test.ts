@@ -60,6 +60,8 @@ describe("JokiTabs", () => {
     await focused("yarn");
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement).toBe(shownPanel());
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await focused("bun");
     expect(view.emitted("change")).toEqual([["bun"]]);
   });
 
