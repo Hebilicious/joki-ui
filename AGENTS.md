@@ -1,5 +1,9 @@
 We use Quadratique for issues: every task is an issue there. Use the `quadratique` skill (`.agents/skills/quadratique/SKILL.md`) for anything about tasks.
 
+## Component state
+
+- When a component has an implicit state machine, express its states and transitions explicitly with XState. Look for interactions where the same event has different effects depending on an earlier action still in progress. Use plain Vue refs when the component has no implicit state machine. See [JOKI-11](http://quadratique.localhost/issues/JOKI-11).
+
 ## Layout
 
 - Each component family keeps its files in one folder of `packages/joki-ui/src/`: `popover/`, `menu/`, `select/`. The folder holds the family's `.vue` parts, its context, its composable and its machine. A new part or a new family goes in its own family's folder.
