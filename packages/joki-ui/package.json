@@ -32,9 +32,9 @@
     }
   },
   "peerDependencies": {
-    "@xstate/vue": "^6.0.0-alpha.3",
+    "@xstate/vue": "^6.0.0-beta.2",
     "vue": "^3.6.0-rc.16",
-    "xstate": "^6.0.0-alpha.61"
+    "xstate": "^6.0.0-beta.13"
   },
   "devDependencies": {
     "@joki-ui/vapor-testing": "workspace:*",
@@ -44,7 +44,9 @@
     "@vitest/browser-playwright": "catalog:",
     "@vizejs/vite-plugin": "catalog:",
     "@vue/runtime-vapor": "catalog:",
+    "@xstate/test": "catalog:",
     "@xstate/vue": "catalog:",
+    "fast-check": "catalog:",
     "lighthouse": "catalog:",
     "playwright": "catalog:",
     "tsrs": "catalog:",
