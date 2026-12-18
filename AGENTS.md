@@ -4,6 +4,11 @@ We use Quadratique for issues: every task is an issue there. Use the `quadratiqu
 
 - When a component has an implicit state machine, express its states and transitions explicitly with XState. Look for interactions where the same event has different effects depending on an earlier action still in progress. Use plain Vue refs when the component has no implicit state machine. See [JOKI-11](http://quadratique.localhost/issues/JOKI-11).
 
+## Model-based testing
+
+- When a component family has an XState machine or stateful pointer, keyboard, focus or `v-model` interleavings, add model-based tests alongside its unit and WAI-ARIA pattern tests: `<domain>.model.ts` for the behavioral model and `<domain>.mbt.test.ts` for the browser-mode tests in `packages/joki-ui/tests/<domain>/`.
+- Drive the rendered Vue Vapor widget in Vitest browser mode against its user-observable contract rather than unit-testing the internal machine in isolation. Follow Stately's XState v6 guide (https://stately.ai/docs/model-based-testing.mdx) and see [PR #55](https://github.com/Hebilicious/joki-ui/pull/55) for examples.
+
 ## Layout
 
 - Each component family keeps its files in one folder of `packages/joki-ui/src/`: `popover/`, `menu/`, `select/`. The folder holds the family's `.vue` parts, its context, its composable and its machine. A new part or a new family goes in its own family's folder.
