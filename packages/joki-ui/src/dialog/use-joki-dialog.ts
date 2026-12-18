@@ -70,9 +70,11 @@ export function useJokiDialog(options: JokiDialogOptions) {
   function hide(element: HTMLDialogElement): void {
     releaseScroll?.();
     releaseScroll = undefined;
-    if (!element.open) return;
-    const hadFocus = element.contains(document.activeElement);
-    element.close();
+    // When a script calls `dialog.close()` directly, the browser may already have closed the element and run
+    // focus fixup to `document.body` before `onClose` reaches here.
+    const hadFocus =
+      element.contains(document.activeElement) || (!element.open && document.activeElement === document.body);
+    if (element.open) element.close();
     const returnTo = options.trigger() ?? focusedBefore;
     focusedBefore = null;
     if (hadFocus && returnTo instanceof HTMLElement && returnTo.isConnected) returnTo.focus();

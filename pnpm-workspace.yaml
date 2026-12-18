@@ -25,6 +25,7 @@ minimumReleaseAgeExclude:
   - "@vizejs/native-win32-arm64-msvc@0.832.0"
   - "@vizejs/native-win32-x64-msvc@0.832.0"
   - "@vizejs/unplugin@0.832.0"
+  - fast-check@4.11.1
 
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
@@ -38,7 +39,9 @@ catalog:
   "@vitest/browser-playwright": "5.1.0"
   "@vizejs/vite-plugin": "0.832.0"
   "@vue/runtime-vapor": "3.6.0-rc.17"
-  "@xstate/vue": "6.0.0-alpha.3"
+  "@xstate/test": "2.0.0-beta.8"
+  "@xstate/vue": "6.0.0-beta.2"
+  fast-check: "4.11.1"
   lighthouse: "13.6.0"
   playwright: "1.62.0"
   reka-ui: 2.12.0
@@ -47,4 +50,4 @@ catalog:
   vitest: "5.1.0"
   vize: "0.832.0"
   vue: "3.6.0-rc.17"
-  xstate: "6.0.0-alpha.61"
+  xstate: "6.0.0-beta.13"
