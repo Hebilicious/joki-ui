@@ -168,7 +168,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     };
   }
 
-  function update(id: string, input: string | ToastOptions): boolean {
+  function update(id: string, input: string | ToastOptions, promiseToken?: symbol): boolean {
     const index = queue.findIndex((item) => item.id === id);
     if (index === -1) return false;
     const existing = queue[index];
@@ -176,22 +176,24 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     const next = [...queue];
     const updated = complete({ ...resolveOptions(input), id }, existing);
     next[index] = updated;
-    if (updated.type !== "loading") activePromises.delete(id);
+    if (promiseToken !== undefined) activePromises.set(id, promiseToken);
+    else if (updated.type !== "loading") activePromises.delete(id);
     queue = next;
     notify();
     return true;
   }
 
-  function add(opts: ToastOptions): string {
+  function add(opts: ToastOptions, promiseToken?: symbol): string {
     if (opts.id !== undefined) {
       const existing = queue.find((item) => item.id === opts.id);
       if (existing) {
-        update(existing.id, opts);
+        update(existing.id, opts, promiseToken);
         return existing.id;
       }
     }
     const created = complete(opts);
     queue = [created, ...queue];
+    if (promiseToken !== undefined) activePromises.set(created.id, promiseToken);
     notify();
     return created.id;
   }
@@ -228,9 +230,8 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       messages: ToastPromiseMessages<Value>,
       extra?: ToastOptions,
     ): string {
-      const id = add({ ...resolveOptions(messages.loading, extra), type: "loading" });
       const token = Symbol("toast-promise");
-      activePromises.set(id, token);
+      const id = add({ ...resolveOptions(messages.loading, extra), type: "loading" }, token);
       const settle = <T>(type: ToastType, message: ToastPromiseMessage<T> | undefined, value: T): void => {
         if (activePromises.get(id) !== token) return;
         activePromises.delete(id);
@@ -248,7 +249,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       );
       return id;
     },
-    update,
+    update: (id: string, message: string | ToastOptions) => update(id, message),
     dismiss(id?: string): void {
       const targets = id === undefined ? [...queue] : queue.filter((item) => item.id === id);
       for (const item of targets) close(item.id, "imperative");

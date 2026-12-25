@@ -267,6 +267,26 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await nextTick();
     expect(items()[0]?.dataset.type).toBe("success");
     expect(items()[0]?.textContent).toContain("Upload 2 done");
+
+    let resolveReentrant!: (value: string) => void;
+    const reentrantPromise = new Promise<string>((resolve) => {
+      resolveReentrant = resolve;
+    });
+    const unsubscribe = toaster.subscribe(() => {
+      const target = toaster.toasts().find((entry) => entry.id === "reentrant" && entry.type === "loading");
+      if (target) toaster.update("reentrant", { title: "Blocked by subscriber", type: "error" });
+    });
+    toaster.promise(
+      reentrantPromise,
+      { loading: "Starting", success: "Should not overwrite" },
+      { id: "reentrant", duration: Infinity },
+    );
+    unsubscribe();
+    resolveReentrant("late");
+    await reentrantPromise;
+    await nextTick();
+    expect(items()[0]?.dataset.type).toBe("error");
+    expect(items()[0]?.textContent).toContain("Blocked by subscriber");
   });
 
   test("enforces maxVisible, keeping overflowed toasts paused until room opens", async () => {
