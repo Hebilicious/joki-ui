@@ -9,7 +9,19 @@ toolchains:
   default: ["javascript", "node", "pnpm"]
 
 tasks:
+  lint:
+    description: "Lint every package with Vite+ (oxlint) and fail on warnings."
+    command: "packages/joki-ui/node_modules/.bin/vp"
+    args: ["lint", "--deny-warnings"]
+    inputs:
+      - "packages/*/src/**/*"
+      - "packages/*/tests/**/*"
+      - "packages/*/build/**/*"
+      - "packages/*/size/**/*"
+      - "packages/*/consumer/**/*"
+      - "packages/*/vitest.config.ts"
+
   verify:
-    description: "Every check: the type check and the browser tests of each package, joki-ui's size against ui-sdk, the bundle size comparison with other headless libraries, and the npm package as an app installs it."
+    description: "Every check: lint, conventions, the type check and the browser tests of each package, joki-ui's size against ui-sdk, the bundle size comparison with other headless libraries, and the npm package as an app installs it."
     command: "noop"
-    deps: ["joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test", "bundle-eval:compare"]
+    deps: ["lint", "joki-ui:conventions", "joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test", "bundle-eval:compare"]

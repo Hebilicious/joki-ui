@@ -1,4 +1,4 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 

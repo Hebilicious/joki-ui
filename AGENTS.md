@@ -1,13 +1,20 @@
 We use Quadratique for issues: every task is an issue there. Use the `quadratique` skill (`.agents/skills/quadratique/SKILL.md`) for anything about tasks.
 
+## Component conventions
+
+- `moon run joki-ui:conventions` checks the mechanical rules: `<script setup lang="ts">` (no explicit `vapor` attribute), no `asChild`, `data-state` instead of ui-sdk boolean `data-*` attributes, `--joki-*` CSS custom properties, named exports in `src/index.ts` for every `Joki*.vue`, and a matching `tests/<family>/` test folder.
+- Parts render their own element (with an `as` prop where appropriate) and forward call-site attributes and listeners. Parts that require a root read family context with `useFamily` (`src/shared/context.ts`) so out-of-root usage throws `<Part> must be used inside <Root>`.
+- Keep mounting SSR-safe (avoid forced layout reads on mount; adopt pre-hydration DOM state where applicable) and keep modules side-effect-free for tree-shaking.
+
 ## Component state
 
 - When a component has an implicit state machine, express its states and transitions explicitly with XState. Look for interactions where the same event has different effects depending on an earlier action still in progress. Use plain Vue refs when the component has no implicit state machine. See [JOKI-11](http://quadratique.localhost/issues/JOKI-11).
 
-## Model-based testing
+## Testing and WAI-ARIA patterns
 
 - When a component family has an XState machine or stateful pointer, keyboard, focus or `v-model` interleavings, add model-based tests alongside its unit and WAI-ARIA pattern tests: `<domain>.model.ts` for the behavioral model and `<domain>.mbt.test.ts` for the browser-mode tests in `packages/joki-ui/tests/<domain>/`.
 - Drive the rendered Vue Vapor widget in Vitest browser mode against its user-observable contract rather than unit-testing the internal machine in isolation. Follow Stately's XState v6 guide (https://stately.ai/docs/model-based-testing.mdx) and see [PR #55](https://github.com/Hebilicious/joki-ui/pull/55) for examples.
+- When a component needs a WAI-ARIA pattern not yet in `packages/joki-ui/tests/shared/check-pattern.ts`, add its own `packages/joki-ui/tests/shared/support/<pattern>-pattern.ts` file (following `tree-pattern.ts`) and wire it into `check-pattern.ts`.
 
 ## Layout
 
@@ -24,8 +31,8 @@ We use Quadratique for issues: every task is an issue there. Use the `quadratiqu
 - Push the branch and open a pull request against `main` with `gh pr create --base main --head <branch>`. The body ends with a `Refs: JOKI-<n>` line for each issue that the pull request does, so that the squash commit carries it and Quadratique sees the merge.
 - When a change is too large for one pull request, use `gh stack` (see `.agents/skills/gh-stack`): one branch and one pull request for each layer, in one worktree. Use it when the work splits into layers that a reviewer can read one at a time.
 - When an issue is stacked on another (`quadratique issue link --kind stacked-on`), its branch is a layer of a `gh stack` on that issue's branch, in the same worktree. Never open a pull request whose base is another feature branch by hand.
-- Before you hand off a pull request, run `moon run verify` in its worktree.
-- A human reviews each pull request. Hand off the pull request URL, the issue and the evidence. Merge only after the human accepts the work, or when the human explicitly says to merge without review.
+- Before pushing a pull request, run focused tests for the changed family (`pnpm --filter joki-ui exec vp test run tests/<family>`), `moon run joki-ui:typecheck`, `moon run joki-ui:conventions`, and `moon run lint` locally; rely on CI (`moon ci`, `semantic`, `lighthouse`) for the full suite so parallel worktrees do not contend on Chromium and packaging runs.
+- Pull requests do not require human review. Once every required CI check is green (and no review feedback is open), the session merges the pull request with a squash merge and pulls `main`.
 - Each session owns its own branch. Do not push to, rebase or merge a branch that another session owns.
 - The session that merges a branch makes CI pass on it. Rebase on `main`, fix what fails, and merge only when every required check is green. Never skip or weaken a check to make it pass.
 - To bring a branch up to date with `main`, rebase it and push it with `--force-with-lease`. Do not use `gh pr update-branch`: it adds a merge commit, and the `semantic` check rejects the title of that commit. Push only when `git status` shows no rebase in progress.
