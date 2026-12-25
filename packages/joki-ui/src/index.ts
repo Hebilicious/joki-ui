@@ -91,7 +91,6 @@ export {
   type ToasterOptions,
   type ToastItem,
   type ToastOptions,
-  type ToastPauseReason,
   type ToastPriority,
   type ToastPromiseMessage,
   type ToastPromiseMessages,

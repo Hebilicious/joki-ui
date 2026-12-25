@@ -89,11 +89,6 @@ const props = withDefaults(
   bottom: auto;
 }
 
-.toast-region[data-align="start"] {
-  left: 16px;
-  right: auto;
-}
-
 .toast-card {
   width: 280px;
   padding: 16px;

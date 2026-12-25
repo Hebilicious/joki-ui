@@ -55,7 +55,6 @@ interface ParsedShortcut {
   readonly ctrl: boolean;
   readonly meta: boolean;
   readonly shift: boolean;
-  readonly mod: boolean;
   readonly isFunctionKey: boolean;
 }
 
@@ -69,26 +68,22 @@ function parseShortcut(shortcut: string): ParsedShortcut | null {
   let ctrl = false;
   let meta = false;
   let shift = false;
-  let mod = false;
   let key = "";
   for (const token of tokens) {
     const lower = token.toLowerCase();
-    if (lower === "alt" || lower === "option") alt = true;
-    else if (lower === "ctrl" || lower === "control") ctrl = true;
-    else if (lower === "meta" || lower === "cmd" || lower === "command") meta = true;
+    if (lower === "alt") alt = true;
+    else if (lower === "ctrl") ctrl = true;
+    else if (lower === "meta") meta = true;
     else if (lower === "shift") shift = true;
-    else if (lower === "mod") mod = true;
     else key = token;
   }
   if (!key) return null;
-  return { key, alt, ctrl, meta, shift, mod, isFunctionKey: /^F\d+$/i.test(key) };
+  return { key, alt, ctrl, meta, shift, isFunctionKey: /^F\d+$/i.test(key) };
 }
 
-function formatAriaKeyshortcuts(shortcut: string): string | undefined {
-  const parsed = parseShortcut(shortcut);
-  if (!parsed) return undefined;
+function formatAriaKeyshortcuts(parsed: ParsedShortcut): string {
   const parts: string[] = [];
-  if (parsed.ctrl || parsed.mod) parts.push("Control");
+  if (parsed.ctrl) parts.push("Control");
   if (parsed.alt) parts.push("Alt");
   if (parsed.shift) parts.push("Shift");
   if (parsed.meta) parts.push("Meta");
@@ -96,20 +91,18 @@ function formatAriaKeyshortcuts(shortcut: string): string | undefined {
   return parts.join("+");
 }
 
-function isMacPlatform(): boolean {
-  return typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
-}
-
 function matchesShortcut(event: KeyboardEvent, parsed: ParsedShortcut): boolean {
-  const needCtrl = parsed.ctrl || (parsed.mod && !isMacPlatform());
-  const needMeta = parsed.meta || (parsed.mod && isMacPlatform());
-  if (event.altKey !== parsed.alt || event.ctrlKey !== needCtrl || event.metaKey !== needMeta || event.shiftKey !== parsed.shift) {
+  if (
+    event.altKey !== parsed.alt ||
+    event.ctrlKey !== parsed.ctrl ||
+    event.metaKey !== parsed.meta ||
+    event.shiftKey !== parsed.shift
+  ) {
     return false;
   }
   const expectedLower = parsed.key.toLowerCase();
   if (event.key.toLowerCase() === expectedLower) return true;
-  if (/^[a-z]$/.test(expectedLower) && event.code === `Key${expectedLower.toUpperCase()}`) return true;
-  return false;
+  return /^[a-z]$/.test(expectedLower) && event.code === `Key${expectedLower.toUpperCase()}`;
 }
 
 function joinSentences(texts: readonly string[]): string {
@@ -213,11 +206,13 @@ export function useJokiToast(options: UseJokiToastOptions) {
   const expanded = computed(
     () => options.expanded() || pauseReasons.value.has("item-hover") || pauseReasons.value.has("focus-in"),
   );
-  const ariaKeyshortcuts = computed(() => {
-    if (!hasToasts.value) return undefined;
+  const parsedShortcut = computed(() => {
     const shortcut = options.shortcut();
-    return shortcut ? formatAriaKeyshortcuts(shortcut) : undefined;
+    return shortcut ? parseShortcut(shortcut) : null;
   });
+  const ariaKeyshortcuts = computed(() =>
+    hasToasts.value && parsedShortcut.value ? formatAriaKeyshortcuts(parsedShortcut.value) : undefined,
+  );
   const regionLabel = computed(() => (hasToasts.value ? (options.explicitLabel() ?? "Notifications") : undefined));
 
   function textForToast(toastData: ToastData): string {
@@ -254,28 +249,20 @@ export function useJokiToast(options: UseJokiToastOptions) {
       if (item.toast.priority === "assertive") assertive.push(text);
       else polite.push(text);
     }
-    if (polite.length > 0) {
-      const next = joinSentences(polite);
-      if (politeAnnouncement.value === next) {
-        politeAnnouncement.value = "";
+    const publish = (target: ShallowRef<string>, lines: readonly string[]) => {
+      if (lines.length === 0) return;
+      const next = joinSentences(lines);
+      if (target.value === next) {
+        target.value = "";
         queueMicrotask(() => {
-          politeAnnouncement.value = next;
+          target.value = next;
         });
       } else {
-        politeAnnouncement.value = next;
+        target.value = next;
       }
-    }
-    if (assertive.length > 0) {
-      const next = joinSentences(assertive);
-      if (assertiveAnnouncement.value === next) {
-        assertiveAnnouncement.value = "";
-        queueMicrotask(() => {
-          assertiveAnnouncement.value = next;
-        });
-      } else {
-        assertiveAnnouncement.value = next;
-      }
-    }
+    };
+    publish(politeAnnouncement, polite);
+    publish(assertiveAnnouncement, assertive);
   }
 
   function scheduleAnnouncements(): void {
@@ -510,13 +497,10 @@ export function useJokiToast(options: UseJokiToastOptions) {
       resume("window-blur");
     };
     const onDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isInputMethodKeydown(event)) return;
-      if (!hasToasts.value) return;
-      const shortcut = options.shortcut();
-      if (!shortcut) return;
-      const parsed = parseShortcut(shortcut);
+      if (event.defaultPrevented || isInputMethodKeydown(event) || !hasToasts.value) return;
+      const parsed = parsedShortcut.value;
       if (!parsed || !matchesShortcut(event, parsed)) return;
-      if (!parsed.isFunctionKey && !parsed.alt && !parsed.ctrl && !parsed.meta && !parsed.mod) {
+      if (!parsed.isFunctionKey && !parsed.alt && !parsed.ctrl && !parsed.meta) {
         if (event.target instanceof Element && event.target.closest(INTERACTIVE_TEXT_SELECTOR)) return;
       }
       if (focus()) event.preventDefault();
@@ -575,8 +559,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
     hold,
     release,
     focus,
-    pause,
-    resume,
     listeners: {
       onKeydown: onRegionKeydown,
       onPointerenter: onPointerEnter,

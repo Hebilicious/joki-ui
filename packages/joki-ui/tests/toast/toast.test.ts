@@ -44,40 +44,42 @@ function mountToast(
   return { toaster, view, regionEl, items, polite, assertive };
 }
 
-function dispatchPointerSwipe(
-  el: HTMLElement,
-  dx: number,
-  dy: number,
-  options: { readonly steps?: number; readonly stepMs?: number; readonly cancel?: boolean } = {},
+function dispatchPointer(
+  target: EventTarget,
+  type: string,
+  x: number,
+  y: number,
+  timeStamp: number,
+  pointerId = 1,
+  pointerType = "mouse",
 ): void {
+  const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId,
+    pointerType,
+    button: 0,
+    isPrimary: true,
+    clientX: x,
+    clientY: y,
+  });
+  Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  target.dispatchEvent(event);
+}
+
+function dispatchPointerSwipe(el: HTMLElement, dx: number, dy: number, stepMs = 40): void {
   const box = el.getBoundingClientRect();
   const startX = box.left + 4;
   const startY = box.top + 4;
-  const steps = options.steps ?? 8;
-  const stepMs = options.stepMs ?? 40;
+  const steps = 8;
   let time = 100;
 
-  const makeEvent = (type: string, x: number, y: number, timestamp: number) => {
-    const event = new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      pointerId: 1,
-      pointerType: "mouse",
-      button: 0,
-      isPrimary: true,
-      clientX: x,
-      clientY: y,
-    });
-    Object.defineProperty(event, "timeStamp", { value: timestamp });
-    return event;
-  };
-
-  el.dispatchEvent(makeEvent("pointerdown", startX, startY, time));
+  dispatchPointer(el, "pointerdown", startX, startY, time);
   for (let step = 1; step <= steps; step++) {
     time += stepMs;
-    window.dispatchEvent(makeEvent("pointermove", startX + (dx * step) / steps, startY + (dy * step) / steps, time));
+    dispatchPointer(window, "pointermove", startX + (dx * step) / steps, startY + (dy * step) / steps, time);
   }
-  window.dispatchEvent(makeEvent(options.cancel ? "pointercancel" : "pointerup", startX + dx, startY + dy, time + stepMs));
+  dispatchPointer(window, "pointerup", startX + dx, startY + dy, time + stepMs);
 }
 
 afterEach(() => {
@@ -665,7 +667,7 @@ describe("JokiToastRegion, swipe to dismiss", () => {
     toaster("Snap back", { duration: Infinity });
     await nextTick();
     const snapEl = items()[0]!;
-    dispatchPointerSwipe(snapEl, 0, 20, { stepMs: 60 });
+    dispatchPointerSwipe(snapEl, 0, 20, 60);
     await nextTick();
     expect(items()).toHaveLength(1);
     expect(snapEl.getAttribute("data-swiping")).toBeNull();
@@ -693,37 +695,15 @@ describe("JokiToastRegion, swipe to dismiss", () => {
     const box = el.getBoundingClientRect();
     const startX = box.left + 4;
     const startY = box.top + 4;
-    const pointer = (
-      target: EventTarget,
-      type: string,
-      pointerId: number,
-      pointerType: string,
-      x: number,
-      y: number,
-      time: number,
-    ) => {
-      const event = new PointerEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        pointerId,
-        pointerType,
-        button: 0,
-        isPrimary: true,
-        clientX: x,
-        clientY: y,
-      });
-      Object.defineProperty(event, "timeStamp", { value: time });
-      target.dispatchEvent(event);
-    };
 
-    pointer(el, "pointerdown", 1, "mouse", startX, startY, 100);
-    pointer(window, "pointermove", 1, "mouse", startX, startY + 20, 150);
+    dispatchPointer(el, "pointerdown", startX, startY, 100, 1, "mouse");
+    dispatchPointer(window, "pointermove", startX, startY + 20, 150, 1, "mouse");
     expect(el.hasAttribute("data-swiping")).toBe(true);
 
-    pointer(el, "pointerdown", 2, "touch", startX, startY, 160);
-    pointer(window, "pointerup", 2, "touch", startX, startY, 180);
+    dispatchPointer(el, "pointerdown", startX, startY, 160, 2, "touch");
+    dispatchPointer(window, "pointerup", startX, startY, 180, 2, "touch");
 
-    pointer(window, "pointerup", 1, "mouse", startX, startY + 20, 260);
+    dispatchPointer(window, "pointerup", startX, startY + 20, 260, 1, "mouse");
     await nextTick();
     expect(el.hasAttribute("data-swiping")).toBe(false);
 

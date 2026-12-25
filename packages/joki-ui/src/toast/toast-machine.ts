@@ -32,8 +32,6 @@ export interface PendingSwipe {
 
 export interface ActiveSwipe extends PendingSwipe {
   readonly axis: SwipeAxis;
-  readonly offsetX: number;
-  readonly offsetY: number;
   readonly samples: readonly SwipeSample[];
 }
 
@@ -238,7 +236,7 @@ export const toastRegionMachine = setup({
       }>(),
       SWIPE_MOVE: types<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly time: number }>(),
       SWIPE_UP: types<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly event: PointerEvent }>(),
-      SWIPE_CANCEL: types<{ readonly pointerId?: number | undefined }>(),
+      SWIPE_CANCEL: types<{ readonly pointerId: number }>(),
     },
   },
   actors: {
@@ -332,24 +330,17 @@ export const toastRegionMachine = setup({
           },
         },
         idle: {
-          always: ({ context }) => {
-            if (context.pauseReasons.size > 0) return { target: "paused" };
-            const synced = syncCountdowns(context, context.input.now(), true);
-            return synced.nextExpiry ? { target: "running", context: synced } : undefined;
-          },
+          always: ({ context }) => (context.pauseReasons.size > 0 ? { target: "paused" } : undefined),
         },
         running: {
           invoke: {
             src: "timerTick",
             input: ({ context }) => context.nextExpiry ?? { id: "", delay: 0 },
           },
-          always: ({ context }) => {
-            if (context.pauseReasons.size > 0) {
-              return { target: "paused", context: checkpointCountdowns(context, context.input.now()) };
-            }
-            if (!context.nextExpiry) return { target: "idle" };
-            return undefined;
-          },
+          always: ({ context }) =>
+            context.pauseReasons.size > 0
+              ? { target: "paused", context: checkpointCountdowns(context, context.input.now()) }
+              : undefined,
           on: {
             TOAST_EXPIRED: (args, enq) => {
               const { context, event } = args;
@@ -405,13 +396,12 @@ export const toastRegionMachine = setup({
                 SWIPE_MOVE: (args, enq) => {
                   const { context, event } = args;
                   const pending = context.pendingSwipe;
-                  if (!pending || pending.pointerId !== event.pointerId) return {};
+                  if (!pending) return {};
                   const dx = event.x - pending.startX;
                   const dy = event.y - pending.startY;
                   const picked = swipeAxis(dx, dy, pending.directions);
                   if (picked === undefined) return {};
                   if (picked === null) {
-                    enq(args.actions.notifySwipeCancel, args, { toastId: pending.toastId });
                     return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
                   }
                   const offset = swipeOffset(dx, dy, picked, pending.directions);
@@ -426,8 +416,6 @@ export const toastRegionMachine = setup({
                       activeSwipe: {
                         ...pending,
                         axis: picked,
-                        offsetX: offset.x,
-                        offsetY: offset.y,
                         samples: [
                           { x: pending.startX, y: pending.startY, time: pending.startTime },
                           { x: event.x, y: event.y, time: event.time },
@@ -436,15 +424,14 @@ export const toastRegionMachine = setup({
                     },
                   };
                 },
-                SWIPE_UP: ({ context, event }) => {
-                  if (!context.pendingSwipe || context.pendingSwipe.pointerId !== event.pointerId) return {};
-                  return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
-                },
-                SWIPE_CANCEL: ({ context, event }) => {
-                  if (!context.pendingSwipe) return {};
-                  if (event.pointerId !== undefined && context.pendingSwipe.pointerId !== event.pointerId) return {};
-                  return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
-                },
+                SWIPE_UP: ({ context }) => ({
+                  target: "#toastRegion.swipe.idle",
+                  context: { ...context, pendingSwipe: null },
+                }),
+                SWIPE_CANCEL: ({ context }) => ({
+                  target: "#toastRegion.swipe.idle",
+                  context: { ...context, pendingSwipe: null },
+                }),
               },
             },
             swiping: {
@@ -452,7 +439,7 @@ export const toastRegionMachine = setup({
                 SWIPE_MOVE: (args, enq) => {
                   const { context, event } = args;
                   const active = context.activeSwipe;
-                  if (!active || active.pointerId !== event.pointerId) return {};
+                  if (!active) return {};
                   const offset = swipeOffset(
                     event.x - active.startX,
                     event.y - active.startY,
@@ -467,14 +454,14 @@ export const toastRegionMachine = setup({
                   return {
                     context: {
                       ...context,
-                      activeSwipe: { ...active, offsetX: offset.x, offsetY: offset.y, samples: nextSamples },
+                      activeSwipe: { ...active, samples: nextSamples },
                     },
                   };
                 },
                 SWIPE_UP: (args, enq) => {
                   const { context, event } = args;
                   const active = context.activeSwipe;
-                  if (!active || active.pointerId !== event.pointerId) return {};
+                  if (!active) return {};
                   const [from, to] = active.samples;
                   const elapsed = from && to ? Math.max(1, to.time - from.time) : Infinity;
                   const dx = event.x - active.startX;
@@ -497,10 +484,9 @@ export const toastRegionMachine = setup({
                   };
                 },
                 SWIPE_CANCEL: (args, enq) => {
-                  const { context, event } = args;
+                  const { context } = args;
                   const active = context.activeSwipe;
                   if (!active) return {};
-                  if (event.pointerId !== undefined && active.pointerId !== event.pointerId) return {};
                   enq(args.actions.notifySwipeCancel, args, { toastId: active.toastId });
                   return {
                     target: "#toastRegion.swipe.idle",
@@ -567,51 +553,6 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
 }
 
-function handleButtonPress(
-  context: ToastButtonContext,
-  event: {
-    readonly toastId: string;
-    readonly handler: ((event?: Event) => unknown) | undefined;
-    readonly dismiss: boolean;
-    readonly reason: "action" | "close-press";
-    readonly event?: Event | undefined;
-  },
-  complete: (params: {
-    readonly toastId: string;
-    readonly reason: "action" | "close-press";
-    readonly event?: Event | undefined;
-  }) => void,
-) {
-  if (!event.handler) {
-    if (event.dismiss) complete({ toastId: event.toastId, reason: event.reason, event: event.event });
-    return { target: "idle" as const, context: { ...context, error: undefined } };
-  }
-  let result: unknown;
-  try {
-    result = event.handler(event.event);
-  } catch (caught) {
-    return { target: "failed" as const, context: { ...context, error: caught } };
-  }
-  if (isPromiseLike(result)) {
-    return {
-      target: "pending" as const,
-      context: {
-        ...context,
-        error: undefined,
-        pendingRun: {
-          toastId: event.toastId,
-          dismiss: event.dismiss,
-          reason: event.reason,
-          event: event.event,
-          promise: result,
-        },
-      },
-    };
-  }
-  if (event.dismiss) complete({ toastId: event.toastId, reason: event.reason, event: event.event });
-  return { target: "idle" as const, context: { ...context, error: undefined } };
-}
-
 export const toastButtonMachine = setup({
   schemas: {
     input: types<ToastButtonMachineInput>(),
@@ -646,8 +587,41 @@ export const toastButtonMachine = setup({
   states: {
     idle: {
       on: {
-        PRESS: (args, enq) =>
-          handleButtonPress(args.context, args.event, (params) => enq(args.actions.complete, args, params)),
+        PRESS: (args, enq) => {
+          const { context, event } = args;
+          if (!event.handler) {
+            if (event.dismiss) {
+              enq(args.actions.complete, args, { toastId: event.toastId, reason: event.reason, event: event.event });
+            }
+            return { context: { ...context, error: undefined } };
+          }
+          let result: unknown;
+          try {
+            result = event.handler(event.event);
+          } catch (caught) {
+            return { context: { ...context, error: caught } };
+          }
+          if (isPromiseLike(result)) {
+            return {
+              target: "pending",
+              context: {
+                ...context,
+                error: undefined,
+                pendingRun: {
+                  toastId: event.toastId,
+                  dismiss: event.dismiss,
+                  reason: event.reason,
+                  event: event.event,
+                  promise: result,
+                },
+              },
+            };
+          }
+          if (event.dismiss) {
+            enq(args.actions.complete, args, { toastId: event.toastId, reason: event.reason, event: event.event });
+          }
+          return { context: { ...context, error: undefined } };
+        },
       },
     },
     pending: {
@@ -673,15 +647,9 @@ export const toastButtonMachine = setup({
           return { target: "idle", context: { ...args.context, pendingRun: null, error: undefined } };
         },
         FAILED: ({ context, event }) => ({
-          target: "failed",
+          target: "idle",
           context: { ...context, pendingRun: null, error: event.error },
         }),
-      },
-    },
-    failed: {
-      on: {
-        PRESS: (args, enq) =>
-          handleButtonPress(args.context, args.event, (params) => enq(args.actions.complete, args, params)),
       },
     },
   },

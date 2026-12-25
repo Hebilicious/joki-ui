@@ -68,7 +68,6 @@ const toastRegion = useJokiToast({
 });
 
 provideFamily(TOAST_REGION, {
-  items: toastRegion.items,
   expanded: toastRegion.expanded,
   registerToastElement: toastRegion.registerToastElement,
   registerPartElement: toastRegion.registerPartElement,
@@ -77,9 +76,6 @@ provideFamily(TOAST_REGION, {
   startSwipe: toastRegion.startSwipe,
   hold: toastRegion.hold,
   release: toastRegion.release,
-  focus: toastRegion.focus,
-  pause: toastRegion.pause,
-  resume: toastRegion.resume,
 });
 
 const regionAttrs = computed(() => {
@@ -101,11 +97,7 @@ const regionAttrs = computed(() => {
   );
 });
 
-defineExpose({
-  focus: toastRegion.focus,
-  pause: toastRegion.pause,
-  resume: toastRegion.resume,
-});
+defineExpose({ focus: toastRegion.focus });
 </script>
 
 <template>

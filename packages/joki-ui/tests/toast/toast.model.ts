@@ -83,11 +83,6 @@ export const toastModel = setup({
             context: { ...context, nextId: id, toasts: [{ id, remainingMs: DURATION_MS }] },
           };
         },
-        F6: () => undefined,
-        ESCAPE: () => undefined,
-        SWIPE_DISMISS: () => undefined,
-        ADVANCE_HALF: () => undefined,
-        ADVANCE_FULL: () => undefined,
       },
     },
     showing: {
