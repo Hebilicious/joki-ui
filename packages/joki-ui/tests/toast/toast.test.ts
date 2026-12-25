@@ -178,7 +178,7 @@ describe("JokiToastRegion, showing and imperative API", () => {
     expect(items()).toHaveLength(0);
   });
 
-  test("toast.promise transitions loading to success or error, stays closed if dismissed early, and never overwrites a replacement toast with a reused id", async () => {
+  test("toast.promise transitions loading to success or error, stays closed if dismissed early, and ignores superseded settlements on reused ids", async () => {
     const { toaster, items } = mountToast();
 
     let resolveSuccess!: (value: number) => void;
@@ -218,6 +218,22 @@ describe("JokiToastRegion, showing and imperative API", () => {
     expect(items()[0]?.dataset.type).toBe("error");
     expect(items()[0]?.textContent).toContain("Sync error: Error: offline");
 
+    let rejectDismissed!: (error: Error) => void;
+    const dismissedPromise = new Promise<void>((_, reject) => {
+      rejectDismissed = reject;
+    });
+    const dismissedId = toaster.promise(dismissedPromise, { loading: "Deleting...", error: "Delete failed" });
+    await nextTick();
+    toaster.dismiss(dismissedId);
+    await nextTick();
+    const countAfterDismiss = items().length;
+
+    rejectDismissed(new Error("boom"));
+    await dismissedPromise.catch(() => {});
+    await nextTick();
+    expect(items()).toHaveLength(countAfterDismiss);
+    expect(items().some((el) => el.textContent?.includes("Delete failed"))).toBe(false);
+
     let resolveStale!: (value: string) => void;
     const stalePromise = new Promise<string>((resolve) => {
       resolveStale = resolve;
@@ -228,10 +244,16 @@ describe("JokiToastRegion, showing and imperative API", () => {
       { id: "upload", duration: Infinity },
     );
     await nextTick();
-    toaster.dismiss("upload");
-    await nextTick();
 
-    toaster({ id: "upload", title: "Upload 2", type: "loading", duration: Infinity });
+    let resolveSuperseding!: (value: string) => void;
+    const supersedingPromise = new Promise<string>((resolve) => {
+      resolveSuperseding = resolve;
+    });
+    toaster.promise(
+      supersedingPromise,
+      { loading: "Upload 2", success: "Upload 2 done" },
+      { id: "upload", duration: Infinity },
+    );
     await nextTick();
 
     resolveStale("done");
@@ -239,6 +261,12 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await nextTick();
     expect(items()[0]?.dataset.type).toBe("loading");
     expect(items()[0]?.textContent).toContain("Upload 2");
+
+    resolveSuperseding("done");
+    await supersedingPromise;
+    await nextTick();
+    expect(items()[0]?.dataset.type).toBe("success");
+    expect(items()[0]?.textContent).toContain("Upload 2 done");
   });
 
   test("enforces maxVisible, keeping overflowed toasts paused until room opens", async () => {
@@ -387,6 +415,43 @@ describe("JokiToastRegion, showing and imperative API", () => {
     expect(items()).toHaveLength(1);
 
     resolveCancel();
+    await Promise.resolve();
+    await nextTick();
+    expect(items()).toHaveLength(0);
+  });
+
+  test("removing a pending action button via toaster.update releases its hold and resumes expiry", async () => {
+    vi.useFakeTimers();
+    const { toaster, items } = mountToast();
+
+    let resolveAction!: () => void;
+    const id = toaster("Saving", {
+      duration: 300,
+      action: {
+        label: "Undo",
+        onAction: () =>
+          new Promise<void>((resolve) => {
+            resolveAction = resolve;
+          }),
+      },
+    });
+    await nextTick();
+
+    within(items()[0]!).getByRole("button", { name: "Undo" }).click();
+    await nextTick();
+
+    vi.advanceTimersByTime(1000);
+    await nextTick();
+    expect(items()).toHaveLength(1);
+
+    toaster.update(id, { action: undefined, duration: 300 });
+    await nextTick();
+
+    vi.advanceTimersByTime(300);
+    await nextTick();
+    expect(items()).toHaveLength(0);
+
+    resolveAction();
     await Promise.resolve();
     await nextTick();
     expect(items()).toHaveLength(0);

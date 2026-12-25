@@ -540,9 +540,16 @@ interface ToastButtonContext {
   readonly error: unknown;
 }
 
-const awaitButtonPromiseActor = createCallbackLogic<{ type: never }, PromiseLike<unknown>>(({ input, sendBack }) => {
+interface AwaitButtonPromiseInput {
+  readonly promise: PromiseLike<unknown>;
+  readonly onHold: () => void;
+  readonly onRelease: () => void;
+}
+
+const awaitButtonPromiseActor = createCallbackLogic<{ type: never }, AwaitButtonPromiseInput>(({ input, sendBack }) => {
   let active = true;
-  void Promise.resolve(input).then(
+  input.onHold();
+  void Promise.resolve(input.promise).then(
     () => {
       if (active) sendBack({ type: "SETTLED" });
     },
@@ -552,6 +559,7 @@ const awaitButtonPromiseActor = createCallbackLogic<{ type: never }, PromiseLike
   );
   return () => {
     active = false;
+    input.onRelease();
   };
 });
 
@@ -624,12 +632,6 @@ export const toastButtonMachine = setup({
     awaitPromise: awaitButtonPromiseActor,
   },
   actions: {
-    hold: ({ context }: { context: ToastButtonContext }) => {
-      if (context.pendingRun) context.input.onHold(context.pendingRun.toastId);
-    },
-    release: ({ context }: { context: ToastButtonContext }) => {
-      context.input.onRelease();
-    },
     complete: (
       { context }: { context: ToastButtonContext },
       params: { readonly toastId: string; readonly reason: "action" | "close-press"; readonly event?: Event | undefined },
@@ -649,15 +651,17 @@ export const toastButtonMachine = setup({
       },
     },
     pending: {
-      entry: (args, enq) => {
-        enq(args.actions.hold, args);
-      },
-      exit: (args, enq) => {
-        enq(args.actions.release, args);
-      },
       invoke: {
         src: "awaitPromise",
-        input: ({ context }) => context.pendingRun?.promise ?? Promise.resolve(),
+        input: ({ context }) => ({
+          promise: context.pendingRun?.promise ?? Promise.resolve(),
+          onHold: () => {
+            if (context.pendingRun) context.input.onHold(context.pendingRun.toastId);
+          },
+          onRelease: () => {
+            context.input.onRelease();
+          },
+        }),
       },
       on: {
         PRESS: () => ({}),

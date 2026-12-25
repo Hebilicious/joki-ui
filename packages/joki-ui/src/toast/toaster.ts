@@ -142,6 +142,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   const defaultDuration = options.duration ?? 5000;
   let queue: readonly ToastData[] = [];
   const listeners = new Set<() => void>();
+  const activePromises = new Map<string, symbol>();
 
   function notify(): void {
     for (const listener of listeners) listener();
@@ -173,7 +174,9 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     const existing = queue[index];
     if (!existing) return false;
     const next = [...queue];
-    next[index] = complete({ ...resolveOptions(input), id }, existing);
+    const updated = complete({ ...resolveOptions(input), id }, existing);
+    next[index] = updated;
+    if (updated.type !== "loading") activePromises.delete(id);
     queue = next;
     notify();
     return true;
@@ -199,6 +202,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     const details = createDismissDetails(reason, event);
     target.onDismiss?.(details);
     if (details.canceled) return false;
+    activePromises.delete(id);
     queue = queue.filter((item) => item.id !== id);
     notify();
     return true;
@@ -225,11 +229,11 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       extra?: ToastOptions,
     ): string {
       const id = add({ ...resolveOptions(messages.loading, extra), type: "loading" });
-      const created = queue.find((item) => item.id === id);
-      const createdOrder = created?.order;
+      const token = Symbol("toast-promise");
+      activePromises.set(id, token);
       const settle = <T>(type: ToastType, message: ToastPromiseMessage<T> | undefined, value: T): void => {
-        const current = queue.find((item) => item.id === id);
-        if (!current || current.order !== createdOrder || current.type !== "loading") return;
+        if (activePromises.get(id) !== token) return;
+        activePromises.delete(id);
         if (message === undefined) {
           close(id, "imperative");
           return;
