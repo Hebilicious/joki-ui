@@ -12,6 +12,7 @@ import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./
 import { alertdialog } from "./support/alertdialog-pattern.ts";
 import { checkboxPattern } from "./support/checkbox-pattern.ts";
 import { hoverCard } from "./support/hover-card-pattern.ts";
+import { menubar } from "./support/menubar-pattern.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { slider } from "./support/slider-pattern.ts";
@@ -30,6 +31,7 @@ export type Pattern =
   | "checkbox"
   | "dialog"
   | "menu"
+  | "menubar"
   | "listbox"
   | "combobox"
   | "disclosure"
@@ -52,6 +54,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   checkbox: checkboxPattern,
   dialog,
   menu,
+  menubar,
   listbox,
   combobox,
   disclosure,

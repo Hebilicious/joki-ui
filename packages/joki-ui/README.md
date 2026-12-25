@@ -33,6 +33,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
 | `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`, `JokiMenuCheckboxItem`, `JokiMenuRadioGroup`, `JokiMenuRadioItem`                       | WAI-ARIA menu button                            |
+| `JokiMenubar`        | `JokiMenu` instances                                                                                                                           | WAI-ARIA menubar                                |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
@@ -227,6 +228,7 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 | `placement`    | `PlacementOptions`    | `{}`    | Where the menu sits beside its anchor                                                            |
 | `anchor`       | `PlacementAnchor`     | trigger | What the menu opens beside instead, such as an element or the point a context menu was opened at |
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
+| `disabled`     | `boolean`             | `false` | Prevents the trigger from opening the menu while keeping it focusable with `aria-disabled`       |
 
 Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter, Space, or a click activates it,
 and Escape or Tab closes the menu. `JokiMenuTrigger` accepts `as` (`"button"`), `disabled`, and `focusableWhenDisabled`
@@ -251,6 +253,47 @@ Checkable menu items:
 
 A context menu has no trigger: open it with `v-model:open`, pass the pointer position as `anchor` (any object with
 `getBoundingClientRect()`), and the element focus should return to as `returnFocus`.
+
+### `JokiMenubar`
+
+Groups `JokiMenu` instances into a WAI-ARIA `role="menubar"` with one roving tab stop, typeahead, RTL-aware arrow
+navigation, cross-menu switching, and hover switching with a diagonal safe-area corridor.
+
+| Prop / expose  | Type                         | Default        | Meaning                                                                                        |
+| -------------- | ---------------------------- | -------------- | ---------------------------------------------------------------------------------------------- |
+| `orientation`  | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow-key axis and default side menus open on (`bottom` or inline end)                         |
+| `loop`         | `boolean`                    | `true`         | Whether arrow keys wrap from the last trigger or open menu to the first                        |
+| `disabled`     | `boolean`                    | `false`        | Disables every menu in the bar while keeping one tab stop and `aria-disabled` on triggers      |
+| `as`           | `string`                     | `"div"`        | Root element rendered for the `role="menubar"` container                                       |
+| `focus()`      | `() => void`                 |                | Exposed method: moves focus to the trigger holding the menubar's tab stop                      |
+
+Each `JokiMenuTrigger` inside `JokiMenubar` takes `role="menuitem"`, roving `tabindex`, `aria-haspopup="menu"`, and
+`aria-expanded`, and names its `JokiMenuContent` via `aria-labelledby` unless the content supplies its own label.
+`ArrowLeft` and `ArrowRight` (swapped right to left, or `ArrowUp`/`ArrowDown` when `vertical`), `Home`, `End`, and
+typeahead move between triggers. `Enter`, `Space`, and `ArrowDown` (or the inline-forward arrow when `vertical`) open
+the menu at its first item; `ArrowUp` opens at its last item. While a menu is open, moving across opens the next menu
+at its first item (or focuses a disabled trigger), resting the pointer on another trigger switches menus without
+closing on a subsequent click, `Escape` closes and returns focus to the trigger, and `Tab` / `Shift+Tab` closes the
+menu and moves past or before the bar.
+
+```vue
+<JokiMenubar aria-label="Application">
+  <JokiMenu>
+    <JokiMenuTrigger>File</JokiMenuTrigger>
+    <JokiMenuContent>
+      <JokiMenuItem @select="newTab()">New Tab</JokiMenuItem>
+      <JokiMenuItem @select="print()">Print…</JokiMenuItem>
+    </JokiMenuContent>
+  </JokiMenu>
+  <JokiMenu>
+    <JokiMenuTrigger>Edit</JokiMenuTrigger>
+    <JokiMenuContent>
+      <JokiMenuItem @select="undo()">Undo</JokiMenuItem>
+      <JokiMenuItem disabled>Redo</JokiMenuItem>
+    </JokiMenuContent>
+  </JokiMenu>
+</JokiMenubar>
+```
 
 ### `JokiNavigationMenu`
 

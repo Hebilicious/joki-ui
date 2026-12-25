@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { provideFamily } from "../shared/context.js";
+import { MENUBAR, type MenubarOrientation } from "./menubar-context.js";
+import { useJokiMenubar } from "./use-joki-menubar.js";
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+  defineProps<{
+    readonly as?: string;
+    readonly orientation?: MenubarOrientation;
+    readonly loop?: boolean;
+    readonly disabled?: boolean;
+  }>(),
+  {
+    as: "div",
+    orientation: "horizontal",
+    loop: true,
+    disabled: false,
+  },
+);
+const attrs = useAttrs();
+const root = useTemplateRef<HTMLElement>("root");
+
+const menubar = useJokiMenubar({
+  root,
+  orientation: () => props.orientation,
+  loop: () => props.loop,
+  disabled: () => props.disabled,
+});
+provideFamily(MENUBAR, menubar.family);
+
+defineExpose({ focus: () => menubar.focus() });
+</script>
+
+<template>
+  <component :is="props.as" ref="root" v-bind="mergeProps(menubar.root, attrs)">
+    <slot :open="menubar.open()" />
+  </component>
+</template>
