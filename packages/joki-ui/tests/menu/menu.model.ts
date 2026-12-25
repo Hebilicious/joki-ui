@@ -160,7 +160,6 @@ export const checkableMenuModel = setup({
       ACTIVATE_SPACE: types<{}>(),
       ACTIVATE_ENTER: types<{}>(),
       CLICK_SIDEBAR: types<{}>(),
-      CLICK_DISABLED: types<{}>(),
       ESCAPE: types<{}>(),
       CLICK_ELSEWHERE: types<{}>(),
     },

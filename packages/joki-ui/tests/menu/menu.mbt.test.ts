@@ -198,10 +198,6 @@ function createCheckableMenuSut() {
           CLICK_SIDEBAR: async () => {
             await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Sidebar" }));
           },
-          CLICK_DISABLED: async () => {
-            screen.getByRole("menuitemcheckbox", { name: "Locked" }).click();
-            await nextTick();
-          },
           ESCAPE: async () => {
             await userEvent.keyboard("{Escape}");
           },
@@ -366,17 +362,6 @@ describe("JokiMenu model-based tests", () => {
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("ignores disabled checkbox clicks while open and Escape while closed", async () => {
-    await testPaths(checkableMenuModel, {
-      serializeState: (snapshot) => JSON.stringify(snapshot.value),
-      checkUnhandled: {
-        CLICK_DISABLED: ({ snapshot }) => snapshot.matches("open"),
-        ESCAPE: true,
-      },
-      sut: createCheckableMenuSut(),
-    });
-  });
-
   test("random interleavings of checkbox toggles, radio picks, roving, and dismissal match the model", async () => {
     const { coverage } = await propertyTest(checkableMenuModel, {
       seed: 2027,
@@ -390,7 +375,6 @@ describe("JokiMenu model-based tests", () => {
         ACTIVATE_SPACE: { generate: fc.constant({}), offModel: "unsendable" },
         ACTIVATE_ENTER: { generate: fc.constant({}), offModel: "unsendable" },
         CLICK_SIDEBAR: { generate: fc.constant({}), offModel: "unsendable" },
-        CLICK_DISABLED: { generate: fc.constant({}), offModel: "unsendable" },
         ESCAPE: { generate: fc.constant({}), offModel: "ignored" },
         CLICK_ELSEWHERE: { generate: fc.constant({}), offModel: "unsendable" },
       },

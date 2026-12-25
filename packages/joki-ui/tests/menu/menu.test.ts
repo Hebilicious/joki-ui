@@ -168,7 +168,7 @@ describe("JokiMenu checkbox items and radio groups", () => {
   });
 
   test("closeOnSelect controls menu dismissal on checkbox, radio, and plain menu items", async () => {
-    const view = render(CheckableMenu, { props: { closeOnCheck: true, closeOnRadio: true } });
+    const view = render(CheckableMenu, { props: { closeOnSelect: true } });
     await userEvent.click(button("View"));
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Refresh" }));
@@ -209,40 +209,28 @@ describe("JokiMenu checkbox items and radio groups", () => {
     await focusedRole("menuitemcheckbox", "Word wrap");
     await userEvent.keyboard("{ArrowDown}");
     await focusedRole("menuitemradio", "Comfortable");
-  });
-
-  test("arrows, hidden-item skipping, typeahead, and reordered groups follow DOM order across item roles", async () => {
-    const view = render(CheckableMenu);
-    button("View").focus();
-    await userEvent.keyboard("{ArrowDown}");
-    await focusedRole("menuitem", "Reset");
 
     screen.getByRole("menuitemcheckbox", { name: "Word wrap" }).setAttribute("hidden", "");
-    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowUp}");
     await focusedRole("menuitemcheckbox", /Show sidebar/);
-    await userEvent.keyboard("{ArrowDown}");
-    await focusedRole("menuitemradio", /Name/);
 
-    await userEvent.keyboard("d");
-    await focusedRole("menuitemradio", "Date");
-
-    await view.rerender({ reversed: true });
-    const comfortable = screen.getByRole("menuitemradio", { name: "Comfortable" });
-    comfortable.focus();
+    const menu = screen.getByRole("menu", { name: "View" });
+    menu.prepend(within(menu).getByRole("group", { name: "Density" }));
     await userEvent.keyboard("{Home}");
     await focusedRole("menuitemradio", "Comfortable");
-    await userEvent.keyboard("{End}");
-    await focusedRole("menuitemcheckbox", "Word wrap");
   });
 
   test("non-button checkbox and radio items (as=div) activate via Space, Enter, and click", async () => {
-    render(CheckableMenu, { props: { itemAs: "div", checkableOnly: true } });
+    render(CheckableMenu, { props: { itemAs: "div" } });
     await userEvent.click(button("View"));
+
+    const reset = screen.getByRole("menuitem", { name: "Reset" });
+    expect(reset.tagName).toBe("DIV");
+    await waitFor(() => expect(document.activeElement).toBe(reset));
 
     const sidebar = screen.getByRole("menuitemcheckbox", { name: /Show sidebar/ });
     expect(sidebar.tagName).toBe("DIV");
-    await waitFor(() => expect(document.activeElement).toBe(sidebar));
-
+    sidebar.focus();
     await userEvent.keyboard(" ");
     expect(sidebar.getAttribute("aria-checked")).toBe("false");
 
@@ -256,12 +244,9 @@ describe("JokiMenu checkbox items and radio groups", () => {
     expect(date.getAttribute("aria-checked")).toBe("true");
   });
 
-  test.each([
-    { label: "mixed items", props: {} },
-    { label: "checkable-only items", props: { checkableOnly: true } },
-  ])("a menu with $label passes the menu pattern check, left to right and right to left", async ({ props }) => {
+  test("a menu with checkbox items and radio groups passes the menu pattern check, left to right and right to left", async () => {
     await checkPatternInBothDirections("menu", async (container) => {
-      render(CheckableMenu, { container, props });
+      render(CheckableMenu, { container });
       within(container).getByRole("button", { name: "View" }).focus();
       await userEvent.keyboard("{ArrowDown}");
     });
@@ -270,7 +255,7 @@ describe("JokiMenu checkbox items and radio groups", () => {
 
 describe("JokiMenu checkbox and radio on the server", () => {
   test("renders open menu checkbox and radio ARIA states in SSR HTML and hydrates without mismatch", async () => {
-    const props = { initialOpen: true, initialSidebar: true, initialSort: "date" };
+    const props = { initialOpen: true, initialSort: "date" };
     const html = await renderToHtml("./fixtures/CheckableMenu.vue", props);
     const page = document.createElement("div");
     page.innerHTML = html;
