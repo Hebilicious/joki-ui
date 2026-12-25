@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.7.0...joki-ui@0.8.0) (2026-12-25)
+
+### Features
+
+- add JokiButton with focusableWhenDisabled and pending announcement ([#98](https://github.com/Hebilicious/joki-ui/pull/98), [`c788c1e`](https://github.com/Hebilicious/joki-ui/commit/c788c1e452827a5413c008b93fc7795809d7a0fd))
+- add JokiTimeline family and feed pattern ([#99](https://github.com/Hebilicious/joki-ui/pull/99), [`7e1916d`](https://github.com/Hebilicious/joki-ui/commit/7e1916dc14565a8275068672b474ca572cdeaccf))
+- add JokiAvatar family with XState loading and delayed fallback ([#97](https://github.com/Hebilicious/joki-ui/pull/97), [`6890a08`](https://github.com/Hebilicious/joki-ui/commit/6890a085bbe6a5549430b6520cf483477d00b25a))
+- add JokiLabel for native and custom controls ([#96](https://github.com/Hebilicious/joki-ui/pull/96), [`228fa14`](https://github.com/Hebilicious/joki-ui/commit/228fa14e796001f4149a582c1dda6fc0f27625ef))
+- add JokiMeter family and meter pattern ([#95](https://github.com/Hebilicious/joki-ui/pull/95), [`14958e4`](https://github.com/Hebilicious/joki-ui/commit/14958e4378de5161df333624d71de95b54e7f17d))
+- add JokiSeparator component ([#94](https://github.com/Hebilicious/joki-ui/pull/94), [`caece73`](https://github.com/Hebilicious/joki-ui/commit/caece7317a8422a1429d962c81fe0c43e2c3805d))
+
 ## [0.7.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.6.0...joki-ui@0.7.0) (2026-12-25)
 
 ### Features
