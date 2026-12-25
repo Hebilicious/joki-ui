@@ -10,6 +10,7 @@ const props = withDefaults(
     readonly requireTerms?: boolean;
     readonly readonlyMode?: boolean;
     readonly fieldsetDisabled?: boolean;
+    readonly cancelWifi?: boolean;
   }>(),
   {
     initialWifi: true,
@@ -17,6 +18,7 @@ const props = withDefaults(
     requireTerms: false,
     readonlyMode: false,
     fieldsetDisabled: false,
+    cancelWifi: false,
   },
 );
 
@@ -42,7 +44,13 @@ function onSubmit(event: SubmitEvent): void {
   <form id="settings-form" @submit="onSubmit">
     <div>
       <label for="wifi-switch">Wi-Fi</label>
-      <JokiSwitch id="wifi-switch" v-model="wifi" name="wifi" class="switch-root">
+      <JokiSwitch
+        id="wifi-switch"
+        :model-value="wifi"
+        name="wifi"
+        class="switch-root"
+        @update:model-value="(next) => { if (!props.cancelWifi) wifi = next; }"
+      >
         <JokiSwitchThumb class="switch-thumb" />
       </JokiSwitch>
     </div>

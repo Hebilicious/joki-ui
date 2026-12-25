@@ -18,10 +18,8 @@ import {
   type GaugeLabelDetails,
 } from "../shared/gauge.js";
 
-/** Whether a progress bar's task is indeterminate, in progress, or complete. */
 export type ProgressState = "indeterminate" | "progressing" | "complete";
 
-/** The CSS custom property on `JokiProgress` holding the clamped percentage, e.g. `"40%"`. */
 export const PROGRESS_PERCENT = "--joki-progress-percent";
 
 export interface JokiProgressOptions {
@@ -102,9 +100,7 @@ export function useJokiProgress(options: JokiProgressOptions) {
   const labelledBy = computed<string | undefined>(() => {
     const explicit = options.explicitLabelledBy();
     if (explicit !== undefined) return explicit;
-    // Before mount (SSR and initial hydration), child `JokiProgressLabel` has not registered yet. Assume a label part
-    // is present unless the root already has an explicit `aria-label`, then reconcile to actual registered labels once
-    // mounted so there are neither hydration mismatches nor dangling references.
+    // Vue SSR and initial hydration evaluate parent attributes before child `JokiProgressLabel` registers.
     if (!mounted.value) return options.explicitLabel() !== undefined ? undefined : labelId;
     return labels.value > 0 ? labelId : undefined;
   });

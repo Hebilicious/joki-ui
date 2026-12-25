@@ -8,9 +8,10 @@
  * - first-invalid-control focus claiming on form submission
  * - script value write interception (`watchValue`)
  */
+import { isFormAssociated } from "../shared/form.js";
 import type { ValidityKey } from "./field-context.js";
 
-export const VALIDITY_KEYS: readonly ValidityKey[] = [
+const VALIDITY_KEYS: readonly ValidityKey[] = [
   "valueMissing",
   "typeMismatch",
   "patternMismatch",
@@ -40,7 +41,7 @@ export function holdFieldRoot(el: HTMLElement): () => void {
   };
 }
 
-export function fieldOf(el: HTMLElement): HTMLElement | null {
+function fieldOf(el: HTMLElement): HTMLElement | null {
   for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
     if (fieldRoots.has(node)) return node;
   }
@@ -55,12 +56,7 @@ interface ValidatingElement extends HTMLElement {
   readonly type?: string;
 }
 
-function isFormAssociated(el: Element): el is ValidatingElement {
-  const ctor = el.constructor as { formAssociated?: boolean } | undefined;
-  return Boolean(ctor?.formAssociated) && "validity" in el;
-}
-
-export function isValidatingControl(el: Element): el is ValidatingElement {
+function isValidatingControl(el: Element): el is ValidatingElement {
   return (
     el instanceof HTMLInputElement ||
     el instanceof HTMLSelectElement ||
@@ -127,19 +123,6 @@ export function findControl(root: HTMLElement): HTMLElement | null {
   return null;
 }
 
-export function isLabelable(el: HTMLElement): boolean {
-  return (
-    el instanceof HTMLButtonElement ||
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLMeterElement ||
-    el instanceof HTMLOutputElement ||
-    el instanceof HTMLProgressElement ||
-    isFormAssociated(el)
-  );
-}
-
 function isDisabledElement(el: HTMLElement): boolean {
   return el.matches(":disabled") || el.getAttribute("aria-disabled") === "true";
 }
@@ -179,54 +162,6 @@ export function pressesInside(event: Event, el: HTMLElement, control: HTMLElemen
   if (control?.contains(target) && !(control.contains(el) && el.contains(target))) return true;
   const inner = target.closest("a[href], button, input, select, textarea");
   return inner !== null && inner !== el && el.contains(inner);
-}
-
-/** Watches ancestor `<fieldset>` elements' `disabled` state, excluding elements inside a fieldset's first `<legend>`. */
-export function watchFieldsets(el: HTMLElement, onChange: (disabled: boolean) => void): () => void {
-  let disabled: boolean | undefined;
-  let observer: MutationObserver | undefined;
-  let active = true;
-
-  const check = () => {
-    let lastFieldset: HTMLFieldSetElement | null = null;
-    let now = false;
-    for (let node = el.parentElement; node !== null; node = node.parentElement) {
-      if (node instanceof HTMLFieldSetElement) {
-        lastFieldset = node;
-        if (!now && node.disabled) {
-          const legend = node.querySelector(":scope > legend");
-          if (!legend?.contains(el)) now = true;
-        }
-      }
-    }
-    if (lastFieldset !== null && typeof MutationObserver !== "undefined") {
-      observer ??= new MutationObserver(check);
-      observer.disconnect();
-      for (let node = el.parentElement; node !== null; node = node.parentElement) {
-        observer.observe(node, { childList: true, attributeFilter: ["disabled"] });
-        if (node === lastFieldset) break;
-      }
-    } else {
-      observer?.disconnect();
-    }
-    if (now !== disabled) {
-      disabled = now;
-      onChange(now);
-    }
-  };
-
-  if (el.isConnected) {
-    check();
-  } else {
-    queueMicrotask(() => {
-      if (active) check();
-    });
-  }
-
-  return () => {
-    active = false;
-    observer?.disconnect();
-  };
 }
 
 export function registerElementId(el: HTMLElement, register: (id: string) => () => void): () => void {
@@ -269,7 +204,6 @@ function isValueControl(el: HTMLElement): el is ValueControl {
 const valueWatchers = new WeakMap<HTMLElement, Set<() => void>>();
 const valueRestores = new WeakMap<HTMLElement, () => void>();
 
-/** Calls `onWrite` when script writes to a native control's `.value` property directly. */
 export function watchControlValue(el: HTMLElement, onWrite: () => void): () => void {
   if (!isValueControl(el)) return () => {};
   let listeners = valueWatchers.get(el);

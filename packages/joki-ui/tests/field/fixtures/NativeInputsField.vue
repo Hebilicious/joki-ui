@@ -8,23 +8,20 @@ import JokiFieldLabel from "../../../src/field/JokiFieldLabel.vue";
 
 const props = withDefaults(
   defineProps<{
-    readonly showLate?: boolean;
     readonly outsideMatch?: boolean;
     readonly showOutsideChild?: boolean;
-    readonly nativeInvalid?: boolean | undefined;
   }>(),
-  { showLate: false, outsideMatch: false, showOutsideChild: false, nativeInvalid: undefined },
+  { outsideMatch: false, showOutsideChild: false },
 );
 
-const late = shallowRef(props.showLate);
+const late = shallowRef(false);
 const bio = shallowRef("");
 </script>
 
 <template>
   <div>
-    <!-- Plain native input directly inside JokiField -->
     <form data-testid="native-form" @submit.prevent>
-      <JokiField name="displayName" :invalid="props.nativeInvalid">
+      <JokiField name="displayName">
         <JokiFieldLabel>Display name</JokiFieldLabel>
         <input type="text" required aria-describedby="extra-hint" />
         <span id="extra-hint">Extra hint.</span>
@@ -32,7 +29,6 @@ const bio = shallowRef("");
         <JokiFieldError data-testid="native-error">Display name is required.</JokiFieldError>
       </JokiField>
 
-      <!-- Native textarea via JokiFieldControl as="textarea" -->
       <JokiField name="bio">
         <JokiFieldLabel as="span">Bio</JokiFieldLabel>
         <JokiFieldControl
@@ -45,10 +41,15 @@ const bio = shallowRef("");
         <JokiFieldError data-testid="bio-error">Bio is required.</JokiFieldError>
       </JokiField>
 
+      <JokiField name="alias">
+        <JokiFieldLabel>Alias</JokiFieldLabel>
+        <span id="custom-alias-name">Custom alias name</span>
+        <input type="text" aria-labelledby="custom-alias-name" data-testid="alias-input" />
+      </JokiField>
+
       <button type="submit">Save native</button>
     </form>
 
-    <!-- Label wrapping a JokiField with checkbox -->
     <JokiFieldLabel data-testid="wrapping-label">
       <span>Accept terms</span>
       <JokiField>
@@ -57,14 +58,12 @@ const bio = shallowRef("");
       </JokiField>
     </JokiFieldLabel>
 
-    <!-- Label wrapping a control that renders after mount -->
     <JokiFieldLabel data-testid="late-label">
       <span>Late input</span>
       <input v-if="late" type="text" data-testid="late-input" />
     </JokiFieldLabel>
     <button type="button" @click="late = true">Show late</button>
 
-    <!-- Error outside a field -->
     <JokiFieldError :match="props.outsideMatch" class="always-block" data-testid="outside-error">
       <span v-if="props.showOutsideChild">Outside message</span>
     </JokiFieldError>

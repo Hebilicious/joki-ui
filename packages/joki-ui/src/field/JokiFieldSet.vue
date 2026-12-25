@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { watchFieldsetDisabled } from "../shared/form.js";
 import { FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
-import { watchFieldsets } from "./field-dom.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -72,7 +72,7 @@ provideFamily(FIELD_DESCRIBED, {
 let stopWatching: (() => void) | undefined;
 onMounted(() => {
   if (element.value !== null) {
-    stopWatching = watchFieldsets(element.value, (disabled) => {
+    stopWatching = watchFieldsetDisabled(element.value, (disabled) => {
       domDisabled.value = disabled;
     });
   }

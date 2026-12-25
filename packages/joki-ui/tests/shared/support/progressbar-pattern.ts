@@ -9,11 +9,6 @@ function parseAriaNumber(el: Element, attr: string): number | undefined | "inval
   return Number.isFinite(value) ? value : "invalid";
 }
 
-/**
- * Progressbar (WAI-ARIA): a `role="progressbar"` (or `<progress>`) with an accessible name, valid numeric bounds
- * (`aria-valuemin <= aria-valuemax`, defaulting to 0 and 100), and when determinate, a finite `aria-valuenow` within
- * `[min, max]`. Omitting `aria-valuenow` is valid for an indeterminate bar.
- */
 export async function progressbar(run: PatternRun): Promise<void> {
   const source = "progressbar";
   const bar = findWidget(run, ["progressbar"]);

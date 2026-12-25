@@ -2,11 +2,11 @@ import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-t
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
+import { JokiFieldLegend } from "../../src/index.js";
 import FaceField from "./fixtures/FaceField.vue";
 import FieldForm from "./fixtures/FieldForm.vue";
 import FieldSetFixture from "./fixtures/FieldSetFixture.vue";
 import NativeInputsField from "./fixtures/NativeInputsField.vue";
-import OrphanLegend from "./fixtures/OrphanLegend.vue";
 import SelectInField from "./fixtures/SelectInField.vue";
 import SsrFieldFixture from "./fixtures/SsrFieldFixture.vue";
 
@@ -46,7 +46,6 @@ describe("JokiField labelling and description", () => {
     expect(bio.name).toBe("bio");
     await waitFor(() => expect(describedText(bio)).toBe("Tell us about yourself."));
 
-    // Clicking a label rendered with as="span" still focuses the control.
     await userEvent.click(screen.getByText("Bio"));
     expect(document.activeElement).toBe(bio);
 
@@ -55,6 +54,17 @@ describe("JokiField labelling and description", () => {
     expect(display.getAttribute("aria-invalid")).toBe("true");
     expect(describedText(display)).toBe("Extra hint. Shown on your profile. Display name is required.");
     expect(document.activeElement).toBe(display);
+
+    const alias = screen.getByTestId<HTMLInputElement>("alias-input");
+    expect(alias.getAttribute("aria-labelledby")).toBe("custom-alias-name");
+    alias.focus();
+    await waitFor(() => expect(alias.hasAttribute("data-focused")).toBe(true));
+    expect(alias.getAttribute("aria-labelledby")).toBe("custom-alias-name");
+
+    display.setAttribute("aria-labelledby", "custom-alias-name");
+    display.focus();
+    await waitFor(() => expect(display.hasAttribute("data-focused")).toBe(true));
+    expect(display.getAttribute("aria-labelledby")).toBe("custom-alias-name");
   });
 
   test("a label wrapping a field names the control, checks it when clicked anywhere, and keeps its description", async () => {
@@ -108,13 +118,11 @@ describe("JokiField errors and validation", () => {
     expect(describedText(email)).toBe("We never share it. Email is required.");
     expect(document.activeElement).toBe(email);
 
-    // Typing an invalid email switches from valueMissing to typeMismatch.
     await userEvent.type(email, "bad");
     await waitFor(() => expect(screen.queryByTestId("missing-error")).toBeNull());
     await waitFor(() => expect(screen.getByTestId("format-error").textContent).toBe("Enter a valid email."));
     expect(describedText(email)).toBe("We never share it. Enter a valid email.");
 
-    // Typing a valid email clears the error and marks the field valid.
     await userEvent.clear(email);
     await userEvent.type(email, "ada@example.com");
     await waitFor(() => expect(screen.queryByTestId("format-error")).toBeNull());
@@ -122,7 +130,6 @@ describe("JokiField errors and validation", () => {
     expect(email.hasAttribute("data-valid")).toBe(true);
     expect(describedText(email)).toBe("We never share it.");
 
-    // Resetting the form hides revealed errors again.
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(screen.queryByTestId("username-error")).toBeNull());
     expect(username.hasAttribute("aria-invalid")).toBe(false);
@@ -151,6 +158,15 @@ describe("JokiField errors and validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Set valid email" }));
     await waitFor(() => expect(screen.queryByTestId("format-error")).toBeNull());
     expect(email.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  test("an explicit JokiFieldError with match=true marks the control aria-invalid", async () => {
+    render(FieldForm, { props: { forcedError: true } });
+    const email = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" });
+    await waitFor(() => expect(screen.getByTestId("forced-error").textContent).toBe("Server rejected this email."));
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByTestId("email-field").hasAttribute("data-invalid")).toBe(true);
+    expect(describedText(email)).toBe("We never share it. Server rejected this email.");
   });
 
   test("a field marked invalid shows its error right away, and a field marked valid never shows browser errors", async () => {
@@ -209,19 +225,16 @@ describe("JokiField with JokiSelect", () => {
     await waitFor(() => expect(describedText(trigger)).toBe("Extra select note. Choose your home server region."));
     expect(trigger.hasAttribute("aria-invalid")).toBe(false);
 
-    // Selecting an option works inside JokiField.
     await userEvent.click(trigger);
     await userEvent.click(await screen.findByRole("option", { name: "Mediah" }));
     await waitFor(() => expect(trigger.textContent?.trim()).toBe("Mediah"));
 
-    // Marking field invalid wires aria-invalid and error into aria-describedby.
     await view.rerender({ invalid: true });
     await waitFor(() => expect(trigger.getAttribute("aria-invalid")).toBe("true"));
     await waitFor(() =>
       expect(describedText(trigger)).toBe("Extra select note. Choose your home server region. Please select a region."),
     );
 
-    // Disabling the field disables JokiSelect.
     await view.rerender({ invalid: false, disabled: true });
     await waitFor(() => expect(trigger.getAttribute("aria-disabled")).toBe("true"));
     expect(trigger.hasAttribute("data-disabled")).toBe(true);
@@ -230,7 +243,6 @@ describe("JokiField with JokiSelect", () => {
     await userEvent.keyboard("{ArrowDown}");
     expect(screen.queryByRole("listbox")).toBeNull();
 
-    // Disabling the enclosing JokiFieldSet also disables JokiSelect.
     await view.rerender({ invalid: false, disabled: false, setDisabled: true });
     await waitFor(() => expect(trigger.getAttribute("aria-disabled")).toBe("true"));
     await userEvent.click(trigger, { force: true });
@@ -259,7 +271,6 @@ describe("JokiFieldSet", () => {
     const cityInput = screen.getByTestId<HTMLInputElement>("city-input");
     const form = screen.getByTestId<HTMLFormElement>("set-form");
 
-    // Disabled from start: required fields inside do not block form validity and parts carry data-disabled.
     expect(cityInput.matches(":disabled")).toBe(true);
     expect(form.checkValidity()).toBe(true);
     expect(screen.getByTestId("shipping-set").hasAttribute("data-disabled")).toBe(true);
@@ -270,11 +281,9 @@ describe("JokiFieldSet", () => {
     expect(screen.getByTestId("city-desc").hasAttribute("data-disabled")).toBe(true);
     expect(cityInput.hasAttribute("data-disabled")).toBe(true);
 
-    // Submitting omits disabled controls from FormData.
     await userEvent.click(screen.getByRole("button", { name: "Submit set" }));
     expect(screen.getByTestId("submitted-data").textContent).toBe("");
 
-    // Re-enabling restores the controls and FormData.
     await userEvent.click(screen.getByRole("button", { name: "Toggle disabled" }));
     await waitFor(() => expect(cityInput.matches(":disabled")).toBe(false));
     expect(screen.getByTestId("city-field").hasAttribute("data-disabled")).toBe(false);
@@ -287,7 +296,7 @@ describe("JokiFieldSet", () => {
   });
 
   test("JokiFieldLegend throws when used outside JokiFieldSet", () => {
-    expect(() => render(OrphanLegend)).toThrow("<JokiFieldLegend> must be used inside <JokiFieldSet>");
+    expect(() => render(JokiFieldLegend)).toThrow("<JokiFieldLegend> must be used inside <JokiFieldSet>");
   });
 });
 
@@ -307,7 +316,6 @@ describe("JokiField SSR and hydration", () => {
     expect(regionLabel?.getAttribute("for")).toBeTruthy();
     expect(regionLabel?.getAttribute("for")).toBe(regionButton?.id);
 
-    // `hydrate` fails if Vue logs any hydration mismatch.
     await hydrate(SsrFieldFixture, { html, props: { invalid: true } });
 
     const hydratedEmail = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" });

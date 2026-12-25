@@ -8,14 +8,6 @@ export interface SwitchModelContext {
   readonly submits: number;
 }
 
-/**
- * Behavioral specification for a rendered `<JokiSwitch>` inside a `<form>` with controlled `v-model`.
- *
- * - Clicking the switch, clicking its label, or pressing Space toggles `checked` unless disabled or readonly.
- * - Pressing Enter never toggles `checked`, and submits the owning form unless disabled.
- * - External `v-model` updates always update `checked` (even when disabled or readonly).
- * - Resetting the form restores `checked` to `initial`.
- */
 export const switchModel = setup({
   schemas: {
     context: types<SwitchModelContext>(),

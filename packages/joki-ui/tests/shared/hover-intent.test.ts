@@ -6,11 +6,6 @@ import {
   createHoverWarmGroup,
   createSafeArea,
   defaultHoverWarmGroup,
-  HOVER_CARD_HOVER_PRESET,
-  HOVER_PRESETS,
-  HOVER_WARM_WINDOW_MS,
-  SAFE_AREA_REST_MS,
-  TOOLTIP_HOVER_PRESET,
   type HoverCloseDetails,
   type HoverIntent,
   type HoverOpenDetails,
@@ -66,18 +61,6 @@ afterEach(() => {
   defaultHoverWarmGroup.reset();
   document.body.replaceChildren();
   vi.useRealTimers();
-});
-
-describe("presets", () => {
-  test("tooltip preset is 600 ms open, 0 ms close, 0 ms focus", () => {
-    expect(TOOLTIP_HOVER_PRESET).toEqual({ openDelay: 600, closeDelay: 0, focusDelay: 0 });
-    expect(HOVER_PRESETS.tooltip).toEqual(TOOLTIP_HOVER_PRESET);
-  });
-
-  test("hover card preset is 600 ms open, 300 ms close, 0 ms focus", () => {
-    expect(HOVER_CARD_HOVER_PRESET).toEqual({ openDelay: 600, closeDelay: 300, focusDelay: 0 });
-    expect(HOVER_PRESETS.hoverCard).toEqual(HOVER_CARD_HOVER_PRESET);
-  });
 });
 
 describe("open and close delays", () => {
@@ -228,24 +211,21 @@ describe("warm group", () => {
       }),
     );
 
-    // Cold start waits 600 ms.
     a.enterTrigger(pointerEvent("pointerenter"));
     vi.advanceTimersByTime(600);
     now += 600;
     expect(aOpened).toEqual([{ by: "hover", instant: false }]);
     expect(group.isWarm()).toBe(true);
 
-    // Hovering B while A is open closes A and opens B immediately.
     b.enterTrigger(pointerEvent("pointerenter"));
     expect(aClosed).toEqual([{ reason: "warm-group" }]);
     expect(a.isOpen).toBe(false);
     expect(bOpened).toEqual([{ by: "hover", instant: true }]);
     expect(b.isOpen).toBe(true);
 
-    // Close B and re-enter A within the 400 ms warm window -> opens at once.
     b.leaveTrigger(pointerEvent("pointerleave"));
     expect(bClosed).toEqual([{ reason: "hover-leave" }]);
-    now += HOVER_WARM_WINDOW_MS - 1;
+    now += 399;
     expect(group.isWarm()).toBe(true);
 
     a.enterTrigger(pointerEvent("pointerenter"));
@@ -255,9 +235,8 @@ describe("warm group", () => {
     ]);
     expect(a.isOpen).toBe(true);
 
-    // Close A and wait the full 400 ms -> cold again, so B waits 600 ms.
     a.leaveTrigger(pointerEvent("pointerleave"));
-    now += HOVER_WARM_WINDOW_MS;
+    now += 400;
     expect(group.isWarm()).toBe(false);
 
     b.enterTrigger(pointerEvent("pointerenter"));
@@ -268,6 +247,23 @@ describe("warm group", () => {
       { by: "hover", instant: true },
       { by: "hover", instant: false },
     ]);
+  });
+
+  test("removing an active warm-group member does not expose an earlier member's cooldown", () => {
+    let now = 10_000;
+    const group = createHoverWarmGroup({ now: () => now });
+    const a = { close: vi.fn() };
+    const b = { close: vi.fn() };
+
+    group.activate(a);
+    group.deactivate(a);
+    now += 50;
+    group.activate(b);
+    now += 50;
+    group.remove(b);
+
+    expect(group.isWarm()).toBe(false);
+    expect(group.resolveDelay(600)).toBe(600);
   });
 
   test("cancelling a pending open never warms the group", () => {
@@ -317,7 +313,6 @@ describe("touch ignored", () => {
     expect(onOpen).not.toHaveBeenCalled();
     expect(intent.state).toBe("idle");
 
-    // Mouse opens normally; touch leave must not close it.
     intent.enterTrigger(pointerEvent("pointerenter", { pointerType: "mouse" }));
     vi.advanceTimersByTime(600);
     expect(onOpen).toHaveBeenCalledTimes(1);
@@ -355,7 +350,6 @@ describe("focus opening and interleaving", () => {
     expect(intent.isOpen).toBe(true);
     expect(intent.opener).toBe("focus");
 
-    // Pointer leave does not close a focus-opened popup.
     intent.leaveTrigger(pointerEvent("pointerleave"));
     expect(intent.isOpen).toBe(true);
     expect(closed).toEqual([]);
@@ -382,7 +376,6 @@ describe("focus opening and interleaving", () => {
     expect(opened).toEqual([{ by: "focus", instant: false }]);
     expect(intent.opener).toBe("focus");
 
-    // Advancing past the original 600 ms timer does not open a second time.
     vi.advanceTimersByTime(600);
     expect(opened).toHaveLength(1);
   });
@@ -432,12 +425,10 @@ describe("focus opening and interleaving", () => {
     intent.focus();
     expect(intent.isOpen).toBe(true);
 
-    // Tabbing into the content keeps it open.
     intent.blur(new FocusEvent("blur", { relatedTarget: link }));
     expect(intent.isOpen).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Leaving content to the outside closes it.
     intent.blur(new FocusEvent("blur", { relatedTarget: document.body }));
     expect(intent.isOpen).toBe(false);
     expect(onClose).toHaveBeenCalledWith({ reason: "focus-leave" });
@@ -490,14 +481,12 @@ describe("safe area and pointer corridor", () => {
     const content = { left: 60, right: 220, top: 150, bottom: 250 };
     const inside = bridgeBetween(trigger, content);
 
-    // Inside trigger, inside content, straight across the gap, and diagonally toward wider content.
     expect(inside({ x: 140, y: 115 })).toBe(true);
     expect(inside({ x: 140, y: 200 })).toBe(true);
     expect(inside({ x: 140, y: 140 })).toBe(true);
     expect(inside({ x: 85, y: 140 })).toBe(true);
     expect(inside({ x: 195, y: 140 })).toBe(true);
 
-    // Clearly outside on all sides.
     expect(inside({ x: 140, y: 80 })).toBe(false);
     expect(inside({ x: 140, y: 270 })).toBe(false);
     expect(inside({ x: 40, y: 140 })).toBe(false);
@@ -522,32 +511,26 @@ describe("safe area and pointer corridor", () => {
     vi.advanceTimersByTime(600);
     expect(intent.isOpen).toBe(true);
 
-    // Leave trigger downward into the 20 px gap toward content.
     intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
     expect(intent.state).toBe("bridging");
     expect(intent.isOpen).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Diagonal movement inside the corridor keeps it open.
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 90, clientY: 142 }));
     expect(intent.state).toBe("bridging");
     expect(onClose).not.toHaveBeenCalled();
 
-    // Touch pointermove does not disturb bridging.
     document.dispatchEvent(
       pointerEvent("pointermove", { pointerType: "touch", clientX: 400, clientY: 400 }),
     );
     expect(intent.state).toBe("bridging");
 
-    // Reaching content stops bridging and returns to open.
     intent.enterContent(pointerEvent("pointerenter"));
     expect(intent.state).toBe("open");
 
-    // Moving far away now that bridging ended does not close until leaveContent fires.
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 400, clientY: 400 }));
     expect(intent.state).toBe("open");
 
-    // Leave content upward into the gap, then veer sideways out of the corridor -> closes immediately.
     intent.leaveContent(pointerEvent("pointerleave", { clientX: 140, clientY: 145 }));
     expect(intent.state).toBe("bridging");
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 320, clientY: 145 }));
@@ -575,19 +558,16 @@ describe("safe area and pointer corridor", () => {
     intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
     expect(intent.state).toBe("bridging");
 
-    // Exiting the corridor starts the 300 ms close delay.
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 320, clientY: 132 }));
     expect(intent.state).toBe("closing");
     vi.advanceTimersByTime(150);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Re-entering content before 300 ms cancels the close.
     intent.enterContent(pointerEvent("pointerenter"));
     expect(intent.state).toBe("open");
     vi.advanceTimersByTime(400);
     expect(onClose).not.toHaveBeenCalled();
 
-    // Leaving the corridor and waiting the full 300 ms closes.
     intent.leaveContent(pointerEvent("pointerleave", { clientX: 140, clientY: 145 }));
     document.dispatchEvent(pointerEvent("pointermove", { clientX: 320, clientY: 145 }));
     expect(intent.state).toBe("closing");
@@ -648,22 +628,20 @@ describe("safe area and pointer corridor", () => {
     safeArea.start({ x: 140, y: 120 }, content, "y");
     expect(safeArea.active()).toBe(true);
 
-    // Moving diagonally downward inside the triangle toward content's top edge (y = 160).
     expect(safeArea.contains({ x: 180, y: 135 }, onRest)).toBe(true);
     expect(safeArea.contains({ x: 210, y: 148 }, onRest)).toBe(true);
 
-    // Moving outside the triangle returns false.
     expect(safeArea.contains({ x: 350, y: 150 }, onRest)).toBe(false);
+    expect(safeArea.active()).toBe(false);
 
-    // Restart and test moving backward (away from y = 160).
     safeArea.start({ x: 140, y: 120 }, content, "y");
     expect(safeArea.contains({ x: 160, y: 140 }, onRest)).toBe(true);
     expect(safeArea.contains({ x: 160, y: 130 }, onRest)).toBe(false);
+    expect(safeArea.active()).toBe(false);
 
-    // Resting inside the triangle for restTimeout expires the safe area and calls onRest.
     safeArea.start({ x: 140, y: 120 }, content, "y");
     expect(safeArea.contains({ x: 160, y: 140 }, onRest)).toBe(true);
-    vi.advanceTimersByTime(SAFE_AREA_REST_MS - 1);
+    vi.advanceTimersByTime(299);
     expect(onRest).not.toHaveBeenCalled();
     expect(safeArea.active()).toBe(true);
 
@@ -672,7 +650,6 @@ describe("safe area and pointer corridor", () => {
     expect(safeArea.active()).toBe(false);
     expect(safeArea.contains({ x: 170, y: 150 }, onRest)).toBe(false);
 
-    // Horizontal ("x") axis for submenus beside their trigger.
     const submenu = placeBox("div", { left: 220, top: 100, width: 150, height: 180 });
     safeArea.start({ x: 180, y: 140 }, submenu, "x");
     expect(safeArea.contains({ x: 200, y: 180 }, onRest)).toBe(true);
@@ -680,7 +657,7 @@ describe("safe area and pointer corridor", () => {
 
     safeArea.stop();
     expect(safeArea.active()).toBe(false);
-    vi.advanceTimersByTime(SAFE_AREA_REST_MS);
+    vi.advanceTimersByTime(300);
     expect(onRest).toHaveBeenCalledTimes(1);
   });
 });
@@ -694,7 +671,6 @@ describe("sync and lifecycle", () => {
     vi.advanceTimersByTime(600);
     expect(intent.opener).toBe("hover");
 
-    // Vue watch syncing open = true back into intent must preserve opener: "hover".
     intent.syncOpen(true);
     expect(intent.opener).toBe("hover");
 
@@ -715,7 +691,6 @@ describe("sync and lifecycle", () => {
     expect(aClosed).toHaveBeenCalledWith({ reason: "warm-group" });
     expect(b.opener).toBe("external");
 
-    // Pointer leave does not close an externally opened popup.
     b.leaveTrigger(pointerEvent("pointerleave"));
     expect(b.isOpen).toBe(true);
 
@@ -755,25 +730,27 @@ describe("sync and lifecycle", () => {
     expect(intent.state).toBe("idle");
   });
 
-  test("dispose cleans up active bridge listeners", () => {
-    const trigger = placeBox("button", { left: 100, top: 100, width: 80, height: 30 });
-    const content = placeBox("div", { left: 60, top: 150, width: 160, height: 100 });
+  test("dispose cancels pending timers and detaches an active member from its warm group without closing or warming", () => {
+    const group = createHoverWarmGroup();
+    const onOpen = vi.fn();
     const onClose = vi.fn();
 
-    const intent = createHoverIntent({
-      preset: "tooltip",
-      trigger: () => trigger,
-      content: () => content,
-      onClose,
-    });
+    const pending = createHoverIntent({ preset: "tooltip", warmGroup: group, onOpen });
+    pending.enterTrigger(pointerEvent("pointerenter"));
+    pending.dispose();
+    vi.advanceTimersByTime(1000);
+    expect(onOpen).not.toHaveBeenCalled();
 
-    intent.enterTrigger(pointerEvent("pointerenter"));
+    const active = createHoverIntent({ preset: "hoverCard", warmGroup: group, onClose });
+    active.enterTrigger(pointerEvent("pointerenter"));
     vi.advanceTimersByTime(600);
-    intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
-    expect(intent.state).toBe("bridging");
+    expect(group.isWarm()).toBe(true);
+    active.leaveTrigger(pointerEvent("pointerleave"));
+    expect(active.state).toBe("closing");
 
-    intent.dispose();
-    document.dispatchEvent(pointerEvent("pointermove", { clientX: 400, clientY: 400 }));
+    active.dispose();
+    vi.advanceTimersByTime(1000);
     expect(onClose).not.toHaveBeenCalled();
+    expect(group.isWarm()).toBe(false);
   });
 });

@@ -47,7 +47,7 @@ if (field !== null) {
   });
 }
 
-defineExpose({ focus: () => element.value?.focus() ?? select.elements.trigger()?.focus() });
+defineExpose({ focus: () => (element.value ?? select.elements.trigger())?.focus() });
 </script>
 
 <template>

@@ -1,8 +1,8 @@
-import { cleanup, render, screen, withProps } from "@joki-ui/vapor-testing";
+import { cleanup, render, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/test";
 import * as fc from "fast-check";
 import { userEvent } from "vite-plus/test/browser";
-import { describe, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import ControlledSwitch from "./fixtures/ControlledSwitch.vue";
@@ -75,12 +75,11 @@ function createSwitchSut() {
           },
           FORM_RESET: async () => {
             form().reset();
-            await new Promise<void>((resolve) => setTimeout(resolve));
+            await waitFor(() => expect(control().getAttribute("aria-checked")).toBe("false"));
             await nextTick();
           },
         },
         settle: async () => {
-          await new Promise<void>((resolve) => setTimeout(resolve));
           await nextTick();
           await nextTick();
         },

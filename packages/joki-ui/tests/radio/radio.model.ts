@@ -1,13 +1,11 @@
 import { setup, types } from "xstate";
 
-import { moveIndex, type RovingStep } from "../../src/shared/roving-focus.js";
-
 export const ENABLED_RADIOS = ["free", "pro", "enterprise"] as const;
 export type EnabledRadio = (typeof ENABLED_RADIOS)[number];
 
-function stepRadio(current: EnabledRadio, step: RovingStep): EnabledRadio {
+function stepRadio(current: EnabledRadio, step: 1 | -1): EnabledRadio {
   const index = ENABLED_RADIOS.indexOf(current);
-  return ENABLED_RADIOS[moveIndex(index, step, ENABLED_RADIOS.length, true)]!;
+  return ENABLED_RADIOS[(index + step + ENABLED_RADIOS.length) % ENABLED_RADIOS.length]!;
 }
 
 export interface RadioModelInput {
@@ -20,21 +18,17 @@ export interface RadioModelContext {
   readonly focused: EnabledRadio | undefined;
 }
 
-/**
- * Behavioral specification for a rendered `<JokiRadioGroup>` with controlled `v-model` and a
- * disabled radio (`team`).
- *
- * Models the post-mount contract:
- * - While focus is inside the group (`focused`), the single tab stop (`tabindex="0"`) tracks the
- *   focused radio (important when unchecked or `readonly`).
- * - When focus leaves the group (`LEAVE`), the tab stop snaps back to the checked radio, or the
- *   first enabled radio (`free`) when nothing is checked.
- * - Both vertical (`ArrowDown`/`ArrowUp`) and horizontal (`ArrowRight`/`ArrowLeft`) arrows skip
- *   the disabled `team` radio, wrap around (`loop: true`), and select unless `readonly`.
- * - `Space` checks the focused radio unless `readonly`; `Enter` never checks a radio.
- * - External `v-model` updates (`MODEL_SET`, `MODEL_CLEAR`) update the checked state without
- *   stealing focus.
- */
+function stepFocus(context: RadioModelContext, step: 1 | -1) {
+  const next = stepRadio(context.focused!, step);
+  return {
+    context: {
+      ...context,
+      focused: next,
+      chosen: context.readonly ? context.chosen : next,
+    },
+  };
+}
+
 export const radioModel = setup({
   schemas: {
     input: types<RadioModelInput>(),
@@ -81,46 +75,10 @@ export const radioModel = setup({
     outside: {},
     focused: {
       on: {
-        ARROW_DOWN: ({ context }) => {
-          const next = stepRadio(context.focused!, 1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_RIGHT: ({ context }) => {
-          const next = stepRadio(context.focused!, 1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_UP: ({ context }) => {
-          const next = stepRadio(context.focused!, -1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_LEFT: ({ context }) => {
-          const next = stepRadio(context.focused!, -1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
+        ARROW_DOWN: ({ context }) => stepFocus(context, 1),
+        ARROW_RIGHT: ({ context }) => stepFocus(context, 1),
+        ARROW_UP: ({ context }) => stepFocus(context, -1),
+        ARROW_LEFT: ({ context }) => stepFocus(context, -1),
         SPACE: ({ context }) => ({
           context: {
             ...context,

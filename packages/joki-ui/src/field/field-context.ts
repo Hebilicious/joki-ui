@@ -68,7 +68,6 @@ export interface FieldContext {
   readonly valid: () => boolean;
   readonly required: () => boolean;
   readonly focused: () => boolean;
-  readonly state: () => FieldState;
   readonly dataAttrs: () => FieldDataAttrs;
   readonly describedBy: () => string | undefined;
   readonly labelFor: () => string | undefined;

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { mergeProps, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
+import { isLabelable } from "../shared/form.js";
 import { RADIO_GROUP, RADIO_ITEM } from "./radio-context.js";
-import { isLabelable } from "./use-joki-radio-group.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -36,7 +36,7 @@ onMounted(() => {
 });
 
 const item = {
-  value: props.value,
+  value: () => props.value,
   disabled: () => props.disabled,
   as: () => props.as,
   control,
@@ -64,10 +64,8 @@ watch(
 );
 
 provideFamily(RADIO_ITEM, {
-  value: props.value,
   checked: isChecked,
-  disabled: isDisabled,
-  indicator: () => group.indicator(props.value, () => props.disabled),
+  indicator: () => group.indicator(() => props.value, () => props.disabled),
 });
 
 defineExpose({ focus: () => control.value?.focus() });

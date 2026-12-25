@@ -40,6 +40,9 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 📂 `JokiCollapsible` | A section that opens and closes, on `<details>` | Disclosure |
 | 🗂️ `JokiTabs` | Panels that you switch with tabs | Tabs |
 | 📝 `JokiField` | A form field with label, description, error and field set | Form field and fieldset |
+| 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
+| 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
+| 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
 
 🚧 **More components will come over time.**
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
-import { useJokiSwitch } from "./use-joki-switch.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -24,7 +24,6 @@ const props = withDefaults(
     readonly value?: string;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
-    /** The element to render for the switch control. */
     readonly as?: string;
   }>(),
   {
@@ -45,7 +44,8 @@ const attrs = useAttrs();
 const control = useTemplateRef<HTMLElement>("control");
 const input = useTemplateRef<HTMLInputElement>("input");
 
-const sw = useJokiSwitch({
+const sw = useToggleControl<boolean>({
+  role: "switch",
   modelValue: () => props.modelValue,
   defaultChecked: () => props.defaultChecked,
   onUpdate: (value) => emit("update:modelValue", value),
@@ -64,11 +64,9 @@ const rootProps = computed(() => mergeProps(sw.root.value, attrs));
 
 provideFamily(SWITCH, {
   checked: sw.checked,
-  state: sw.state,
   disabled: sw.disabled,
   readonly: sw.readonly,
-  required: sw.required,
-  thumb: sw.thumb,
+  thumb: sw.dataAttrs,
 });
 
 defineExpose({ focus: () => sw.focus() });

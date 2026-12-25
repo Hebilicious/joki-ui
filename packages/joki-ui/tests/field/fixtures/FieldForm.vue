@@ -12,6 +12,7 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly browserMessage?: boolean;
     readonly matchedErrors?: boolean;
+    readonly forcedError?: boolean;
     readonly withSecondField?: boolean;
   }>(),
   {
@@ -19,12 +20,12 @@ const props = withDefaults(
     disabled: false,
     browserMessage: false,
     matchedErrors: false,
+    forcedError: false,
     withSecondField: false,
   },
 );
 
 const email = shallowRef("");
-const submitted = shallowRef(0);
 
 function setValidEmail(): void {
   email.value = "ada@example.com";
@@ -33,14 +34,10 @@ function setValidEmail(): void {
 function setInvalidEmail(): void {
   email.value = "not-an-email";
 }
-
-function onSubmit(): void {
-  submitted.value += 1;
-}
 </script>
 
 <template>
-  <form @submit.prevent="onSubmit">
+  <form @submit.prevent>
     <JokiField
       data-testid="email-field"
       name="email"
@@ -62,6 +59,9 @@ function onSubmit(): void {
         <JokiFieldError match="valueMissing" data-testid="missing-error">Email is required.</JokiFieldError>
         <JokiFieldError match="typeMismatch" data-testid="format-error">Enter a valid email.</JokiFieldError>
       </template>
+      <template v-else-if="props.forcedError">
+        <JokiFieldError :match="true" data-testid="forced-error">Server rejected this email.</JokiFieldError>
+      </template>
       <template v-else>
         <JokiFieldError data-testid="email-error">Please enter an email.</JokiFieldError>
       </template>
@@ -77,6 +77,5 @@ function onSubmit(): void {
     <button type="reset">Reset</button>
     <button type="button" @click="setValidEmail">Set valid email</button>
     <button type="button" @click="setInvalidEmail">Set invalid email</button>
-    <output data-testid="submitted">{{ submitted }}</output>
   </form>
 </template>

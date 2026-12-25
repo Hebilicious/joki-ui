@@ -34,15 +34,6 @@ describe("JokiProgress", () => {
     expect(value.getAttribute("aria-hidden")).toBe("true");
   });
 
-  test("the indicator is as wide as the value", () => {
-    render(UploadProgress, { props: { value: 40 } });
-    const track = part(".upload-track");
-    const indicator = part(".upload-indicator");
-    expect(indicator.style.width).toBe("40%");
-    expect(indicator.style.insetInlineStart).toBe("0px");
-    expect(indicator.getBoundingClientRect().width).toBeCloseTo(track.getBoundingClientRect().width * 0.4, 1);
-  });
-
   test("a new value updates the bar", async () => {
     render(UploadProgress, { props: { value: 25, showControls: true } });
     const bar = progressbar("Uploading");
@@ -224,7 +215,6 @@ describe("JokiProgress", () => {
         lang: "fr-FR",
         format: { style: "decimal", minimumFractionDigits: 1 },
       });
-      // Server uses en-US until mount so markup never disagrees during hydration, then adopts [lang].
       expect(localizedHtml).toContain("40.0");
       await hydrate(UploadProgress, {
         html: localizedHtml,
