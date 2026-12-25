@@ -124,6 +124,20 @@ describe("checkPattern", () => {
     expect(failure).toContain('button[role=switch] "Airplane": Space should change aria-checked from "false"');
   });
 
+  test("a checkbox without aria-checked or whose Space changes nothing fails", async () => {
+    const view = render(
+      markup(
+        '<div><button type="button" role="checkbox">Terms</button><button type="button" role="checkbox" aria-checked="mixed">All</button></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "checkbox").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('button[role=checkbox] "Terms": has no aria-checked');
+    expect(failure).toContain('button[role=checkbox] "All": Space should change aria-checked from "mixed"');
+  });
+
   test("an alertdialog without aria-describedby, aria-modal, or focus inside fails", async () => {
     const view = render(
       markup(

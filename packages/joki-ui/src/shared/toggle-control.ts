@@ -72,11 +72,17 @@ function syncInputElement(input: HTMLInputElement | null, checked: CheckedState)
   if (input.indeterminate !== isIndeterminate) input.indeterminate = isIndeterminate;
 }
 
+export type ToggleCommitResult<T extends CheckedState> =
+  | { readonly accepted: true; readonly next: T }
+  | { readonly accepted: false };
+
 export interface ToggleControlOptions<T extends CheckedState> {
   readonly role: "switch" | "checkbox";
   readonly modelValue: () => T | undefined;
   readonly defaultChecked: () => T | undefined;
   readonly onUpdate: (value: T) => void;
+  readonly onToggle?: ((proposed: T) => ToggleCommitResult<T>) | undefined;
+  readonly manageReset?: boolean | undefined;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly required: () => boolean;
@@ -99,6 +105,7 @@ export interface ToggleControl<T extends CheckedState> {
   readonly input: ComputedRef<Record<string, unknown>>;
   readonly focus: () => void;
   readonly toggle: () => boolean;
+  readonly syncInput: () => void;
 }
 
 export function useToggleControl<T extends CheckedState>(options: ToggleControlOptions<T>): ToggleControl<T> {
@@ -137,13 +144,25 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     options.control.value?.focus();
   }
 
+  function syncInput(): void {
+    syncInputElement(options.input.value, checked.value);
+  }
+
   function toggle(): boolean {
     if (disabled.value || readonly.value) return false;
     resetWatcher?.invalidate();
-    const next = (checked.value !== true) as T;
-    localChecked.value = next;
-    options.onUpdate(next);
-    syncInputElement(options.input.value, checked.value);
+    const proposed = (checked.value !== true) as T;
+    let next: T;
+    if (options.onToggle !== undefined) {
+      const result = options.onToggle(proposed);
+      if (!result.accepted) return false;
+      next = result.next;
+    } else {
+      localChecked.value = proposed;
+      options.onUpdate(proposed);
+      next = proposed;
+    }
+    syncInput();
     dispatchNativeChange(
       () => options.input.value,
       () => checked.value === next,
@@ -193,7 +212,9 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     inputEl.defaultChecked = initial.value === true;
     syncInputElement(inputEl, checked.value);
 
-    resetWatcher = watchFormReset(inputEl, () => inputEl.form, reset);
+    if (options.manageReset !== false) {
+      resetWatcher = watchFormReset(inputEl, () => inputEl.form, reset);
+    }
 
     const onInputFocus = () => focus();
     inputEl.addEventListener("focus", onInputFocus);
@@ -288,5 +309,6 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     input,
     focus,
     toggle,
+    syncInput,
   };
 }
