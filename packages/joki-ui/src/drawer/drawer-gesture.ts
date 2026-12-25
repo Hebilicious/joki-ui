@@ -104,6 +104,12 @@ function rubberBand(overshoot: number, dimension: number, coefficient: number): 
   return (1 - 1 / ((overshoot * coefficient) / dimension + 1)) * dimension;
 }
 
+function rubberBandInverse(shown: number, dimension: number, coefficient: number): number {
+  if (shown <= 0) return 0;
+  const ratio = Math.min(shown / dimension, 0.999999);
+  return ((1 / (1 - ratio) - 1) * dimension) / coefficient;
+}
+
 export function constrainExtent(fingerExtent: number, size: number, dismissible: boolean): number {
   const { rubberBand: coefficient, rubberBandDimension: dimension } = DRAWER_PHYSICS;
   if (fingerExtent > size) {
@@ -114,6 +120,17 @@ export function constrainExtent(fingerExtent: number, size: number, dismissible:
     return size - rubberBand(size - fingerExtent, dimension, coefficient);
   }
   return fingerExtent;
+}
+
+export function unconstrainExtent(extent: number, size: number, dismissible: boolean): number {
+  const { rubberBand: coefficient, rubberBandDimension: dimension } = DRAWER_PHYSICS;
+  if (extent > size) {
+    return size + rubberBandInverse(extent - size, dimension, coefficient);
+  }
+  if (!dismissible && extent < size) {
+    return size - rubberBandInverse(size - extent, dimension, coefficient);
+  }
+  return extent;
 }
 
 export function bandSlope(extent: number, size: number, dismissible: boolean): number {

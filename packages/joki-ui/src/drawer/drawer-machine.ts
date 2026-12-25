@@ -1,7 +1,7 @@
 import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
 import type { JokiDrawerSide } from "./drawer-context.js";
-import { bandSlope, constrainExtent, DRAWER_PHYSICS, shouldDismiss } from "./drawer-gesture.js";
+import { bandSlope, constrainExtent, DRAWER_PHYSICS, shouldDismiss, unconstrainExtent } from "./drawer-gesture.js";
 
 export interface SettleMotion {
   readonly from: number;
@@ -259,9 +259,7 @@ export const drawerGestureMachine = setup({
                   const dy = event.y - context.originY;
                   if (Math.max(Math.abs(dx), Math.abs(dy)) < context.slop) return undefined;
                   if (Math.abs(dx) > Math.abs(dy) || context.input.shouldYieldToScroll(context.originTarget, context.side, dy)) {
-                    return Math.abs(context.size - context.extent) >= 0.5
-                      ? settleOrIdle(args, enq, context.extent, 0)
-                      : { target: "#drawerGesture.gesture.idle" };
+                    return settleOrIdle(args, enq, context.extent, 0);
                   }
                   const anchorY = context.originY + Math.sign(dy) * context.slop;
                   const extent = constrainExtent(context.anchorExtent + (anchorY - event.y), context.size, context.input.isDismissible());
@@ -270,18 +268,10 @@ export const drawerGestureMachine = setup({
                     context: { ...context, anchorY, extent },
                   };
                 },
-                POINTER_UP: (args, enq) => {
-                  if (args.event.pointerId !== args.context.pointerId) return undefined;
-                  return Math.abs(args.context.size - args.context.extent) >= 0.5
-                    ? settleOrIdle(args, enq, args.context.extent, 0)
-                    : { target: "#drawerGesture.gesture.idle" };
-                },
-                POINTER_CANCEL: (args, enq) => {
-                  if (args.event.pointerId !== args.context.pointerId) return undefined;
-                  return Math.abs(args.context.size - args.context.extent) >= 0.5
-                    ? settleOrIdle(args, enq, args.context.extent, 0)
-                    : { target: "#drawerGesture.gesture.idle" };
-                },
+                POINTER_UP: (args, enq) =>
+                  args.event.pointerId === args.context.pointerId ? settleOrIdle(args, enq, args.context.extent, 0) : undefined,
+                POINTER_CANCEL: (args, enq) =>
+                  args.event.pointerId === args.context.pointerId ? settleOrIdle(args, enq, args.context.extent, 0) : undefined,
               },
             },
             dragging: {
@@ -348,7 +338,7 @@ export const drawerGestureMachine = setup({
                 originTime: event.time,
                 slop: event.slop,
                 anchorY: event.y,
-                anchorExtent: event.extent,
+                anchorExtent: unconstrainExtent(event.extent, event.size, context.input.isDismissible()),
               };
               enq(args.actions.updateDrag, { ...args, context: nextContext });
               return { target: "active.pending", context: nextContext };
