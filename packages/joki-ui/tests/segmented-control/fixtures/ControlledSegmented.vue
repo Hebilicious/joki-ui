@@ -3,15 +3,7 @@ import {
   JokiSegmentedControl,
   JokiSegmentedControlIndicator,
   JokiSegmentedControlItem,
-  type SegmentedControlOrientation,
 } from "../../../src/index.js";
-
-const props = withDefaults(
-  defineProps<{
-    readonly orientation?: SegmentedControlOrientation;
-  }>(),
-  { orientation: "horizontal" },
-);
 
 const model = defineModel<string | null>({ default: null });
 </script>
@@ -19,13 +11,7 @@ const model = defineModel<string | null>({ default: null });
 <template>
   <div>
     <button type="button">Outside</button>
-    <JokiSegmentedControl
-      v-model="model"
-      :orientation="props.orientation"
-      name="view"
-      aria-label="View"
-      class="segmented"
-    >
+    <JokiSegmentedControl v-model="model" name="view" aria-label="View" class="segmented">
       <JokiSegmentedControlIndicator class="indicator" />
       <JokiSegmentedControlItem value="list" class="item">List</JokiSegmentedControlItem>
       <JokiSegmentedControlItem value="grid" class="item">Grid</JokiSegmentedControlItem>
@@ -41,10 +27,6 @@ const model = defineModel<string | null>({ default: null });
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-}
-
-.segmented[data-orientation="vertical"] {
-  flex-direction: column;
 }
 
 .item {

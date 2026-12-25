@@ -49,7 +49,6 @@ onMounted(() => {
       const current = segmented.value();
       return current === null ? undefined : (segmented.controlOf(current) ?? undefined);
     },
-    itemSelector: '[role="radio"]',
     followHover: () => props.followHover,
     write: (box) => writeBox(el, box),
   });

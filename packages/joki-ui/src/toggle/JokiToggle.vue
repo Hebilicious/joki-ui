@@ -80,9 +80,7 @@ function toggle(): void {
   if (isDisabled.value) return;
   const next = !isPressed.value;
   if (group !== null) {
-    if (!group.allows(itemKey(), next, props.disabled || formDisabled.value)) return;
-    emit("update:pressed", next);
-    group.press(itemKey(), next, props.disabled || formDisabled.value);
+    if (group.press(itemKey(), next)) emit("update:pressed", next);
     return;
   }
   if (props.pressed === undefined) localPressed.value = next;

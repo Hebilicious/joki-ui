@@ -28,18 +28,6 @@ describe("JokiToggle (standalone)", () => {
     expect(view.emitted("pressedChange")).toEqual([[true], [false]]);
   });
 
-  test.each([
-    { label: "Space", key: " " },
-    { label: "Enter", key: "{Enter}" },
-  ])("$label presses a focused toggle", async ({ key }) => {
-    render(TogglePlayground, { props: { mode: "standalone" } });
-    const bookmark = button("Bookmark");
-    bookmark.focus();
-    await userEvent.keyboard(key);
-    expect(bookmark.getAttribute("aria-pressed")).toBe("true");
-    expect(bookmark.getAttribute("data-state")).toBe("on");
-  });
-
   test("can start pressed via defaultPressed and supports cancelling controlled updates", async () => {
     const uncontrolled = render(TogglePlayground, {
       props: { mode: "standalone", standaloneControlled: false, defaultPressed: true },

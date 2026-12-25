@@ -103,14 +103,10 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
     loop: options.loop,
   });
 
-  function allows(key: string, nextPressed: boolean, itemDisabled: boolean): boolean {
-    if (groupDisabled.value || itemDisabled) return false;
+  function press(key: string, nextPressed: boolean): boolean {
+    if (groupDisabled.value) return false;
     if (nextPressed === isPressed(key)) return false;
-    return nextPressed || options.multiple() || options.deselectable();
-  }
-
-  function press(key: string, nextPressed: boolean, itemDisabled: boolean): boolean {
-    if (!allows(key, nextPressed, itemDisabled)) return false;
+    if (!nextPressed && !options.multiple() && !options.deselectable()) return false;
     const next = options.multiple()
       ? orderValues(
           nextPressed
@@ -164,7 +160,6 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
     remember(rovingKey: string): void {
       remembered.value = rovingKey;
     },
-    allows,
     press,
     keydown,
     focus,

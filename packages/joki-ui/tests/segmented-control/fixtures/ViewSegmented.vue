@@ -16,12 +16,8 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly fieldsetDisabled?: boolean;
     readonly readonly?: boolean;
-    readonly required?: boolean;
-    readonly name?: string | null | undefined;
-    readonly loop?: boolean;
     readonly orientation?: SegmentedControlOrientation;
     readonly followHover?: boolean;
-    readonly as?: string;
   }>(),
   {
     initial: "list",
@@ -31,12 +27,8 @@ const props = withDefaults(
     disabled: false,
     fieldsetDisabled: false,
     readonly: false,
-    required: false,
-    name: "view",
-    loop: true,
     orientation: "horizontal",
     followHover: false,
-    as: "button",
   },
 );
 
@@ -52,7 +44,7 @@ function onUpdate(next: string | null): void {
 function onSubmit(event: SubmitEvent): void {
   event.preventDefault();
   const form = event.currentTarget as HTMLFormElement;
-  const value = props.name ? new FormData(form).get(props.name) : null;
+  const value = new FormData(form).get("view");
   emit("submit", typeof value === "string" ? value : null);
 }
 </script>
@@ -67,19 +59,17 @@ function onSubmit(event: SubmitEvent): void {
           :default-value="props.defaultValue"
           :disabled="props.disabled"
           :readonly="props.readonly"
-          :required="props.required"
-          :name="props.name ?? undefined"
-          :loop="props.loop"
+          name="view"
           :orientation="props.orientation"
           class="segmented"
           aria-label="View"
           @update:model-value="onUpdate"
         >
           <JokiSegmentedControlIndicator class="indicator" :follow-hover="props.followHover" />
-          <JokiSegmentedControlItem value="list" :as="props.as" class="item">List</JokiSegmentedControlItem>
-          <JokiSegmentedControlItem value="grid" :as="props.as" class="item">Grid</JokiSegmentedControlItem>
-          <JokiSegmentedControlItem value="board" :as="props.as" class="item" disabled>Board</JokiSegmentedControlItem>
-          <JokiSegmentedControlItem value="calendar" :as="props.as" class="item">Calendar</JokiSegmentedControlItem>
+          <JokiSegmentedControlItem value="list" class="item">List</JokiSegmentedControlItem>
+          <JokiSegmentedControlItem value="grid" class="item">Grid</JokiSegmentedControlItem>
+          <JokiSegmentedControlItem value="board" class="item" disabled>Board</JokiSegmentedControlItem>
+          <JokiSegmentedControlItem value="calendar" class="item">Calendar</JokiSegmentedControlItem>
         </JokiSegmentedControl>
       </fieldset>
       <button type="submit">Save</button>

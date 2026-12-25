@@ -8,11 +8,9 @@ function isDisabledToggle(key: ToggleKey): boolean {
   return key === "strike";
 }
 
-function stepToggle(current: ToggleKey, step: 1 | -1, loop: boolean): ToggleKey {
+function stepToggle(current: ToggleKey, step: 1 | -1): ToggleKey {
   const index = ALL_TOGGLES.indexOf(current);
-  const next = index + step;
-  if (loop) return ALL_TOGGLES[(next + ALL_TOGGLES.length) % ALL_TOGGLES.length]!;
-  return ALL_TOGGLES[Math.min(Math.max(next, 0), ALL_TOGGLES.length - 1)]!;
+  return ALL_TOGGLES[(index + step + ALL_TOGGLES.length) % ALL_TOGGLES.length]!;
 }
 
 function nextPressed(
@@ -34,13 +32,11 @@ function nextPressed(
 export interface ToggleGroupModelInput {
   readonly multiple: boolean;
   readonly deselectable: boolean;
-  readonly loop: boolean;
 }
 
 export interface ToggleGroupModelContext {
   readonly multiple: boolean;
   readonly deselectable: boolean;
-  readonly loop: boolean;
   readonly pressed: readonly ToggleKey[];
   readonly focused: ToggleKey | undefined;
   readonly remembered: ToggleKey | undefined;
@@ -80,7 +76,6 @@ export const toggleGroupModel = setup({
   context: ({ input }) => ({
     multiple: input.multiple,
     deselectable: input.deselectable,
-    loop: input.loop,
     pressed: [],
     focused: undefined,
     remembered: undefined,
@@ -110,8 +105,8 @@ export const toggleGroupModel = setup({
     outside: {},
     focused: {
       on: {
-        ARROW_RIGHT: ({ context }) => moveFocus(context, stepToggle(context.focused!, 1, context.loop)),
-        ARROW_LEFT: ({ context }) => moveFocus(context, stepToggle(context.focused!, -1, context.loop)),
+        ARROW_RIGHT: ({ context }) => moveFocus(context, stepToggle(context.focused!, 1)),
+        ARROW_LEFT: ({ context }) => moveFocus(context, stepToggle(context.focused!, -1)),
         HOME: ({ context }) => moveFocus(context, ALL_TOGGLES[0]),
         END: ({ context }) => moveFocus(context, ALL_TOGGLES[ALL_TOGGLES.length - 1]!),
         SPACE: ({ context }) => ({

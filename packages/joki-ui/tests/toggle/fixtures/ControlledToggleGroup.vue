@@ -5,9 +5,8 @@ const props = withDefaults(
   defineProps<{
     readonly multiple?: boolean;
     readonly deselectable?: boolean;
-    readonly loop?: boolean;
   }>(),
-  { multiple: false, deselectable: true, loop: true },
+  { multiple: false, deselectable: true },
 );
 
 const model = defineModel<string[]>({ default: () => [] });
@@ -20,7 +19,6 @@ const model = defineModel<string[]>({ default: () => [] });
       v-model="model"
       :multiple="props.multiple"
       :deselectable="props.deselectable"
-      :loop="props.loop"
       aria-label="Formatting"
     >
       <JokiToggle value="bold">Bold</JokiToggle>

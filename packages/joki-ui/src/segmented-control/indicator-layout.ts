@@ -132,7 +132,9 @@ function scrollArea(container: HTMLElement): { readonly width: number; readonly 
   };
 }
 
-export function layoutBox(el: HTMLElement, container: HTMLElement): IndicatorBox {
+const ITEM_SELECTOR = '[role="radio"]';
+
+function layoutBox(el: HTMLElement, container: HTMLElement): IndicatorBox {
   const at = layoutOrigin(el);
   const origin = layoutOrigin(container);
   const left = at.x - origin.x - container.clientLeft;
@@ -165,14 +167,12 @@ export function directionBetween(
 export interface BindIndicatorOptions {
   readonly list: () => HTMLElement | null;
   readonly active: () => HTMLElement | undefined;
-  readonly itemSelector: string;
   readonly followHover: () => boolean;
   readonly write: (box: IndicatorBox | undefined) => void;
 }
 
 export interface BoundIndicator {
   readonly remeasure: () => void;
-  readonly update: () => void;
   readonly dispose: () => void;
 }
 
@@ -201,7 +201,7 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
   const onPointerOver = (event: PointerEvent) => {
     if (event.pointerType === "touch" || !options.followHover()) return;
     if (!(event.target instanceof Element)) return;
-    const item = event.target.closest<HTMLElement>(options.itemSelector);
+    const item = event.target.closest<HTMLElement>(ITEM_SELECTOR);
     if (item === null || !options.list()?.contains(item)) return;
     if (!item.matches('[disabled], [aria-disabled="true"]')) setHovered(item);
   };
@@ -233,7 +233,7 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
   const observeTargets = () => {
     if (disposed) return;
     const list = options.list();
-    const targets = new Set<Element>(list !== null ? [list, ...list.querySelectorAll(options.itemSelector)] : []);
+    const targets = new Set<Element>(list !== null ? [list, ...list.querySelectorAll(ITEM_SELECTOR)] : []);
     for (const prev of observed) {
       if (!targets.has(prev)) {
         observed.delete(prev);
@@ -281,7 +281,6 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
 
   return {
     remeasure,
-    update,
     dispose() {
       disposed = true;
       stopHover();

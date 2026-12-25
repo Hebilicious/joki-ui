@@ -1,9 +1,17 @@
 <script setup lang="ts">
+/* Segmented control: a radio group styled as buttons with a moving indicator that tracks the
+   checked item via `--joki-indicator-*` CSS custom properties.
+
+   Follows the design of ui-sdk's segmented control (https://github.com/vercel-labs/ui,
+   packages/core/src/components/segmented-control/segmented-control.ts, commit c4d98a8). ui-sdk
+   is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
+   https://www.apache.org/licenses/LICENSE-2.0 */
+
 import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { useJokiRadioGroup } from "../radio/use-joki-radio-group.js";
 import { provideFamily } from "../shared/context.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
-import { useJokiSegmentedControl } from "./use-joki-segmented-control.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,7 +48,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
 const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
-const control = useJokiSegmentedControl({
+const group = useJokiRadioGroup({
   root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
@@ -51,14 +59,29 @@ const control = useJokiSegmentedControl({
   name: () => props.name,
   form: () => props.form,
   loop: () => props.loop,
-  orientation: () => props.orientation,
 });
-provideFamily(SEGMENTED_CONTROL, control);
-defineExpose({ focus: () => control.focus() });
+
+provideFamily(SEGMENTED_CONTROL, {
+  rootEl: root,
+  orientation: () => props.orientation,
+  value: group.value,
+  initial: group.initial,
+  disabled: group.disabled,
+  focus: group.focus,
+  controlOf: group.controlOf,
+  registerRadio: group.registerRadio,
+  item: group.radio,
+  input: group.input,
+});
+defineExpose({ focus: () => group.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="mergeProps(control.root, attrs)">
-    <slot :value="control.value()" :orientation="props.orientation" :disabled="control.disabled()" />
+  <component
+    :is="props.as"
+    ref="root"
+    v-bind="mergeProps(group.root, { 'aria-orientation': props.orientation, 'data-orientation': props.orientation }, attrs)"
+  >
+    <slot :value="group.value()" :orientation="props.orientation" :disabled="group.disabled()" />
   </component>
 </template>

@@ -177,7 +177,7 @@ describe("JokiSegmentedControl", () => {
   });
 
   test("forms: submits checked value, resets to defaultValue, and disables via prop or fieldset", async () => {
-    const view = render(ViewSegmented, { props: { controlled: false, defaultValue: "list", name: "view" } });
+    const view = render(ViewSegmented, { props: { controlled: false, defaultValue: "list" } });
     const form = view.container.querySelector("form")!;
 
     await userEvent.click(item("Calendar"));
@@ -191,7 +191,7 @@ describe("JokiSegmentedControl", () => {
     expect(new FormData(form).get("view")).toBe("list");
     view.unmount();
 
-    const disabledView = render(ViewSegmented, { props: { disabled: true, name: "view" } });
+    const disabledView = render(ViewSegmented, { props: { disabled: true } });
     expect(control().getAttribute("aria-disabled")).toBe("true");
     expect(new FormData(disabledView.container.querySelector("form")!).get("view")).toBeNull();
     screen.getByRole("button", { name: "Before" }).focus();
@@ -229,7 +229,6 @@ describe("JokiSegmentedControl on the server", () => {
     const page = document.createElement("div");
     page.innerHTML = await renderToHtml("./fixtures/ViewSegmented.vue", {
       initial: "calendar",
-      name: "view",
     });
 
     const root = page.querySelector('[role="radiogroup"]')!;
@@ -265,7 +264,7 @@ describe("JokiSegmentedControl on the server", () => {
   });
 
   test("hydrates without mismatch, measures indicator post-mount, and responds to arrows", async () => {
-    const props = { initial: "grid", name: "view" };
+    const props = { initial: "grid" };
     const html = await renderToHtml("./fixtures/ViewSegmented.vue", props);
     const { container } = await hydrate(ViewSegmented, { html, props });
 

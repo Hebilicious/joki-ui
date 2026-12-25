@@ -13,8 +13,6 @@ const props = withDefaults(
     readonly focusableWhenDisabled?: boolean;
     readonly as?: string;
     readonly initialGroup?: readonly string[] | undefined;
-    readonly defaultGroup?: readonly string[] | undefined;
-    readonly groupControlled?: boolean;
     readonly groupCancel?: boolean;
     readonly multiple?: boolean;
     readonly deselectable?: boolean;
@@ -35,8 +33,6 @@ const props = withDefaults(
     focusableWhenDisabled: false,
     as: "button",
     initialGroup: () => ["left"],
-    defaultGroup: undefined,
-    groupControlled: true,
     groupCancel: false,
     multiple: false,
     deselectable: true,
@@ -86,8 +82,7 @@ function onGroupUpdate(next: string[]): void {
 
       <JokiToggleGroup
         v-if="props.mode === 'group' || props.mode === 'both'"
-        :model-value="props.groupControlled ? groupValue : undefined"
-        :default-value="props.defaultGroup"
+        :model-value="groupValue"
         :multiple="props.multiple"
         :deselectable="props.deselectable"
         :disabled="props.groupDisabled"
@@ -96,12 +91,12 @@ function onGroupUpdate(next: string[]): void {
         aria-label="Text alignment"
         @update:model-value="onGroupUpdate"
       >
-        <JokiToggle value="left" :as="props.as" :disabled="props.disableFirstItem">Left</JokiToggle>
-        <JokiToggle value="center" :as="props.as">Center</JokiToggle>
-        <JokiToggle v-if="props.includeDisabledItem" value="strike" :as="props.as" disabled>
+        <JokiToggle value="left" :disabled="props.disableFirstItem">Left</JokiToggle>
+        <JokiToggle value="center">Center</JokiToggle>
+        <JokiToggle v-if="props.includeDisabledItem" value="strike" disabled>
           Strikethrough
         </JokiToggle>
-        <JokiToggle value="right" :as="props.as">Right</JokiToggle>
+        <JokiToggle value="right">Right</JokiToggle>
       </JokiToggleGroup>
     </fieldset>
     <button type="button">After</button>

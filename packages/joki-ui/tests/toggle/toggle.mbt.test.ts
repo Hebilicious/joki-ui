@@ -47,7 +47,6 @@ function createToggleGroupSut(input: ToggleGroupModelInput) {
         withProps(ControlledToggleGroup, () => ({
           multiple: input.multiple,
           deselectable: input.deselectable,
-          loop: input.loop,
           modelValue: model.value,
           "onUpdate:modelValue": (next: string[]) => {
             model.value = next;
@@ -141,9 +140,25 @@ function createToggleGroupSut(input: ToggleGroupModelInput) {
   });
 }
 
+function propertyEvents(modelSet: fc.Arbitrary<readonly EnabledToggleKey[]>) {
+  return {
+    FOCUS_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
+    CLICK_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
+    ARROW_RIGHT: { generate: fc.constant({}), offModel: "unsendable" as const },
+    ARROW_LEFT: { generate: fc.constant({}), offModel: "unsendable" as const },
+    HOME: { generate: fc.constant({}), offModel: "unsendable" as const },
+    END: { generate: fc.constant({}), offModel: "unsendable" as const },
+    SPACE: { generate: fc.constant({}), offModel: "unsendable" as const },
+    ENTER: { generate: fc.constant({}), offModel: "unsendable" as const },
+    LEAVE: { generate: fc.constant({}), offModel: "ignored" as const },
+    MODEL_SET: fc.record({ value: modelSet }),
+    MODEL_CLEAR: fc.constant({}),
+  };
+}
+
 describe("JokiToggleGroup model-based tests", () => {
   test("single deselectable mode: covers arrows, disabled focusability, Home/End, Space/Enter, Tab memory, and v-model", async () => {
-    const input: ToggleGroupModelInput = { multiple: false, deselectable: true, loop: true };
+    const input: ToggleGroupModelInput = { multiple: false, deselectable: true };
     const { coverage } = await testPaths(toggleGroupModel, {
       input,
       samples: 1,
@@ -182,25 +197,13 @@ describe("JokiToggleGroup model-based tests", () => {
   });
 
   test("single non-deselectable mode prevents unpressing the active toggle", async () => {
-    const input: ToggleGroupModelInput = { multiple: false, deselectable: false, loop: true };
+    const input: ToggleGroupModelInput = { multiple: false, deselectable: false };
     const { coverage } = await propertyTest(toggleGroupModel, {
       input,
       seed: 2027,
       numRuns: 14,
       maxCommands: 10,
-      events: {
-        FOCUS_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
-        CLICK_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
-        ARROW_RIGHT: { generate: fc.constant({}), offModel: "unsendable" },
-        ARROW_LEFT: { generate: fc.constant({}), offModel: "unsendable" },
-        HOME: { generate: fc.constant({}), offModel: "unsendable" },
-        END: { generate: fc.constant({}), offModel: "unsendable" },
-        SPACE: { generate: fc.constant({}), offModel: "unsendable" },
-        ENTER: { generate: fc.constant({}), offModel: "unsendable" },
-        LEAVE: { generate: fc.constant({}), offModel: "ignored" },
-        MODEL_SET: fc.record({ value: fc.constantFrom<readonly EnabledToggleKey[]>(["bold"], ["italic"], ["underline"]) }),
-        MODEL_CLEAR: fc.constant({}),
-      },
+      events: propertyEvents(fc.constantFrom<readonly EnabledToggleKey[]>(["bold"], ["italic"], ["underline"])),
       sut: createToggleGroupSut(input),
     });
 
@@ -208,27 +211,15 @@ describe("JokiToggleGroup model-based tests", () => {
   });
 
   test("multiple mode random interleavings keep pressed values ordered and remembered tab stop intact", async () => {
-    const input: ToggleGroupModelInput = { multiple: true, deselectable: false, loop: true };
+    const input: ToggleGroupModelInput = { multiple: true, deselectable: false };
     const { coverage } = await propertyTest(toggleGroupModel, {
       input,
       seed: 2028,
       numRuns: 16,
       maxCommands: 12,
-      events: {
-        FOCUS_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
-        CLICK_ITEM: fc.record({ value: fc.constantFrom<ToggleKey>("bold", "italic", "strike", "underline") }),
-        ARROW_RIGHT: { generate: fc.constant({}), offModel: "unsendable" },
-        ARROW_LEFT: { generate: fc.constant({}), offModel: "unsendable" },
-        HOME: { generate: fc.constant({}), offModel: "unsendable" },
-        END: { generate: fc.constant({}), offModel: "unsendable" },
-        SPACE: { generate: fc.constant({}), offModel: "unsendable" },
-        ENTER: { generate: fc.constant({}), offModel: "unsendable" },
-        LEAVE: { generate: fc.constant({}), offModel: "ignored" },
-        MODEL_SET: fc.record({
-          value: fc.constantFrom<readonly EnabledToggleKey[]>(["bold"], ["italic", "underline"], ["bold", "underline"]),
-        }),
-        MODEL_CLEAR: fc.constant({}),
-      },
+      events: propertyEvents(
+        fc.constantFrom<readonly EnabledToggleKey[]>(["bold"], ["italic", "underline"], ["bold", "underline"]),
+      ),
       sut: createToggleGroupSut(input),
     });
 
