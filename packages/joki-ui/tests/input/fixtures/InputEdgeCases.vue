@@ -46,7 +46,10 @@ function clearLate(): void {
     </form>
 
     <div>
-      <JokiInput v-model.trim="trimmed" aria-label="Trimmed name" />
+      <JokiInputGroup data-testid="trimmed-group">
+        <JokiInput v-model.trim="trimmed" aria-label="Trimmed name" />
+        <JokiInputClear aria-label="Clear trimmed">×</JokiInputClear>
+      </JokiInputGroup>
       <output data-testid="trimmed-model">{{ trimmed }}</output>
     </div>
 
@@ -73,6 +76,7 @@ function clearLate(): void {
         aria-label="Uppercased"
         @update:model-value="(value) => (uppercased = value.toUpperCase())"
       />
+      <button type="button" @click="uppercased = 'DRAFT'">Load external draft</button>
       <output data-testid="uppercased-model">{{ uppercased }}</output>
     </div>
   </div>

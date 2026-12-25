@@ -21,7 +21,7 @@ import {
 import { createActor } from "xstate";
 import { useFieldControl } from "../field/field-context.js";
 import { watchControlValue } from "../field/field-dom.js";
-import { watchFieldsetDisabled } from "../shared/form.js";
+import { watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
 import {
   INPUT_GROUP,
   createValueChangeDetails,
@@ -31,7 +31,7 @@ import {
   type InputValueChangeDetails,
   type InputValueChangeReason,
 } from "./input-context.js";
-import { inputMachine } from "./input-machine.js";
+import { inputCompositionMachine } from "./input-machine.js";
 
 export interface JokiInputOptions {
   readonly element: Readonly<ShallowRef<HTMLInputElement | null>>;
@@ -77,28 +77,27 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   const field = useFieldControl();
   const group = inject(INPUT_GROUP, null);
   const initialControlled = options.modelValue();
-  const initialDefault = shallowRef(options.defaultValue() ?? initialControlled ?? "");
   const localValue = shallowRef(initialControlled ?? options.defaultValue() ?? "");
   const fieldsetDisabled = shallowRef(false);
 
   const isControlled = () => options.modelValue() !== undefined;
   const currentValue = computed(() => options.modelValue() ?? localValue.value);
-  const filled = computed(() => currentValue.value !== "");
+  const filled = computed(
+    () =>
+      currentValue.value !== "" ||
+      (Boolean(options.modelModifiers()?.trim) && localValue.value !== ""),
+  );
   const disabled = computed(() => options.disabled() || (field?.disabled() ?? false) || fieldsetDisabled.value);
   const readonly = computed(() => options.readonly());
   const required = computed(() => options.required() || (field?.required() ?? false));
 
   let writing = false;
+  let resetWatcher: FormResetWatcher | undefined;
 
-  const actor = createActor(inputMachine, {
-    input: {
-      onReset: handleReset,
-      onResetReconcile: handleResetReconcile,
-    },
-  });
-  actor.start();
+  const composition = createActor(inputCompositionMachine);
+  composition.start();
 
-  const isComposingState = () => actor.getSnapshot().matches({ composition: "composing" });
+  const isComposingState = () => composition.getSnapshot().matches("composing");
 
   function withWriting(fn: () => void): void {
     writing = true;
@@ -125,6 +124,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       if (controlled === applyModelModifiers(attempted, options.modelModifiers())) return;
       if (el.value !== controlled) {
         withWriting(() => restoreInputValue(el, controlled, attempted));
+        localValue.value = controlled;
       }
     });
   }
@@ -132,10 +132,11 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   function write(value: string, reason: InputValueChangeReason, event?: Event): boolean {
     const el = options.element.value;
     if (el?.type === "file" && value !== "") return false;
-    if (value === currentValue.value) return false;
+    const domMatches = el === null || el.value === value;
+    if (value === currentValue.value && domMatches) return false;
     if (!emitChange(value, reason, event)) return false;
-    actor.send({ type: "USER_EDIT" });
-    if (!isControlled()) localValue.value = value;
+    resetWatcher?.invalidate();
+    localValue.value = value;
     if (el !== null && el.value !== value) {
       withWriting(() => writeTextValue(el, value, { asUser: true }));
     }
@@ -146,7 +147,8 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   }
 
   function handleCompositionStart(): void {
-    actor.send({ type: "COMPOSITION_START" });
+    const el = options.element.value;
+    composition.send({ type: "START", value: el?.value ?? currentValue.value });
   }
 
   function handleInput(event: Event): void {
@@ -154,15 +156,18 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const el = options.element.value;
     if (el === null) return;
     const composing = event instanceof InputEvent && event.isComposing;
-    if (composing) actor.send({ type: "COMPOSITION_START" });
+    if (composing && !isComposingState()) {
+      composition.send({ type: "START", value: currentValue.value });
+    }
     const previous = currentValue.value;
     const next = el.value;
-    if (next === previous) return;
-    actor.send({ type: "USER_EDIT" });
+    if (next === previous && localValue.value === next) return;
+    resetWatcher?.invalidate();
     if (emitChange(next, "input-change", event)) {
-      if (!isControlled()) {
-        localValue.value = next;
-      } else if (!composing && !isComposingState()) {
+      localValue.value = next;
+      if (composing || isComposingState()) {
+        composition.send({ type: "ACCEPTED_INPUT", value: next });
+      } else if (isControlled()) {
         scheduleControlledSync(el, next);
       }
       return;
@@ -172,19 +177,28 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   }
 
   function handleCompositionEnd(event: Event): void {
-    actor.send({ type: "COMPOSITION_END" });
+    const snapshot = composition.getSnapshot();
+    const { composedValue, deferredModelSync } = snapshot.context;
+    composition.send({ type: "END" });
     const el = options.element.value;
     if (el === null) return;
-    const previous = currentValue.value;
     const next = el.value;
-    if (next === previous) return;
-    actor.send({ type: "USER_EDIT" });
-    if (emitChange(next, "input-change", event)) {
-      if (!isControlled()) {
-        localValue.value = next;
-      } else {
-        scheduleControlledSync(el, next);
+    if (composedValue !== null && next === composedValue) {
+      if (deferredModelSync && isControlled()) {
+        const controlled = options.modelValue()!;
+        if (el.value !== controlled) {
+          withWriting(() => writeTextValue(el, controlled));
+          localValue.value = controlled;
+        }
       }
+      return;
+    }
+    const previous = currentValue.value;
+    if (next === previous && localValue.value === next) return;
+    resetWatcher?.invalidate();
+    if (emitChange(next, "input-change", event)) {
+      localValue.value = next;
+      if (isControlled()) scheduleControlledSync(el, next);
       return;
     }
     withWriting(() => restoreInputValue(el, previous, next));
@@ -193,9 +207,9 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   function handleReset(): void {
     const el = options.element.value;
     if (el === null) return;
-    const target = options.defaultValue() ?? (isControlled() ? initialDefault.value : el.value);
-    if (target === currentValue.value) {
-      if (el.value !== target) withWriting(() => writeTextValue(el, target));
+    const target = options.defaultValue() ?? el.value;
+    if (target === currentValue.value && el.value === target) {
+      localValue.value = target;
       group?.sync();
       return;
     }
@@ -204,15 +218,10 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       group?.sync();
       return;
     }
-    if (!isControlled()) {
-      localValue.value = target;
-      if (el.value !== target) withWriting(() => writeTextValue(el, target));
-      group?.sync();
-      return;
-    }
+    localValue.value = target;
     if (el.value !== target) withWriting(() => writeTextValue(el, target));
     group?.sync();
-    scheduleControlledSync(el, target);
+    if (isControlled()) scheduleControlledSync(el, target);
   }
 
   function handleResetReconcile(): void {
@@ -220,6 +229,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const controlled = options.modelValue();
     if (el !== null && controlled !== undefined && el.value !== controlled) {
       withWriting(() => writeTextValue(el, controlled));
+      localValue.value = controlled;
     }
     group?.sync();
   }
@@ -227,14 +237,14 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   watch(
     () => options.defaultValue(),
     (next) => {
-      initialDefault.value = next ?? initialControlled ?? "";
       const el = options.element.value;
       if (el === null) return;
       if (isControlled()) {
         const controlled = options.modelValue();
-        if (next !== undefined && el.defaultValue !== next) {
+        const targetDefault = next ?? "";
+        if (el.defaultValue !== targetDefault) {
           withWriting(() => {
-            el.defaultValue = next;
+            el.defaultValue = targetDefault;
             if (controlled !== undefined) el.value = controlled;
           });
         }
@@ -249,8 +259,11 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     () => options.modelValue(),
     (next) => {
       if (next === undefined) return;
-      actor.send({ type: "MODEL_CHANGE" });
-      if (isComposingState()) return;
+      resetWatcher?.override();
+      if (isComposingState()) {
+        composition.send({ type: "DEFER_MODEL" });
+        return;
+      }
       const el = options.element.value;
       if (el !== null && el.value !== next) {
         if (
@@ -261,6 +274,9 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
           return;
         }
         withWriting(() => writeTextValue(el, next));
+        localValue.value = next;
+      } else if (el !== null && el.value === next) {
+        localValue.value = next;
       }
     },
     { flush: "sync" },
@@ -285,29 +301,29 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     if (isControlled()) {
       const controlled = options.modelValue()!;
       const explicitDefault = options.defaultValue();
+      const targetDefault = explicitDefault ?? "";
       const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
       if (typedBeforeHydration) {
         const adopted = el.value;
-        if (explicitDefault !== undefined && el.defaultValue !== explicitDefault) {
-          withWriting(() => {
-            el.defaultValue = explicitDefault;
-            el.value = adopted;
-          });
-        }
+        withWriting(() => {
+          if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
+          el.value = adopted;
+        });
         if (emitChange(adopted, "input-change")) {
+          localValue.value = adopted;
           scheduleControlledSync(el, adopted);
         } else {
           withWriting(() => {
             el.value = controlled;
           });
+          localValue.value = controlled;
         }
       } else {
         withWriting(() => {
-          if (explicitDefault !== undefined && el.defaultValue !== explicitDefault) {
-            el.defaultValue = explicitDefault;
-          }
+          if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
           el.value = controlled;
         });
+        localValue.value = controlled;
       }
     } else {
       if (el.value === "" && el.defaultValue === "" && localValue.value !== "") {
@@ -327,14 +343,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const stopFieldsets = watchFieldsetDisabled(el, (nextDisabled) => {
       fieldsetDisabled.value = nextDisabled;
     });
-
-    const resetRoot = el.getRootNode();
-    const onFormReset = (event: Event) => {
-      if (el.form !== null && event.target === el.form) {
-        actor.send({ type: "RESET_SCHEDULED", event });
-      }
-    };
-    resetRoot.addEventListener("reset", onFormReset, true);
+    resetWatcher = watchFormReset(el, () => el.form, handleReset, handleResetReconcile);
 
     cleanups = [
       () => {
@@ -346,7 +355,8 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       stopValueWatch,
       stopFieldsets,
       () => {
-        resetRoot.removeEventListener("reset", onFormReset, true);
+        resetWatcher?.stop();
+        resetWatcher = undefined;
       },
     ];
   });
@@ -354,7 +364,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   onBeforeUnmount(() => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
-    actor.stop();
+    composition.stop();
   });
 
   const defaultAttr = computed(() => {

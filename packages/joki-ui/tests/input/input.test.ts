@@ -438,13 +438,47 @@ describe("JokiInput controlled defaults, modifiers, late defaults, reset handler
     });
   });
 
-  test("v-model.trim keeps spaces while typing and trims the emitted model value", async () => {
+  test("v-model.trim keeps spaces while typing, trims the emitted model, and clears whitespace-only text via clear and Escape", async () => {
     render(InputEdgeCases);
     const input = textbox("Trimmed name");
+    const clearButton = () => screen.queryByRole("button", { name: "Clear trimmed" });
 
     await userEvent.type(input, "  John Smith  ");
     expect(input.value).toBe("  John Smith  ");
     expect(screen.getByTestId("trimmed-model").textContent).toBe("John Smith");
+
+    await userEvent.click(clearButton()!);
+    expect(input.value).toBe("");
+    await waitFor(() => expect(clearButton()).toBeNull());
+
+    await userEvent.type(input, "   ");
+    expect(input.value).toBe("   ");
+    expect(screen.getByTestId("trimmed-model").textContent).toBe("");
+    await waitFor(() => expect(input.hasAttribute("data-filled")).toBe(true));
+    await waitFor(() => expect(clearButton()).not.toBeNull());
+
+    await userEvent.click(clearButton()!);
+    expect(input.value).toBe("");
+    expect(input.hasAttribute("data-filled")).toBe(false);
+    await waitFor(() => expect(clearButton()).toBeNull());
+
+    const heard: boolean[] = [];
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") heard.push(event.defaultPrevented);
+    };
+    document.addEventListener("keydown", onKeydown);
+    try {
+      await userEvent.type(input, "   ");
+      await waitFor(() => expect(clearButton()).not.toBeNull());
+      await userEvent.keyboard("{Escape}");
+      expect(input.value).toBe("");
+      await waitFor(() => expect(clearButton()).toBeNull());
+
+      await userEvent.keyboard("{Escape}");
+      expect(heard).toEqual([true, false]);
+    } finally {
+      document.removeEventListener("keydown", onKeydown);
+    }
   });
 
   test("late-loading defaultValue updates data-filled, JokiInputGroup, JokiInputClear, and getValue", async () => {
@@ -470,19 +504,31 @@ describe("JokiInput controlled defaults, modifiers, late defaults, reset handler
     expect(input.hasAttribute("data-filled")).toBe(false);
   });
 
-  test("a form @reset handler that updates v-model stays in sync with the DOM after native reset", async () => {
+  test("a form @reset handler that updates v-model stays in sync with the DOM across repeated resets", async () => {
     render(InputEdgeCases);
     const input = textbox("Reset handled");
+    const resetButton = screen.getByRole("button", { name: "Trigger reset handler" });
     expect(input.value).toBe("Ada");
 
-    await userEvent.click(screen.getByRole("button", { name: "Trigger reset handler" }));
+    await userEvent.click(resetButton);
     await waitFor(() => {
       expect(screen.getByTestId("reset-handled-model").textContent).toBe("");
       expect(input.value).toBe("");
     });
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      screen.getByTestId<HTMLFormElement>("reset-handler-form").reset();
+      vi.runAllTimers();
+      await nextTick();
+      expect(screen.getByTestId("reset-handled-model").textContent).toBe("");
+      expect(input.value).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  test("a transforming v-model parent does not overwrite the input mid-composition and syncs on compositionend", async () => {
+  test("transforming and external v-model updates during IME composition defer DOM writes and apply on compositionend", async () => {
     render(InputEdgeCases);
     const input = textbox("Uppercased");
 
@@ -495,5 +541,18 @@ describe("JokiInput controlled defaults, modifiers, late defaults, reset handler
 
     input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "ab" }));
     await waitFor(() => expect(input.value).toBe("AB"));
+
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "ABcd");
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "cd" }));
+    await nextTick();
+    await userEvent.click(screen.getByRole("button", { name: "Load external draft" }));
+    await nextTick();
+    expect(screen.getByTestId("uppercased-model").textContent).toBe("DRAFT");
+    expect(input.value).toBe("ABcd");
+
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "cd" }));
+    await waitFor(() => expect(input.value).toBe("DRAFT"));
+    expect(screen.getByTestId("uppercased-model").textContent).toBe("DRAFT");
   });
 });

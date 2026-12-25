@@ -17,9 +17,11 @@ export const inputModel = setup({
       CLICK_CLEAR: types<{}>(),
       PRESS_ESCAPE: types<{}>(),
       MODEL_SET: types<{ readonly value: string }>(),
+      IME_EXTERNAL_MODEL: types<{ readonly externalValue: string }>(),
       SET_DISABLED: types<{ readonly value: boolean }>(),
       SET_READONLY: types<{ readonly value: boolean }>(),
       FORM_RESET: types<{}>(),
+      FORM_RESET_OVERRIDE: types<{}>(),
     },
   },
 }).createMachine({
@@ -36,9 +38,10 @@ export const inputModel = setup({
     ready: {
       on: {
         TYPE: ({ context, event }) => ({
-          context:
-            context.disabled || context.readonly
-              ? context
+          context: context.disabled
+            ? context
+            : context.readonly
+              ? { ...context, focused: true }
               : { ...context, value: context.value + event.text, focused: true },
         }),
         CLICK_ADORNMENT: ({ context }) => ({
@@ -62,6 +65,9 @@ export const inputModel = setup({
         MODEL_SET: ({ context, event }) => ({
           context: { ...context, value: event.value },
         }),
+        IME_EXTERNAL_MODEL: ({ context, event }) => ({
+          context: { ...context, value: event.externalValue },
+        }),
         SET_DISABLED: ({ context, event }) => ({
           context: {
             ...context,
@@ -74,6 +80,9 @@ export const inputModel = setup({
         }),
         FORM_RESET: ({ context }) => ({
           context: { ...context, value: context.defaultValue },
+        }),
+        FORM_RESET_OVERRIDE: ({ context }) => ({
+          context: { ...context, value: context.value === "custom" ? "alt" : "custom" },
         }),
       },
     },

@@ -24,6 +24,7 @@ function createInputSut() {
       const model = shallowRef("");
       const disabled = shallowRef(false);
       const readonly = shallowRef(false);
+      const resetOverride = shallowRef<string | undefined>(undefined);
 
       const view = render(
         withProps(ControlledInputGroup, () => ({
@@ -31,6 +32,11 @@ function createInputSut() {
           defaultValue: "init",
           disabled: disabled.value,
           readonly: readonly.value,
+          onFormReset: () => {
+            if (resetOverride.value !== undefined) {
+              model.value = resetOverride.value;
+            }
+          },
           "onUpdate:modelValue": (next: string) => {
             model.value = next;
           },
@@ -46,8 +52,13 @@ function createInputSut() {
       return {
         events: {
           TYPE: async ({ text }) => {
-            if (disabled.value || readonly.value) return;
-            await userEvent.type(input(), text);
+            const el = input();
+            if (el.disabled) {
+              el.focus();
+              expect(document.activeElement).not.toBe(el);
+              return;
+            }
+            await userEvent.type(el, text);
           },
           CLICK_ADORNMENT: async () => {
             await userEvent.click(prefix());
@@ -57,12 +68,30 @@ function createInputSut() {
             if (button !== null) await userEvent.click(button);
           },
           PRESS_ESCAPE: async () => {
-            if (disabled.value) return;
-            input().focus();
+            const el = input();
+            if (el.disabled) {
+              el.focus();
+              expect(document.activeElement).not.toBe(el);
+              return;
+            }
+            el.focus();
             await userEvent.keyboard("{Escape}");
           },
           MODEL_SET: async ({ value }) => {
             model.value = value;
+            await nextTick();
+          },
+          IME_EXTERNAL_MODEL: async ({ externalValue }) => {
+            const el = input();
+            const composed = `${el.value}x`;
+            el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, composed);
+            el.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "x" }));
+            await nextTick();
+            model.value = externalValue;
+            await nextTick();
+            expect(el.value).toBe(composed);
+            el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "x" }));
             await nextTick();
           },
           SET_DISABLED: async ({ value }) => {
@@ -74,8 +103,17 @@ function createInputSut() {
             await nextTick();
           },
           FORM_RESET: async () => {
+            resetOverride.value = undefined;
             form().reset();
             await waitFor(() => expect(model.value).toBe("init"));
+            await nextTick();
+          },
+          FORM_RESET_OVERRIDE: async () => {
+            const target = model.value === "custom" ? "alt" : "custom";
+            resetOverride.value = target;
+            form().reset();
+            await waitFor(() => expect(input().value).toBe(target));
+            resetOverride.value = undefined;
             await nextTick();
           },
         },
@@ -120,7 +158,7 @@ function createInputSut() {
 }
 
 describe("JokiInput model-based tests", () => {
-  test("covers typing, adornment focus, clear button, Escape clear, external v-model, disabled/readonly guards, and form reset", async () => {
+  test("covers typing, adornment focus, clear button, Escape clear, IME deferred model sync, reset overrides, and disabled/readonly guards", async () => {
     const { coverage } = await testPaths(inputModel, {
       samples: 1,
       serializeState: (snapshot) =>
@@ -136,6 +174,7 @@ describe("JokiInput model-based tests", () => {
           { case: "filled", generate: fc.constant({ value: "joki" }) },
           { case: "empty", generate: fc.constant({ value: "" }) },
         ],
+        IME_EXTERNAL_MODEL: [{ case: "draft", generate: fc.constant({ externalValue: "draft" }) }],
         SET_DISABLED: [
           { case: "disable", generate: fc.constant({ value: true }) },
           { case: "enable", generate: fc.constant({ value: false }) },
@@ -157,9 +196,14 @@ describe("JokiInput model-based tests", () => {
             ({ event }) => event.type === "CLICK_ADORNMENT",
             ({ event }) => event.type === "PRESS_ESCAPE",
           ],
-          "disabled and readonly hide clear button while preserving model sync": [
-            ({ event }) => event.type === "SET_DISABLED" && event.value,
+          "IME external model deferral and @reset override reconcile": [
+            ({ event }) => event.type === "IME_EXTERNAL_MODEL",
+            ({ event }) => event.type === "FORM_RESET_OVERRIDE",
+          ],
+          "disabled and readonly block edits while hiding clear button": [
             ({ event }) => event.type === "SET_READONLY" && event.value,
+            ({ event }) => event.type === "TYPE",
+            ({ event }) => event.type === "SET_DISABLED" && event.value,
           ],
         },
       },
@@ -169,7 +213,7 @@ describe("JokiInput model-based tests", () => {
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random interleavings of typing, focus forwarding, clear, Escape, v-model, disabled/readonly, and reset match the model", async () => {
+  test("random interleavings of typing, focus forwarding, clear, Escape, IME, v-model, disabled/readonly, and resets match the model", async () => {
     const { coverage } = await propertyTest(inputModel, {
       seed: 2026,
       numRuns: 15,
@@ -180,9 +224,11 @@ describe("JokiInput model-based tests", () => {
         CLICK_CLEAR: fc.constant({}),
         PRESS_ESCAPE: fc.constant({}),
         MODEL_SET: fc.constantFrom({ value: "" }, { value: "joki" }),
+        IME_EXTERNAL_MODEL: fc.constant({ externalValue: "draft" }),
         SET_DISABLED: fc.record({ value: fc.boolean() }),
         SET_READONLY: fc.record({ value: fc.boolean() }),
         FORM_RESET: fc.constant({}),
+        FORM_RESET_OVERRIDE: fc.constant({}),
       },
       sut: createInputSut(),
     });
