@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey } from "vue";
+import type { InjectionKey } from "vue";
 import type {
   ScrollAreaAxis,
   ScrollAreaOrientation,
@@ -36,25 +36,18 @@ export interface ScrollAreaScrollToEndState {
   readonly visible: boolean;
 }
 
-export interface ScrollAreaPublicApi {
+export interface ScrollAreaFamily {
   readonly scrollToEnd: (options?: ScrollAreaScrollOptions) => void;
   readonly scrollToStart: (options?: ScrollAreaScrollOptions) => void;
   readonly isAtEnd: () => boolean;
   readonly isAtStart: () => boolean;
   readonly isSticking: () => boolean;
-}
-
-export interface ScrollAreaFamily extends ScrollAreaPublicApi {
   readonly type: () => ScrollAreaType;
   readonly counted: () => boolean;
   readonly scrollbarsX: () => number;
   readonly scrollbarsY: () => number;
   readonly overflowX: () => boolean;
   readonly overflowY: () => boolean;
-  readonly atXStart: () => boolean;
-  readonly atXEnd: () => boolean;
-  readonly atYStart: () => boolean;
-  readonly atYEnd: () => boolean;
   readonly atStart: () => boolean;
   readonly atEnd: () => boolean;
   readonly scrollingX: () => boolean;
@@ -69,7 +62,6 @@ export interface ScrollAreaFamily extends ScrollAreaPublicApi {
   readonly cornerShown: () => boolean;
   readonly endButtonShown: () => boolean;
   readonly areaAttrs: () => Record<string, string | undefined>;
-  readonly overflowAttrs: () => Record<string, string | undefined>;
   readonly bindRoot: (el: HTMLElement) => () => void;
   readonly bindViewport: (el: HTMLElement) => () => void;
   readonly bindScrollbar: (el: HTMLElement, axis: ScrollAreaAxis) => () => void;
@@ -86,33 +78,3 @@ export const SCROLL_AREA: InjectionKey<ScrollAreaFamily> = Symbol("joki-scroll-a
 export const SCROLL_AREA_SCROLLBAR: InjectionKey<ScrollAreaScrollbarContext> = Symbol(
   "joki-scroll-area-scrollbar",
 );
-
-const CONTROLLER_FAMILY = Symbol("joki-scroll-area-controller-family");
-
-export interface ScrollAreaController extends ScrollAreaPublicApi {
-  readonly [CONTROLLER_FAMILY]: { value: ScrollAreaFamily | null };
-}
-
-export function attachScrollAreaController(
-  controller: ScrollAreaController,
-  family: ScrollAreaFamily,
-): () => void {
-  controller[CONTROLLER_FAMILY].value = family;
-  return () => {
-    if (controller[CONTROLLER_FAMILY].value === family) {
-      controller[CONTROLLER_FAMILY].value = null;
-    }
-  };
-}
-
-export function createScrollAreaController(): ScrollAreaController {
-  const family = shallowRef<ScrollAreaFamily | null>(null);
-  return {
-    [CONTROLLER_FAMILY]: family,
-    scrollToEnd: (options) => family.value?.scrollToEnd(options),
-    scrollToStart: (options) => family.value?.scrollToStart(options),
-    isAtEnd: () => family.value?.isAtEnd() ?? true,
-    isAtStart: () => family.value?.isAtStart() ?? true,
-    isSticking: () => family.value?.isSticking() ?? false,
-  };
-}

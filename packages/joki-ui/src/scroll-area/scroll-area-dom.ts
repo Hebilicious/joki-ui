@@ -24,28 +24,6 @@ export function registerUninherited(names: readonly string[]): void {
   }
 }
 
-let queuedIdleWork: (() => void)[] | undefined;
-
-export function runWhenIdle(work: () => void): void {
-  if (typeof window === "undefined") return;
-  if (performance.getEntriesByType("paint").length === 0) {
-    work();
-    return;
-  }
-  if (queuedIdleWork !== undefined) {
-    queuedIdleWork.push(work);
-    return;
-  }
-  queuedIdleWork = [work];
-  const schedule = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 0));
-  schedule(() => {
-    const jobs = queuedIdleWork;
-    queuedIdleWork = undefined;
-    if (jobs === undefined) return;
-    for (const job of jobs) job();
-  });
-}
-
 const FOCUSABLE_SELECTOR =
   'a[href],button,input:not([type="hidden"]),select,textarea,iframe,summary,[contenteditable]:not([contenteditable="false"]),[tabindex]';
 

@@ -38,10 +38,11 @@ export interface ScrollbarSignals {
 }
 
 export const EDGE_TOLERANCE = 1;
-export const MIN_THUMB_SIZE = 16;
-export const PAGE_FRACTION = 0.875;
 export const SCROLL_END_DELAY_MS = 150;
 export const DEFAULT_HIDE_DELAY_MS = 600;
+
+const MIN_THUMB_SIZE = 16;
+const PAGE_FRACTION = 0.875;
 
 export function axisOf(orientation: ScrollAreaOrientation | undefined): ScrollAreaAxis {
   return orientation === "horizontal" ? "x" : "y";
@@ -59,13 +60,7 @@ export function normalizeHideDelay(delay: number | undefined): number {
     : DEFAULT_HIDE_DELAY_MS;
 }
 
-export function mainAxis({
-  overflowX,
-  overflowY,
-}: {
-  readonly overflowX: boolean;
-  readonly overflowY: boolean;
-}): ScrollAreaAxis {
+export function mainAxis(overflowX: boolean, overflowY: boolean): ScrollAreaAxis {
   return overflowX && !overflowY ? "x" : "y";
 }
 
@@ -77,7 +72,7 @@ export function overflows(metrics: Readonly<AxisMetrics>): boolean {
   return maxScroll(metrics) >= EDGE_TOLERANCE;
 }
 
-export function clampedPosition(metrics: Readonly<AxisMetrics>): number {
+function clampedPosition(metrics: Readonly<AxisMetrics>): number {
   return Math.min(Math.max(metrics.position, 0), maxScroll(metrics));
 }
 
@@ -113,9 +108,7 @@ export function draggedPosition(
 ): number {
   const { size } = thumbGeometry(metrics, track);
   const travel = track - size;
-  if (travel <= 0) {
-    return start;
-  }
+  if (travel <= 0) return start;
   const max = maxScroll(metrics);
   return Math.min(Math.max(start + (delta / travel) * max, 0), max);
 }
@@ -123,9 +116,7 @@ export function draggedPosition(
 export function positionAt(point: number, metrics: Readonly<AxisMetrics>, track: number): number {
   const { size } = thumbGeometry(metrics, track);
   const travel = track - size;
-  if (travel <= 0) {
-    return 0;
-  }
+  if (travel <= 0) return 0;
   const ratio = Math.min(Math.max((point - size / 2) / travel, 0), 1);
   return ratio * maxScroll(metrics);
 }
@@ -163,9 +154,7 @@ export function followsEnd(
   scroll: { readonly delta: number; readonly after: number },
 ): boolean {
   const atEnd = scroll.after < EDGE_TOLERANCE;
-  if (following) {
-    return atEnd || scroll.delta >= 0;
-  }
+  if (following) return atEnd || scroll.delta >= 0;
   return atEnd && scroll.delta > 0;
 }
 

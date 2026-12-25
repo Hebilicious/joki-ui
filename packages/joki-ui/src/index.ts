@@ -269,18 +269,14 @@ export { default as JokiScrollAreaScrollbar } from "./scroll-area/JokiScrollArea
 export { default as JokiScrollAreaScrollToEnd } from "./scroll-area/JokiScrollAreaScrollToEnd.vue";
 export { default as JokiScrollAreaThumb } from "./scroll-area/JokiScrollAreaThumb.vue";
 export { default as JokiScrollAreaViewport } from "./scroll-area/JokiScrollAreaViewport.vue";
-export {
-  createScrollAreaController,
-  type ScrollAreaController,
-  type ScrollAreaPublicApi,
-  type ScrollAreaScrollbarState,
-  type ScrollAreaScrollOptions,
-  type ScrollAreaScrollToEndState,
-  type ScrollAreaState,
-  type ScrollAreaThumbState,
+export type {
+  ScrollAreaScrollbarState,
+  ScrollAreaScrollOptions,
+  ScrollAreaScrollToEndState,
+  ScrollAreaState,
+  ScrollAreaThumbState,
 } from "./scroll-area/scroll-area-context.js";
 export type {
-  ScrollAreaAxis,
   ScrollAreaOrientation,
   ScrollAreaType,
 } from "./scroll-area/scroll-area-geometry.js";

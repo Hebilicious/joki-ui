@@ -5,7 +5,6 @@ import {
   onBeforeUnmount,
   onMounted,
   provide,
-  shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
@@ -50,28 +49,23 @@ provide(SCROLL_AREA_SCROLLBAR, {
   orientation: () => orientation.value,
 });
 
-const mounted = shallowRef(false);
 let unbind: (() => void) | undefined;
 
 function rebind(): void {
   unbind?.();
   unbind = undefined;
-  if (mounted.value && root.value !== null) {
+  if (root.value !== null) {
     unbind = scrollArea.bindScrollbar(root.value, axis.value);
   }
 }
 
-onMounted(() => {
-  mounted.value = true;
-  rebind();
-});
+onMounted(rebind);
 
 watch(axis, () => {
-  if (mounted.value) rebind();
+  if (root.value !== null) rebind();
 });
 
 onBeforeUnmount(() => {
-  mounted.value = false;
   unbind?.();
   unbind = undefined;
 });
@@ -96,7 +90,8 @@ const bindings = computed(() => {
       "aria-hidden": "true",
       "data-orientation": orientation.value,
       "data-state": visible.value ? "visible" : "hidden",
-      ...scrollArea.overflowAttrs(),
+      "data-overflow-x": scrollArea.overflowX() ? "" : undefined,
+      "data-overflow-y": scrollArea.overflowY() ? "" : undefined,
       "data-scrolling": scrolling.value ? "" : undefined,
       "data-hovering": scrollArea.hovering() ? "" : undefined,
       "data-dragging": dragging.value ? "" : undefined,

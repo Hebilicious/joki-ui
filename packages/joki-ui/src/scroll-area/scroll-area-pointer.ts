@@ -44,17 +44,10 @@ interface PointerSample {
   event: PointerEvent;
 }
 
-interface ActiveDrag {
-  readonly down: PointerEvent;
-  readonly cancel: () => void;
-}
-
-function isDragDistance(dx: number, dy: number): boolean {
-  return Math.abs(dx) >= DRAG_THRESHOLD_PX || Math.abs(dy) >= DRAG_THRESHOLD_PX;
-}
-
-function isSecondaryPointer(event: PointerEvent): boolean {
-  return !event.isPrimary && event.pointerType !== "mouse" && event.pointerType !== "";
+interface DragOptions {
+  readonly cancelOnEscape?: boolean;
+  readonly onMove: (sample: PointerSample) => void;
+  readonly onEnd: (event: PointerEvent, canceled: boolean) => void;
 }
 
 function swallowNextClick(doc: Document, untilRelease = false, pointerId?: number): void {
@@ -89,154 +82,6 @@ function swallowNextClick(doc: Document, untilRelease = false, pointerId?: numbe
   }
   doc.addEventListener("pointerup", onRelease, true);
   doc.addEventListener("pointercancel", onRelease, true);
-}
-
-function bindDrag(
-  el: HTMLElement,
-  down: PointerEvent,
-  options: {
-    readonly cancelOnEscape?: boolean;
-    readonly onMove: (sample: PointerSample) => void;
-    readonly onEnd: (event: PointerEvent, canceled: boolean) => void;
-  },
-): () => void {
-  const doc = el.ownerDocument;
-  const view = doc.defaultView ?? window;
-  const pointerId = down.pointerId;
-  let frame = 0;
-  let hasPending = false;
-  const pending: PointerSample = { x: down.clientX, y: down.clientY, event: down };
-  let dragged = false;
-
-  try {
-    el.setPointerCapture(pointerId);
-  } catch {
-    // Synthetic events have no active pointer to capture.
-  }
-
-  const flush = () => {
-    frame = 0;
-    if (!hasPending) return;
-    hasPending = false;
-    options.onMove(pending);
-  };
-
-  const stop = () => {
-    if (frame !== 0) {
-      view.cancelAnimationFrame(frame);
-      frame = 0;
-    }
-    doc.removeEventListener("pointermove", onMove);
-    doc.removeEventListener("pointerup", onUp);
-    doc.removeEventListener("pointercancel", onCancel);
-    doc.removeEventListener("keydown", onEscape, true);
-    if (typeof el.hasPointerCapture === "function" && el.hasPointerCapture(pointerId)) {
-      el.releasePointerCapture(pointerId);
-    }
-  };
-
-  const end = (event: PointerEvent, canceled: boolean) => {
-    flush();
-    stop();
-    options.onEnd(event, canceled);
-  };
-
-  const onMove = (event: PointerEvent) => {
-    if (event.pointerId !== pointerId) return;
-    if (event.pointerType === "mouse" && event.buttons === 0) {
-      end(event, false);
-      return;
-    }
-    if (!dragged && isDragDistance(event.clientX - down.clientX, event.clientY - down.clientY)) {
-      dragged = true;
-    }
-    pending.x = event.clientX;
-    pending.y = event.clientY;
-    pending.event = event;
-    hasPending = true;
-    if (frame === 0) {
-      frame = view.requestAnimationFrame(flush);
-    }
-  };
-
-  const onUp = (event: PointerEvent) => {
-    if (event.pointerId !== pointerId) return;
-    if (dragged) swallowNextClick(doc);
-    end(event, false);
-  };
-
-  const onCancel = (event: PointerEvent) => {
-    if (event.pointerId === pointerId) end(event, true);
-  };
-
-  const onEscape = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (dragged) swallowNextClick(doc, true, pointerId);
-    end(pending.event, true);
-  };
-
-  doc.addEventListener("pointermove", onMove);
-  doc.addEventListener("pointerup", onUp);
-  doc.addEventListener("pointercancel", onCancel);
-  if (options.cancelOnEscape) {
-    doc.addEventListener("keydown", onEscape, true);
-  }
-
-  return stop;
-}
-
-function createDragSession() {
-  let running: ActiveDrag | undefined;
-
-  return {
-    accepts(event: PointerEvent): boolean {
-      if (event.button !== 0 || isSecondaryPointer(event) || event.defaultPrevented) {
-        return false;
-      }
-      if (
-        running !== undefined &&
-        running.down !== event &&
-        running.down.pointerType === event.pointerType
-      ) {
-        running.cancel();
-      }
-      return running === undefined;
-    },
-    start(
-      el: HTMLElement,
-      down: PointerEvent,
-      options: {
-        readonly cancelOnEscape?: boolean;
-        readonly onMove: (sample: PointerSample) => void;
-        readonly onEnd: (event: PointerEvent, canceled: boolean) => void;
-      },
-    ): void {
-      const finish = () => {
-        if (running === drag) running = undefined;
-      };
-      const stop = bindDrag(el, down, {
-        ...options,
-        onEnd(event, canceled) {
-          finish();
-          options.onEnd(event, canceled);
-        },
-      });
-      const drag: ActiveDrag = {
-        down,
-        cancel() {
-          finish();
-          stop();
-          options.onEnd(down, true);
-        },
-      };
-      running = drag;
-    },
-    cancel(): void {
-      running?.cancel();
-    },
-  };
 }
 
 function repeatWhileHeld(view: Window, step: () => boolean): () => void {
@@ -292,13 +137,125 @@ function trackPoint(el: HTMLElement, axis: ScrollAreaAxis, event: PointerEvent):
 
 export function createScrollbarInput(host: ScrollbarHost) {
   const thumbs = new Map<ScrollAreaAxis, HTMLElement>();
-  const drags = createDragSession();
+  let running: { readonly down: PointerEvent; readonly cancel: () => void } | undefined;
   let holder: HTMLElement | undefined;
+
+  function accepts(event: PointerEvent): boolean {
+    const secondary = !event.isPrimary && event.pointerType !== "mouse" && event.pointerType !== "";
+    if (event.button !== 0 || secondary || event.defaultPrevented) return false;
+    if (
+      running !== undefined &&
+      running.down !== event &&
+      running.down.pointerType === event.pointerType
+    ) {
+      running.cancel();
+    }
+    return running === undefined;
+  }
+
+  function startSession(el: HTMLElement, down: PointerEvent, options: DragOptions): void {
+    const doc = el.ownerDocument;
+    const view = doc.defaultView ?? window;
+    const pointerId = down.pointerId;
+    let frame = 0;
+    let hasPending = false;
+    const pending: PointerSample = { x: down.clientX, y: down.clientY, event: down };
+    let dragged = false;
+
+    try {
+      el.setPointerCapture(pointerId);
+    } catch {
+      // Synthetic events have no active pointer to capture.
+    }
+
+    const flush = () => {
+      frame = 0;
+      if (!hasPending) return;
+      hasPending = false;
+      options.onMove(pending);
+    };
+
+    const stop = () => {
+      if (frame !== 0) {
+        view.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      doc.removeEventListener("pointermove", onMove);
+      doc.removeEventListener("pointerup", onUp);
+      doc.removeEventListener("pointercancel", onCancel);
+      doc.removeEventListener("keydown", onEscape, true);
+      if (typeof el.hasPointerCapture === "function" && el.hasPointerCapture(pointerId)) {
+        el.releasePointerCapture(pointerId);
+      }
+    };
+
+    const finish = (event: PointerEvent, canceled: boolean) => {
+      flush();
+      stop();
+      if (running === active) running = undefined;
+      options.onEnd(event, canceled);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      if (event.pointerType === "mouse" && event.buttons === 0) {
+        finish(event, false);
+        return;
+      }
+      if (
+        !dragged &&
+        (Math.abs(event.clientX - down.clientX) >= DRAG_THRESHOLD_PX ||
+          Math.abs(event.clientY - down.clientY) >= DRAG_THRESHOLD_PX)
+      ) {
+        dragged = true;
+      }
+      pending.x = event.clientX;
+      pending.y = event.clientY;
+      pending.event = event;
+      hasPending = true;
+      if (frame === 0) frame = view.requestAnimationFrame(flush);
+    };
+
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      if (dragged) swallowNextClick(doc);
+      finish(event, false);
+    };
+
+    const onCancel = (event: PointerEvent) => {
+      if (event.pointerId === pointerId) finish(event, true);
+    };
+
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (dragged) swallowNextClick(doc, true, pointerId);
+      finish(pending.event, true);
+    };
+
+    doc.addEventListener("pointermove", onMove);
+    doc.addEventListener("pointerup", onUp);
+    doc.addEventListener("pointercancel", onCancel);
+    if (options.cancelOnEscape) {
+      doc.addEventListener("keydown", onEscape, true);
+    }
+
+    const active = {
+      down,
+      cancel() {
+        if (running === active) running = undefined;
+        stop();
+        options.onEnd(down, true);
+      },
+    };
+    running = active;
+  }
 
   const endPress = (el: HTMLElement) => {
     if (holder !== el) return;
     holder = undefined;
-    drags.cancel();
+    running?.cancel();
   };
 
   function forwardWheel(event: WheelEvent): void {
@@ -340,7 +297,7 @@ export function createScrollbarInput(host: ScrollbarHost) {
     host.stopEasing();
     host.startDrag(axis);
     holder = el;
-    drags.start(el, down, {
+    startSession(el, down, {
       cancelOnEscape: true,
       onMove: (sample) => {
         const distance = ((axis === "y" ? sample.y : sample.x) - from) / scale;
@@ -364,7 +321,7 @@ export function createScrollbarInput(host: ScrollbarHost) {
   function bindThumb(el: HTMLElement, axis: ScrollAreaAxis): () => void {
     thumbs.set(axis, el);
     const onPointerDown = (event: PointerEvent) => {
-      if (host.viewport() === undefined || !drags.accepts(event)) return;
+      if (host.viewport() === undefined || !accepts(event)) return;
       event.stopPropagation();
       event.preventDefault();
       if (axis === "x") host.readDirection();
@@ -380,7 +337,7 @@ export function createScrollbarInput(host: ScrollbarHost) {
   }
 
   function pressTrack(event: PointerEvent, el: HTMLElement, axis: ScrollAreaAxis): void {
-    if (host.viewport() === undefined || !drags.accepts(event)) return;
+    if (host.viewport() === undefined || !accepts(event)) return;
     event.preventDefault();
     if (axis === "x") host.readDirection();
     host.measure();
@@ -415,7 +372,7 @@ export function createScrollbarInput(host: ScrollbarHost) {
       return target > 0 && target < max;
     });
     holder = el;
-    drags.start(el, event, {
+    startSession(el, event, {
       onMove: (sample) => {
         point = trackPoint(el, axis, sample.event);
       },

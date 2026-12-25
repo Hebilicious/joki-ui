@@ -1177,8 +1177,9 @@ Native scrolling viewport with custom overlay scrollbars, draggable thumbs, trac
 | `type`            | `"auto" \| "always" \| "scroll" \| "hover"` | `"hover"` | When scrollbars enter `data-state="visible"`                                                         |
 | `scrollHideDelay` | `number`                                   | `600`     | Milliseconds before scrollbars return to `data-state="hidden"` in `"hover"` and `"scroll"` modes     |
 | `stickToEnd`      | `boolean`                                  | `false`   | Keeps the end in view as content grows; scrolling toward the start releases it, and reaching the end sticks again |
-| `controller`      | `ScrollAreaController`                     |           | External controller from `createScrollAreaController()` exposing `scrollToEnd`, `scrollToStart`, `isAtEnd`, `isAtStart`, `isSticking` |
 | `as`              | `string`                                   | `"div"`   | Root element rendered for the scroll area                                                            |
+
+Exposes `scrollToEnd(options?)`, `scrollToStart(options?)`, `isAtEnd()`, `isAtStart()`, and `isSticking()` on `JokiScrollArea` via template ref.
 
 Parts: `JokiScrollAreaViewport` (native scroller; gets `tabindex="0"` when overflowing with no focusable descendants and hides native scrollbars when custom scrollbars are mounted), `JokiScrollAreaContent`, `JokiScrollAreaScrollbar` (`orientation?: "vertical" | "horizontal"`, `aria-hidden="true"`, `data-state="visible" | "hidden"`), `JokiScrollAreaThumb` (inherits `orientation` from its scrollbar, `data-dragging`), `JokiScrollAreaCorner` (`aria-hidden="true"`), and `JokiScrollAreaScrollToEnd` (`behavior?: "smooth" | "instant"`, `inert` while hidden).
 

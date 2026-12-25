@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
-import {
-  SCROLL_AREA,
-  type ScrollAreaController,
-  type ScrollAreaState,
-} from "./scroll-area-context.js";
+import { SCROLL_AREA, type ScrollAreaState } from "./scroll-area-context.js";
 import { DEFAULT_HIDE_DELAY_MS, type ScrollAreaType } from "./scroll-area-geometry.js";
 import { useJokiScrollArea } from "./use-joki-scroll-area.js";
 
@@ -20,14 +16,12 @@ const props = withDefaults(
     readonly type?: ScrollAreaType;
     readonly scrollHideDelay?: number;
     readonly stickToEnd?: boolean;
-    readonly controller?: ScrollAreaController | undefined;
     readonly as?: string;
   }>(),
   {
     type: "hover",
     scrollHideDelay: DEFAULT_HIDE_DELAY_MS,
     stickToEnd: false,
-    controller: undefined,
     as: "div",
   },
 );
@@ -39,7 +33,6 @@ const scrollArea = useJokiScrollArea({
   type: () => props.type,
   scrollHideDelay: () => props.scrollHideDelay,
   stickToEnd: () => props.stickToEnd,
-  controller: () => props.controller,
 });
 
 provideFamily(SCROLL_AREA, scrollArea);

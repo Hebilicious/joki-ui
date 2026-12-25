@@ -4,7 +4,6 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import {
-  createScrollAreaController,
   JokiScrollAreaContent,
   JokiScrollAreaCorner,
   JokiScrollAreaScrollbar,
@@ -14,7 +13,9 @@ import {
   type ScrollAreaOrientation,
   type ScrollAreaType,
 } from "../../src/index.js";
-import ScrollAreaPlayground from "./fixtures/ScrollAreaPlayground.vue";
+import ScrollAreaPlayground, {
+  type ExposedScrollAreaApi,
+} from "./fixtures/ScrollAreaPlayground.vue";
 
 function viewport(name: string, root: ParentNode = document): HTMLElement {
   return within(root instanceof HTMLElement ? root : document.body).getByRole("region", { name });
@@ -363,6 +364,47 @@ describe("JokiScrollArea: native scroll sync, thumb sizing, drag, and resize", (
   });
 });
 
+function pressTrack(
+  bar: HTMLElement,
+  clientX: number,
+  clientY: number,
+  options: {
+    readonly pointerId: number;
+    readonly altKey?: boolean;
+    readonly release?: boolean;
+  },
+): () => void {
+  const { pointerId, altKey = false, release = true } = options;
+  bar.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  bar.dispatchEvent(
+    new PointerEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      isPrimary: true,
+      altKey,
+      pointerId,
+      pointerType: "mouse",
+      clientX,
+      clientY,
+    }),
+  );
+  const up = () => {
+    document.dispatchEvent(
+      new PointerEvent("pointerup", {
+        bubbles: true,
+        button: 0,
+        pointerId,
+        pointerType: "mouse",
+        clientX,
+        clientY,
+      }),
+    );
+  };
+  if (release) up();
+  return up;
+}
+
 describe("JokiScrollArea: track presses and wheel forwarding", () => {
   test("track press pages forward/backward, Alt-click jumps, and scrollbar press preserves focus", async () => {
     render(ScrollAreaPlayground, { props: { type: "auto" } });
@@ -375,85 +417,20 @@ describe("JokiScrollArea: track presses and wheel forwarding", () => {
     const bar = scrollbar("Tags");
     const track = trackBox(bar);
     const { clientHeight, maxTop } = scrollMetrics(vp);
+    const midX = track.x + track.width / 2;
 
-    bar.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
-    bar.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        isPrimary: true,
-        pointerId: 3,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + track.height - 4,
-      }),
-    );
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        button: 0,
-        pointerId: 3,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + track.height - 4,
-      }),
-    );
+    pressTrack(bar, midX, track.y + track.height - 4, { pointerId: 3 });
     await settleFrames();
-
     expect(vp.scrollTop).toBe(Math.round(clientHeight * 0.875));
     expect(document.activeElement).toBe(beforeBtn);
 
     vp.scrollTo({ top: maxTop, behavior: "instant" });
     await settleFrames();
-    bar.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        isPrimary: true,
-        pointerId: 4,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + 4,
-      }),
-    );
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        button: 0,
-        pointerId: 4,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + 4,
-      }),
-    );
+    pressTrack(bar, midX, track.y + 4, { pointerId: 4 });
     await settleFrames();
     expect(vp.scrollTop).toBeLessThan(maxTop);
 
-    bar.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        isPrimary: true,
-        altKey: true,
-        pointerId: 5,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + track.height / 2,
-      }),
-    );
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        button: 0,
-        pointerId: 5,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: track.y + track.height / 2,
-      }),
-    );
+    pressTrack(bar, midX, track.y + track.height / 2, { pointerId: 5, altKey: true });
     await settleFrames();
     const handleRect = thumb("Tags").getBoundingClientRect();
     expect(Math.abs(handleRect.top + handleRect.height / 2 - (track.y + track.height / 2))).toBeLessThan(3);
@@ -468,34 +445,17 @@ describe("JokiScrollArea: track presses and wheel forwarding", () => {
     const track = trackBox(bar);
     const targetY = track.y + track.height * 0.6;
 
-    bar.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        isPrimary: true,
-        pointerId: 6,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: targetY,
-      }),
-    );
+    const release = pressTrack(bar, track.x + track.width / 2, targetY, {
+      pointerId: 6,
+      release: false,
+    });
 
     await waitFor(() => {
       const handleRect = thumb("Tags").getBoundingClientRect();
       expect(handleRect.top <= targetY && targetY <= handleRect.bottom).toBe(true);
     });
 
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        button: 0,
-        pointerId: 6,
-        pointerType: "mouse",
-        clientX: track.x + track.width / 2,
-        clientY: targetY,
-      }),
-    );
+    release();
     expect(vp.scrollTop).toBeLessThan(scrollMetrics(vp).maxTop);
   });
 
@@ -673,8 +633,15 @@ describe("JokiScrollArea: RTL and dynamic direction changes", () => {
   });
 
   test("handles dynamic dir flip after mount and rubber-band negative scrollLeft on LTR", async () => {
-    const controller = createScrollAreaController();
-    render(ScrollAreaPlayground, { props: { type: "auto", galleryController: controller } });
+    let galleryApi: ExposedScrollAreaApi | null = null;
+    render(ScrollAreaPlayground, {
+      props: {
+        type: "auto",
+        onApi: ({ gallery }: { readonly gallery: ExposedScrollAreaApi | null }) => {
+          galleryApi = gallery;
+        },
+      },
+    });
     await waitForMeasured("Gallery", "x");
 
     const vp = viewport("Gallery");
@@ -700,16 +667,23 @@ describe("JokiScrollArea: RTL and dynamic direction changes", () => {
     vp.scrollLeft = 0;
     vp.style.height = `${vp.scrollHeight}px`;
     await waitFor(() => expect(area("Gallery").hasAttribute("data-overflow-y")).toBe(false));
-    controller.scrollToEnd({ behavior: "instant" });
+    galleryApi!.scrollToEnd({ behavior: "instant" });
     await waitFor(() => expect(vp.scrollLeft).toBeLessThan(-100));
   });
 });
 
-describe("JokiScrollArea: stickToEnd, scroll-to-end button, and controller", () => {
+describe("JokiScrollArea: stickToEnd, scroll-to-end button, and exposed API", () => {
   test("sticks to end on growth without flashing data-scrolling, releases on scroll up, and re-sticks at end", async () => {
     mockReducedMotion(true);
-    const controller = createScrollAreaController();
-    render(ScrollAreaPlayground, { props: { type: "auto", chatController: controller } });
+    let chatApi: ExposedScrollAreaApi | null = null;
+    render(ScrollAreaPlayground, {
+      props: {
+        type: "auto",
+        onApi: ({ chat }: { readonly chat: ExposedScrollAreaApi | null }) => {
+          chatApi = chat;
+        },
+      },
+    });
     await waitForMeasured("Messages", "y");
 
     const chatRoot = area("Messages");
@@ -721,7 +695,7 @@ describe("JokiScrollArea: stickToEnd, scroll-to-end button, and controller", () 
       expect(m.maxTop - m.top).toBeLessThan(1);
     });
     expect(chatRoot.hasAttribute("data-sticking")).toBe(true);
-    expect(controller.isSticking()).toBe(true);
+    expect(chatApi!.isSticking()).toBe(true);
     expect(jumpBtn.hasAttribute("inert")).toBe(true);
     expect(jumpBtn.getAttribute("data-state")).toBe("hidden");
 
@@ -738,10 +712,12 @@ describe("JokiScrollArea: stickToEnd, scroll-to-end button, and controller", () 
     expect(scrollMetrics(chatVp).maxTop - chatVp.scrollTop).toBeLessThan(1);
 
     const edgeInListener = await new Promise<[boolean, boolean]>((resolve) => {
-      chatVp.addEventListener("scroll", () => resolve([controller.isAtStart(), controller.isAtEnd()]), {
-        once: true,
-      });
-      controller.scrollToStart({ behavior: "instant" });
+      chatVp.addEventListener(
+        "scroll",
+        () => resolve([chatApi!.isAtStart(), chatApi!.isAtEnd()]),
+        { once: true },
+      );
+      chatApi!.scrollToStart({ behavior: "instant" });
     });
     expect(edgeInListener).toEqual([true, false]);
 

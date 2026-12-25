@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref, useTemplateRef } from "vue";
 import {
   JokiScrollArea,
   JokiScrollAreaContent,
@@ -8,10 +8,18 @@ import {
   JokiScrollAreaScrollToEnd,
   JokiScrollAreaThumb,
   JokiScrollAreaViewport,
-  type ScrollAreaController,
   type ScrollAreaOrientation,
+  type ScrollAreaScrollOptions,
   type ScrollAreaType,
 } from "../../../src/index.js";
+
+export interface ExposedScrollAreaApi {
+  readonly scrollToEnd: (options?: ScrollAreaScrollOptions) => void;
+  readonly scrollToStart: (options?: ScrollAreaScrollOptions) => void;
+  readonly isAtEnd: () => boolean;
+  readonly isAtStart: () => boolean;
+  readonly isSticking: () => boolean;
+}
 
 const props = withDefaults(
   defineProps<{
@@ -20,13 +28,15 @@ const props = withDefaults(
     readonly nativeOnly?: boolean;
     readonly tagsOrientation?: ScrollAreaOrientation;
     readonly dir?: "ltr" | "rtl" | undefined;
-    readonly galleryController?: ScrollAreaController | undefined;
-    readonly chatController?: ScrollAreaController | undefined;
-    readonly stickToEnd?: boolean;
     readonly showShort?: boolean;
     readonly showGallery?: boolean;
     readonly showChat?: boolean;
-    readonly tagsCount?: number;
+    readonly onApi?:
+      | ((apis: {
+          readonly gallery: ExposedScrollAreaApi | null;
+          readonly chat: ExposedScrollAreaApi | null;
+        }) => void)
+      | undefined;
   }>(),
   {
     type: "hover",
@@ -34,15 +44,19 @@ const props = withDefaults(
     nativeOnly: false,
     tagsOrientation: "vertical",
     dir: undefined,
-    galleryController: undefined,
-    chatController: undefined,
-    stickToEnd: true,
     showShort: true,
     showGallery: true,
     showChat: true,
-    tagsCount: 40,
+    onApi: undefined,
   },
 );
+
+const galleryArea = useTemplateRef<ExposedScrollAreaApi>("galleryArea");
+const chatArea = useTemplateRef<ExposedScrollAreaApi>("chatArea");
+
+onMounted(() => {
+  props.onApi?.({ gallery: galleryArea.value, chat: chatArea.value });
+});
 
 const messages = ref(Array.from({ length: 20 }, (_, index) => `Message ${index + 1}`));
 const hasImage = ref(false);
@@ -80,7 +94,7 @@ function loadImages(): void {
     >
       <JokiScrollAreaViewport class="sa-viewport" role="region" aria-label="Tags">
         <JokiScrollAreaContent class="sa-content">
-          <p v-for="n in props.tagsCount" :key="n" class="sa-item">Tag {{ n }}</p>
+          <p v-for="n in 40" :key="n" class="sa-item">Tag {{ n }}</p>
         </JokiScrollAreaContent>
       </JokiScrollAreaViewport>
       <JokiScrollAreaScrollbar
@@ -94,10 +108,10 @@ function loadImages(): void {
 
     <JokiScrollArea
       v-if="props.showGallery"
+      ref="galleryArea"
       class="sa-root sa-gallery"
       :type="props.type"
       :scroll-hide-delay="props.scrollHideDelay"
-      :controller="props.galleryController"
     >
       <JokiScrollAreaViewport class="sa-viewport" role="region" aria-label="Gallery">
         <JokiScrollAreaContent class="sa-content sa-gallery-content">
@@ -114,17 +128,13 @@ function loadImages(): void {
           </div>
         </JokiScrollAreaContent>
       </JokiScrollAreaViewport>
-      <JokiScrollAreaScrollbar v-if="!props.nativeOnly" class="sa-scrollbar" orientation="vertical">
+      <JokiScrollAreaScrollbar class="sa-scrollbar" orientation="vertical">
         <JokiScrollAreaThumb class="sa-thumb" />
       </JokiScrollAreaScrollbar>
-      <JokiScrollAreaScrollbar
-        v-if="!props.nativeOnly"
-        class="sa-scrollbar"
-        orientation="horizontal"
-      >
+      <JokiScrollAreaScrollbar class="sa-scrollbar" orientation="horizontal">
         <JokiScrollAreaThumb class="sa-thumb" />
       </JokiScrollAreaScrollbar>
-      <JokiScrollAreaCorner v-if="!props.nativeOnly" class="sa-corner" />
+      <JokiScrollAreaCorner class="sa-corner" />
     </JokiScrollArea>
 
     <JokiScrollArea
@@ -139,18 +149,18 @@ function loadImages(): void {
           <p class="sa-item">Two</p>
         </JokiScrollAreaContent>
       </JokiScrollAreaViewport>
-      <JokiScrollAreaScrollbar v-if="!props.nativeOnly" class="sa-scrollbar" orientation="vertical">
+      <JokiScrollAreaScrollbar class="sa-scrollbar" orientation="vertical">
         <JokiScrollAreaThumb class="sa-thumb" />
       </JokiScrollAreaScrollbar>
     </JokiScrollArea>
 
     <JokiScrollArea
       v-if="props.showChat"
+      ref="chatArea"
       class="sa-root sa-chat"
       :type="props.type"
       :scroll-hide-delay="props.scrollHideDelay"
-      :stick-to-end="props.stickToEnd"
-      :controller="props.chatController"
+      stick-to-end
     >
       <JokiScrollAreaViewport class="sa-viewport" role="region" aria-label="Messages">
         <JokiScrollAreaContent class="sa-content">
@@ -164,7 +174,7 @@ function loadImages(): void {
           </div>
         </JokiScrollAreaContent>
       </JokiScrollAreaViewport>
-      <JokiScrollAreaScrollbar v-if="!props.nativeOnly" class="sa-scrollbar" orientation="vertical">
+      <JokiScrollAreaScrollbar class="sa-scrollbar" orientation="vertical">
         <JokiScrollAreaThumb class="sa-thumb" />
       </JokiScrollAreaScrollbar>
       <JokiScrollAreaScrollToEnd class="sa-jump">Jump to latest</JokiScrollAreaScrollToEnd>
@@ -176,8 +186,6 @@ function loadImages(): void {
       <button type="button" @click="addImage">Add image</button>
       <button type="button" @click="loadImages">Load images</button>
     </div>
-
-    <button type="button" class="sa-after">After</button>
   </div>
 </template>
 

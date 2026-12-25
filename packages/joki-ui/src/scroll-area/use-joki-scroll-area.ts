@@ -11,17 +11,11 @@ import { useActorRef, useSelector } from "@xstate/vue";
 import { onScopeDispose, shallowRef, watch } from "vue";
 import { prefersReducedMotion } from "../shared/presence.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
-import {
-  attachScrollAreaController,
-  type ScrollAreaController,
-  type ScrollAreaFamily,
-  type ScrollAreaScrollOptions,
-} from "./scroll-area-context.js";
+import type { ScrollAreaFamily, ScrollAreaScrollOptions } from "./scroll-area-context.js";
 import {
   bindTabStop,
   isEditingTarget,
   registerUninherited,
-  runWhenIdle,
   scrollsInsideViewport,
 } from "./scroll-area-dom.js";
 import {
@@ -29,7 +23,6 @@ import {
   edgesOf,
   mainAxis,
   maxScroll,
-  normalizeHideDelay,
   overflows,
   scrollsTowardStart,
   thumbGeometry,
@@ -50,7 +43,6 @@ export interface JokiScrollAreaOptions {
   readonly type: () => ScrollAreaType;
   readonly scrollHideDelay: () => number;
   readonly stickToEnd: () => boolean;
-  readonly controller: () => ScrollAreaController | undefined;
 }
 
 const AXES = ["x", "y"] as const;
@@ -101,7 +93,6 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
   let root: HTMLElement | undefined;
   let viewport: HTMLElement | undefined;
   let destroyed = false;
-  let detachController: (() => void) | undefined;
 
   const host = (): Window => viewport?.ownerDocument.defaultView ?? window;
   const getWindow = (): Window | undefined =>
@@ -137,7 +128,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
   const actor = useActorRef(scrollAreaMachine, {
     input: {
       initialType: options.type(),
-      initialScrollHideDelay: normalizeHideDelay(options.scrollHideDelay()),
+      initialScrollHideDelay: options.scrollHideDelay(),
       initialStickToEnd: options.stickToEnd(),
       getWindow,
       now: () => performance.now(),
@@ -156,12 +147,12 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
   const stickingRef = useSelector(actor, isScrollAreaSticking);
 
   const isAtStartState = () =>
-    mainAxis({ overflowX: overflowXRef.value, overflowY: overflowYRef.value }) === "x"
+    mainAxis(overflowXRef.value, overflowYRef.value) === "x"
       ? atXStartRef.value
       : atYStartRef.value;
 
   const isAtEndState = () =>
-    mainAxis({ overflowX: overflowXRef.value, overflowY: overflowYRef.value }) === "x"
+    mainAxis(overflowXRef.value, overflowYRef.value) === "x"
       ? atXEndRef.value
       : atYEndRef.value;
 
@@ -254,6 +245,8 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
       overflowY: nextOverflowY,
     });
 
+    if (root !== undefined) registerUninherited(FRAME_VARIABLES);
+
     for (const axis of AXES) {
       const axisMetrics = metrics[axis];
       const delta = Number.isNaN(previous[axis]) ? 0 : axisMetrics.position - previous[axis];
@@ -267,7 +260,6 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
         if (atYEndRef.value !== edges.atEnd) atYEndRef.value = edges.atEnd;
       }
       if (root !== undefined) {
-        registerUninherited(FRAME_VARIABLES);
         writeVar(root, AXIS_VARS[axis].before, edges.before);
         writeVar(root, AXIS_VARS[axis].after, edges.after);
         writeVar(root, AXIS_VARS[axis].progress, edges.progress, "");
@@ -345,10 +337,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     { behavior = "smooth" }: ScrollAreaScrollOptions = {},
   ): void {
     if (viewport === undefined) return;
-    const axis = mainAxis({
-      overflowX: overflowXRef.value,
-      overflowY: overflowYRef.value,
-    });
+    const axis = mainAxis(overflowXRef.value, overflowYRef.value);
     if (axis === "x") {
       rtl = isRightToLeft(viewport);
     }
@@ -374,10 +363,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
       return edge === "start" ? isAtStartState() : isAtEndState();
     }
     measure();
-    const axis = mainAxis({
-      overflowX: overflows(metrics.x),
-      overflowY: overflows(metrics.y),
-    });
+    const axis = mainAxis(overflows(metrics.x), overflows(metrics.y));
     const edges = edgesOf(metrics[axis]);
     return edge === "start" ? edges.atStart : edges.atEnd;
   }
@@ -427,7 +413,6 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
   }
 
   function bindRoot(el: HTMLElement): () => void {
-    runWhenIdle(() => registerUninherited(FRAME_VARIABLES));
     root = el;
     queueMicrotask(() => {
       if (!destroyed && root === el && el.isConnected && el.matches(":hover")) {
@@ -481,15 +466,9 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
       return snap.context.overflowX || snap.context.overflowY;
     };
     const tabStop = bindTabStop(el, scrollable);
-    let wasScrollable = scrollable();
     const stopOverflowWatch = watch(
-      [overflowXRef, overflowYRef],
-      () => {
-        const next = scrollable();
-        if (next === wasScrollable) return;
-        wasScrollable = next;
-        tabStop.check();
-      },
+      () => overflowXRef.value || overflowYRef.value,
+      tabStop.check,
       { flush: "sync" },
     );
 
@@ -539,8 +518,8 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
       view.addEventListener("pointerup", onLift, true);
       view.addEventListener("pointercancel", onLift, true);
     };
-
     const onScroll = () => schedule();
+
     el.addEventListener("scroll", onScroll, { passive: true });
     el.addEventListener("wheel", onWheel, { passive: true });
     el.addEventListener("keydown", onKeyDown);
@@ -633,17 +612,17 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     },
   );
 
-  const family: ScrollAreaFamily = {
+  onScopeDispose(() => {
+    destroyed = true;
+  });
+
+  return {
     type: options.type,
     counted: () => countedRef.value,
     scrollbarsX: () => scrollbarsXRef.value,
     scrollbarsY: () => scrollbarsYRef.value,
     overflowX: () => overflowXRef.value,
     overflowY: () => overflowYRef.value,
-    atXStart: () => atXStartRef.value,
-    atXEnd: () => atXEndRef.value,
-    atYStart: () => atYStartRef.value,
-    atYEnd: () => atYEndRef.value,
     atStart: isAtStartState,
     atEnd: isAtEndState,
     scrollingX: () => scrollingXRef.value,
@@ -657,10 +636,6 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     sticking: isStickingState,
     cornerShown: () => cornerShown(),
     endButtonShown,
-    overflowAttrs: () => ({
-      "data-overflow-x": flag(overflowXRef.value),
-      "data-overflow-y": flag(overflowYRef.value),
-    }),
     areaAttrs: () => ({
       "data-overflow-x": flag(overflowXRef.value),
       "data-overflow-y": flag(overflowYRef.value),
@@ -685,22 +660,4 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     isAtStart: () => isAtEdge("start"),
     isSticking: isStickingState,
   };
-
-  watch(
-    options.controller,
-    (controller) => {
-      detachController?.();
-      detachController =
-        controller === undefined ? undefined : attachScrollAreaController(controller, family);
-    },
-    { immediate: true },
-  );
-
-  onScopeDispose(() => {
-    destroyed = true;
-    detachController?.();
-    detachController = undefined;
-  });
-
-  return family;
 }

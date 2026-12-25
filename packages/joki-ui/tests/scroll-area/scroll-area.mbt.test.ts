@@ -22,8 +22,6 @@ const SCROLL_END_MS = 160;
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
   cleanup();
 });
 
@@ -144,8 +142,6 @@ function createScrollAreaSut() {
           view.unmount();
           cleanup();
           vi.useRealTimers();
-          vi.unstubAllGlobals();
-          vi.restoreAllMocks();
         },
       };
     },

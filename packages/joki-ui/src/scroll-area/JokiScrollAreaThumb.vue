@@ -5,7 +5,6 @@ import {
   mergeProps,
   onBeforeUnmount,
   onMounted,
-  shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
@@ -49,28 +48,23 @@ const orientation = computed(() =>
 );
 const axis = computed(() => axisOf(orientation.value));
 
-const mounted = shallowRef(false);
 let unbind: (() => void) | undefined;
 
 function rebind(): void {
   unbind?.();
   unbind = undefined;
-  if (mounted.value && root.value !== null) {
+  if (root.value !== null) {
     unbind = scrollArea.bindThumb(root.value, axis.value);
   }
 }
 
-onMounted(() => {
-  mounted.value = true;
-  rebind();
-});
+onMounted(rebind);
 
 watch(axis, () => {
-  if (mounted.value) rebind();
+  if (root.value !== null) rebind();
 });
 
 onBeforeUnmount(() => {
-  mounted.value = false;
   unbind?.();
   unbind = undefined;
 });

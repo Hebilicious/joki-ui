@@ -45,6 +45,12 @@ interface TimeoutInput {
   readonly getWindow: () => Window | undefined;
 }
 
+type AxisCtx = { readonly context: ScrollAreaMachineContext };
+type AxisEventArgs = AxisCtx & { readonly event: { readonly axis: ScrollAreaAxis } };
+type ScrollActivityArgs = AxisCtx & {
+  readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
+};
+
 const windowTimeoutActor = createCallbackLogic<{ type: never }, TimeoutInput>(
   ({ input, sendBack }) => {
     const timerHost =
@@ -102,6 +108,18 @@ function createAxisRegion<Region extends "axisX" | "axisY">(axis: ScrollAreaAxis
   const hiddenTarget = `${regionPath}.hidden` as const;
   const scrollWait = (context: ScrollAreaMachineContext) =>
     axis === "x" ? context.scrollEndWaitX : context.scrollEndWaitY;
+  const lastScrollAt = (context: ScrollAreaMachineContext) =>
+    axis === "x" ? context.lastScrollAtX : context.lastScrollAtY;
+
+  const scrollTimeout = {
+    src: "windowTimeout" as const,
+    input: ({ context }: AxisCtx) => ({
+      delay: scrollWait(context),
+      eventType: "SCROLL_END" as const,
+      axis,
+      getWindow: context.input.getWindow,
+    }),
+  };
 
   const settleFromVisible = (context: ScrollAreaMachineContext) => {
     if (shouldStayVisible(context, axis)) return { target: "idle" as const };
@@ -110,66 +128,56 @@ function createAxisRegion<Region extends "axisX" | "axisY">(axis: ScrollAreaAxis
       : { target: hiddenTarget };
   };
 
+  const onEnterScroll =
+    <Target extends "visible.scrolling" | "scrolling">(target: Target) =>
+    ({ context, event }: ScrollActivityArgs) => {
+      if (event.axis !== axis) return undefined;
+      if (!overflowFor(context, axis) && context.type !== "always") return undefined;
+      return { target, context: withScrollActivity(context, axis, event.now) };
+    };
+
+  const onExtendScroll = ({ context, event }: ScrollActivityArgs) =>
+    event.axis === axis
+      ? { context: withScrollActivity(context, axis, event.now, scrollWait(context)) }
+      : undefined;
+
+  const onDragStart =
+    <Target extends "visible.dragging" | "dragging" | "draggingScrolling">(target: Target) =>
+    ({ event }: AxisEventArgs) =>
+      event.axis === axis ? { target } : undefined;
+
   return {
     initial: "hidden" as const,
     states: {
       hidden: {
-        always: ({ context }: { readonly context: ScrollAreaMachineContext }) =>
+        always: ({ context }: AxisCtx) =>
           shouldStayVisible(context, axis) ? { target: "visible.idle" as const } : undefined,
         on: {
-          SCROLL_ACTIVITY: ({
-            context,
-            event,
-          }: {
-            readonly context: ScrollAreaMachineContext;
-            readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-          }) => {
-            if (event.axis !== axis) return undefined;
-            if (!overflowFor(context, axis) && context.type !== "always") return undefined;
-            return {
-              target: "visible.scrolling" as const,
-              context: withScrollActivity(context, axis, event.now),
-            };
-          },
-          DRAG_START: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
-            event.axis === axis ? { target: "visible.dragging" as const } : undefined,
+          SCROLL_ACTIVITY: onEnterScroll("visible.scrolling"),
+          DRAG_START: onDragStart("visible.dragging"),
         },
       },
 
       hiding: {
         invoke: {
           src: "windowTimeout" as const,
-          input: ({ context }: { readonly context: ScrollAreaMachineContext }) => ({
+          input: ({ context }: AxisCtx) => ({
             delay: context.scrollHideDelay,
             eventType: "HIDE_TIMEOUT" as const,
             axis,
             getWindow: context.input.getWindow,
           }),
         },
-        always: ({ context }: { readonly context: ScrollAreaMachineContext }) => {
+        always: ({ context }: AxisCtx) => {
           if (shouldStayVisible(context, axis)) return { target: "visible.idle" as const };
           if (!shouldDelayHide(context, axis)) return { target: "hidden" as const };
           return undefined;
         },
         on: {
-          HIDE_TIMEOUT: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
+          HIDE_TIMEOUT: ({ event }: AxisEventArgs) =>
             event.axis === axis ? { target: "hidden" as const } : undefined,
-          SCROLL_ACTIVITY: ({
-            context,
-            event,
-          }: {
-            readonly context: ScrollAreaMachineContext;
-            readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-          }) => {
-            if (event.axis !== axis) return undefined;
-            if (!overflowFor(context, axis) && context.type !== "always") return undefined;
-            return {
-              target: "visible.scrolling" as const,
-              context: withScrollActivity(context, axis, event.now),
-            };
-          },
-          DRAG_START: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
-            event.axis === axis ? { target: "visible.dragging" as const } : undefined,
+          SCROLL_ACTIVITY: onEnterScroll("visible.scrolling"),
+          DRAG_START: onDragStart("visible.dragging"),
         },
       },
 
@@ -177,161 +185,74 @@ function createAxisRegion<Region extends "axisX" | "axisY">(axis: ScrollAreaAxis
         initial: "idle" as const,
         states: {
           idle: {
-            always: ({ context }: { readonly context: ScrollAreaMachineContext }) => {
+            always: ({ context }: AxisCtx) => {
               if (shouldStayVisible(context, axis)) return undefined;
               return shouldDelayHide(context, axis)
                 ? { target: hidingTarget }
                 : { target: hiddenTarget };
             },
             on: {
-              SCROLL_ACTIVITY: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-              }) => {
-                if (event.axis !== axis) return undefined;
-                if (!overflowFor(context, axis) && context.type !== "always") return undefined;
-                return {
-                  target: "scrolling" as const,
-                  context: withScrollActivity(context, axis, event.now),
-                };
-              },
-              DRAG_START: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
-                event.axis === axis ? { target: "dragging" as const } : undefined,
+              SCROLL_ACTIVITY: onEnterScroll("scrolling"),
+              DRAG_START: onDragStart("dragging"),
             },
           },
 
           scrolling: {
-            invoke: {
-              src: "windowTimeout" as const,
-              input: ({ context }: { readonly context: ScrollAreaMachineContext }) => ({
-                delay: scrollWait(context),
-                eventType: "SCROLL_END" as const,
-                axis,
-                getWindow: context.input.getWindow,
-              }),
-            },
-            always: ({ context }: { readonly context: ScrollAreaMachineContext }) =>
+            invoke: scrollTimeout,
+            always: ({ context }: AxisCtx) =>
               !overflowFor(context, axis) && context.type !== "always"
                 ? { target: hiddenTarget }
                 : undefined,
             on: {
-              SCROLL_ACTIVITY: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-              }) => {
-                if (event.axis !== axis) return undefined;
-                return {
-                  context: withScrollActivity(context, axis, event.now, scrollWait(context)),
-                };
-              },
-              SCROLL_END: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis };
-              }) => {
+              SCROLL_ACTIVITY: onExtendScroll,
+              SCROLL_END: ({ context, event }: AxisEventArgs) => {
                 if (event.axis !== axis) return undefined;
                 const remaining = remainingScrollWait(context, axis);
                 if (remaining > 0) {
                   return {
                     target: "scrolling" as const,
                     reenter: true as const,
-                    context: withScrollActivity(
-                      context,
-                      axis,
-                      axis === "x" ? context.lastScrollAtX : context.lastScrollAtY,
-                      remaining,
-                    ),
+                    context: withScrollActivity(context, axis, lastScrollAt(context), remaining),
                   };
                 }
                 return settleFromVisible(context);
               },
-              DRAG_START: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
-                event.axis === axis ? { target: "draggingScrolling" as const } : undefined,
+              DRAG_START: onDragStart("draggingScrolling"),
             },
           },
 
           dragging: {
             on: {
-              SCROLL_ACTIVITY: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-              }) => {
-                if (event.axis !== axis) return undefined;
-                return {
-                  target: "draggingScrolling" as const,
-                  context: withScrollActivity(context, axis, event.now),
-                };
-              },
-              DRAG_START: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis };
-              }) => (event.axis === axis ? undefined : settleFromVisible(context)),
-              DRAG_END: ({ context }: { readonly context: ScrollAreaMachineContext }) =>
-                settleFromVisible(context),
+              SCROLL_ACTIVITY: ({ context, event }: ScrollActivityArgs) =>
+                event.axis === axis
+                  ? {
+                      target: "draggingScrolling" as const,
+                      context: withScrollActivity(context, axis, event.now),
+                    }
+                  : undefined,
+              DRAG_START: ({ context, event }: AxisEventArgs) =>
+                event.axis === axis ? undefined : settleFromVisible(context),
+              DRAG_END: ({ context }: AxisCtx) => settleFromVisible(context),
             },
           },
 
           draggingScrolling: {
-            invoke: {
-              src: "windowTimeout" as const,
-              input: ({ context }: { readonly context: ScrollAreaMachineContext }) => ({
-                delay: scrollWait(context),
-                eventType: "SCROLL_END" as const,
-                axis,
-                getWindow: context.input.getWindow,
-              }),
-            },
+            invoke: scrollTimeout,
             on: {
-              SCROLL_ACTIVITY: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis; readonly now: number };
-              }) => {
-                if (event.axis !== axis) return undefined;
-                return {
-                  context: withScrollActivity(context, axis, event.now, scrollWait(context)),
-                };
-              },
-              SCROLL_END: ({
-                context,
-                event,
-              }: {
-                readonly context: ScrollAreaMachineContext;
-                readonly event: { readonly axis: ScrollAreaAxis };
-              }) => {
+              SCROLL_ACTIVITY: onExtendScroll,
+              SCROLL_END: ({ context, event }: AxisEventArgs) => {
                 if (event.axis !== axis) return undefined;
                 const remaining = remainingScrollWait(context, axis);
                 if (remaining > 0) {
                   return {
                     target: "draggingScrolling" as const,
                     reenter: true as const,
-                    context: withScrollActivity(
-                      context,
-                      axis,
-                      axis === "x" ? context.lastScrollAtX : context.lastScrollAtY,
-                      remaining,
-                    ),
+                    context: withScrollActivity(context, axis, lastScrollAt(context), remaining),
                   };
                 }
                 return { target: "dragging" as const };
               },
-              DRAG_START: ({ event }: { readonly event: { readonly axis: ScrollAreaAxis } }) =>
+              DRAG_START: ({ event }: AxisEventArgs) =>
                 event.axis !== axis ? { target: "scrolling" as const } : undefined,
               DRAG_END: () => ({ target: "scrolling" as const }),
             },
