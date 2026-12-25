@@ -1,17 +1,10 @@
 <script setup lang="ts">
 import { JokiTooltip, JokiTooltipContent, JokiTooltipTrigger } from "../../../src/index.js";
-
-const props = withDefaults(
-  defineProps<{
-    readonly initiallyOpen?: boolean;
-  }>(),
-  { initiallyOpen: false },
-);
 </script>
 
 <template>
   <div>
-    <JokiTooltip type="label" :open="props.initiallyOpen" :open-delay="0" :warm-group="null">
+    <JokiTooltip type="label" :open-delay="0" :warm-group="null">
       <JokiTooltipTrigger>
         <svg aria-hidden="true" width="16" height="16"><rect width="16" height="16" /></svg>
       </JokiTooltipTrigger>

@@ -33,7 +33,6 @@ const props = withDefaults(
 
 const boldClicks = shallowRef(0);
 const italicClicks = shallowRef(0);
-const saveClicks = shallowRef(0);
 </script>
 
 <template>
@@ -79,7 +78,7 @@ const saveClicks = shallowRef(0);
         :placement="props.placement"
         :warm-group="props.warmGroup"
       >
-        <JokiTooltipTrigger class="tip-trigger" @click="saveClicks++">
+        <JokiTooltipTrigger class="tip-trigger">
           <svg aria-hidden="true" width="16" height="16"><circle cx="8" cy="8" r="6" /></svg>
         </JokiTooltipTrigger>
         <JokiTooltipContent class="tip-content" style="padding: 6px 10px">Save draft</JokiTooltipContent>
@@ -87,6 +86,5 @@ const saveClicks = shallowRef(0);
     </div>
     <output data-testid="bold-clicks">{{ boldClicks }}</output>
     <output data-testid="italic-clicks">{{ italicClicks }}</output>
-    <output data-testid="save-clicks">{{ saveClicks }}</output>
   </div>
 </template>

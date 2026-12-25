@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
 import { JokiTooltip, JokiTooltipContent, JokiTooltipTrigger } from "../../../src/index.js";
 
 const props = withDefaults(
@@ -8,8 +7,6 @@ const props = withDefaults(
   }>(),
   { mode: "flex" },
 );
-
-const clicks = shallowRef(0);
 </script>
 
 <template>
@@ -30,12 +27,9 @@ const clicks = shallowRef(0);
     </JokiTooltip>
 
     <JokiTooltip v-else :open-delay="0" :warm-group="null">
-      <JokiTooltipTrigger aria-disabled="true" @click="(event: MouseEvent) => { if ((event.currentTarget as HTMLElement).getAttribute('aria-disabled') === 'true') return; clicks++; }">
-        Soft disabled
-      </JokiTooltipTrigger>
+      <JokiTooltipTrigger aria-disabled="true">Soft disabled</JokiTooltipTrigger>
       <JokiTooltipContent>Unavailable right now</JokiTooltipContent>
     </JokiTooltip>
-    <output data-testid="clicks">{{ clicks }}</output>
   </div>
 </template>
 

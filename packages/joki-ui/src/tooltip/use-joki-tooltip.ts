@@ -15,7 +15,6 @@ import {
   onMounted,
   shallowRef,
   toValue,
-  useId,
   watch,
   type MaybeRefOrGetter,
   type Ref,
@@ -40,7 +39,7 @@ export interface JokiTooltipOptions {
   readonly open: Ref<boolean>;
   readonly trigger: MaybeRefOrGetter<HTMLElement | null>;
   readonly panel: MaybeRefOrGetter<HTMLElement | null>;
-  readonly panelId?: string;
+  readonly panelId: string;
   readonly type?: MaybeRefOrGetter<TooltipType | undefined>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions | undefined>;
   readonly openDelay?: MaybeRefOrGetter<number | undefined>;
@@ -101,7 +100,7 @@ function hasOwnName(el: HTMLElement, contentId: string): boolean {
 }
 
 export function useJokiTooltip(options: JokiTooltipOptions) {
-  const panelId = options.panelId ?? `joki-tooltip-${useId()}`;
+  const { panelId } = options;
   const isDisabled = (): boolean => toValue(options.disabled) === true;
   const isCloseOnPress = (): boolean => toValue(options.closeOnPress) !== false;
   const effectiveOpen = computed(() => options.open.value && !isDisabled());
@@ -111,7 +110,6 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   const instant = shallowRef(false);
 
   let mounted = false;
-  let disposed = false;
   let warnedDisabledTrigger = false;
 
   const hoverIntent = createHoverIntent({
@@ -157,14 +155,12 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
         if (hoverIntent.state !== "idle") hoverIntent.blur(event);
       },
       onPressClose: () => dismiss(),
-      onWindowBlurClose: () => dismiss(),
     },
   });
 
   type InteractionEvent = Parameters<typeof interaction.send>[0];
   function sendInteraction(event: InteractionEvent): void {
-    if (disposed || interaction.getSnapshot().status !== "active") return;
-    interaction.send(event);
+    if (interaction.getSnapshot().status === "active") interaction.send(event);
   }
 
   const presence = usePresence({
@@ -172,8 +168,6 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     element: () => toValue(options.panel),
     onExitComplete: () => {
       instant.value = false;
-      const el = toValue(options.panel);
-      if (el !== null) leaveTopLayer(el);
     },
   });
 
@@ -191,15 +185,6 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     event.preventDefault();
     event.stopPropagation();
     dismiss();
-  }
-
-  function onWindowBlur(): void {
-    const triggerEl = toValue(options.trigger);
-    if (triggerEl !== null && triggerEl.ownerDocument.activeElement === triggerEl) {
-      sendInteraction({ type: "WINDOW_BLUR" });
-      return;
-    }
-    if (effectiveOpen.value) dismiss();
   }
 
   function setEscapeListener(active: boolean): void {
@@ -239,7 +224,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
         if (panelEl === null) return;
         const text = readSpokenText(panelEl);
         if (text !== "") {
-          cancelAnnounce = announce(text, { priority: "polite", doc: panelEl.ownerDocument });
+          cancelAnnounce = announce(text, panelEl.ownerDocument);
         }
       });
     },
@@ -279,18 +264,10 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
       hoverIntent.syncOpen(true);
       setEscapeListener(true);
     }
-    inspectTrigger(toValue(options.trigger));
-    if (typeof window !== "undefined") {
-      window.addEventListener("blur", onWindowBlur);
-    }
   });
 
   onBeforeUnmount(() => {
-    disposed = true;
     setEscapeListener(false);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("blur", onWindowBlur);
-    }
     const panelEl = toValue(options.panel);
     if (panelEl !== null) leaveTopLayer(panelEl);
     hoverIntent.dispose();
@@ -330,11 +307,6 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     onBlur: (event: FocusEvent) => {
       sendInteraction({ type: "TRIGGER_BLUR", event });
     },
-    onKeydown: (event: KeyboardEvent) => {
-      if (!event.metaKey && !event.ctrlKey && !event.altKey) {
-        sendInteraction({ type: "KEYDOWN" });
-      }
-    },
   }));
 
   const content = computed(() => ({
@@ -344,8 +316,6 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     "data-joki-panel": "",
     "data-state": presence.state.value,
     "data-instant": instant.value ? "" : undefined,
-    hidden: presence.present.value ? undefined : "",
-    style: presence.present.value ? undefined : ({ display: "none" } as const),
     onPointerenter: (event: PointerEvent) => {
       if (hoverIntent.state === "bridging" || hoverIntent.state === "closing") {
         hoverIntent.enterContent(event);
@@ -357,12 +327,9 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   }));
 
   return {
-    panelId,
     open: effectiveOpen,
     present: presence.present,
     instant,
-    resolvedType,
-    dismiss,
     inspectTrigger,
     get trigger() {
       return trigger.value;

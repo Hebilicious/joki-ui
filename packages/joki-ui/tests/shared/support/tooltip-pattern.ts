@@ -30,11 +30,7 @@ function findTooltips(root: Element): Element[] {
 
 function findTrigger(root: Element, tooltip: Element): Element | undefined {
   if (!tooltip.id) return undefined;
-  const searchRoot = root.getRootNode();
-  const candidates =
-    searchRoot instanceof Document || searchRoot instanceof ShadowRoot
-      ? [root, ...root.querySelectorAll("[aria-describedby], [aria-labelledby]")]
-      : [];
+  const candidates = [root, ...root.querySelectorAll("[aria-describedby], [aria-labelledby]")];
   return candidates.find(
     (el) =>
       el !== tooltip &&

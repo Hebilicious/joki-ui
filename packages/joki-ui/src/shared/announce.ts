@@ -1,70 +1,59 @@
-/* Document-scoped live regions for polite and assertive screen-reader announcements.
+/* Document-scoped polite live region for screen-reader announcements.
 
    Adapted from ui-sdk's announce helper (https://github.com/vercel-labs/ui,
    packages/core/src/foundation/platform/announce.ts, commit c4d98a8).
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-export type AnnouncePriority = "polite" | "assertive";
-
-export interface AnnounceOptions {
-  readonly priority?: AnnouncePriority;
-  readonly doc?: Document;
-}
-
 const ANNOUNCE_DELAY_MS = 100;
 
-const regions = new WeakMap<Document, Partial<Record<AnnouncePriority, HTMLElement>>>();
-const pendingTimers = new WeakMap<Document, Partial<Record<AnnouncePriority, ReturnType<typeof setTimeout>>>>();
-
-function getRegion(doc: Document, priority: AnnouncePriority): HTMLElement {
-  let docRegions = regions.get(doc);
-  if (docRegions === undefined) {
-    docRegions = {};
-    regions.set(doc, docRegions);
-  }
-  const existing = docRegions[priority];
-  if (existing !== undefined && existing.isConnected) return existing;
-
-  const region = doc.createElement("div");
-  region.setAttribute("role", priority === "assertive" ? "alert" : "status");
-  region.setAttribute("aria-live", priority);
-  region.setAttribute("aria-atomic", "true");
-  region.setAttribute("data-joki-announcer", priority);
-  region.style.cssText =
-    "position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
-  doc.body.append(region);
-  docRegions[priority] = region;
-  return region;
+interface PoliteAnnouncer {
+  region: HTMLElement | null;
+  timer: ReturnType<typeof setTimeout> | undefined;
 }
 
-export function announce(text: string, options: AnnounceOptions = {}): () => void {
-  const trimmed = text.trim();
-  if (trimmed === "") return () => {};
-  const priority = options.priority ?? "polite";
-  const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
-  if (doc === undefined || doc.body === null) return () => {};
+const announcers = new WeakMap<Document, PoliteAnnouncer>();
 
-  const region = getRegion(doc, priority);
-  region.textContent = "";
-
-  let timers = pendingTimers.get(doc);
-  if (timers === undefined) {
-    timers = {};
-    pendingTimers.set(doc, timers);
+function getAnnouncer(doc: Document): PoliteAnnouncer {
+  let state = announcers.get(doc);
+  if (state === undefined) {
+    state = { region: null, timer: undefined };
+    announcers.set(doc, state);
   }
-  if (timers[priority] !== undefined) clearTimeout(timers[priority]);
+  if (state.region === null || !state.region.isConnected) {
+    const region = doc.createElement("div");
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.setAttribute("aria-atomic", "true");
+    region.style.cssText =
+      "position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap";
+    doc.body.append(region);
+    state.region = region;
+  }
+  return state;
+}
+
+export function announce(text: string, doc?: Document): () => void {
+  const trimmed = text.trim();
+  const targetDoc = doc ?? (typeof document === "undefined" ? undefined : document);
+  if (trimmed === "" || targetDoc === undefined || targetDoc.body === null) return () => {};
+
+  const state = getAnnouncer(targetDoc);
+  const region = state.region!;
+  region.textContent = "";
+  if (state.timer !== undefined) clearTimeout(state.timer);
+
   const timer = setTimeout(() => {
-    if (timers[priority] !== timer) return;
+    if (state.timer !== timer) return;
     region.textContent = trimmed;
-    delete timers[priority];
+    state.timer = undefined;
   }, ANNOUNCE_DELAY_MS);
-  timers[priority] = timer;
+  state.timer = timer;
 
   return () => {
-    if (timers[priority] === timer) {
+    if (state.timer === timer) {
       clearTimeout(timer);
-      delete timers[priority];
+      state.timer = undefined;
     }
   };
 }
