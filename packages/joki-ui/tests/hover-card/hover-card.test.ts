@@ -1,7 +1,7 @@
-import { cleanup, hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { cleanup, hydrate, render, renderToHtml, screen, waitFor, within, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { nextTick } from "vue";
+import { nextTick, shallowRef } from "vue";
 
 import JokiHoverCardContent from "../../src/hover-card/JokiHoverCardContent.vue";
 import JokiHoverCardTrigger from "../../src/hover-card/JokiHoverCardTrigger.vue";
@@ -284,6 +284,32 @@ describe("JokiHoverCard, keyboard focus, Tab flow, and Escape (WCAG 1.4.13)", ()
     await nextTick();
     await nextTick();
     expect(queryCard()).toBeNull();
+  });
+
+  test("a controlled parent declining hover open keeps the card closed and still allows a subsequent accepted keyboard open", async () => {
+    const open = shallowRef(false);
+    let allowOpen = false;
+    render(
+      withProps(ProfileHoverCard, () => ({
+        open: open.value,
+        openDelay: 0,
+        closeDelay: 0,
+        "onUpdate:open": (next: boolean) => {
+          if (allowOpen || !next) open.value = next;
+        },
+      })),
+    );
+    beforeButton().focus();
+
+    triggerLink().dispatchEvent(pointerEvent("pointerenter"));
+    await settle();
+    expect(open.value).toBe(false);
+    expect(queryCard()).toBeNull();
+
+    allowOpen = true;
+    await userEvent.tab();
+    await screen.findByRole("region", { name: "Ada Lovelace" });
+    expect(open.value).toBe(true);
   });
 
   test("disabled prevents hover and focus opening while keeping the trigger link working", async () => {
