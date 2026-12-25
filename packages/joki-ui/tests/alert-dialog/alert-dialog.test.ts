@@ -15,6 +15,7 @@ type FixtureProps = Partial<{
   dismissible: boolean;
   autofocusConfirm: boolean;
   disableCancel: boolean;
+  ariaDisableCancel: boolean;
   disableCancelFieldset: boolean;
   withoutClose: boolean;
   nestedInDialog: boolean;
@@ -113,6 +114,11 @@ describe("JokiAlertDialog", () => {
     [
       "the next tabbable Close part when the first Close part is disabled",
       { disableCancel: true },
+      () => within(alertDialog()).getByRole("button", { name: "Confirm delete" }),
+    ],
+    [
+      "the next tabbable Close part when the first Close part has aria-disabled true",
+      { ariaDisableCancel: true },
       () => within(alertDialog()).getByRole("button", { name: "Confirm delete" }),
     ],
     [

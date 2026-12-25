@@ -19,7 +19,12 @@ const { listeners } = useJokiDialog({
   trigger: family.elements.trigger,
   dismissible: family.dismissible,
   closeOnOutsidePress: false,
-  preferredFocus: (stops) => stops.find((stop) => stop.getAttribute("data-joki-close") === family.elements.panelId),
+  preferredFocus: (stops) =>
+    stops.find(
+      (stop) =>
+        stop.getAttribute("data-joki-close") === family.elements.panelId &&
+        stop.getAttribute("aria-disabled") !== "true",
+    ),
 });
 
 const mounted = shallowRef(false);
