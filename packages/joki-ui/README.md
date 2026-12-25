@@ -34,6 +34,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
+| `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 
 A part used outside its root throws `<Part> must be used inside <Root>`.
 
@@ -332,6 +333,50 @@ The server cannot read the browser's storage, so the choice is `undefined` while
 the tabs show the server's tab, or the one a script selected before hydration, without a mismatch. Once the page has
 mounted, the ref reads the stored value and every bound group switches to it. From then on, each new choice is stored
 under `key`; the tab a group adopts at hydration is never stored, so it does not overwrite the reader's choice.
+
+### `JokiField`
+
+Ties a form control to its label, description and error messages, and groups related fields under a legend with
+`JokiFieldSet`.
+
+| `JokiField` prop | Type      | Default     | Meaning                                                                                        |
+| ---------------- | --------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `as`             | `string`  | `"div"`     | Element rendered for the field wrapper                                                         |
+| `name`           | `string`  |             | Name forwarded to `JokiFieldControl` or a discovered native control that has no `name`         |
+| `disabled`       | `boolean` | `false`     | Disables the field and its control; also inherited from any ancestor `JokiFieldSet` or `<fieldset disabled>` |
+| `invalid`        | `boolean` | `undefined` | `true` shows errors immediately, `false` hides browser errors, omitted uses Constraint Validation |
+
+| Part                   | Element      | Props / meaning                                                                                                     |
+| ---------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `JokiFieldLabel`       | `<label>`    | Names the control (`for` and `aria-labelledby`). Outside a `JokiField`, renders a plain `<label>` that can wrap one |
+| `JokiFieldControl`     | `<input>`    | Native control (`as="textarea"`, `as="select"`, etc.) wired with `id`, `name`, `disabled`, `aria-describedby`, `aria-invalid` |
+| `JokiFieldDescription` | `<p>`        | Describes its `JokiField` (`aria-describedby`), or its enclosing `JokiFieldSet` when placed outside any `JokiField` |
+| `JokiFieldError`       | `<div>`      | Shown when the field is invalid; `match` takes `boolean` or a `ValidityState` key (`"valueMissing"`, `"typeMismatch"`, …). Without slot content, renders the browser's `validationMessage` |
+| `JokiFieldSet`         | `<fieldset>` | `disabled` disables controls inside and excludes them from form submission; marks nested field parts `data-disabled` |
+| `JokiFieldLegend`      | `<legend>`   | Names its `JokiFieldSet`; throws outside `JokiFieldSet`                                                             |
+
+```vue
+<JokiFieldSet :disabled="locked">
+  <JokiFieldLegend>Account</JokiFieldLegend>
+  <JokiFieldDescription>Used for notifications.</JokiFieldDescription>
+  <JokiField name="email">
+    <JokiFieldLabel>Email</JokiFieldLabel>
+    <JokiFieldControl type="email" required />
+    <JokiFieldDescription>We never share it.</JokiFieldDescription>
+    <JokiFieldError match="valueMissing">Email is required.</JokiFieldError>
+    <JokiFieldError match="typeMismatch">Enter a valid email address.</JokiFieldError>
+  </JokiField>
+</JokiFieldSet>
+```
+
+- With native Constraint Validation (`invalid` omitted), errors stay hidden until the form attempts to submit; when an
+  error is rendered in the page, `JokiField` prevents the browser's tooltip, focuses the first invalid control, updates
+  validity as the value changes (by typing or script), and hides errors again on form `reset`.
+- Works with `JokiFieldControl`, plain native `<input>` / `<textarea>` / `<select>` elements (wired automatically or via
+  `JokiField`'s default slot props `{ disabled, invalid, valid, required, focused, controlId, describedBy }`), and
+  `JokiSelect` (which consumes `useFieldControl()` automatically for its `id`, `disabled`, `aria-labelledby`,
+  `aria-describedby` and `aria-invalid`). Custom form controls can call `useFieldControl()` to wire into `JokiField`.
+- Field parts carry `data-disabled`, `data-required`, `data-focused`, `data-invalid` and `data-valid` as state selectors.
 
 ## Before hydration: `joki-ui/early`
 

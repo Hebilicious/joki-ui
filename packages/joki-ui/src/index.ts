@@ -20,6 +20,22 @@ export { default as JokiDialogContent } from "./dialog/JokiDialogContent.vue";
 export { default as JokiDialogDescription } from "./dialog/JokiDialogDescription.vue";
 export { default as JokiDialogTitle } from "./dialog/JokiDialogTitle.vue";
 export { default as JokiDialogTrigger } from "./dialog/JokiDialogTrigger.vue";
+export { default as JokiField } from "./field/JokiField.vue";
+export { default as JokiFieldControl } from "./field/JokiFieldControl.vue";
+export { default as JokiFieldDescription } from "./field/JokiFieldDescription.vue";
+export { default as JokiFieldError } from "./field/JokiFieldError.vue";
+export { default as JokiFieldLabel } from "./field/JokiFieldLabel.vue";
+export { default as JokiFieldLegend } from "./field/JokiFieldLegend.vue";
+export { default as JokiFieldSet } from "./field/JokiFieldSet.vue";
+export {
+  useFieldControl,
+  type FieldControlAttrs,
+  type FieldControlAttrsOptions,
+  type FieldControlBinding,
+  type FieldDataAttrs,
+  type FieldState,
+  type ValidityKey,
+} from "./field/field-context.js";
 export { default as JokiMenu } from "./menu/JokiMenu.vue";
 export { default as JokiMenuContent } from "./menu/JokiMenuContent.vue";
 export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";

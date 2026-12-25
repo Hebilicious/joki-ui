@@ -7,9 +7,9 @@ export interface PartElements {
   readonly panel: ShallowRef<HTMLElement | null>;
 }
 
-export function partElements(): PartElements {
+export function partElements(customTriggerId?: string): PartElements {
   const id = useId();
-  const triggerId = `joki-trigger-${id}`;
+  const triggerId = customTriggerId ?? `joki-trigger-${id}`;
   return {
     triggerId,
     panelId: `joki-panel-${id}`,
