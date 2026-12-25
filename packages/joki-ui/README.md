@@ -40,6 +40,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
+| `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
 
 A part that requires a root throws `<Part> must be used inside <Root>`.
@@ -462,6 +463,58 @@ Binary `role="switch"` control with a hidden native `<input type="checkbox">` re
 | `form`           | `string`  |          | External `<form>` id association                                       |
 
 Part: `JokiSwitchThumb`. Space toggles the switch; Enter submits the owning form and never toggles. Both parts carry `data-state` (`"checked"` or `"unchecked"`), `data-disabled`, `data-readonly`, and `data-required`.
+
+### `JokiToastRegion`
+
+Imperative toast notifications queued through `toast()` (or an isolated `createToaster({ duration })` instance) and rendered in a top-layer `popover="manual"` container.
+
+| `JokiToastRegion` prop | Type                           | Default     | Meaning                                                                             |
+| ---------------------- | ------------------------------ | ----------- | ----------------------------------------------------------------------------------- |
+| `toaster`              | `Toaster`                      | `toast`     | Queue to display; create a second with `createToaster()` for an independent region  |
+| `side`                 | `"top" \| "bottom"`            | `"bottom"`  | Edge of the viewport; swiping toward it dismisses a toast                           |
+| `align`                | `"start" \| "center" \| "end"` | `"end"`     | Alignment along `side`; `"start"` and `"end"` follow writing direction for swipes   |
+| `maxVisible`           | `number`                       | `3`         | Maximum toasts shown at once; older toasts wait paused until room opens             |
+| `expanded`             | `boolean`                      | `false`     | Keeps the stack expanded; otherwise it expands on hover or focus                    |
+| `shortcut`             | `string \| null`               | `"F6"`      | Keyboard shortcut to jump focus into the region and back; `null` disables it        |
+| `as`                   | `string`                       | `"section"` | Element rendered for the region container                                           |
+
+Imperative API: `toast(title | options, extra?)`, `toast.success(...)`, `toast.error(...)`, `toast.info(...)`, `toast.warning(...)`, `toast.loading(...)`, `toast.promise(promise, { loading, success?, error? })`, `toast.update(id, options)`, and `toast.dismiss(id?)`. Options include `id`, `title`, `description`, `type`, `duration` (`5000` ms default, `Infinity` for `"loading"`), `priority` (`"polite"` default, `"assertive"` for `"error"`), `action` (`{ label, onAction?, href?, dismiss? }`), `cancel`, `dismissible`, `data`, and `onDismiss(details)` (call `details.cancel()` to keep the toast open).
+
+```vue
+<script setup lang="ts">
+import {
+  JokiToast,
+  JokiToastAction,
+  JokiToastClose,
+  JokiToastDescription,
+  JokiToastRegion,
+  JokiToastTitle,
+  toast,
+} from "joki-ui";
+</script>
+
+<template>
+  <button type="button" @click="toast('Saved', { description: 'Your draft is stored.' })">
+    Save
+  </button>
+  <JokiToastRegion v-slot="{ toast: item }">
+    <JokiToast class="toast">
+      <JokiToastTitle />
+      <JokiToastDescription />
+      <JokiToastAction v-if="item.action" />
+      <JokiToastClose>Dismiss</JokiToastClose>
+    </JokiToast>
+  </JokiToastRegion>
+</template>
+```
+
+- Carries `role="region"`, `aria-label` (`"Notifications"` unless overridden), and `aria-keyshortcuts` only while holding active toasts.
+- `F6` (or `shortcut`) moves focus to the newest toast and toggles back to the previous element; while empty, `F6` is left to the browser.
+- Timers pause independently on pointer hover, focus inside the region, window blur, `visibilitychange` (hidden document), active swipe, and pending async actions, preserving remaining time until every pause reason clears.
+- Escape closes the focused dismissible toast without cancelling an enclosing dialog, moving focus to the next toast or back to the element focused before entering the region.
+- Swiping toward `side` or the aligned edge (past 40 px or a fast flick) dismisses; short or opposite-direction swipes snap back.
+- Publishes `--joki-toast-count` on the region, `--joki-toast-index` on each toast, and `--joki-toast-swipe-x` / `--joki-toast-swipe-y` while swiping. Closing toasts keep `data-state="closed"` until exit animations finish via `usePresence`.
+- Announces new and updated toasts through visually-hidden polite (`role="status"`) and assertive (`role="alert"`) live regions.
 
 ### `JokiTooltip`
 
