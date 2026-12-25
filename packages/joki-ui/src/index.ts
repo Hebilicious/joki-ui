@@ -82,6 +82,7 @@ export type {
   InputValueChangeDetails,
   InputValueChangeReason,
 } from "./input/input-context.js";
+export { default as JokiLabel } from "./label/JokiLabel.vue";
 export {
   useFieldControl,
   type FieldControlAttrs,

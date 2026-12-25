@@ -46,6 +46,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | ✏️ `JokiTextarea` | Auto-resizing `<textarea>` with submit shortcuts and `JokiField` wiring | Form textarea |
 | 📝 `JokiField` | A form field with label, description, error and field set | Form field and fieldset |
 | ✏️ `JokiInput` | A Field-wired text input with adornments and a clear button | Text input and input group |
+| 🏷️ `JokiLabel` | A native `<label>` that names and activates native and custom controls | Form label |
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
 | 📏 `JokiMeter` | A scalar reading within a known range | Meter |
 | 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
