@@ -10,9 +10,9 @@ toolchains:
 
 tasks:
   lint:
-    description: "Lint every package with Vite+ (oxlint) and fail on warnings."
+    description: "Lint every package with Vite+ (oxlint) including built-in Vue rules and fail on warnings."
     command: "packages/joki-ui/node_modules/.bin/vp"
-    args: ["lint", "--deny-warnings"]
+    args: ["lint", "--vue-plugin", "--deny-warnings"]
     inputs:
       - "packages/*/src/**/*"
       - "packages/*/tests/**/*"
