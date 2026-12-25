@@ -7,7 +7,7 @@ type Tooltip = ReturnType<typeof useJokiTooltip>;
 export interface TooltipFamily {
   readonly elements: PartElements;
   readonly triggerElement: ShallowRef<HTMLElement | null>;
-  readonly open: Ref<boolean>;
+  readonly open: Readonly<Ref<boolean>>;
   readonly present: Readonly<Ref<boolean>>;
   readonly instant: Readonly<Ref<boolean>>;
   readonly trigger: Tooltip["trigger"] & { readonly id: string };

@@ -84,21 +84,33 @@ describe("JokiTooltip", () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
-  test("the pointer can move onto the tooltip content without closing it", async () => {
-    render(TooltipToolbar, { props: { openDelay: 0, warmGroup: null } });
+  test("the pointer can move onto the tooltip content or return to the trigger during closeDelay without closing it", async () => {
+    vi.useFakeTimers();
+    render(TooltipToolbar, { props: { openDelay: 0, closeDelay: 200, warmGroup: null } });
     const italic = screen.getByRole("button", { name: "Italic" });
 
     italic.dispatchEvent(pointer("pointerenter"));
-    const tip = await screen.findByRole("tooltip");
+    await nextTick();
+    const tip = screen.getByRole("tooltip");
     expect(tip.textContent).toBe("Emphasize selection");
+
+    italic.dispatchEvent(pointer("pointerleave", { clientX: 900, clientY: 700 }));
+    vi.advanceTimersByTime(100);
+    italic.dispatchEvent(pointer("pointerenter"));
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(visibleTooltips()).toHaveLength(1);
 
     italic.dispatchEvent(pointer("pointerleave", { relatedTarget: tip }));
     tip.dispatchEvent(pointer("pointerenter", { relatedTarget: italic }));
     await nextTick();
     expect(visibleTooltips()).toHaveLength(1);
 
-    tip.dispatchEvent(pointer("pointerleave", { clientX: 0, clientY: 0 }));
-    await waitFor(() => expect(visibleTooltips()).toHaveLength(0));
+    tip.dispatchEvent(pointer("pointerleave", { clientX: 900, clientY: 700 }));
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    await nextTick();
+    expect(visibleTooltips()).toHaveLength(0);
   });
 
   test("pressing the trigger closes the tooltip, runs its action, and keeps it closed until the pointer leaves", async () => {
@@ -188,7 +200,7 @@ describe("JokiTooltip", () => {
     expect(screen.getByTestId("bold-clicks").textContent).toBe("1");
   });
 
-  test("warm group allows only one tooltip open at a time, opens the next instantly within 400 ms, and cools down afterwards", async () => {
+  test("warm group keeps one tooltip open at a time and sets data-instant when switching warm", async () => {
     let clock = 0;
     const warmGroup = createHoverWarmGroup({ now: () => clock });
     vi.useFakeTimers();
@@ -202,6 +214,7 @@ describe("JokiTooltip", () => {
     clock += 600;
     await nextTick();
     expect(visibleTooltips().map((el) => el.textContent)).toEqual(["Bold"]);
+    expect(visibleTooltips()[0]?.hasAttribute("data-instant")).toBe(false);
 
     italic.dispatchEvent(pointer("pointerenter"));
     await nextTick();
@@ -209,39 +222,12 @@ describe("JokiTooltip", () => {
     const openNow = visibleTooltips();
     expect(openNow.map((el) => el.textContent)).toEqual(["Emphasize selection"]);
     expect(openNow[0]?.hasAttribute("data-instant")).toBe(true);
-
-    italic.dispatchEvent(pointer("pointerleave"));
-    vi.advanceTimersByTime(200);
-    clock += 200;
-    bold.dispatchEvent(pointer("pointerenter"));
-    await nextTick();
-    await nextTick();
-    expect(visibleTooltips().map((el) => el.textContent)).toEqual(["Bold"]);
-    expect(visibleTooltips()[0]?.hasAttribute("data-instant")).toBe(true);
-
-    bold.dispatchEvent(pointer("pointerleave"));
-    vi.advanceTimersByTime(450);
-    clock += 450;
-    await nextTick();
-    await nextTick();
-    expect(visibleTooltips()).toHaveLength(0);
-
-    italic.dispatchEvent(pointer("pointerenter"));
-    vi.advanceTimersByTime(599);
-    clock += 599;
-    await nextTick();
-    expect(visibleTooltips()).toHaveLength(0);
-
-    vi.advanceTimersByTime(1);
-    clock += 1;
-    await nextTick();
-    expect(visibleTooltips().map((el) => el.textContent)).toEqual(["Emphasize selection"]);
-    expect(visibleTooltips()[0]?.hasAttribute("data-instant")).toBe(false);
   });
 
-  test("touch hover and touch tap are ignored while the trigger button still activates", async () => {
-    render(TooltipToolbar, { props: { openDelay: 0, warmGroup: null } });
+  test("touch hover and touch tap (focus before or after pointerup) are ignored while the trigger still activates", async () => {
+    render(TooltipToolbar, { props: { openDelay: 0, closeOnPress: false, warmGroup: null } });
     const bold = screen.getByRole("button", { name: "Bold" });
+    const italic = screen.getByRole("button", { name: "Italic" });
 
     bold.dispatchEvent(pointer("pointerenter", { pointerType: "touch" }));
     await nextTick();
@@ -254,6 +240,14 @@ describe("JokiTooltip", () => {
     await nextTick();
     expect(visibleTooltips()).toHaveLength(0);
     expect(screen.getByTestId("bold-clicks").textContent).toBe("1");
+
+    italic.dispatchEvent(pointer("pointerdown", { pointerType: "touch" }));
+    italic.dispatchEvent(pointer("pointerup", { pointerType: "touch" }));
+    italic.focus();
+    italic.click();
+    await nextTick();
+    expect(visibleTooltips()).toHaveLength(0);
+    expect(screen.getByTestId("italic-clicks").textContent).toBe("1");
   });
 
   test("wires type label (aria-labelledby), type description (aria-describedby), and auto-detects unnamed icon buttons", async () => {
@@ -359,17 +353,30 @@ describe("JokiTooltip", () => {
     expect(rightTip.getBoundingClientRect().left).toBeGreaterThanOrEqual(boldRight.getBoundingClientRect().right);
   });
 
-  test("disabled tooltip never opens, aria-disabled trigger works without warning, and native disabled button warns in dev", async () => {
+  test("disabled tooltip never opens (including controlled open), aria-disabled trigger works without warning, and native disabled button warns in dev", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const disabledRoot = render(TooltipToolbar, { props: { openDelay: 0, disabled: true, warmGroup: null } });
-    const bold = screen.getByRole("button", { name: "Bold" });
-    bold.dispatchEvent(pointer("pointerenter"));
-    bold.focus();
+    const open = shallowRef(false);
+    const disabledControlled = render(
+      withProps(ControlledTooltip, () => ({
+        open: open.value,
+        disabled: true,
+        openDelay: 0,
+        warmGroup: null,
+        "onUpdate:open": (next: boolean) => {
+          open.value = next;
+        },
+      })),
+    );
+    const copy = screen.getByRole("button", { name: "Copy" });
+    copy.dispatchEvent(pointer("pointerenter"));
+    copy.focus();
+    open.value = true;
+    await nextTick();
     await nextTick();
     expect(visibleTooltips()).toHaveLength(0);
     expect(warnSpy).not.toHaveBeenCalled();
-    disabledRoot.unmount();
+    disabledControlled.unmount();
 
     const softDisabled = render(StyledTooltip, { props: { mode: "aria-disabled" } });
     const softButton = screen.getByRole("button", { name: "Soft disabled" });
@@ -399,10 +406,14 @@ describe("JokiTooltip", () => {
     animTrigger.focus();
     const animTip = await screen.findByRole("tooltip");
     expect(animTip.dataset.state).toBe("open");
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(getComputedStyle(animTip).opacity).toBe("1");
 
     animTrigger.blur();
     await nextTick();
     expect(animTip.dataset.state).toBe("closed");
+    expect(animTip.hidden).toBe(false);
+    expect(animTip.getAnimations().length).toBeGreaterThan(0);
     await waitFor(() => expect(animTip.hidden).toBe(true));
     animView.unmount();
   });

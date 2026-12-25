@@ -52,7 +52,7 @@ const tooltip = useJokiTooltip({
 provideFamily(TOOLTIP, {
   elements,
   triggerElement,
-  open,
+  open: tooltip.open,
   present: tooltip.present,
   instant: tooltip.instant,
   inspectTrigger: tooltip.inspectTrigger,
@@ -66,5 +66,5 @@ provideFamily(TOOLTIP, {
 </script>
 
 <template>
-  <slot :open="open" :instant="tooltip.instant.value" />
+  <slot :open="tooltip.open.value" :instant="tooltip.instant.value" />
 </template>

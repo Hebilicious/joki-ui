@@ -32,6 +32,7 @@ type Payload<Type extends TooltipInteractionEvent["type"]> = Omit<
   "type"
 >;
 
+const TOUCH_COMPAT_FOCUS_WINDOW_MS = 500;
 const noop = () => ({});
 
 export const tooltipInteractionMachine = setup({
@@ -49,6 +50,9 @@ export const tooltipInteractionMachine = setup({
       KEYDOWN: types<{}>(),
       WINDOW_BLUR: types<{}>(),
     },
+  },
+  delays: {
+    touchCompatWindow: TOUCH_COMPAT_FOCUS_WINDOW_MS,
   },
   actions: {
     enterTrigger: ({
@@ -130,7 +134,7 @@ export const tooltipInteractionMachine = setup({
       on: {
         POINTER_DOWN: noop,
         POINTER_UP: ({ context }) => ({
-          target: !context.touch && context.closeOnPress ? "suppressed" : "ready",
+          target: context.touch ? "touchSettling" : context.closeOnPress ? "suppressed" : "ready",
         }),
         TRIGGER_CLICK: (args, enq) => {
           if (args.event.closeOnPress) enq(args.actions.pressClose, args);
@@ -140,6 +144,47 @@ export const tooltipInteractionMachine = setup({
         },
         TRIGGER_ENTER: noop,
         TRIGGER_FOCUS: noop,
+        TRIGGER_LEAVE: (args, enq) => {
+          enq(args.actions.leaveTrigger, args);
+          return { target: "ready" };
+        },
+        TRIGGER_BLUR: (args, enq) => {
+          enq(args.actions.blurTrigger, args);
+          return { target: "ready" };
+        },
+        KEYDOWN: () => ({ target: "ready" }),
+        WINDOW_BLUR: (args, enq) => {
+          enq(args.actions.windowBlurClose, args);
+          return { target: "windowBlurred" };
+        },
+      },
+    },
+    touchSettling: {
+      after: {
+        touchCompatWindow: () => ({ target: "ready" }),
+      },
+      on: {
+        POINTER_DOWN: (args, enq) => {
+          if (args.event.closeOnPress) enq(args.actions.pressClose, args);
+          return {
+            target: "pressing",
+            context: {
+              ...args.context,
+              closeOnPress: args.event.closeOnPress,
+              touch: args.event.touch,
+            },
+          };
+        },
+        POINTER_UP: noop,
+        TRIGGER_FOCUS: noop,
+        TRIGGER_CLICK: (args, enq) => {
+          if (args.event.closeOnPress) enq(args.actions.pressClose, args);
+          return { target: "ready" };
+        },
+        TRIGGER_ENTER: (args, enq) => {
+          enq(args.actions.enterTrigger, args);
+          return { target: "ready" };
+        },
         TRIGGER_LEAVE: (args, enq) => {
           enq(args.actions.leaveTrigger, args);
           return { target: "ready" };

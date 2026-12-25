@@ -38,12 +38,12 @@ function getRegion(doc: Document, priority: AnnouncePriority): HTMLElement {
   return region;
 }
 
-export function announce(text: string, options: AnnounceOptions = {}): void {
+export function announce(text: string, options: AnnounceOptions = {}): () => void {
   const trimmed = text.trim();
-  if (trimmed === "") return;
+  if (trimmed === "") return () => {};
   const priority = options.priority ?? "polite";
   const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
-  if (doc === undefined || doc.body === null) return;
+  if (doc === undefined || doc.body === null) return () => {};
 
   const region = getRegion(doc, priority);
   region.textContent = "";
@@ -54,8 +54,17 @@ export function announce(text: string, options: AnnounceOptions = {}): void {
     pendingTimers.set(doc, timers);
   }
   if (timers[priority] !== undefined) clearTimeout(timers[priority]);
-  timers[priority] = setTimeout(() => {
+  const timer = setTimeout(() => {
+    if (timers[priority] !== timer) return;
     region.textContent = trimmed;
     delete timers[priority];
   }, ANNOUNCE_DELAY_MS);
+  timers[priority] = timer;
+
+  return () => {
+    if (timers[priority] === timer) {
+      clearTimeout(timer);
+      delete timers[priority];
+    }
+  };
 }
