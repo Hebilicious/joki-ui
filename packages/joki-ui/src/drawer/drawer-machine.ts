@@ -1,14 +1,7 @@
 import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
 import type { JokiDrawerSide } from "./drawer-context.js";
-import {
-  bandSlope,
-  constrainExtent,
-  DRAWER_PHYSICS,
-  shouldDismiss,
-  solveSpring,
-  unconstrainExtent,
-} from "./drawer-gesture.js";
+import { bandSlope, constrainExtent, DRAWER_PHYSICS, shouldDismiss } from "./drawer-gesture.js";
 
 export interface SettleMotion {
   readonly from: number;
@@ -16,16 +9,16 @@ export interface SettleMotion {
   readonly velocity: number;
   readonly response: number;
   readonly dampingRatio: number;
-  readonly startTime: number;
 }
 
 export interface DrawerGestureInput {
   readonly getElement: () => HTMLDialogElement | null;
   readonly isOpen: () => boolean;
+  readonly isDismissible: () => boolean;
   readonly isReducedMotion: () => boolean;
+  readonly shouldYieldToScroll: (target: EventTarget | null, side: JokiDrawerSide, dy: number) => boolean;
   readonly attachPointer: (time: number, y: number) => void;
   readonly detachPointer: () => void;
-  readonly holdPosition: (side: JokiDrawerSide, size: number, extent: number) => void;
   readonly beginDrag: (pointerId: number, side: JokiDrawerSide, size: number, extent: number) => void;
   readonly updateDrag: (side: JokiDrawerSide, size: number, extent: number) => void;
   readonly endDrag: () => void;
@@ -48,8 +41,6 @@ interface DrawerGestureContext {
   readonly originTime: number;
   readonly slop: number;
   readonly anchorY: number;
-  readonly anchorExtent: number;
-  readonly lastY: number;
   readonly settle: SettleMotion | null;
 }
 
@@ -64,35 +55,13 @@ type DrawerGestureEvent =
       readonly side: JokiDrawerSide;
       readonly size: number;
       readonly time: number;
-      readonly dismissible: boolean;
     }
-  | {
-      readonly type: "POINTER_MOVE";
-      readonly pointerId: number;
-      readonly x: number;
-      readonly y: number;
-      readonly time: number;
-      readonly dismissible: boolean;
-      readonly reducedMotion: boolean;
-      readonly shouldYieldToScroll: (dy: number) => boolean;
-    }
-  | {
-      readonly type: "POINTER_UP";
-      readonly pointerId: number;
-      readonly time: number;
-      readonly velocity: number;
-      readonly dismissible: boolean;
-      readonly reducedMotion: boolean;
-    }
-  | {
-      readonly type: "POINTER_CANCEL";
-      readonly pointerId: number;
-      readonly time: number;
-      readonly reducedMotion: boolean;
-    }
+  | { readonly type: "POINTER_MOVE"; readonly pointerId: number; readonly x: number; readonly y: number }
+  | { readonly type: "POINTER_UP"; readonly pointerId: number; readonly velocity: number }
+  | { readonly type: "POINTER_CANCEL"; readonly pointerId: number }
   | { readonly type: "SETTLED" }
   | { readonly type: "EXIT_COMPLETE"; readonly open: boolean }
-  | { readonly type: "DISMISS_REJECTED"; readonly time: number; readonly reducedMotion: boolean }
+  | { readonly type: "DISMISS_REJECTED" }
   | { readonly type: "OPEN_CHANGED"; readonly open: boolean }
   | { readonly type: "SIDE_CHANGED"; readonly open: boolean }
   | { readonly type: "ARM_CLICK_SUPPRESSION" }
@@ -100,13 +69,7 @@ type DrawerGestureEvent =
 
 type Payload<Type extends DrawerGestureEvent["type"]> = Omit<Extract<DrawerGestureEvent, { type: Type }>, "type">;
 
-function liveExtent(settle: SettleMotion | null, fallback: number, time: number): number {
-  if (settle === null) return fallback;
-  const solver = solveSpring(settle.response, settle.dampingRatio, settle.from - settle.to, settle.velocity);
-  return settle.to + solver.position(Math.max(0, time - settle.startTime));
-}
-
-function makeSettleMotion(from: number, to: number, velocity: number, startTime: number): SettleMotion {
+function makeSettleMotion(from: number, to: number, velocity: number): SettleMotion {
   const hasMomentum = Math.abs(velocity) >= DRAWER_PHYSICS.minFlingVelocity;
   return {
     from,
@@ -114,31 +77,26 @@ function makeSettleMotion(from: number, to: number, velocity: number, startTime:
     velocity,
     response: DRAWER_PHYSICS.response,
     dampingRatio: hasMomentum ? DRAWER_PHYSICS.momentumDampingRatio : DRAWER_PHYSICS.dampingRatio,
-    startTime,
   };
 }
 
-const confirmDismissActor = createCallbackLogic<
-  { type: never },
-  { readonly isOpen: () => boolean; readonly isReducedMotion: () => boolean }
->(({ input, sendBack }) => {
-  let active = true;
-  void nextTick().then(() => {
-    if (active && input.isOpen()) {
-      sendBack({ type: "DISMISS_REJECTED", time: performance.now(), reducedMotion: input.isReducedMotion() });
-    }
-  });
-  return () => {
-    active = false;
-  };
-});
+const confirmDismissActor = createCallbackLogic<{ type: never }, { readonly isOpen: () => boolean }>(
+  ({ input, sendBack }) => {
+    let active = true;
+    void nextTick().then(() => {
+      if (active && input.isOpen()) sendBack({ type: "DISMISS_REJECTED" });
+    });
+    return () => {
+      active = false;
+    };
+  },
+);
 
 const suppressNextClickActor = createCallbackLogic<
   { type: never },
   { readonly getElement: () => HTMLDialogElement | null }
 >(({ input, sendBack }) => {
-  const element = input.getElement();
-  const doc = element?.ownerDocument ?? (typeof document === "undefined" ? null : document);
+  const doc = input.getElement()?.ownerDocument ?? (typeof document === "undefined" ? null : document);
   if (doc === null) {
     queueMicrotask(() => sendBack({ type: "CLICK_DISARMED" }));
     return () => {};
@@ -193,8 +151,6 @@ export const drawerGestureMachine = setup({
     attachPointer: ({ context }: { context: DrawerGestureContext }) =>
       context.input.attachPointer(context.originTime, context.originY),
     detachPointer: ({ context }: { context: DrawerGestureContext }) => context.input.detachPointer(),
-    holdPosition: ({ context }: { context: DrawerGestureContext }) =>
-      context.input.holdPosition(context.side, context.size, context.extent),
     beginDrag: ({ context }: { context: DrawerGestureContext }) => {
       if (context.pointerId !== null) {
         context.input.beginDrag(context.pointerId, context.side, context.size, context.extent);
@@ -238,13 +194,21 @@ export const drawerGestureMachine = setup({
     originTime: 0,
     slop: DRAWER_PHYSICS.mouseSlop,
     anchorY: 0,
-    anchorExtent: 0,
-    lastY: 0,
     settle: null,
   }),
   states: {
     gesture: {
       initial: "idle",
+      on: {
+        OPEN_CHANGED: (args, enq) => {
+          enq(args.actions.clearPosition, args);
+          return { target: ".idle" };
+        },
+        SIDE_CHANGED: (args, enq) => {
+          enq(args.actions.clearPosition, args);
+          return { target: ".idle" };
+        },
+      },
       states: {
         idle: {
           on: {
@@ -262,15 +226,9 @@ export const drawerGestureMachine = setup({
                 originTime: event.time,
                 slop: event.slop,
                 anchorY: event.y,
-                anchorExtent: event.size,
-                lastY: event.y,
                 settle: null,
               },
             }),
-            OPEN_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return {};
-            },
             EXIT_COMPLETE: (args, enq) => {
               enq(args.actions.clearPosition, args);
               return {};
@@ -287,16 +245,6 @@ export const drawerGestureMachine = setup({
             return { context: { ...args.context, pointerId: null, originTarget: null } };
           },
           initial: "pending",
-          on: {
-            OPEN_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return { target: "#drawerGesture.gesture.idle" };
-            },
-            SIDE_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return { target: "#drawerGesture.gesture.idle" };
-            },
-          },
           states: {
             pending: {
               on: {
@@ -305,85 +253,20 @@ export const drawerGestureMachine = setup({
                   const dx = event.x - context.originX;
                   const dy = event.y - context.originY;
                   if (Math.max(Math.abs(dx), Math.abs(dy)) < context.slop) return undefined;
-                  if (Math.abs(dx) > Math.abs(dy) || event.shouldYieldToScroll(dy)) {
+                  if (Math.abs(dx) > Math.abs(dy) || context.input.shouldYieldToScroll(context.originTarget, context.side, dy)) {
                     return { target: "#drawerGesture.gesture.idle" };
                   }
                   const anchorY = context.originY + Math.sign(dy) * context.slop;
-                  const anchorExtent = context.size;
-                  const extent = constrainExtent(anchorExtent + (anchorY - event.y), context.size, event.dismissible);
+                  const extent = constrainExtent(context.size + (anchorY - event.y), context.size, context.input.isDismissible());
                   return {
                     target: "dragging",
-                    context: { ...context, anchorY, anchorExtent, extent, lastY: event.y },
+                    context: { ...context, anchorY, extent },
                   };
                 },
                 POINTER_UP: ({ context, event }) =>
                   event.pointerId === context.pointerId ? { target: "#drawerGesture.gesture.idle" } : undefined,
                 POINTER_CANCEL: ({ context, event }) =>
                   event.pointerId === context.pointerId ? { target: "#drawerGesture.gesture.idle" } : undefined,
-              },
-            },
-            caught: {
-              entry: (args, enq) => {
-                enq(args.actions.holdPosition, args);
-              },
-              on: {
-                POINTER_MOVE: (args, enq) => {
-                  const { context, event } = args;
-                  if (event.pointerId !== context.pointerId) return undefined;
-                  const dx = event.x - context.originX;
-                  const dy = event.y - context.originY;
-                  if (Math.max(Math.abs(dx), Math.abs(dy)) < context.slop) return undefined;
-                  if (Math.abs(dx) > Math.abs(dy) || event.shouldYieldToScroll(dy)) {
-                    const motion = makeSettleMotion(context.extent, context.size, 0, event.time);
-                    if (event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
-                      enq(args.actions.finishSettle, args);
-                      return {
-                        target: "#drawerGesture.gesture.idle",
-                        context: { ...context, extent: context.size },
-                      };
-                    }
-                    const nextContext = { ...context, settle: motion };
-                    enq(args.actions.startSettle, { ...args, context: nextContext });
-                    return { target: "#drawerGesture.gesture.settling", context: nextContext };
-                  }
-                  const extent = constrainExtent(
-                    context.anchorExtent + (context.anchorY - event.y),
-                    context.size,
-                    event.dismissible,
-                  );
-                  return {
-                    target: "dragging",
-                    context: { ...context, extent, lastY: event.y },
-                  };
-                },
-                POINTER_UP: (args, enq) => {
-                  if (args.event.pointerId !== args.context.pointerId) return undefined;
-                  const motion = makeSettleMotion(args.context.extent, args.context.size, 0, args.event.time);
-                  if (args.event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
-                    enq(args.actions.finishSettle, args);
-                    return {
-                      target: "#drawerGesture.gesture.idle",
-                      context: { ...args.context, extent: args.context.size },
-                    };
-                  }
-                  const nextContext = { ...args.context, settle: motion };
-                  enq(args.actions.startSettle, { ...args, context: nextContext });
-                  return { target: "#drawerGesture.gesture.settling", context: nextContext };
-                },
-                POINTER_CANCEL: (args, enq) => {
-                  if (args.event.pointerId !== args.context.pointerId) return undefined;
-                  const motion = makeSettleMotion(args.context.extent, args.context.size, 0, args.event.time);
-                  if (args.event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
-                    enq(args.actions.finishSettle, args);
-                    return {
-                      target: "#drawerGesture.gesture.idle",
-                      context: { ...args.context, extent: args.context.size },
-                    };
-                  }
-                  const nextContext = { ...args.context, settle: motion };
-                  enq(args.actions.startSettle, { ...args, context: nextContext });
-                  return { target: "#drawerGesture.gesture.settling", context: nextContext };
-                },
               },
             },
             dragging: {
@@ -397,53 +280,30 @@ export const drawerGestureMachine = setup({
                 POINTER_MOVE: (args, enq) => {
                   if (args.event.pointerId !== args.context.pointerId) return undefined;
                   const extent = constrainExtent(
-                    args.context.anchorExtent + (args.context.anchorY - args.event.y),
+                    args.context.size + (args.context.anchorY - args.event.y),
                     args.context.size,
-                    args.event.dismissible,
+                    args.context.input.isDismissible(),
                   );
-                  const nextContext = { ...args.context, extent, lastY: args.event.y };
+                  const nextContext = { ...args.context, extent };
                   enq(args.actions.updateDrag, { ...args, context: nextContext });
                   return { context: nextContext };
                 },
                 POINTER_UP: (args, enq) => {
                   if (args.event.pointerId !== args.context.pointerId) return undefined;
                   enq.raise({ type: "ARM_CLICK_SUPPRESSION" });
-                  const extentVelocity =
-                    -args.event.velocity * bandSlope(args.context.extent, args.context.size, args.event.dismissible);
-                  if (args.event.dismissible && shouldDismiss(args.context.extent, args.context.size, extentVelocity)) {
-                    const motion = makeSettleMotion(args.context.extent, 0, extentVelocity, args.event.time);
+                  const dismissible = args.context.input.isDismissible();
+                  const extentVelocity = -args.event.velocity * bandSlope(args.context.extent, args.context.size, dismissible);
+                  if (dismissible && shouldDismiss(args.context.extent, args.context.size, extentVelocity)) {
+                    const motion = makeSettleMotion(args.context.extent, 0, extentVelocity);
                     const nextContext = { ...args.context, settle: motion };
                     enq(args.actions.startDismiss, { ...args, context: nextContext });
                     return { target: "#drawerGesture.gesture.dismissing", context: nextContext };
                   }
-                  const motion = makeSettleMotion(args.context.extent, args.context.size, extentVelocity, args.event.time);
-                  if (
-                    args.event.reducedMotion ||
-                    (Math.abs(motion.to - motion.from) < 0.5 && motion.velocity === 0)
-                  ) {
-                    enq(args.actions.finishSettle, args);
-                    return {
-                      target: "#drawerGesture.gesture.idle",
-                      context: { ...args.context, extent: args.context.size },
-                    };
-                  }
-                  const nextContext = { ...args.context, settle: motion };
-                  enq(args.actions.startSettle, { ...args, context: nextContext });
-                  return { target: "#drawerGesture.gesture.settling", context: nextContext };
+                  return settleOrIdle(args, enq, args.context.extent, extentVelocity);
                 },
                 POINTER_CANCEL: (args, enq) => {
                   if (args.event.pointerId !== args.context.pointerId) return undefined;
-                  const motion = makeSettleMotion(args.context.extent, args.context.size, 0, args.event.time);
-                  if (args.event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
-                    enq(args.actions.finishSettle, args);
-                    return {
-                      target: "#drawerGesture.gesture.idle",
-                      context: { ...args.context, extent: args.context.size },
-                    };
-                  }
-                  const nextContext = { ...args.context, settle: motion };
-                  enq(args.actions.startSettle, { ...args, context: nextContext });
-                  return { target: "#drawerGesture.gesture.settling", context: nextContext };
+                  return settleOrIdle(args, enq, args.context.extent, 0);
                 },
               },
             },
@@ -459,45 +319,12 @@ export const drawerGestureMachine = setup({
               enq(args.actions.finishSettle, args);
               return { target: "idle", context: { ...args.context, extent: args.context.size } };
             },
-            POINTER_DOWN: ({ context, event }) => {
-              const extent = liveExtent(context.settle, context.extent, event.time);
-              const anchorExtent = unconstrainExtent(extent, event.size, event.dismissible);
-              return {
-                target: "active.caught",
-                context: {
-                  ...context,
-                  side: event.side,
-                  size: event.size,
-                  extent,
-                  pointerId: event.pointerId,
-                  originTarget: event.target,
-                  originX: event.x,
-                  originY: event.y,
-                  originTime: event.time,
-                  slop: event.slop,
-                  anchorY: event.y,
-                  anchorExtent,
-                  lastY: event.y,
-                },
-              };
-            },
-            OPEN_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return { target: "idle" };
-            },
-            SIDE_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return { target: "idle" };
-            },
           },
         },
         dismissing: {
           invoke: {
             src: "confirmDismiss",
-            input: ({ context }) => ({
-              isOpen: context.input.isOpen,
-              isReducedMotion: context.input.isReducedMotion,
-            }),
+            input: ({ context }) => ({ isOpen: context.input.isOpen }),
           },
           exit: (args, enq) => {
             enq(args.actions.stopAnimation, args);
@@ -513,21 +340,7 @@ export const drawerGestureMachine = setup({
               enq(args.actions.clearPosition, args);
               return { target: "idle" };
             },
-            DISMISS_REJECTED: (args, enq) => {
-              const extent = Math.max(0, liveExtent(args.context.settle, args.context.extent, args.event.time));
-              const motion = makeSettleMotion(extent, args.context.size, 0, args.event.time);
-              if (args.event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
-                enq(args.actions.finishSettle, args);
-                return { target: "idle", context: { ...args.context, extent: args.context.size } };
-              }
-              const nextContext = { ...args.context, extent, settle: motion };
-              enq(args.actions.startSettle, { ...args, context: nextContext });
-              return { target: "settling", context: nextContext };
-            },
-            SIDE_CHANGED: (args, enq) => {
-              enq(args.actions.clearPosition, args);
-              return { target: "idle" };
-            },
+            DISMISS_REJECTED: (args, enq) => settleOrIdle(args, enq, Math.max(0, args.context.extent), 0),
           },
         },
       },
@@ -555,3 +368,25 @@ export const drawerGestureMachine = setup({
     },
   },
 });
+
+function settleOrIdle(
+  args: {
+    readonly context: DrawerGestureContext;
+    readonly actions: {
+      readonly finishSettle: (a: { context: DrawerGestureContext }) => void;
+      readonly startSettle: (a: { context: DrawerGestureContext }) => void;
+    };
+  },
+  enq: (action: (a: { context: DrawerGestureContext }) => void, a: { context: DrawerGestureContext }) => void,
+  from: number,
+  velocity: number,
+) {
+  const motion = makeSettleMotion(from, args.context.size, velocity);
+  if (args.context.input.isReducedMotion() || (Math.abs(motion.to - motion.from) < 0.5 && motion.velocity === 0)) {
+    enq(args.actions.finishSettle, args);
+    return { target: "#drawerGesture.gesture.idle" as const, context: { ...args.context, extent: args.context.size } };
+  }
+  const nextContext = { ...args.context, extent: from, settle: motion };
+  enq(args.actions.startSettle, { context: nextContext });
+  return { target: "#drawerGesture.gesture.settling" as const, context: nextContext };
+}

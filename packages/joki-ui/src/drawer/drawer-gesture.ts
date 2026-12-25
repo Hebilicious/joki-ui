@@ -8,22 +8,7 @@
 
 import type { JokiDrawerSide } from "./drawer-context.js";
 
-export interface DrawerPhysics {
-  readonly response: number;
-  readonly dampingRatio: number;
-  readonly momentumDampingRatio: number;
-  readonly projectionRate: number;
-  readonly minFlingVelocity: number;
-  readonly rubberBand: number;
-  readonly rubberBandDimension: number;
-  readonly touchSlop: number;
-  readonly mouseSlop: number;
-  readonly velocityHorizon: number;
-  readonly velocityStaleAfter: number;
-  readonly maxVelocity: number;
-}
-
-export const DRAWER_PHYSICS: DrawerPhysics = {
+export const DRAWER_PHYSICS = {
   response: 0.34,
   dampingRatio: 1,
   momentumDampingRatio: 0.88,
@@ -36,30 +21,9 @@ export const DRAWER_PHYSICS: DrawerPhysics = {
   velocityHorizon: 70,
   velocityStaleAfter: 40,
   maxVelocity: 8,
-};
+} as const;
 
-export interface AxisPoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface SpringSolver {
-  position(elapsedMs: number): number;
-  velocity(elapsedMs: number): number;
-}
-
-export interface VelocityTracker {
-  add(time: number, position: number): void;
-  velocity(now: number): number;
-  reset(): void;
-}
-
-export interface ScrollEdges {
-  readonly atStart: boolean;
-  readonly atEnd: boolean;
-}
-
-export function isVertical(side: JokiDrawerSide): boolean {
+function isVertical(side: JokiDrawerSide): boolean {
   return side === "bottom" || side === "top";
 }
 
@@ -67,7 +31,7 @@ function towardEdge(side: JokiDrawerSide): 1 | -1 {
   return side === "bottom" || side === "right" ? 1 : -1;
 }
 
-export function axisPoint(side: JokiDrawerSide, clientX: number, clientY: number): AxisPoint {
+export function axisPoint(side: JokiDrawerSide, clientX: number, clientY: number): { readonly x: number; readonly y: number } {
   const vertical = isVertical(side);
   return {
     x: vertical ? clientX : clientY,
@@ -91,11 +55,14 @@ export function progressOf(extent: number, size: number): string {
 }
 
 function isRtl(element: Element): boolean {
-  const view = element.ownerDocument.defaultView;
-  return view?.getComputedStyle(element).direction === "rtl";
+  return element.ownerDocument.defaultView?.getComputedStyle(element).direction === "rtl";
 }
 
-export function scrollEdgesAt(target: EventTarget | null, sheet: HTMLElement, side: JokiDrawerSide): ScrollEdges | null {
+export function scrollEdgesAt(
+  target: EventTarget | null,
+  sheet: HTMLElement,
+  side: JokiDrawerSide,
+): { readonly atStart: boolean; readonly atEnd: boolean } | null {
   const view = sheet.ownerDocument.defaultView;
   if (!view || !(target instanceof Element) || !sheet.contains(target)) return null;
   const vertical = isVertical(side);
@@ -122,21 +89,9 @@ export function scrollEdgesAt(target: EventTarget | null, sheet: HTMLElement, si
   return null;
 }
 
-export function rubberBand(overshoot: number, dimension: number, coefficient: number): number {
+function rubberBand(overshoot: number, dimension: number, coefficient: number): number {
   if (overshoot <= 0) return 0;
   return (1 - 1 / ((overshoot * coefficient) / dimension + 1)) * dimension;
-}
-
-export function rubberBandInverse(shown: number, dimension: number, coefficient: number): number {
-  if (shown <= 0) return 0;
-  const ratio = Math.min(shown / dimension, 0.999999);
-  return ((1 / (1 - ratio) - 1) * dimension) / coefficient;
-}
-
-function rubberBandSlope(overshoot: number, dimension: number, coefficient: number): number {
-  if (overshoot <= 0) return 1;
-  const base = (overshoot * coefficient) / dimension + 1;
-  return coefficient / (base * base);
 }
 
 export function constrainExtent(fingerExtent: number, size: number, dismissible: boolean): number {
@@ -151,26 +106,12 @@ export function constrainExtent(fingerExtent: number, size: number, dismissible:
   return fingerExtent;
 }
 
-export function unconstrainExtent(extent: number, size: number, dismissible: boolean): number {
-  const { rubberBand: coefficient, rubberBandDimension: dimension } = DRAWER_PHYSICS;
-  if (extent > size) {
-    return size + rubberBandInverse(extent - size, dimension, coefficient);
-  }
-  if (!dismissible && extent < size) {
-    return size - rubberBandInverse(size - extent, dimension, coefficient);
-  }
-  return extent;
-}
-
 export function bandSlope(extent: number, size: number, dismissible: boolean): number {
   const { rubberBand: coefficient, rubberBandDimension: dimension } = DRAWER_PHYSICS;
   const overshoot = extent > size ? extent - size : !dismissible && extent < size ? size - extent : 0;
   if (overshoot <= 0) return 1;
-  return rubberBandSlope(rubberBandInverse(overshoot, dimension, coefficient), dimension, coefficient);
-}
-
-export function projectDistance(velocity: number, rate: number): number {
-  return (velocity * rate) / (1 - rate);
+  const remaining = 1 - Math.min(overshoot / dimension, 0.999999);
+  return coefficient * remaining * remaining;
 }
 
 export function shouldDismiss(extent: number, size: number, extentVelocity: number): boolean {
@@ -178,158 +119,88 @@ export function shouldDismiss(extent: number, size: number, extentVelocity: numb
   if (Math.abs(extentVelocity) < DRAWER_PHYSICS.minFlingVelocity) {
     return extent < size / 2;
   }
+  const projected = extent + (extentVelocity * DRAWER_PHYSICS.projectionRate) / (1 - DRAWER_PHYSICS.projectionRate);
   if (extentVelocity < 0) {
-    const projected = extent + projectDistance(extentVelocity, DRAWER_PHYSICS.projectionRate);
     return projected < size / 2 || extent < size - 0.5;
   }
-  const projected = extent + projectDistance(extentVelocity, DRAWER_PHYSICS.projectionRate);
   return projected < size / 2 && extent <= 0.5;
 }
 
-function linearSlope(times: Float64Array, positions: Float64Array, count: number): number {
-  let meanTime = 0;
-  let meanPosition = 0;
-  for (let index = 0; index < count; index++) {
-    meanTime += (times[index] ?? 0) / count;
-    meanPosition += (positions[index] ?? 0) / count;
-  }
-  let covariance = 0;
-  let variance = 0;
-  for (let index = 0; index < count; index++) {
-    const dt = (times[index] ?? 0) - meanTime;
-    covariance += dt * ((positions[index] ?? 0) - meanPosition);
-    variance += dt * dt;
-  }
-  return variance > 0 ? covariance / variance : 0;
-}
-
-function leastSquaresVelocity(times: Float64Array, positions: Float64Array, count: number): number {
-  if (count < 2) return 0;
-  if (count < 4) return linearSlope(times, positions, count);
-  const newest = times[count - 1] ?? 0;
-  let s0 = 0;
-  let s1 = 0;
-  let s2 = 0;
-  let s3 = 0;
-  let s4 = 0;
-  let x0 = 0;
-  let x1 = 0;
-  let x2 = 0;
-  for (let index = 0; index < count; index++) {
-    const t = (times[index] ?? 0) - newest;
-    const x = positions[index] ?? 0;
-    const t2 = t * t;
-    s0 += 1;
-    s1 += t;
-    s2 += t2;
-    s3 += t2 * t;
-    s4 += t2 * t2;
-    x0 += x;
-    x1 += x * t;
-    x2 += x * t2;
-  }
-  const determinant = s0 * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2);
-  if (Math.abs(determinant) < 1e-9) return linearSlope(times, positions, count);
-  const numerator = s0 * (x1 * s4 - s3 * x2) - x0 * (s1 * s4 - s3 * s2) + s2 * (s1 * x2 - x1 * s2);
-  return numerator / determinant;
-}
-
-export function createVelocityTracker(capacity = 20): VelocityTracker {
-  const times = new Float64Array(capacity);
-  const positions = new Float64Array(capacity);
-  const windowTimes = new Float64Array(capacity);
-  const windowPositions = new Float64Array(capacity);
-  let count = 0;
-  let newestIndex = -1;
+export function createVelocityTracker(capacity = 20) {
+  const samples: { time: number; position: number }[] = [];
 
   return {
-    add(time, position) {
-      if (count > 0 && time <= (times[newestIndex] ?? -Infinity)) return;
-      newestIndex = (newestIndex + 1) % capacity;
-      times[newestIndex] = time;
-      positions[newestIndex] = position;
-      count = Math.min(count + 1, capacity);
+    add(time: number, position: number) {
+      const last = samples[samples.length - 1];
+      if (last !== undefined && time <= last.time) return;
+      samples.push({ time, position });
+      if (samples.length > capacity) samples.shift();
     },
-    velocity(now) {
-      if (count < 2) return 0;
-      const newest = times[newestIndex] ?? 0;
-      if (now - newest > DRAWER_PHYSICS.velocityStaleAfter) return 0;
-      let windowCount = 0;
-      for (let age = count - 1; age >= 0; age--) {
-        const index = (newestIndex - age + capacity) % capacity;
-        const sampleTime = times[index] ?? 0;
-        if (newest - sampleTime > DRAWER_PHYSICS.velocityHorizon) continue;
-        windowTimes[windowCount] = sampleTime;
-        windowPositions[windowCount] = positions[index] ?? 0;
-        windowCount++;
+    velocity(now: number) {
+      const newest = samples[samples.length - 1];
+      if (samples.length < 2 || newest === undefined || now - newest.time > DRAWER_PHYSICS.velocityStaleAfter) {
+        return 0;
       }
-      const fitted = leastSquaresVelocity(windowTimes, windowPositions, windowCount);
-      return Math.max(-DRAWER_PHYSICS.maxVelocity, Math.min(DRAWER_PHYSICS.maxVelocity, fitted));
+      const recent = samples.filter((sample) => newest.time - sample.time <= DRAWER_PHYSICS.velocityHorizon);
+      if (recent.length < 2) return 0;
+      let meanTime = 0;
+      let meanPosition = 0;
+      for (const sample of recent) {
+        meanTime += sample.time / recent.length;
+        meanPosition += sample.position / recent.length;
+      }
+      let covariance = 0;
+      let variance = 0;
+      for (const sample of recent) {
+        const dt = sample.time - meanTime;
+        covariance += dt * (sample.position - meanPosition);
+        variance += dt * dt;
+      }
+      const slope = variance > 0 ? covariance / variance : 0;
+      return Math.max(-DRAWER_PHYSICS.maxVelocity, Math.min(DRAWER_PHYSICS.maxVelocity, slope));
     },
     reset() {
-      count = 0;
-      newestIndex = -1;
+      samples.length = 0;
     },
   };
 }
 
-export function solveSpring(response: number, dampingRatio: number, displacement: number, velocity: number): SpringSolver {
+export function solveSpring(response: number, dampingRatio: number, displacement: number, velocity: number) {
   const omega = (2 * Math.PI) / (response * 1000);
   if (Math.abs(dampingRatio - 1) < 1e-6) {
     const b = velocity + omega * displacement;
     return {
-      position: (t) => Math.exp(-omega * t) * (displacement + b * t),
-      velocity: (t) => Math.exp(-omega * t) * (b - omega * (displacement + b * t)),
+      position: (t: number) => Math.exp(-omega * t) * (displacement + b * t),
+      velocity: (t: number) => Math.exp(-omega * t) * (b - omega * (displacement + b * t)),
     };
   }
-  if (dampingRatio < 1) {
-    const decay = dampingRatio * omega;
-    const damped = omega * Math.sqrt(1 - dampingRatio * dampingRatio);
-    const b = (velocity + decay * displacement) / damped;
-    return {
-      position: (t) => Math.exp(-decay * t) * (displacement * Math.cos(damped * t) + b * Math.sin(damped * t)),
-      velocity: (t) => {
-        const cos = Math.cos(damped * t);
-        const sin = Math.sin(damped * t);
-        return Math.exp(-decay * t) * ((b * damped - decay * displacement) * cos - (displacement * damped + decay * b) * sin);
-      },
-    };
-  }
-  const root = Math.sqrt(dampingRatio * dampingRatio - 1);
-  const fast = -omega * (dampingRatio + root);
-  const slow = -omega * (dampingRatio - root);
-  const slowWeight = (velocity - fast * displacement) / (slow - fast);
-  const fastWeight = displacement - slowWeight;
+  const decay = dampingRatio * omega;
+  const damped = omega * Math.sqrt(1 - dampingRatio * dampingRatio);
+  const b = (velocity + decay * displacement) / damped;
   return {
-    position: (t) => slowWeight * Math.exp(slow * t) + fastWeight * Math.exp(fast * t),
-    velocity: (t) => slowWeight * slow * Math.exp(slow * t) + fastWeight * fast * Math.exp(fast * t),
+    position: (t: number) => Math.exp(-decay * t) * (displacement * Math.cos(damped * t) + b * Math.sin(damped * t)),
+    velocity: (t: number) => {
+      const cos = Math.cos(damped * t);
+      const sin = Math.sin(damped * t);
+      return (
+        Math.exp(-decay * t) * ((b * damped - decay * displacement) * cos - (displacement * damped + decay * b) * sin)
+      );
+    },
   };
 }
 
-export function settleTime(solver: SpringSolver): number {
+export function settleTime(solver: ReturnType<typeof solveSpring>): number {
   for (let t = 0; t <= 10_000; t += 1) {
     if (Math.abs(solver.position(t)) <= 0.5 && Math.abs(solver.velocity(t)) <= 0.02) return t;
   }
   return 10_000;
 }
 
-export function springLinearEasing(solver: SpringSolver, from: number, to: number, duration: number): string {
-  const distance = to - from;
-  if (Math.abs(distance) < 1e-6) return "linear";
-  const stops: string[] = [];
-  const step = 1000 / 120;
-  for (let t = 0; t < duration; t += step) {
-    stops.push(String(Math.round((1 + solver.position(t) / distance) * 10_000) / 10_000));
-  }
-  stops.push("1");
-  return `linear(${stops.join(", ")})`;
-}
-
 export function sampleTranslate(
   side: JokiDrawerSide,
   size: number,
   to: number,
-  solver: SpringSolver,
+  solver: ReturnType<typeof solveSpring>,
   duration: number,
 ): string[] {
   const frames: string[] = [];

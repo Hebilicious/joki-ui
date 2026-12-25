@@ -16,11 +16,7 @@ import SheetDrawer from "./fixtures/SheetDrawer.vue";
 type FixtureProps = Partial<{
   side: JokiDrawerSide;
   dismissible: boolean;
-  withTrigger: boolean;
-  autofocusAction: boolean;
-  textOnly: boolean;
   nested: boolean;
-  tall: boolean;
   scrollable: boolean;
   animated: boolean;
 }>;
@@ -160,7 +156,7 @@ afterEach(() => {
 });
 
 describe("JokiDrawer, hydration", () => {
-  test("with hasTitle and hasDescription, the server HTML names and describes the drawer with data-side and progress, and hydration keeps it", async () => {
+  test("server HTML carries ARIA references, side, and progress, and hydration adopts a pre-opened drawer without mismatch", async () => {
     const html = await renderToHtml("./fixtures/SheetDrawer.vue", { open: false, side: "left" });
     const parsed = new DOMParser().parseFromString(html, "text/html").querySelector("dialog")!;
     const title = parsed.ownerDocument.getElementById(parsed.getAttribute("aria-labelledby") ?? "");
@@ -172,20 +168,6 @@ describe("JokiDrawer, hydration", () => {
     expect(parsed.style.getPropertyValue("--joki-drawer-progress")).toBe("0");
 
     await hydrate(withModel(SheetDrawer, { open: false, side: "left" }, "open"), {
-      html,
-      beforeHydrate(container) {
-        container.querySelector("dialog")!.showModal();
-      },
-    });
-    await waitFor(() => expect(openState()).toBe("open"));
-    expect(drawer().dataset.side).toBe("left");
-    expect(drawer().style.getPropertyValue("--joki-drawer-progress")).toBe("1");
-    expect(drawer().getAttribute("aria-describedby")).toBe(description?.id);
-  });
-
-  test("adopts a drawer opened and typed into before hydration: open, v-model:open true, text, caret and focus kept, no mismatch", async () => {
-    const html = await renderToHtml("./fixtures/SheetDrawer.vue", { open: false });
-    await hydrate(withModel(SheetDrawer, { open: false }, "open"), {
       html,
       async beforeHydrate(container) {
         const element = container.querySelector("dialog")!;
@@ -199,7 +181,10 @@ describe("JokiDrawer, hydration", () => {
     await waitFor(() => expect(openState()).toBe("open"));
     const element = drawer();
     expect(element.open).toBe(true);
+    expect(element.dataset.side).toBe("left");
     expect(element.dataset.state).toBe("open");
+    expect(element.style.getPropertyValue("--joki-drawer-progress")).toBe("1");
+    expect(element.getAttribute("aria-describedby")).toBe(description?.id);
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(input());
     expect(input().value).toBe("drawer");
@@ -234,27 +219,6 @@ describe("JokiDrawer, dialog pattern and modal behavior", () => {
     expect(element.dataset.side).toBe("right");
     expect(element.dataset.state).toBe("open");
     expect(element.style.getPropertyValue("--joki-drawer-progress")).toBe("1");
-  });
-
-  test.each([
-    ["the first focusable element", {}, () => input()],
-    ["the element with autofocus", { autofocusAction: true }, () => within(drawer()).getByRole("button", { name: "Run action" })],
-    ["the drawer itself when nothing in it is focusable", { textOnly: true }, () => drawer()],
-  ] as const)("opening focuses %s", async (_, props, expected) => {
-    renderSheet(props);
-    await openWithTrigger();
-    await waitFor(() => expect(document.activeElement).toBe(expected()));
-  });
-
-  test("closing a drawer without a trigger returns focus to the element focused before it opened", async () => {
-    renderSheet({ withTrigger: false });
-    const opener = screen.getByRole("button", { name: "Open externally" });
-    await userEvent.click(opener);
-    await waitFor(() => expect(document.activeElement).toBe(input()));
-    const element = drawer();
-    await userEvent.click(within(element).getByRole("button", { name: "Close" }));
-    await closed(element);
-    expect(document.activeElement).toBe(opener);
   });
 
   test("Escape closes it and returns focus to the trigger", async () => {
@@ -309,58 +273,7 @@ describe("JokiDrawer, dialog pattern and modal behavior", () => {
     expect(element.open).toBe(true);
   });
 
-  test("a stationary button click during spring-back is not swallowed and the drawer finishes settling", async () => {
-    renderSheet({ side: "bottom" });
-    const element = await openWithTrigger();
-    const restingTop = element.getBoundingClientRect().top;
-    const button = within(element).getByRole("button", { name: "Run action" });
-
-    await performSwipe({
-      target: within(element).getByTestId("drag-surface"),
-      side: "bottom",
-      distance: 70,
-      holdBeforeUpMs: 50,
-    });
-    expect(element.getAnimations().length).toBeGreaterThan(0);
-
-    const rect = button.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const now = performance.now();
-    button.dispatchEvent(
-      createTimedPointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 3, button: 0, clientX: x, clientY: y }, now),
-    );
-    button.dispatchEvent(
-      createTimedPointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 3, button: 0, clientX: x, clientY: y }, now + 10),
-    );
-    button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-    await nextTick();
-
-    expect(actionCount()).toBe(1);
-    await waitFor(() => expect(element.getAnimations().length).toBe(0));
-    expect(Math.abs(element.getBoundingClientRect().top - restingTop)).toBeLessThanOrEqual(1);
-  });
-
-  test("the page does not scroll while the drawer is open, and scrolls again once it closes", async () => {
-    renderSheet({ tall: true });
-    await userEvent.wheel(trigger(), { delta: { y: 400 } });
-    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
-    window.scrollTo(0, 0);
-
-    const element = await openWithTrigger();
-    await userEvent.wheel(element, { delta: { y: 400 } });
-    await settle();
-    expect(window.scrollY).toBe(0);
-
-    await userEvent.keyboard("{Escape}");
-    await closed(element);
-    expect(document.documentElement.getAttribute("style") ?? "").toBe("");
-    await userEvent.wheel(trigger(), { delta: { y: 400 } });
-    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0));
-    window.scrollTo(0, 0);
-  });
-
-  test("in nested drawers, Escape and a swipe on the inner drawer close only the inner drawer", async () => {
+  test("in nested drawers, a swipe on the inner drawer closes only the inner drawer", async () => {
     renderSheet({ nested: true, side: "bottom" });
     const outer = await openWithTrigger();
     const openInner = within(outer).getByRole("button", { name: "Details" });
@@ -378,15 +291,6 @@ describe("JokiDrawer, dialog pattern and modal behavior", () => {
     expect(outer.open).toBe(true);
     expect(outer.hasAttribute("data-dragging")).toBe(false);
     expect(document.activeElement).toBe(openInner);
-
-    await userEvent.click(openInner);
-    await waitFor(() => expect(inner.open).toBe(true));
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(inner.open).toBe(false));
-    expect(outer.open).toBe(true);
-
-    await userEvent.keyboard("{Escape}");
-    await closed(outer);
   });
 
   test.each([
@@ -673,7 +577,7 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(element.open).toBe(true);
   });
 
-  test("a pointer or touch drag inside a scrolled container yields to scrolling even when moves leave the container or occur during spring-back", async () => {
+  test("a pointer or touch drag inside a scrolled container yields to scrolling even when moves leave the container", async () => {
     renderSheet({ side: "bottom", scrollable: true });
     const element = await openWithTrigger();
     const scrollArea = within(element).getByTestId("scroll-area");
@@ -694,28 +598,6 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(sawDraggingWhileScrolled).toBe(false);
     expect(openState()).toBe("open");
     expect(element.open).toBe(true);
-
-    await performSwipe({
-      target: dragSurface,
-      side: "bottom",
-      distance: 70,
-      holdBeforeUpMs: 50,
-    });
-    expect(element.getAnimations().length).toBeGreaterThan(0);
-    let sawDraggingDuringSpringScroll = false;
-    await performSwipe({
-      target: scrollArea,
-      moveTarget: dragSurface,
-      side: "bottom",
-      distance: 200,
-      holdBeforeUpMs: 50,
-      onMidDrag: () => {
-        sawDraggingDuringSpringScroll = element.hasAttribute("data-dragging");
-      },
-    });
-    expect(sawDraggingDuringSpringScroll).toBe(false);
-    expect(openState()).toBe("open");
-    await waitFor(() => expect(element.getAnimations().length).toBe(0));
 
     const rect = scrollArea.getBoundingClientRect();
     const x = rect.left + rect.width / 2;

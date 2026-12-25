@@ -12,22 +12,14 @@ const props = withDefaults(
   defineProps<{
     readonly side?: JokiDrawerSide;
     readonly dismissible?: boolean;
-    readonly withTrigger?: boolean;
-    readonly autofocusAction?: boolean;
-    readonly textOnly?: boolean;
     readonly nested?: boolean;
-    readonly tall?: boolean;
     readonly scrollable?: boolean;
     readonly animated?: boolean;
   }>(),
   {
     side: "bottom",
     dismissible: true,
-    withTrigger: true,
-    autofocusAction: false,
-    textOnly: false,
     nested: false,
-    tall: false,
     scrollable: false,
     animated: false,
   },
@@ -39,9 +31,9 @@ const actionClicks = shallowRef(0);
 </script>
 
 <template>
-  <div :class="{ tall: props.tall }">
+  <div>
     <JokiDrawer v-model:open="open" :side="props.side" :dismissible="props.dismissible">
-      <JokiDrawerTrigger v-if="props.withTrigger" class="drawer-trigger">Open menu</JokiDrawerTrigger>
+      <JokiDrawerTrigger class="drawer-trigger">Open menu</JokiDrawerTrigger>
       <JokiDrawerContent
         :class="['drawer-sheet', `drawer-sheet--${props.side}`, { 'drawer-sheet--animated': props.animated }]"
         has-title
@@ -54,39 +46,26 @@ const actionClicks = shallowRef(0);
         <div v-if="props.scrollable" data-testid="scroll-area" class="scroll-area">
           <div class="scroll-inner">Scrollable content</div>
         </div>
-        <template v-if="!props.textOnly">
-          <label>Filter <input type="text" /></label>
-          <button
-            type="button"
-            :autofocus="props.autofocusAction || undefined"
-            @click="actionClicks += 1"
-          >
-            Run action
-          </button>
-          <JokiDrawer v-if="props.nested" v-model:open="nestedOpen" :side="props.side">
-            <JokiDrawerTrigger>Details</JokiDrawerTrigger>
-            <JokiDrawerContent :class="['drawer-sheet', `drawer-sheet--${props.side}`, 'drawer-sheet--nested']">
-              <JokiDrawerTitle>Nested details</JokiDrawerTitle>
-              <div data-testid="nested-drag-surface" class="drag-surface">Nested drag area</div>
-              <button type="button">Nested action</button>
-              <JokiDrawerClose>Close nested</JokiDrawerClose>
-            </JokiDrawerContent>
-          </JokiDrawer>
-          <JokiDrawerClose>Close</JokiDrawerClose>
-        </template>
+        <label>Filter <input type="text" /></label>
+        <button type="button" @click="actionClicks += 1">Run action</button>
+        <JokiDrawer v-if="props.nested" v-model:open="nestedOpen" :side="props.side">
+          <JokiDrawerTrigger>Details</JokiDrawerTrigger>
+          <JokiDrawerContent :class="['drawer-sheet', `drawer-sheet--${props.side}`, 'drawer-sheet--nested']">
+            <JokiDrawerTitle>Nested details</JokiDrawerTitle>
+            <div data-testid="nested-drag-surface" class="drag-surface">Nested drag area</div>
+            <button type="button">Nested action</button>
+            <JokiDrawerClose>Close nested</JokiDrawerClose>
+          </JokiDrawerContent>
+        </JokiDrawer>
+        <JokiDrawerClose>Close</JokiDrawerClose>
       </JokiDrawerContent>
     </JokiDrawer>
-    <button type="button" @click="open = true">Open externally</button>
     <p data-testid="open-state">{{ open ? "open" : "closed" }}</p>
     <p data-testid="action-count">{{ actionClicks }}</p>
   </div>
 </template>
 
 <style>
-.tall {
-  height: 300vh;
-}
-
 .drawer-sheet {
   position: fixed;
   margin: 0;

@@ -1,7 +1,7 @@
 /* Pointer swipe driver for JokiDrawer: connects DOM pointer and touch-arbitration events, WAAPI spring animations,
    and `--joki-drawer-progress` to `drawerGestureMachine`.
 
-   The pointer capture, touch-scroll arbitration, ignored interactive targets, and WAAPI `linear()` spring sampling
+   The pointer capture, touch-scroll arbitration, ignored interactive targets, and WAAPI sampled spring keyframes
    follow ui-sdk's pointer sheet driver (https://github.com/vercel-labs/ui,
    packages/core/src/foundation/popups/sheet-pointer.ts, commit c4d98a8). ui-sdk is Copyright 2026 Vercel, Inc.,
    licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
@@ -20,7 +20,6 @@ import {
   settleTime,
   sizeAlong,
   solveSpring,
-  springLinearEasing,
   translateValue,
 } from "./drawer-gesture.js";
 import { drawerGestureMachine, type SettleMotion } from "./drawer-machine.js";
@@ -47,14 +46,6 @@ function ownsTarget(dialog: HTMLDialogElement, target: EventTarget | null): bool
 
 function isIgnoredTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(IGNORED_TARGETS) !== null;
-}
-
-function supportsLinearEasing(): boolean {
-  return (
-    typeof CSS !== "undefined" &&
-    typeof CSS.supports === "function" &&
-    CSS.supports("animation-timing-function", "linear(0, 1)")
-  );
 }
 
 function canYieldToScroll(target: EventTarget | null, dialog: HTMLDialogElement | null, side: JokiDrawerSide, dy: number): boolean {
@@ -115,16 +106,10 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       queueMicrotask(onFinish);
       return;
     }
-    const animation =
-      Math.abs(motion.to - motion.from) < 1 || !supportsLinearEasing()
-        ? element.animate(
-            { translate: sampleTranslate(side, size, motion.to, solver, duration) },
-            { duration, fill: "backwards" },
-          )
-        : element.animate(
-            { translate: [translateValue(side, size - motion.from), translateValue(side, size - motion.to)] },
-            { duration, easing: springLinearEasing(solver, motion.from, motion.to, duration), fill: "backwards" },
-          );
+    const animation = element.animate(
+      { translate: sampleTranslate(side, size, motion.to, solver, duration) },
+      { duration, fill: "backwards" },
+    );
     activeAnimation = animation;
     animation.onfinish = () => {
       if (activeAnimation === animation) {
@@ -138,7 +123,9 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
     input: {
       getElement: () => dialog.value,
       isOpen: () => open.value,
+      isDismissible: options.dismissible,
       isReducedMotion: () => prefersReducedMotion(dialog.value),
+      shouldYieldToScroll: (target, side, dy) => canYieldToScroll(target, dialog.value, side, dy),
       attachPointer: (time, y) => {
         detachPointer();
         tracker.reset();
@@ -156,9 +143,6 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
         };
       },
       detachPointer,
-      holdPosition: (side, size, extent) => {
-        writeTranslate(side, size, extent);
-      },
       beginDrag: (pointerId, side, size, extent) => {
         const element = dialog.value;
         if (element === null) return;
@@ -234,12 +218,11 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       side,
       size,
       time: event.timeStamp,
-      dismissible: options.dismissible(),
     });
   }
 
   function onPointermove(event: PointerEvent): void {
-    const { pointerId, side, originTarget } = actor.getSnapshot().context;
+    const { pointerId, side } = actor.getSnapshot().context;
     if (event.pointerId !== pointerId) return;
     const coalesced = event.getCoalescedEvents?.();
     const samples = coalesced && coalesced.length > 0 ? coalesced : [event];
@@ -247,16 +230,7 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       tracker.add(sample.timeStamp, axisPoint(side, sample.clientX, sample.clientY).y);
     }
     const point = axisPoint(side, event.clientX, event.clientY);
-    actor.send({
-      type: "POINTER_MOVE",
-      pointerId: event.pointerId,
-      x: point.x,
-      y: point.y,
-      time: event.timeStamp,
-      dismissible: options.dismissible(),
-      reducedMotion: prefersReducedMotion(dialog.value),
-      shouldYieldToScroll: (dy) => canYieldToScroll(originTarget, dialog.value, side, dy),
-    });
+    actor.send({ type: "POINTER_MOVE", pointerId: event.pointerId, x: point.x, y: point.y });
   }
 
   function onTouchmove(event: TouchEvent): void {
@@ -279,24 +253,12 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
 
   function onPointerup(event: PointerEvent): void {
     if (event.pointerId !== actor.getSnapshot().context.pointerId) return;
-    actor.send({
-      type: "POINTER_UP",
-      pointerId: event.pointerId,
-      time: event.timeStamp,
-      velocity: tracker.velocity(event.timeStamp),
-      dismissible: options.dismissible(),
-      reducedMotion: prefersReducedMotion(dialog.value),
-    });
+    actor.send({ type: "POINTER_UP", pointerId: event.pointerId, velocity: tracker.velocity(event.timeStamp) });
   }
 
   function onPointercancel(event: PointerEvent): void {
     if (event.pointerId !== actor.getSnapshot().context.pointerId) return;
-    actor.send({
-      type: "POINTER_CANCEL",
-      pointerId: event.pointerId,
-      time: event.timeStamp,
-      reducedMotion: prefersReducedMotion(dialog.value),
-    });
+    actor.send({ type: "POINTER_CANCEL", pointerId: event.pointerId });
   }
 
   watch(open, (shown) => {
