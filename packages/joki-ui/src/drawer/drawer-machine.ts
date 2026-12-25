@@ -23,7 +23,7 @@ export interface DrawerGestureInput {
   readonly getElement: () => HTMLDialogElement | null;
   readonly isOpen: () => boolean;
   readonly isReducedMotion: () => boolean;
-  readonly attachPointer: () => void;
+  readonly attachPointer: (time: number, y: number) => void;
   readonly detachPointer: () => void;
   readonly holdPosition: (side: JokiDrawerSide, size: number, extent: number) => void;
   readonly beginDrag: (pointerId: number, side: JokiDrawerSide, size: number, extent: number) => void;
@@ -45,6 +45,7 @@ interface DrawerGestureContext {
   readonly originTarget: EventTarget | null;
   readonly originX: number;
   readonly originY: number;
+  readonly originTime: number;
   readonly slop: number;
   readonly anchorY: number;
   readonly anchorExtent: number;
@@ -70,7 +71,9 @@ type DrawerGestureEvent =
       readonly pointerId: number;
       readonly x: number;
       readonly y: number;
+      readonly time: number;
       readonly dismissible: boolean;
+      readonly reducedMotion: boolean;
       readonly shouldYieldToScroll: (dy: number) => boolean;
     }
   | {
@@ -187,7 +190,8 @@ export const drawerGestureMachine = setup({
     suppressNextClick: suppressNextClickActor,
   },
   actions: {
-    attachPointer: ({ context }: { context: DrawerGestureContext }) => context.input.attachPointer(),
+    attachPointer: ({ context }: { context: DrawerGestureContext }) =>
+      context.input.attachPointer(context.originTime, context.originY),
     detachPointer: ({ context }: { context: DrawerGestureContext }) => context.input.detachPointer(),
     holdPosition: ({ context }: { context: DrawerGestureContext }) =>
       context.input.holdPosition(context.side, context.size, context.extent),
@@ -231,6 +235,7 @@ export const drawerGestureMachine = setup({
     originTarget: null,
     originX: 0,
     originY: 0,
+    originTime: 0,
     slop: DRAWER_PHYSICS.mouseSlop,
     anchorY: 0,
     anchorExtent: 0,
@@ -254,6 +259,7 @@ export const drawerGestureMachine = setup({
                 originTarget: event.target,
                 originX: event.x,
                 originY: event.y,
+                originTime: event.time,
                 slop: event.slop,
                 anchorY: event.y,
                 anchorExtent: event.size,
@@ -321,11 +327,25 @@ export const drawerGestureMachine = setup({
                 enq(args.actions.holdPosition, args);
               },
               on: {
-                POINTER_MOVE: ({ context, event }) => {
+                POINTER_MOVE: (args, enq) => {
+                  const { context, event } = args;
                   if (event.pointerId !== context.pointerId) return undefined;
                   const dx = event.x - context.originX;
                   const dy = event.y - context.originY;
                   if (Math.max(Math.abs(dx), Math.abs(dy)) < context.slop) return undefined;
+                  if (Math.abs(dx) > Math.abs(dy) || event.shouldYieldToScroll(dy)) {
+                    const motion = makeSettleMotion(context.extent, context.size, 0, event.time);
+                    if (event.reducedMotion || Math.abs(motion.to - motion.from) < 0.5) {
+                      enq(args.actions.finishSettle, args);
+                      return {
+                        target: "#drawerGesture.gesture.idle",
+                        context: { ...context, extent: context.size },
+                      };
+                    }
+                    const nextContext = { ...context, settle: motion };
+                    enq(args.actions.startSettle, { ...args, context: nextContext });
+                    return { target: "#drawerGesture.gesture.settling", context: nextContext };
+                  }
                   const extent = constrainExtent(
                     context.anchorExtent + (context.anchorY - event.y),
                     context.size,
@@ -453,6 +473,7 @@ export const drawerGestureMachine = setup({
                   originTarget: event.target,
                   originX: event.x,
                   originY: event.y,
+                  originTime: event.time,
                   slop: event.slop,
                   anchorY: event.y,
                   anchorExtent,

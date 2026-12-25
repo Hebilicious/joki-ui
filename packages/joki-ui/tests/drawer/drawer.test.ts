@@ -70,6 +70,7 @@ function createTimedPointerEvent(type: string, init: PointerEventInit, timeStamp
 
 interface SwipeOptions {
   readonly target: Element;
+  readonly moveTarget?: EventTarget;
   readonly side: JokiDrawerSide;
   readonly distance: number;
   readonly steps?: number;
@@ -84,6 +85,7 @@ interface SwipeOptions {
 async function performSwipe(options: SwipeOptions): Promise<void> {
   const {
     target,
+    moveTarget = target,
     side,
     distance,
     steps = 4,
@@ -106,7 +108,7 @@ async function performSwipe(options: SwipeOptions): Promise<void> {
   for (let step = 1; step <= steps; step++) {
     time += stepMs;
     const ratio = step / steps;
-    target.dispatchEvent(
+    moveTarget.dispatchEvent(
       createTimedPointerEvent(
         "pointermove",
         { ...common, clientX: startX + dx * ratio, clientY: startY + dy * ratio },
@@ -120,7 +122,7 @@ async function performSwipe(options: SwipeOptions): Promise<void> {
   }
 
   time += holdBeforeUpMs;
-  target.dispatchEvent(
+  moveTarget.dispatchEvent(
     createTimedPointerEvent(
       cancel ? "pointercancel" : "pointerup",
       { ...common, clientX: startX + dx, clientY: startY + dy },
@@ -518,7 +520,7 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     await closed(element);
   });
 
-  test("an unrelated second pointer cannot pollute the active pointer's release velocity", async () => {
+  test("an unrelated second pointer (including a second primary pointerdown) cannot pollute or erase the active pointer's velocity", async () => {
     renderSheet({ side: "bottom" });
     const element = await openWithTrigger();
     const surface = within(element).getByTestId("drag-surface");
@@ -540,9 +542,28 @@ describe("JokiDrawer, swipe gestures and sides", () => {
       createTimedPointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: x, clientY: y + 30 }, now + 110),
     );
     await nextTick();
-
     expect(openState()).toBe("open");
-    expect(element.open).toBe(true);
+    await waitFor(() => expect(element.getAnimations().length).toBe(0));
+
+    const flickStart = performance.now();
+    surface.dispatchEvent(
+      createTimedPointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y }, flickStart),
+    );
+    surface.dispatchEvent(
+      createTimedPointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y + 25 }, flickStart + 8),
+    );
+    surface.dispatchEvent(
+      createTimedPointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 11, pointerType: "touch", clientX: x, clientY: y }, flickStart + 10),
+    );
+    surface.dispatchEvent(
+      createTimedPointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y + 55 }, flickStart + 16),
+    );
+    surface.dispatchEvent(
+      createTimedPointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y + 55 }, flickStart + 16),
+    );
+    await nextTick();
+    expect(openState()).toBe("closed");
+    await closed(element);
   });
 
   test("a controlled owner that rejects swipe dismissal causes the drawer to spring back open and stay interactive", async () => {
@@ -652,15 +673,17 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(element.open).toBe(true);
   });
 
-  test("a pointer or touch drag inside a scrolled container yields to scrolling when not at the start edge", async () => {
+  test("a pointer or touch drag inside a scrolled container yields to scrolling even when moves leave the container or occur during spring-back", async () => {
     renderSheet({ side: "bottom", scrollable: true });
     const element = await openWithTrigger();
     const scrollArea = within(element).getByTestId("scroll-area");
+    const dragSurface = within(element).getByTestId("drag-surface");
     scrollArea.scrollTop = 100;
 
     let sawDraggingWhileScrolled = false;
     await performSwipe({
       target: scrollArea,
+      moveTarget: dragSurface,
       side: "bottom",
       distance: 200,
       holdBeforeUpMs: 50,
@@ -671,6 +694,28 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(sawDraggingWhileScrolled).toBe(false);
     expect(openState()).toBe("open");
     expect(element.open).toBe(true);
+
+    await performSwipe({
+      target: dragSurface,
+      side: "bottom",
+      distance: 70,
+      holdBeforeUpMs: 50,
+    });
+    expect(element.getAnimations().length).toBeGreaterThan(0);
+    let sawDraggingDuringSpringScroll = false;
+    await performSwipe({
+      target: scrollArea,
+      moveTarget: dragSurface,
+      side: "bottom",
+      distance: 200,
+      holdBeforeUpMs: 50,
+      onMidDrag: () => {
+        sawDraggingDuringSpringScroll = element.hasAttribute("data-dragging");
+      },
+    });
+    expect(sawDraggingDuringSpringScroll).toBe(false);
+    expect(openState()).toBe("open");
+    await waitFor(() => expect(element.getAnimations().length).toBe(0));
 
     const rect = scrollArea.getBoundingClientRect();
     const x = rect.left + rect.width / 2;

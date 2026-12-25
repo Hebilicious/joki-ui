@@ -139,8 +139,10 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       getElement: () => dialog.value,
       isOpen: () => open.value,
       isReducedMotion: () => prefersReducedMotion(dialog.value),
-      attachPointer: () => {
+      attachPointer: (time, y) => {
         detachPointer();
+        tracker.reset();
+        tracker.add(time, y);
         const doc = dialog.value?.ownerDocument ?? document;
         doc.addEventListener("pointermove", onPointermove, true);
         doc.addEventListener("pointerup", onPointerup, true);
@@ -221,8 +223,6 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
     const size = sizeAlong(element, side);
     if (size <= 0) return;
     const point = axisPoint(side, event.clientX, event.clientY);
-    tracker.reset();
-    tracker.add(event.timeStamp, point.y);
     const slop = event.pointerType === "mouse" ? DRAWER_PHYSICS.mouseSlop : DRAWER_PHYSICS.touchSlop;
     actor.send({
       type: "POINTER_DOWN",
@@ -252,7 +252,9 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       pointerId: event.pointerId,
       x: point.x,
       y: point.y,
+      time: event.timeStamp,
       dismissible: options.dismissible(),
+      reducedMotion: prefersReducedMotion(dialog.value),
       shouldYieldToScroll: (dy) => canYieldToScroll(originTarget, dialog.value, side, dy),
     });
   }
