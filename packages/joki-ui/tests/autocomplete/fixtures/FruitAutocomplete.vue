@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
+import { shallowRef } from "vue";
 import JokiAutocomplete from "../../../src/autocomplete/JokiAutocomplete.vue";
 import JokiAutocompleteClear from "../../../src/autocomplete/JokiAutocompleteClear.vue";
 import JokiAutocompleteContent from "../../../src/autocomplete/JokiAutocompleteContent.vue";
@@ -13,7 +13,6 @@ import JokiAutocompleteStatus from "../../../src/autocomplete/JokiAutocompleteSt
 import JokiAutocompleteTrigger from "../../../src/autocomplete/JokiAutocompleteTrigger.vue";
 import type {
   AutocompleteFilter,
-  AutocompleteOpenChangeDetails,
   AutocompleteStatus,
   AutocompleteSubmitDetails,
   AutocompleteValueChangeDetails,
@@ -44,7 +43,6 @@ const props = withDefaults(
     readonly readonly?: boolean;
     readonly required?: boolean;
     readonly name?: string | undefined;
-    readonly keepClearMounted?: boolean;
     readonly preventSubmit?: boolean;
     readonly cancelValueChange?: ((value: string, details: AutocompleteValueChangeDetails) => boolean) | undefined;
   }>(),
@@ -63,7 +61,6 @@ const props = withDefaults(
     readonly: false,
     required: false,
     name: "fruit",
-    keepClearMounted: false,
     preventSubmit: false,
     cancelValueChange: undefined,
   },
@@ -72,13 +69,10 @@ const props = withDefaults(
 const emit = defineEmits<{
   "update:modelValue": [value: string];
   valueChange: [value: string, details: AutocompleteValueChangeDetails];
-  openChange: [open: boolean, details: AutocompleteOpenChangeDetails];
-  submit: [value: string, details: AutocompleteSubmitDetails];
   loadMore: [];
 }>();
 
 const submitted = shallowRef("");
-const submitCalls = shallowRef<string[]>([]);
 
 function onFormSubmit(event: SubmitEvent): void {
   event.preventDefault();
@@ -91,10 +85,8 @@ function handleValueChange(value: string, details: AutocompleteValueChangeDetail
   emit("valueChange", value, details);
 }
 
-function handleSubmit(value: string, details: AutocompleteSubmitDetails): void {
-  submitCalls.value = [...submitCalls.value, value];
+function handleSubmit(_value: string, details: AutocompleteSubmitDetails): void {
   if (props.preventSubmit) details.event?.preventDefault();
-  emit("submit", value, details);
 }
 
 function groupEntries(visible: readonly FruitOption[]) {
@@ -107,8 +99,6 @@ function groupEntries(visible: readonly FruitOption[]) {
   });
   return [...byGroup].map(([name, entries]) => ({ name, entries }));
 }
-
-const formName = computed(() => props.name);
 </script>
 
 <template>
@@ -128,18 +118,17 @@ const formName = computed(() => props.name);
         :disabled="disabled"
         :readonly="readonly"
         :required="required"
-        :name="formName"
+        :name="name"
         :placement="{ align: 'start', offset: 6, padding: 8 }"
         @update:model-value="$emit('update:modelValue', $event)"
         @value-change="handleValueChange"
-        @open-change="(open, details) => $emit('openChange', open, details)"
         @submit="handleSubmit"
         @load-more="$emit('loadMore')"
         v-slot="{ items: visible }"
       >
         <JokiAutocompleteInput aria-label="Fruit" />
         <JokiAutocompleteTrigger aria-label="Show fruits">▾</JokiAutocompleteTrigger>
-        <JokiAutocompleteClear :keep-mounted="keepClearMounted" aria-label="Clear">×</JokiAutocompleteClear>
+        <JokiAutocompleteClear aria-label="Clear">×</JokiAutocompleteClear>
         <JokiAutocompleteContent>
           <JokiAutocompleteStatus v-slot="{ status: currentStatus, count }">
             <template v-if="currentStatus === 'loading'">Loading fruits...</template>
@@ -171,7 +160,6 @@ const formName = computed(() => props.name);
       <button type="submit">Submit</button>
       <button type="reset">Reset</button>
       <output aria-label="Submitted">{{ submitted }}</output>
-      <output aria-label="SubmitCalls">{{ submitCalls.join(",") }}</output>
     </form>
     <button type="button">After</button>
   </div>

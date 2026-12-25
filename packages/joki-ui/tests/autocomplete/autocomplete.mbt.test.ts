@@ -174,7 +174,7 @@ describe("JokiAutocomplete model-based tests", () => {
             ({ event, snapshots }) =>
               event.type === "TYPE" &&
               event.char === "l" &&
-              snapshots.at(-1)!.matches({ open: "inlineCompleted" }) &&
+              snapshots.at(-1)!.matches({ open: "previewing" }) &&
               snapshots.at(-1)!.context.value === "lemon",
             ({ event, snapshots }) =>
               event.type === "ESCAPE" &&
@@ -185,7 +185,8 @@ describe("JokiAutocomplete model-based tests", () => {
             ({ event, snapshots }) =>
               event.type === "TYPE" &&
               event.char === "l" &&
-              snapshots.at(-1)!.matches({ open: "inlineCompleted" }),
+              snapshots.at(-1)!.matches({ open: "previewing" }) &&
+              snapshots.at(-1)!.context.value === "lemon",
             ({ event, snapshots }) =>
               event.type === "ACCEPT_INLINE" &&
               snapshots.at(-1)!.matches({ open: "idle" }),

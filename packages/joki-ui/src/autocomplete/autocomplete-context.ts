@@ -22,8 +22,7 @@ export type AutocompleteValueChangeReason =
   | "list-navigation"
   | "escape-key"
   | "clear-press"
-  | "reset"
-  | "imperative";
+  | "reset";
 
 export interface AutocompleteValueChangeDetails {
   readonly reason: AutocompleteValueChangeReason;
@@ -39,29 +38,10 @@ export type AutocompleteQueryChangeReason =
   | "accept-inline"
   | "clear-press"
   | "reset"
-  | "sync"
-  | "imperative";
+  | "sync";
 
 export interface AutocompleteQueryChangeDetails {
   readonly reason: AutocompleteQueryChangeReason;
-}
-
-export type AutocompleteOpenChangeReason =
-  | "trigger-press"
-  | "trigger-focus"
-  | "input-change"
-  | "input-commit"
-  | "item-press"
-  | "outside-press"
-  | "escape-key"
-  | "focus-out"
-  | "clear-press"
-  | "reset"
-  | "imperative";
-
-export interface AutocompleteOpenChangeDetails {
-  readonly reason: AutocompleteOpenChangeReason;
-  readonly event?: Event | undefined;
 }
 
 export interface AutocompleteSubmitDetails {
@@ -87,7 +67,7 @@ export interface AutocompleteFamily {
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly hasClearableContent: () => boolean;
-  readonly dismiss: (reason?: AutocompleteOpenChangeReason, event?: Event) => void;
+  readonly dismiss: () => void;
   readonly inputBindings: AutocompleteApi["inputBindings"];
   readonly triggerBindings: AutocompleteApi["triggerBindings"];
   readonly clearBindings: AutocompleteApi["clearBindings"];

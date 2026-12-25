@@ -1,5 +1,5 @@
-// Explicit state machine for JokiAutocomplete popup lifecycle, inline-completion and arrow-preview
-// modes, key-based highlight tracking, and paginated loadMore deduplication.
+// Explicit state machine for JokiAutocomplete popup lifecycle, provisional inline/arrow preview
+// accept-vs-revert modes, key-based highlight tracking, and paginated loadMore deduplication.
 //
 // Designed from Vercel's ui-sdk Autocomplete (https://github.com/vercel-labs/ui,
 // packages/core/src/components/autocomplete/autocomplete-api.ts and foundation/lists/autocomplete-core.ts,
@@ -8,7 +8,7 @@
 // joki-ui's code is its own, written for Vue Vapor and XState v6.
 
 import { setup, types } from "xstate";
-import type { AutocompleteOpenChangeReason, AutocompleteStatus } from "./autocomplete-context.js";
+import type { AutocompleteStatus } from "./autocomplete-context.js";
 
 export type AutocompleteHighlightSource = "none" | "user" | "auto";
 
@@ -24,7 +24,6 @@ export interface AutocompleteMachineContext {
   readonly highlightedKey: string | null;
   readonly highlightSource: AutocompleteHighlightSource;
   readonly lastLoadMoreSignature: string | null;
-  readonly lastOpenReason: AutocompleteOpenChangeReason;
 }
 
 export type AutocompleteMachineEvent =
@@ -35,7 +34,6 @@ export type AutocompleteMachineEvent =
       readonly lastItemKey: string | null;
       readonly itemsSignature: string | null;
       readonly status: AutocompleteStatus;
-      readonly reason: AutocompleteOpenChangeReason;
     }
   | {
       readonly type: "INPUT";
@@ -72,10 +70,7 @@ export type AutocompleteMachineEvent =
       readonly type: "ESCAPE";
       readonly event?: Event | undefined;
     }
-  | {
-      readonly type: "DISMISS";
-      readonly reason: AutocompleteOpenChangeReason;
-    }
+  | { readonly type: "DISMISS" }
   | { readonly type: "CLEAR" };
 
 type Payload<Type extends AutocompleteMachineEvent["type"]> = Omit<
@@ -112,25 +107,16 @@ function maybeTriggerLoadMore(
   return context.lastLoadMoreSignature;
 }
 
-function closedContext(
-  context: AutocompleteMachineContext,
-  reason: AutocompleteOpenChangeReason,
-): AutocompleteMachineContext {
-  return {
-    ...context,
-    highlightedKey: null,
-    highlightSource: "none",
-    lastOpenReason: reason,
-  };
-}
-
-function closeToClosed(
-  context: AutocompleteMachineContext,
-  reason: AutocompleteOpenChangeReason,
-  run?: () => void,
-) {
+function closeToClosed(context: AutocompleteMachineContext, run?: () => void) {
   run?.();
-  return { target: "#jokiAutocomplete.closed" as const, context: closedContext(context, reason) };
+  return {
+    target: "#jokiAutocomplete.closed" as const,
+    context: {
+      ...context,
+      highlightedKey: null,
+      highlightSource: "none" as const,
+    },
+  };
 }
 
 function syncedLoadMoreSignature(
@@ -140,11 +126,11 @@ function syncedLoadMoreSignature(
   return itemsSignature !== lastLoadMoreSignature ? null : lastLoadMoreSignature;
 }
 
-function inputContext(
+function inputTransition(
   context: AutocompleteMachineContext,
   event: Extract<AutocompleteMachineEvent, { type: "INPUT" }>,
   enqueueLoadMore: () => void,
-): AutocompleteMachineContext {
+) {
   const lastLoadMoreSignature = maybeTriggerLoadMore(
     context,
     event.highlightedKey,
@@ -154,11 +140,13 @@ function inputContext(
     enqueueLoadMore,
   );
   return {
-    ...context,
-    highlightedKey: event.highlightedKey,
-    highlightSource: event.highlightSource,
-    lastLoadMoreSignature,
-    lastOpenReason: "input-change",
+    target: event.completed ? ("#jokiAutocomplete.open.previewing" as const) : ("#jokiAutocomplete.open.idle" as const),
+    context: {
+      ...context,
+      highlightedKey: event.highlightedKey,
+      highlightSource: event.highlightSource,
+      lastLoadMoreSignature,
+    },
   };
 }
 
@@ -233,7 +221,6 @@ export const autocompleteMachine = setup({
     highlightedKey: null,
     highlightSource: "none",
     lastLoadMoreSignature: null,
-    lastOpenReason: "imperative",
   }),
   states: {
     closed: {
@@ -255,26 +242,22 @@ export const autocompleteMachine = setup({
               highlightedKey: event.highlightedKey,
               highlightSource: event.highlightSource,
               lastLoadMoreSignature,
-              lastOpenReason: event.reason,
             },
           };
         },
-        INPUT: (args, enq) => ({
-          target: args.event.completed ? "open.inlineCompleted" : "open.idle",
-          context: inputContext(args.context, args.event, () => enq(args.actions.loadMore, args)),
-        }),
+        INPUT: (args, enq) => inputTransition(args.context, args.event, () => enq(args.actions.loadMore, args)),
         ITEMS_SYNC: ({ context, event }) => ({
           context: {
             ...context,
             lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.itemsSignature),
           },
         }),
-        CLEAR: ({ context }) => ({ context: closedContext(context, "clear-press") }),
       },
     },
     open: {
       initial: "idle",
       on: {
+        INPUT: (args, enq) => inputTransition(args.context, args.event, () => enq(args.actions.loadMore, args)),
         HIGHLIGHT: (args, enq) =>
           highlightTransition(args.context, args.event, () => enq(args.actions.loadMore, args)),
         ITEMS_SYNC: ({ context, event }) => ({
@@ -285,72 +268,35 @@ export const autocompleteMachine = setup({
             lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.itemsSignature),
           },
         }),
-        COMMIT: ({ context }) => closeToClosed(context, "item-press"),
-        CLEAR: ({ context }) => closeToClosed(context, "clear-press"),
+        COMMIT: ({ context }) => closeToClosed(context),
+        CLEAR: ({ context }) => closeToClosed(context),
       },
       states: {
         idle: {
           on: {
-            INPUT: (args, enq) => {
-              const nextContext = inputContext(args.context, args.event, () => enq(args.actions.loadMore, args));
-              return args.event.completed ? { target: "inlineCompleted", context: nextContext } : { context: nextContext };
-            },
             COMMIT_INPUT: (args, enq) =>
-              closeToClosed(args.context, "input-commit", () =>
-                enq(args.actions.submitInput, args, { event: args.event.event }),
-              ),
-            ESCAPE: ({ context }) => closeToClosed(context, "escape-key"),
-            DISMISS: ({ context, event }) => closeToClosed(context, event.reason),
-          },
-        },
-        inlineCompleted: {
-          on: {
-            INPUT: (args, enq) => {
-              const nextContext = inputContext(args.context, args.event, () => enq(args.actions.loadMore, args));
-              return args.event.completed ? { context: nextContext } : { target: "idle", context: nextContext };
-            },
-            ACCEPT_INLINE: (args, enq) => {
-              enq(args.actions.acceptInline, args);
-              return { target: "idle" };
-            },
-            EXTERNAL_VALUE: { target: "idle" },
-            COMMIT_INPUT: (args, enq) =>
-              closeToClosed(args.context, "input-commit", () => {
-                enq(args.actions.acceptInline, args);
-                enq(args.actions.submitInput, args, { event: args.event.event });
-              }),
-            ESCAPE: (args, enq) =>
-              closeToClosed(args.context, "escape-key", () =>
-                enq(args.actions.revertToQuery, args, { event: args.event.event }),
-              ),
-            DISMISS: (args, enq) =>
-              closeToClosed(args.context, args.event.reason, () => enq(args.actions.acceptInline, args)),
+              closeToClosed(args.context, () => enq(args.actions.submitInput, args, { event: args.event.event })),
+            ESCAPE: ({ context }) => closeToClosed(context),
+            DISMISS: ({ context }) => closeToClosed(context),
           },
         },
         previewing: {
           on: {
-            INPUT: (args, enq) => {
-              const nextContext = inputContext(args.context, args.event, () => enq(args.actions.loadMore, args));
-              return args.event.completed
-                ? { target: "inlineCompleted", context: nextContext }
-                : { target: "idle", context: nextContext };
-            },
             ACCEPT_INLINE: (args, enq) => {
               enq(args.actions.acceptInline, args);
               return { target: "idle" };
             },
             EXTERNAL_VALUE: { target: "idle" },
             COMMIT_INPUT: (args, enq) =>
-              closeToClosed(args.context, "input-commit", () => {
+              closeToClosed(args.context, () => {
                 enq(args.actions.acceptInline, args);
                 enq(args.actions.submitInput, args, { event: args.event.event });
               }),
             ESCAPE: (args, enq) =>
-              closeToClosed(args.context, "escape-key", () =>
+              closeToClosed(args.context, () =>
                 enq(args.actions.revertToQuery, args, { event: args.event.event }),
               ),
-            DISMISS: (args, enq) =>
-              closeToClosed(args.context, args.event.reason, () => enq(args.actions.acceptInline, args)),
+            DISMISS: (args, enq) => closeToClosed(args.context, () => enq(args.actions.acceptInline, args)),
           },
         },
       },

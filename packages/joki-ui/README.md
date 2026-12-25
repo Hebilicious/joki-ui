@@ -483,11 +483,11 @@ stays in the field and submits directly under the input's `name`. `JokiAutocompl
 | `disabled`        | `boolean`                                                        | `false`      | Disables the input (also inherited from `JokiField` and ancestor `<fieldset disabled>`)                        |
 | `readonly`        | `boolean`                                                        | `false`      | Keeps the input focusable and submittable while blocking edits and opening the popup                           |
 | `required`        | `boolean`                                                        | `false`      | Blocks form submission while empty using native constraint validation                                          |
-| `name` / `form`   | `string`                                                         |              | Form submission attributes placed directly on `JokiAutocompleteInput` (`name` also inherited from `JokiField`) |
+| `name`            | `string`                                                         |              | Form submission name placed directly on `JokiAutocompleteInput` (also inherited from `JokiField`)              |
 | `placement`       | `PlacementOptions`                                               | `{}`         | Where the popup sits beside the input                                                                          |
 | `@value-change`   | `(value: string, details)`                                       |              | Fires before the text changes; call `details.cancel()` to reject the change                                    |
 | `@query-change`   | `(query: string, details)`                                       |              | Fires when the filter query changes (separate from inline-completion or arrow-preview text)                    |
-| `@open-change`    | `(open: boolean, details)`                                       |              | Fires when the popup opens or closes with `details.reason`                                                     |
+| `@open-change`    | `(open: boolean)`                                                |              | Fires when the popup opens or closes                                                                           |
 | `@submit`         | `(value: string, details)`                                       |              | Fires on `Enter` with no highlight, or on pick with `submitOnSelect`; call `details.event?.preventDefault()`   |
 | `@load-more`      | `()`                                                             |              | Fires when the highlight reaches the last enabled item (once per page, retrying after `"error"`)               |
 

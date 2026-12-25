@@ -21,8 +21,6 @@ export { default as JokiAutocompleteStatus } from "./autocomplete/JokiAutocomple
 export { default as JokiAutocompleteTrigger } from "./autocomplete/JokiAutocompleteTrigger.vue";
 export type {
   AutocompleteFilter,
-  AutocompleteOpenChangeDetails,
-  AutocompleteOpenChangeReason,
   AutocompleteQueryChangeDetails,
   AutocompleteQueryChangeReason,
   AutocompleteStatus,

@@ -5,7 +5,6 @@ import type { PlacementOptions } from "../shared/placement.js";
 import {
   AUTOCOMPLETE,
   type AutocompleteFilter,
-  type AutocompleteOpenChangeDetails,
   type AutocompleteQueryChangeDetails,
   type AutocompleteStatus,
   type AutocompleteSubmitDetails,
@@ -31,7 +30,6 @@ const props = withDefaults(
     readonly readonly?: boolean;
     readonly required?: boolean;
     readonly name?: string | undefined;
-    readonly form?: string | undefined;
     readonly placement?: PlacementOptions;
   }>(),
   {
@@ -49,7 +47,6 @@ const props = withDefaults(
     readonly: false,
     required: false,
     name: undefined,
-    form: undefined,
     placement: () => ({}),
   },
 );
@@ -58,7 +55,7 @@ const emit = defineEmits<{
   "update:modelValue": [value: string];
   valueChange: [value: string, details: AutocompleteValueChangeDetails];
   queryChange: [query: string, details: AutocompleteQueryChangeDetails];
-  openChange: [open: boolean, details: AutocompleteOpenChangeDetails];
+  openChange: [open: boolean];
   submit: [value: string, details: AutocompleteSubmitDetails];
   loadMore: [];
 }>();
@@ -81,13 +78,12 @@ const autocomplete = useJokiAutocomplete<Item>({
   readonly: () => props.readonly,
   required: () => props.required,
   name: () => props.name,
-  form: () => props.form,
   placement: () => props.placement,
   field,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
   onQueryChange: (query, details) => emit("queryChange", query, details),
-  onOpenChange: (open, details) => emit("openChange", open, details),
+  onOpenChange: (open) => emit("openChange", open),
   onSubmit: (value, details) => emit("submit", value, details),
   onLoadMore: () => emit("loadMore"),
 });
@@ -113,9 +109,6 @@ provideFamily(AUTOCOMPLETE, {
 
 defineExpose({
   focus: autocomplete.focus,
-  getValue: autocomplete.getValue,
-  setValue: autocomplete.setValue,
-  clear: autocomplete.clear,
 });
 </script>
 

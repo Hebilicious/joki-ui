@@ -33,8 +33,6 @@ import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import type {
   AutocompleteElements,
   AutocompleteFilter,
-  AutocompleteOpenChangeDetails,
-  AutocompleteOpenChangeReason,
   AutocompleteQueryChangeDetails,
   AutocompleteQueryChangeReason,
   AutocompleteStatus,
@@ -61,13 +59,12 @@ export interface JokiAutocompleteOptions<Item extends JokiAutocompleteItemData =
   readonly readonly: () => boolean;
   readonly required: () => boolean;
   readonly name: () => string | undefined;
-  readonly form: () => string | undefined;
   readonly placement: MaybeRefOrGetter<PlacementOptions>;
   readonly field: FieldControlBinding | null;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onValueChange: (value: string, details: AutocompleteValueChangeDetails) => void;
   readonly onQueryChange: (query: string, details: AutocompleteQueryChangeDetails) => void;
-  readonly onOpenChange: (open: boolean, details: AutocompleteOpenChangeDetails) => void;
+  readonly onOpenChange: (open: boolean) => void;
   readonly onSubmit: (value: string, details: AutocompleteSubmitDetails) => void;
   readonly onLoadMore: () => void;
 }
@@ -204,7 +201,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
   }
 
   let requestedValue = currentValue.value;
-  let lastOpenEvent: Event | undefined;
   let disposed = false;
   let resetWatcher: FormResetWatcher | undefined;
 
@@ -305,10 +301,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
 
   const isOpen = useSelector(actor, (snapshot) => snapshot.matches("open"));
   const highlightedKey = useSelector(actor, (snapshot) => snapshot.context.highlightedKey);
-  const isInlineActive = useSelector(
-    actor,
-    (snapshot) => snapshot.matches({ open: "inlineCompleted" }) || snapshot.matches({ open: "previewing" }),
-  );
+  const isPreviewing = useSelector(actor, (snapshot) => snapshot.matches({ open: "previewing" }));
 
   const activeIndex = computed(() => {
     const key = highlightedKey.value;
@@ -333,7 +326,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       if (event instanceof KeyboardEvent) event.preventDefault();
       return;
     }
-    lastOpenEvent = event;
     send({ type: "COMMIT" });
     if (options.submitOnSelect()) {
       const allowed = emitSubmit(event);
@@ -345,14 +337,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     } else if (event instanceof KeyboardEvent) {
       event.preventDefault();
     }
-  }
-
-  function applyClear(reason: AutocompleteValueChangeReason, event?: Event): boolean {
-    if (!editable()) return false;
-    if (!applyValue("", reason, { event, query: "", moveCaret: true })) return false;
-    lastOpenEvent = event;
-    send({ type: "CLEAR" });
-    return true;
   }
 
   function previewItem(target: Item): boolean {
@@ -414,8 +398,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
   function dismissFromOutside(event: PointerEvent): void {
     const target = event.target;
     if (!(target instanceof Node) || ownsTarget(target)) return;
-    lastOpenEvent = event;
-    send({ type: "DISMISS", reason: "outside-press" });
+    send({ type: "DISMISS" });
   }
 
   watch(isOpen, (open) => {
@@ -424,10 +407,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     } else {
       document.removeEventListener("pointerdown", dismissFromOutside, true);
     }
-    const reason = actor.getSnapshot().context.lastOpenReason;
-    const event = lastOpenEvent;
-    lastOpenEvent = undefined;
-    options.onOpenChange(open, { reason, event });
+    options.onOpenChange(open);
   });
 
   watch(
@@ -491,7 +471,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       if (inputEl !== null && inputEl.value !== next) {
         inputEl.value = next;
       }
-      if (isInlineActive.value) send({ type: "EXTERNAL_VALUE" });
+      if (isPreviewing.value) send({ type: "EXTERNAL_VALUE" });
     },
     { flush: "sync" },
   );
@@ -516,7 +496,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       inputEl,
       () => inputEl.form,
       () => {
-        if (isOpen.value) send({ type: "DISMISS", reason: "reset" });
+        if (isOpen.value) send({ type: "DISMISS" });
         const target = options.defaultValue() ?? "";
         applyValue(target, "reset", { query: target });
       },
@@ -538,16 +518,11 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     resetWatcher?.stop();
   });
 
-  function openWithTarget(
-    target: "first" | "last" | "none",
-    reason: AutocompleteOpenChangeReason,
-    event?: Event,
-  ): void {
+  function openWithTarget(target: "first" | "last" | "none"): void {
     if (!editable()) return;
     const list = visibleItems.value;
     const keys = enabledKeysOf(list);
     const key = target === "first" ? (keys[0] ?? null) : target === "last" ? (keys.at(-1) ?? null) : null;
-    lastOpenEvent = event;
     send({
       type: "OPEN",
       highlightedKey: key,
@@ -555,7 +530,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       lastItemKey: lastEnabledKeyOf(list),
       itemsSignature: signatureOf(list),
       status: options.status(),
-      reason,
     });
   }
 
@@ -588,7 +562,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
 
     if (event !== undefined || inputEl.matches(":focus")) {
       const auto = autoHighlightFor(text, candidates, match?.value);
-      lastOpenEvent = event;
       send({
         type: "INPUT",
         completed: hasSuffix,
@@ -611,12 +584,11 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
 
     if (event.altKey && event.key === "ArrowDown" && !isOpen.value) {
       event.preventDefault();
-      openWithTarget("none", "imperative", event);
+      openWithTarget("none");
       return;
     }
     if (event.altKey && event.key === "ArrowUp" && isOpen.value) {
       event.preventDefault();
-      lastOpenEvent = event;
       send({ type: "ESCAPE", event });
       return;
     }
@@ -626,7 +598,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       const step = event.key === "ArrowDown" ? 1 : -1;
       event.preventDefault();
       if (!isOpen.value) {
-        openWithTarget(step === -1 ? "last" : "first", "imperative", event);
+        openWithTarget(step === -1 ? "last" : "first");
         return;
       }
       core.move(step);
@@ -634,7 +606,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     }
 
     if (event.key === "ArrowRight" || event.key === "End") {
-      if (isInlineActive.value && !event.shiftKey) {
+      if (isPreviewing.value && !event.shiftKey) {
         send({ type: "ACCEPT_INLINE" });
       }
       return;
@@ -644,17 +616,13 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       if (isOpen.value && !isInputMethodKeydown(event)) {
         event.preventDefault();
         event.stopPropagation();
-        lastOpenEvent = event;
         send({ type: "ESCAPE", event });
       }
       return;
     }
 
     if (event.key === "Tab") {
-      if (isOpen.value) {
-        lastOpenEvent = event;
-        send({ type: "DISMISS", reason: "focus-out" });
-      }
+      if (isOpen.value) send({ type: "DISMISS" });
       return;
     }
 
@@ -664,7 +632,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
         if (activeIndex.value >= 0) {
           commitItem(visibleItems.value[activeIndex.value], event);
         } else {
-          lastOpenEvent = event;
           send({ type: "COMMIT_INPUT", event });
         }
       } else if (!emitSubmit(event)) {
@@ -673,9 +640,9 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     }
   }
 
-  function handleInputFocusin(event: FocusEvent): void {
+  function handleInputFocusin(): void {
     if (options.openOnFocus() && !isOpen.value && editable()) {
-      openWithTarget("none", "trigger-focus", event);
+      openWithTarget("none");
     }
   }
 
@@ -684,28 +651,28 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     const next = event.relatedTarget;
     if (next instanceof Node && ownsTarget(next)) return;
     if (next === null && !document.hasFocus()) return;
-    lastOpenEvent = event;
-    send({ type: "DISMISS", reason: "focus-out" });
+    send({ type: "DISMISS" });
   }
 
-  function handleInputClick(event: MouseEvent): void {
+  function handleInputClick(): void {
     if (options.openOnFocus() && !isOpen.value && editable()) {
-      openWithTarget("none", "trigger-press", event);
+      openWithTarget("none");
     }
   }
 
-  function handleTriggerClick(event: MouseEvent): void {
+  function handleTriggerClick(): void {
     elements.input.value?.focus({ preventScroll: true });
     if (isOpen.value) {
-      lastOpenEvent = event;
-      send({ type: "DISMISS", reason: "trigger-press" });
+      send({ type: "DISMISS" });
     } else {
-      openWithTarget("none", "trigger-press", event);
+      openWithTarget("none");
     }
   }
 
   function handleClearClick(event: MouseEvent): void {
-    if (!applyClear("clear-press", event)) return;
+    if (!editable()) return;
+    if (!applyValue("", "clear-press", { event, query: "", moveCaret: true })) return;
+    if (isOpen.value) send({ type: "CLEAR" });
     void nextTick(() => elements.input.value?.focus({ preventScroll: true }));
   }
 
@@ -723,13 +690,6 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     });
   }
 
-  const defaultAttr = computed(() => {
-    if (initialControlled !== undefined) {
-      return initialControlled !== "" ? initialControlled : undefined;
-    }
-    return options.defaultValue();
-  });
-
   const hasClearableContent = computed(() => currentValue.value !== "");
 
   return {
@@ -742,27 +702,22 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     disabled: () => disabled.value,
     readonly: () => readonly.value,
     hasClearableContent: () => hasClearableContent.value,
-    dismiss: (reason: AutocompleteOpenChangeReason = "imperative", event?: Event) => {
-      lastOpenEvent = event;
-      send({ type: "DISMISS", reason });
-    },
+    dismiss: () => send({ type: "DISMISS" }),
     focus: () => elements.input.value?.focus(),
-    getValue: () => currentValue.value,
-    setValue: (value: string) => applyValue(value, "imperative", { query: value }),
-    clear: () => {
-      if (currentValue.value === "") return false;
-      return applyClear("imperative");
-    },
     inputBindings: () => ({
       id: elements.triggerId,
       type: "text" as const,
       role: "combobox" as const,
       name: fieldName.value,
-      form: options.form(),
       autocomplete: "off",
       autocapitalize: "none",
       spellcheck: "false" as const,
-      "^value": defaultAttr.value,
+      "^value":
+        initialControlled !== undefined
+          ? initialControlled !== ""
+            ? initialControlled
+            : undefined
+          : options.defaultValue(),
       "aria-autocomplete": options.inlineComplete() ? ("both" as const) : ("list" as const),
       "aria-expanded": isOpen.value ? ("true" as const) : ("false" as const),
       "aria-controls": isOpen.value ? elements.listId : undefined,

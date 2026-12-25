@@ -10,7 +10,7 @@ trackPanel(autocomplete.elements, autocomplete.isOpen);
 const layer = useFloatingLayer({
   panel: autocomplete.elements.panel,
   active: autocomplete.isOpen,
-  dismiss: () => autocomplete.dismiss("outside-press"),
+  dismiss: autocomplete.dismiss,
   bindings: autocomplete.panelBindings,
 });
 </script>

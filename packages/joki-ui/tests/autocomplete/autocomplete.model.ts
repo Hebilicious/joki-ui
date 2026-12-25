@@ -105,7 +105,7 @@ function typedTransition(context: AutocompleteModelContext, char: "l" | "z") {
   const baseContext = { ...context, lastLoadedVisibleItems: clearedLoaded };
   const lm = maybeLoadMore(baseContext, highlightedKey, nextQuery);
   return {
-    target: hasSuffix ? ("#jokiAutocompleteWidget.open.inlineCompleted" as const) : ("#jokiAutocompleteWidget.open.idle" as const),
+    target: hasSuffix ? ("#jokiAutocompleteWidget.open.previewing" as const) : ("#jokiAutocompleteWidget.open.idle" as const),
     context: {
       ...baseContext,
       value: completed,
@@ -256,9 +256,6 @@ export const autocompleteModel = setup({
             const preferred = completionFor(event.preset, context.query)?.value;
             highlightedKey = preferred ?? enabled[0]?.value ?? null;
             highlightSource = "auto";
-          } else if (stillEnabled) {
-            highlightedKey = context.highlightedKey;
-            highlightSource = context.highlightSource;
           } else {
             highlightedKey = null;
             highlightSource = "none";
@@ -334,39 +331,6 @@ export const autocompleteModel = setup({
             DISMISS_TAB: ({ context }) => ({
               target: "#jokiAutocompleteWidget.closed",
               context: { ...context, highlightedKey: null, highlightSource: "none", focusOnInput: false },
-            }),
-          },
-        },
-        inlineCompleted: {
-          on: {
-            ACCEPT_INLINE: ({ context }) => ({
-              target: "idle",
-              context: {
-                ...context,
-                query: context.value,
-                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
-              },
-            }),
-            ESCAPE: ({ context }) => ({
-              target: "#jokiAutocompleteWidget.closed",
-              context: {
-                ...context,
-                value: context.query,
-                highlightedKey: null,
-                highlightSource: "none",
-                focusOnInput: true,
-              },
-            }),
-            DISMISS_TAB: ({ context }) => ({
-              target: "#jokiAutocompleteWidget.closed",
-              context: {
-                ...context,
-                query: context.value,
-                highlightedKey: null,
-                highlightSource: "none",
-                focusOnInput: false,
-                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
-              },
             }),
           },
         },
