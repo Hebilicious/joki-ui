@@ -195,6 +195,7 @@ export function useJokiRating(options: JokiRatingOptions) {
 
     const previous = value.value;
     if (previous === next) {
+      if (reason === "reset") actor.send({ type: "POINTER_LEAVE" });
       syncInputs();
       return false;
     }
@@ -245,7 +246,6 @@ export function useJokiRating(options: JokiRatingOptions) {
   }
 
   function reset(): void {
-    actor.send({ type: "POINTER_LEAVE" });
     commit(initial.value, "reset");
     syncInputs();
   }
