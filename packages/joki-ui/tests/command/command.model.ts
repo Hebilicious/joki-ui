@@ -1,8 +1,18 @@
 import { setup, types } from "xstate";
 
-import { commonPrefixLength, samePages } from "../../src/command/command-pages-machine.js";
 import { moveIndex, type RovingStep } from "../../src/shared/roving-focus.js";
 import { commandsForPage, type PaletteCommand } from "./fixtures/command-pages-data.js";
+
+function sameStack(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function sharedPrefix(a: readonly string[], b: readonly string[]): number {
+  const limit = Math.min(a.length, b.length);
+  let index = 0;
+  while (index < limit && a[index] === b[index]) index += 1;
+  return index;
+}
 
 export type CommandQuery = "" | "them" | "acc" | "da" | "zzz";
 
@@ -109,9 +119,9 @@ export const commandPagesModel = setup({
       };
     },
     SYNC_PAGES: ({ context, event }) => {
-      if (samePages(context.pages, event.pages)) return {};
+      if (sameStack(context.pages, event.pages)) return {};
       const nextPages = [...event.pages];
-      const prefix = commonPrefixLength(context.pages, nextPages);
+      const prefix = sharedPrefix(context.pages, nextPages);
       return {
         target: nextPages.length === 0 ? ".root" : ".nested",
         context: {

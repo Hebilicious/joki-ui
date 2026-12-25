@@ -9,7 +9,7 @@ export interface CommandPagesChangeDetails {
   readonly canceled: boolean;
 }
 
-export interface StagedPageTransition {
+export interface PendingPageSync {
   readonly nextPages: readonly string[];
   readonly nextQueries: readonly string[];
   readonly previousQuery: string;
@@ -23,7 +23,7 @@ export interface CommandPagesMachineInput {
 export interface CommandPagesMachineContext {
   readonly pages: readonly string[];
   readonly queries: readonly string[];
-  readonly staged: StagedPageTransition | null;
+  readonly pending: PendingPageSync | null;
 }
 
 export function samePages(a: readonly string[], b: readonly string[]): boolean {
@@ -54,7 +54,16 @@ export function createPagesChangeDetails(
   };
 }
 
-function targetFor(pages: readonly string[]): ".root" | ".nested" {
+export function effectivePageState(context: CommandPagesMachineContext): {
+  readonly pages: readonly string[];
+  readonly queries: readonly string[];
+} {
+  return context.pending === null
+    ? { pages: context.pages, queries: context.queries }
+    : { pages: context.pending.nextPages, queries: context.pending.nextQueries };
+}
+
+function settledTarget(pages: readonly string[]): ".root" | ".nested" {
   return pages.length === 0 ? ".root" : ".nested";
 }
 
@@ -66,8 +75,8 @@ export const commandPagesMachine = setup({
       PUSH: types<{ readonly page: string; readonly query: string }>(),
       POP: types<{}>(),
       SET_PAGES: types<{ readonly pages: readonly string[] }>(),
-      STAGE_CONTROLLED: types<{ readonly staged: StagedPageTransition }>(),
-      CLEAR_CONTROLLED: types<{ readonly expected: StagedPageTransition }>(),
+      STAGE_CONTROLLED: types<{ readonly pending: PendingPageSync }>(),
+      SYNC_EXPIRED: types<{ readonly expected: PendingPageSync }>(),
       SYNC_PAGES: types<{ readonly pages: readonly string[] }>(),
     },
   },
@@ -77,7 +86,7 @@ export const commandPagesMachine = setup({
   context: ({ input }) => ({
     pages: [...input.initialPages],
     queries: [],
-    staged: null,
+    pending: null,
   }),
   on: {
     PUSH: ({ context, event }) => ({
@@ -85,7 +94,7 @@ export const commandPagesMachine = setup({
       context: {
         pages: [...context.pages, event.page],
         queries: [...context.queries.slice(0, context.pages.length), event.query],
-        staged: null,
+        pending: null,
       },
     }),
     SET_PAGES: ({ context, event }) => {
@@ -93,47 +102,49 @@ export const commandPagesMachine = setup({
       const nextPages = [...event.pages];
       const prefix = commonPrefixLength(context.pages, nextPages);
       return {
-        target: targetFor(nextPages),
+        target: settledTarget(nextPages),
         context: {
           pages: nextPages,
           queries: context.queries.slice(0, prefix),
-          staged: null,
+          pending: null,
         },
       };
     },
     STAGE_CONTROLLED: ({ context, event }) => ({
+      target: ".awaiting",
       context: {
         ...context,
-        staged: event.staged,
+        pending:
+          context.pending === null
+            ? event.pending
+            : { ...event.pending, previousQuery: context.pending.previousQuery },
       },
     }),
-    CLEAR_CONTROLLED: ({ context, event }) =>
-      context.staged === event.expected
-        ? { context: { ...context, staged: null } }
-        : {},
     SYNC_PAGES: ({ context, event }) => {
-      if (context.staged !== null && samePages(context.staged.nextPages, event.pages)) {
+      if (context.pending !== null && samePages(context.pending.nextPages, event.pages)) {
         const nextPages = [...event.pages];
         return {
-          target: targetFor(nextPages),
+          target: settledTarget(nextPages),
           context: {
             pages: nextPages,
-            queries: context.staged.nextQueries,
-            staged: null,
+            queries: context.pending.nextQueries,
+            pending: null,
           },
         };
       }
       if (samePages(context.pages, event.pages)) {
-        return context.staged !== null ? { context: { ...context, staged: null } } : {};
+        return context.pending !== null
+          ? { target: settledTarget(context.pages), context: { ...context, pending: null } }
+          : {};
       }
       const nextPages = [...event.pages];
       const prefix = commonPrefixLength(context.pages, nextPages);
       return {
-        target: targetFor(nextPages),
+        target: settledTarget(nextPages),
         context: {
           pages: nextPages,
           queries: context.queries.slice(0, prefix),
-          staged: null,
+          pending: null,
         },
       };
     },
@@ -151,10 +162,21 @@ export const commandPagesMachine = setup({
             context: {
               pages: nextPages,
               queries: context.queries.slice(0, nextPages.length),
-              staged: null,
+              pending: null,
             },
           };
         },
+      },
+    },
+    awaiting: {
+      on: {
+        SYNC_EXPIRED: ({ context, event }) =>
+          context.pending === event.expected
+            ? {
+                target: context.pages.length === 0 ? "root" : "nested",
+                context: { ...context, pending: null },
+              }
+            : {},
       },
     },
   },

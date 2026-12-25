@@ -386,6 +386,17 @@ describe("JokiCommand pages", () => {
     expect(exposed.current?.pop()).toBe(false);
     expect(exposed.current?.setPages([])).toBe(false);
 
+    expect(exposed.current?.push("theme")).toBe(true);
+    expect(exposed.current?.push("accent")).toBe(true);
+    await waitFor(() => expect(pages.value).toEqual(["theme", "accent"]));
+    expect(commandInput().value).toBe("");
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(pages.value).toEqual(["theme"]));
+    expect(commandInput().value).toBe("");
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(pages.value).toEqual([]));
+    expect(commandInput().value).toBe("them");
+
     freezeControlled.value = true;
     await nextTick();
     await userEvent.keyboard("{Enter}");
@@ -399,6 +410,10 @@ describe("JokiCommand pages", () => {
       "back:canceled",
       "imperative:ok",
       "imperative:ok",
+      "imperative:ok",
+      "imperative:ok",
+      "back:ok",
+      "back:ok",
       "item-press:ok",
     ]);
   });
