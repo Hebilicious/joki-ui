@@ -174,21 +174,9 @@ function targetForEmpty(hasEmpty: boolean, needsSettle: boolean): string {
   return needsSettle ? "#jokiTriggerMenu.active.settling" : "#jokiTriggerMenu.active.emptyHidden";
 }
 
-function commitSelection(
-  args: {
-    readonly context: TriggerMenuMachineContext;
-    readonly event: Extract<TriggerMenuMachineEvent, { type: "COMMIT" }>;
-    readonly actions: { readonly commitSelection: unknown };
-  },
-  enq: (action: unknown, params: unknown) => void,
-) {
-  const item = args.context.items[args.context.activeIndex];
-  if (item === undefined || item.disabled || args.context.match === null) return {};
-  enq(args.actions.commitSelection, args);
-  return {
-    target: "#jokiTriggerMenu.closed",
-    context: closedContext(args.context, "item-press"),
-  };
+function canCommit(context: TriggerMenuMachineContext): boolean {
+  const item = context.items[context.activeIndex];
+  return item !== undefined && !item.disabled && context.match !== null;
 }
 
 export const triggerMenuMachine = setup({
@@ -321,7 +309,8 @@ export const triggerMenuMachine = setup({
             context.ruleIndex === event.ruleIndex;
 
           if (event.isAsync) {
-            const sameQuery = sameOrigin && context.match?.query === event.match.query && context.isAsync;
+            const sameQuery =
+              sameOrigin && context.match?.query === event.match.query && context.isAsync && !event.forceReopen;
             if (sameQuery) {
               return {
                 context: {
@@ -395,12 +384,33 @@ export const triggerMenuMachine = setup({
       states: {
         settling: {
           on: {
-            ITEMS_CHANGED: ({ context, event }) => ({
-              context: { ...context, items: event.items },
-            }),
-            SETTLED: ({ context }) => ({
-              target: context.input.hasEmpty() ? "#jokiTriggerMenu.active.open" : "#jokiTriggerMenu.active.emptyHidden",
-            }),
+            ITEMS_CHANGED: ({ context, event }) => {
+              if (event.items.length > 0) {
+                return {
+                  target: "#jokiTriggerMenu.active.open",
+                  context: {
+                    ...context,
+                    items: event.items,
+                    activeIndex: pickInitialActive(event.items, context.input.autoHighlight()),
+                    navigated: false,
+                  },
+                };
+              }
+              return { context: { ...context, items: event.items } };
+            },
+            SETTLED: ({ context }) => {
+              if (context.items.length > 0 || context.input.hasEmpty()) {
+                return {
+                  target: "#jokiTriggerMenu.active.open",
+                  context: {
+                    ...context,
+                    activeIndex: pickInitialActive(context.items, context.input.autoHighlight()),
+                    navigated: false,
+                  },
+                };
+              }
+              return { target: "#jokiTriggerMenu.active.emptyHidden" };
+            },
           },
         },
         loading: {
@@ -423,7 +433,11 @@ export const triggerMenuMachine = setup({
                 navigated: event.navigated ?? context.navigated,
               },
             }),
-            COMMIT: (args, enq) => commitSelection(args, enq as (action: unknown, params: unknown) => void),
+            COMMIT: (args, enq) => {
+              if (!canCommit(args.context)) return {};
+              enq(args.actions.commitSelection, args);
+              return { target: "#jokiTriggerMenu.closed", context: closedContext(args.context, "item-press") };
+            },
             LOAD_SUCCESS: ({ context, event }) => {
               if (context.match === null || context.match.query !== event.query) return {};
               const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
@@ -444,7 +458,9 @@ export const triggerMenuMachine = setup({
             LOAD_ERROR: ({ context, event }) => {
               if (context.match === null || context.match.query !== event.query) return {};
               return {
-                target: "#jokiTriggerMenu.active.error",
+                target: context.input.hasEmpty()
+                  ? "#jokiTriggerMenu.active.error.shown"
+                  : "#jokiTriggerMenu.active.error.settling",
                 context: {
                   ...context,
                   items: [],
@@ -480,10 +496,48 @@ export const triggerMenuMachine = setup({
                 },
               };
             },
-            COMMIT: (args, enq) => commitSelection(args, enq as (action: unknown, params: unknown) => void),
+            COMMIT: (args, enq) => {
+              if (!canCommit(args.context)) return {};
+              enq(args.actions.commitSelection, args);
+              return { target: "#jokiTriggerMenu.closed", context: closedContext(args.context, "item-press") };
+            },
           },
         },
-        error: {},
+        error: {
+          initial: "settling",
+          on: {
+            MATCH: ({ context, event }) => {
+              if (!event.isAsync) return undefined;
+              return {
+                target: "#jokiTriggerMenu.active.loading",
+                reenter: true,
+                context: {
+                  ...context,
+                  match: event.match,
+                  ruleIndex: event.ruleIndex,
+                  activeIndex: -1,
+                  navigated: false,
+                  items: [],
+                  isAsync: true,
+                  lastReason: event.reason,
+                },
+              };
+            },
+          },
+          states: {
+            settling: {
+              on: {
+                SETTLED: ({ context }) => ({
+                  target: context.input.hasEmpty()
+                    ? "#jokiTriggerMenu.active.error.shown"
+                    : "#jokiTriggerMenu.active.error.hidden",
+                }),
+              },
+            },
+            shown: {},
+            hidden: {},
+          },
+        },
         emptyHidden: {
           on: {
             ITEMS_CHANGED: ({ context, event }) => {

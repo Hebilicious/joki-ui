@@ -4,6 +4,13 @@ import { filterTriggerItems, findTriggerMatch, mapDismissed } from "../../src/tr
 
 describe("trigger-match rules", () => {
   test("respects word, start, line, and anywhere boundaries and multi-character triggers", () => {
+    expect(findTriggerMatch("/cmd", 0, [{ char: "/", boundary: "start" }])?.match).toEqual({
+      trigger: "/",
+      start: 0,
+      end: 4,
+      query: "cmd",
+    });
+    expect(findTriggerMatch(" /cmd", 0, [{ char: "/", boundary: "start" }])).toBeNull();
     expect(findTriggerMatch("hello\n/cmd", 0, [{ char: "/", boundary: "line" }])?.match).toEqual({
       trigger: "/",
       start: 6,

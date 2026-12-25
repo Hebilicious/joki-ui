@@ -432,13 +432,24 @@ describe("JokiTriggerMenu async options", () => {
     expect(queryListbox()).toBeNull();
   });
 
-  test("loader rejection enters error status cleanly", async () => {
-    const loader = () => Promise.reject(new Error("network"));
+  test("loader rejection enters error status cleanly and Ctrl+Space retries the same query", async () => {
+    let attempts = 0;
+    const loader = (query: string) => {
+      if (query === "d") {
+        attempts += 1;
+        if (attempts === 1) return Promise.reject(new Error("network"));
+      }
+      return Promise.resolve(ISSUES.filter((item) => item.label === "design"));
+    };
     render(TriggerMenuFixture, { props: { issueLoader: loader, showEmpty: true } });
     const field = textbox();
     field.focus();
-    await userEvent.keyboard("#err");
+    await userEvent.keyboard("#d");
     await waitFor(() => expect(screen.getByTestId("async-status").textContent).toBe("error"));
+
+    await userEvent.keyboard("{Control>} {/Control}");
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["design"]));
+    expect(screen.getByTestId("async-status").textContent).toBe("idle");
   });
 });
 

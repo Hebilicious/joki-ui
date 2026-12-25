@@ -199,14 +199,16 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     },
   });
 
-  const machineOpen = useSelector(
+  const inOpenOrLoading = useSelector(
     actor,
-    (snapshot) =>
-      snapshot.matches({ active: "open" }) ||
-      snapshot.matches({ active: "loading" }) ||
-      (snapshot.matches({ active: "error" }) && hasEmpty()),
+    (snapshot) => snapshot.matches({ active: "open" }) || snapshot.matches({ active: "loading" }),
   );
-  const isSettling = useSelector(actor, (snapshot) => snapshot.matches({ active: "settling" }));
+  const inErrorShown = useSelector(actor, (snapshot) => snapshot.matches({ active: { error: "shown" } }));
+  const inErrorHidden = useSelector(actor, (snapshot) => snapshot.matches({ active: { error: "hidden" } }));
+  const isSettling = useSelector(
+    actor,
+    (snapshot) => snapshot.matches({ active: "settling" }) || snapshot.matches({ active: { error: "settling" } }),
+  );
   const isActive = useSelector(actor, (snapshot) => snapshot.matches("active"));
   const match = useSelector(actor, (snapshot) => snapshot.context.match);
   const ruleIndex = useSelector(actor, (snapshot) => snapshot.context.ruleIndex);
@@ -223,6 +225,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   const isAsyncActive = useSelector(actor, (snapshot) => snapshot.context.isAsync);
   const lastReason = useSelector(actor, (snapshot) => snapshot.context.lastReason);
 
+  const machineOpen = computed(() => inOpenOrLoading.value || inErrorShown.value || (inErrorHidden.value && hasEmpty()));
   const isOpen = computed(() => {
     const controlled = controlledOpen();
     if (controlled === false) return false;
