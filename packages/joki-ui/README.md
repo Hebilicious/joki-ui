@@ -55,6 +55,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
 | `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
+| `JokiButton`      |                                                                                                                                                | WAI-ARIA button with async pending announcement |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
 | `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
@@ -860,6 +861,30 @@ Single-thumb or multi-thumb range slider with native `<input type="range">` thum
 | `@value-commit`         | `(value, details: SliderValueCommitDetails)`              |                | Fires once when a drag or key hold finishes and the value changed                   |
 
 Parts: `JokiSliderControl` (optional larger hit target), `JokiSliderTrack`, `JokiSliderRange` (`--joki-slider-range-start`, `--joki-slider-range-size`), `JokiSliderThumb` (`index`, `--joki-slider-thumb-position`), and `JokiSliderValue` (`<output>` showing the formatted value or `"min – max"`). Parts carry `data-orientation`, `data-disabled`, `data-readonly`, `data-required`, and `data-dragging`.
+
+### `JokiButton`
+
+Button primitive supporting `focusableWhenDisabled`, non-button `as` elements, async pending action tracking with delayed polite screen-reader announcements, and direct `JokiTooltip` hosting.
+
+| Prop                  | Type                               | Default     | Meaning                                                                                                   |
+| --------------------- | ---------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `type`                | `"button" \| "submit" \| "reset"`  | `"button"`  | Native button type; omitted when rendered as a non-button element                                         |
+| `disabled`            | `boolean`                          | `false`     | Disables the button (also follows an enclosing `<fieldset disabled>`)                                     |
+| `focusableWhenDisabled` | `boolean`                        | `false`     | Uses `aria-disabled="true"` instead of native `disabled` so the button stays in the tab order and can host a `JokiTooltip` |
+| `pendingAnnouncement` | `string`                           | `"Loading"` | Polite live-region text announced once a returned Promise stays pending for 1 s; `""` announces nothing   |
+| `as`                  | `string`                           | `"button"`  | Rendered element; `as="a"` with `href` stays a link, and other elements get `role="button"`, `tabindex`, and Enter/Space activation |
+
+Default slot props: `{ disabled, pending, error }`. Exposes `focus()`.
+
+```vue
+<JokiTooltip>
+  <JokiButton disabled focusable-when-disabled>Archive</JokiButton>
+  <JokiTooltipContent>Only admins can archive</JokiTooltipContent>
+</JokiTooltip>
+```
+
+- When `@click` returns a Promise, the button sets `aria-busy="true"`, `aria-disabled="true"`, and `data-pending=""`, keeps focus, refuses re-entry (and form double-submit), and clears on settle or rejection (exposing the error via the slot `error` prop until the next press).
+- When placed directly inside `JokiTooltip` (outside `JokiTooltipContent`), `JokiButton` wires up as the tooltip's trigger automatically.
 
 ### `JokiToggle` and `JokiToggleGroup`
 

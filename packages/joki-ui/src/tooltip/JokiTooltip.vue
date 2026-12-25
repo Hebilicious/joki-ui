@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
+import { provide, shallowRef } from "vue";
 import { partElements, provideFamily } from "../shared/context.js";
 import type { HoverWarmGroup } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import { TOOLTIP } from "./tooltip-context.js";
+import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
 import { useJokiTooltip, type TooltipType } from "./use-joki-tooltip.js";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -48,6 +48,8 @@ const tooltip = useJokiTooltip({
   closeOnPress: () => props.closeOnPress,
   warmGroup: props.warmGroup,
 });
+
+provide(IN_TOOLTIP_CONTENT, false);
 
 provideFamily(TOOLTIP, {
   elements,

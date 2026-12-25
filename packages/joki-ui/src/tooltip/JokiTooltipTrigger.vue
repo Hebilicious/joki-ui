@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, onUpdated, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { TOOLTIP } from "./tooltip-context.js";
+import { mergeIdTokens, TOOLTIP } from "./tooltip-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -9,14 +9,6 @@ const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "butto
 const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipTrigger", "JokiTooltip");
 const element = useTemplateRef<HTMLElement>("trigger");
-
-function mergeIdTokens(first: unknown, second: string | undefined): string | undefined {
-  const existing = typeof first === "string" ? first.trim() : "";
-  if (second === undefined) return existing !== "" ? existing : undefined;
-  if (existing === "") return second;
-  const tokens = existing.split(/\s+/);
-  return tokens.includes(second) ? existing : `${existing} ${second}`;
-}
 
 const bindings = computed(() => {
   const base = {
