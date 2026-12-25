@@ -215,6 +215,13 @@ describe("JokiRadioGroup", () => {
       expect(new FormData(form).get("plan")).toBe("pro");
 
       form.reset();
+      radio("Enterprise").click();
+      vi.runAllTimers();
+      await nextTick();
+      expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
+      expect(new FormData(form).get("plan")).toBe("enterprise");
+
+      form.reset();
       const preventSecond = (event: Event) => event.preventDefault();
       form.addEventListener("reset", preventSecond);
       form.reset();
