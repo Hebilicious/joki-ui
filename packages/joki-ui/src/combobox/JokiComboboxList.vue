@@ -1,0 +1,13 @@
+<script setup lang="ts">
+import { useFamily } from "../shared/context.js";
+import { COMBOBOX } from "./combobox-context.js";
+
+const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const combobox = useFamily(COMBOBOX, "JokiComboboxList", "JokiCombobox");
+</script>
+
+<template>
+  <component :is="props.as" v-bind="combobox.listBindings()">
+    <slot />
+  </component>
+</template>

@@ -25,7 +25,7 @@ export interface ListboxCoreOptions {
   /** Chooses the active option. */
   readonly onCommit: () => void;
   /** Reports the enabled options after they change; `activeAfterOptionsChange` says where the active option goes. */
-  readonly onOptionsChange: (enabled: readonly number[]) => void;
+  readonly onOptionsChange?: (enabled: readonly number[]) => void;
   /** Whether the list is shown. Defaults to always. */
   readonly shown?: () => boolean;
   /** Whether a step past either end wraps around to the other end. Defaults to `false`. */
@@ -79,10 +79,13 @@ export function useListboxCore(options: ListboxCoreOptions) {
     return false;
   }
 
-  watch(
-    () => enabledIndexes().join(),
-    () => options.onOptionsChange(enabledIndexes()),
-  );
+  if (options.onOptionsChange !== undefined) {
+    const onOptionsChange = options.onOptionsChange;
+    watch(
+      () => enabledIndexes().join(),
+      () => onOptionsChange(enabledIndexes()),
+    );
+  }
   watch([options.active, shown], async ([index, isShown]) => {
     if (!isShown || index < 0) return;
     await nextTick();
