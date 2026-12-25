@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.8.0...joki-ui@0.9.0) (2026-12-25)
+
+### Features
+
+- add JokiCarousel family with scroll snap, loop, and autoplay ([#105](https://github.com/Hebilicious/joki-ui/pull/105), [`dae8e28`](https://github.com/Hebilicious/joki-ui/commit/dae8e287920c298d77cca33f9a410a1c05c64597))
+- add JokiAutocomplete family ([#102](https://github.com/Hebilicious/joki-ui/pull/102), [`8e98e3a`](https://github.com/Hebilicious/joki-ui/commit/8e98e3a3d8ab0456663700d892284ab0aca73eb1))
+- add JokiListbox standalone listbox family ([#101](https://github.com/Hebilicious/joki-ui/pull/101), [`55012ff`](https://github.com/Hebilicious/joki-ui/commit/55012ff547860445f2eacec746766b814b1eee76))
+- add JokiFileInput family ([#104](https://github.com/Hebilicious/joki-ui/pull/104), [`e8c9665`](https://github.com/Hebilicious/joki-ui/commit/e8c9665bc8472572cb7cfb9122e02459cc532922))
+- add JokiPagination family with ellipsis range and page-size support ([#100](https://github.com/Hebilicious/joki-ui/pull/100), [`53ee50c`](https://github.com/Hebilicious/joki-ui/commit/53ee50c37b5328852ccaa979d8c44e4476173d47))
+
 ## [0.8.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.7.0...joki-ui@0.8.0) (2026-12-25)
 
 ### Features
