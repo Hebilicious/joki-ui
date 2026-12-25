@@ -149,7 +149,7 @@ export { default as JokiToolbarGroup } from "./toolbar/JokiToolbarGroup.vue";
 export { default as JokiToolbarInput } from "./toolbar/JokiToolbarInput.vue";
 export { default as JokiToolbarLink } from "./toolbar/JokiToolbarLink.vue";
 export { default as JokiToolbarSeparator } from "./toolbar/JokiToolbarSeparator.vue";
-export type { ToolbarOrientation } from "./toolbar/toolbar-context.js";
+export type { ToolbarOrientation } from "./toolbar/use-joki-toolbar.js";
 export { default as JokiToast } from "./toast/JokiToast.vue";
 export { default as JokiToastAction } from "./toast/JokiToastAction.vue";
 export { default as JokiToastClose } from "./toast/JokiToastClose.vue";

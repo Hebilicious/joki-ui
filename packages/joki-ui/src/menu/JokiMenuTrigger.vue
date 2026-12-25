@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { isInputMethodKeydown } from "../shared/input-method.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { MENU } from "./menu-context.js";
 
@@ -39,7 +39,7 @@ if (rovingScope !== null) {
   });
 }
 
-const HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup", "onFocus"] as const;
+const HANDLED_ATTRS = ["onClick", "onKeydown"] as const;
 
 const triggerProps = computed<Record<string, unknown>>(() => {
   const { onClick: menuClick, onKeydown: menuKeydown, ...menuAttrs } = menu.trigger;
@@ -51,16 +51,14 @@ const triggerProps = computed<Record<string, unknown>>(() => {
   return {
     ...menuAttrs,
     type: isButton ? "button" : undefined,
-    role: isButton ? undefined : "button",
     disabled: nativeDisabled ? true : undefined,
     "aria-disabled": disabled && !nativeDisabled ? "true" : undefined,
     tabindex:
       rovingScope !== null ? (focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined) : undefined,
     "data-disabled": disabled ? "" : undefined,
     "data-orientation": rovingScope !== null ? rovingScope.orientation() : undefined,
-    onFocus: (event: FocusEvent) => {
+    onFocus: () => {
       if (rovingScope !== null) rovingScope.remember(rovingKey);
-      callEventHandler(attrs.onFocus, event);
     },
     onClick: (event: MouseEvent) => {
       if (isDisabled.value) {
@@ -76,34 +74,12 @@ const triggerProps = computed<Record<string, unknown>>(() => {
       if (isDisabled.value) {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          return;
         }
-        if (rovingScope !== null) rovingScope.keydown(event, control.value);
         return;
       }
       callEventHandler(attrs.onKeydown, event);
       if (event.defaultPrevented) return;
       menuKeydown(event);
-      if (event.defaultPrevented) return;
-      if (!isButton && event.target === event.currentTarget) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          if (!event.repeat) menuClick();
-          return;
-        }
-        if (event.key === " ") {
-          event.preventDefault();
-          return;
-        }
-      }
-      if (rovingScope !== null) rovingScope.keydown(event, control.value);
-    },
-    onKeyup: (event: KeyboardEvent) => {
-      if (isDisabled.value || isInputMethodKeydown(event)) return;
-      callEventHandler(attrs.onKeyup, event);
-      if (!event.defaultPrevented && !isButton && event.target === event.currentTarget && event.key === " ") {
-        menuClick();
-      }
     },
   };
 });

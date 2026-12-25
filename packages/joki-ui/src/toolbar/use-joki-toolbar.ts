@@ -9,10 +9,11 @@
 import { computed, onMounted, onScopeDispose, shallowRef, type ShallowRef } from "vue";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { createRovingFocus, isRightToLeft, rovingStep } from "../shared/roving-focus.js";
-import type { RegisteredRovingItem, RovingScope } from "../shared/roving-scope.js";
-import type { ToolbarOrientation } from "./toolbar-context.js";
+import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
+import type { RegisteredRovingItem, RovingScope, RovingScopeOrientation } from "../shared/roving-scope.js";
 import { placeCaret } from "./toolbar-fields.js";
+
+export type ToolbarOrientation = RovingScopeOrientation;
 
 export interface JokiToolbarOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
@@ -70,35 +71,28 @@ export function useJokiToolbar(options: JokiToolbarOptions) {
     return result;
   }
 
-  const roving = createRovingFocus({
-    items: focusableElements,
-    disabled: () => false,
-    orientation,
-    loop: options.loop,
-  });
-
   function findEntry(el: Element | null): RegisteredRovingItem | undefined {
     if (el === null) return undefined;
     return items.value.find((entry) => entry.control.value === el);
   }
 
-  function keydown(event: KeyboardEvent, from: HTMLElement | null): boolean {
-    if (event.defaultPrevented || isInputMethodKeydown(event)) return false;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
-    if (from === null) return false;
+  function keydown(event: KeyboardEvent, from: HTMLElement | null): void {
+    if (event.defaultPrevented || isInputMethodKeydown(event)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (from === null) return;
     const entry = findEntry(from);
-    if (entry === undefined) return false;
-    if (entry.keepsKey?.(event)) return false;
+    if (entry === undefined || entry.keepsKey?.(event)) return;
 
     const step = rovingStep(event.key, orientation(), isRightToLeft(from));
-    if (step === undefined) return false;
-    if (!roving.keydown(event, from)) return false;
+    if (step === undefined) return;
 
-    const next = document.activeElement;
-    if (next instanceof HTMLElement && next !== from) {
-      placeCaret(next, step === "last" || step === 1);
+    event.preventDefault();
+    const target = rovingTarget(focusableElements(), from, step, options.loop());
+    if (target === undefined) return;
+    target.focus({ preventScroll: true });
+    if (target !== from) {
+      placeCaret(target, step === "last" || step === 1);
     }
-    return true;
   }
 
   function focus(): void {
@@ -109,17 +103,12 @@ export function useJokiToolbar(options: JokiToolbarOptions) {
     target?.focus();
   }
 
-  function register(entry: RegisteredRovingItem): () => void {
+  function register(entry: RegisteredRovingItem): void {
     items.value = [...items.value, entry];
-    let active = true;
-    const unregister = () => {
-      if (!active) return;
-      active = false;
+    onScopeDispose(() => {
       items.value = items.value.filter((other) => other !== entry);
       if (remembered.value === entry.key) remembered.value = undefined;
-    };
-    onScopeDispose(unregister);
-    return unregister;
+    });
   }
 
   onMounted(() => {
@@ -138,7 +127,6 @@ export function useJokiToolbar(options: JokiToolbarOptions) {
     remember: (key: string) => {
       remembered.value = key;
     },
-    keydown,
     orientation,
     disabled: () => toolbarDisabled.value,
   };

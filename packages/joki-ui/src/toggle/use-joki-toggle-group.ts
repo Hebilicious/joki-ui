@@ -147,10 +147,7 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   }
 
   function keydown(event: KeyboardEvent, from: HTMLElement | null): void {
-    if (parentScope !== null) {
-      parentScope.keydown(event, from);
-      return;
-    }
+    if (parentScope !== null) return;
     if (event.defaultPrevented || isInputMethodKeydown(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (from === null) return;

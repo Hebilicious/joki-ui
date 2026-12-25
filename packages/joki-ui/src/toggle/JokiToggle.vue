@@ -158,7 +158,6 @@ const toggleProps = computed<Record<string, unknown>>(() => {
         }
       }
       if (group !== null) group.keydown(event, control.value);
-      else if (rovingScope !== null) rovingScope.keydown(event, control.value);
     },
     onKeyup: (event: KeyboardEvent) => {
       if (event.defaultPrevented || isInputMethodKeydown(event)) return;

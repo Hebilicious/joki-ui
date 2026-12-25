@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { isInputMethodKeydown } from "../shared/input-method.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
-import { TOOLBAR } from "./toolbar-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -21,8 +20,6 @@ const props = withDefaults(
   },
 );
 const attrs = useAttrs();
-
-useFamily(TOOLBAR, "JokiToolbarLink", "JokiToolbar");
 const scope = useFamily(ROVING_SCOPE, "JokiToolbarLink", "JokiToolbar");
 
 const key = `joki-toolbar-link-${useId()}`;
@@ -38,7 +35,7 @@ scope.register({
   focusable: () => isFocusable.value,
 });
 
-const HANDLED_ATTRS = ["onClick", "onKeydown", "onFocus"] as const;
+const HANDLED_ATTRS = ["onClick", "onKeydown"] as const;
 
 const linkProps = computed<Record<string, unknown>>(() => {
   const disabled = isDisabled.value;
@@ -49,9 +46,8 @@ const linkProps = computed<Record<string, unknown>>(() => {
     "aria-disabled": disabled ? "true" : undefined,
     "data-disabled": disabled ? "" : undefined,
     "data-orientation": scope.orientation(),
-    onFocus: (event: FocusEvent) => {
+    onFocus: () => {
       scope.remember(key);
-      callEventHandler(attrs.onFocus, event);
     },
     onClick: (event: MouseEvent) => {
       if (isDisabled.value) {

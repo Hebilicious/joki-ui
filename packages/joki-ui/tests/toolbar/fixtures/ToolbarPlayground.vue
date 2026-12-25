@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef, watch } from "vue";
+import { ref, useTemplateRef } from "vue";
 import {
   JokiMenu,
   JokiMenuContent,
@@ -27,10 +27,8 @@ const props = withDefaults(
     readonly includeMenu?: boolean;
     readonly focusableWhenDisabled?: boolean;
     readonly disableFirstItem?: boolean;
-    readonly disableRedo?: boolean;
     readonly inputDisabled?: boolean;
     readonly linkDisabled?: boolean;
-    readonly menuDisabled?: boolean;
     readonly buttonAs?: string;
     readonly initialComment?: string;
   }>(),
@@ -44,10 +42,8 @@ const props = withDefaults(
     includeMenu: true,
     focusableWhenDisabled: true,
     disableFirstItem: false,
-    disableRedo: true,
     inputDisabled: false,
     linkDisabled: false,
-    menuDisabled: false,
     buttonAs: "button",
     initialComment: "hello",
   },
@@ -59,12 +55,6 @@ const emit = defineEmits<{
 }>();
 
 const isLocked = ref(props.locked);
-watch(
-  () => props.locked,
-  (next) => {
-    isLocked.value = next;
-  },
-);
 
 const styles = ref<string[]>(["bold"]);
 const align = ref<string[]>(["left"]);
@@ -140,7 +130,7 @@ function focusToolbar() {
           <JokiToolbarGroup aria-label="History">
             <JokiToolbarButton :as="props.buttonAs" @click="emit('action', 'undo')">Undo</JokiToolbarButton>
             <JokiToolbarButton
-              :disabled="props.disableRedo"
+              disabled
               :focusable-when-disabled="props.focusableWhenDisabled"
               @click="emit('action', 'redo')"
             >
@@ -154,7 +144,7 @@ function focusToolbar() {
         <JokiToolbarSeparator />
 
         <JokiMenu v-if="props.includeMenu">
-          <JokiMenuTrigger :disabled="props.menuDisabled || isLocked">Font</JokiMenuTrigger>
+          <JokiMenuTrigger :disabled="isLocked">Font</JokiMenuTrigger>
           <JokiMenuContent aria-label="Font">
             <JokiMenuItem @select="onFontSelect('Sans')">Sans</JokiMenuItem>
             <JokiMenuItem @select="onFontSelect('Serif')">Serif</JokiMenuItem>

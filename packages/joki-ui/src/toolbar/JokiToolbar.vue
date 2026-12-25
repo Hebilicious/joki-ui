@@ -2,8 +2,7 @@
 import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
-import { TOOLBAR, type ToolbarOrientation } from "./toolbar-context.js";
-import { useJokiToolbar } from "./use-joki-toolbar.js";
+import { useJokiToolbar, type ToolbarOrientation } from "./use-joki-toolbar.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -31,10 +30,6 @@ const toolbar = useJokiToolbar({
   disabled: () => props.disabled,
 });
 
-provideFamily(TOOLBAR, {
-  orientation: toolbar.orientation,
-  disabled: toolbar.disabled,
-});
 provideFamily(ROVING_SCOPE, toolbar.scope);
 
 defineExpose({ focus: () => toolbar.focus() });

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { isInputMethodKeydown } from "../shared/input-method.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
-import { TOOLBAR } from "./toolbar-context.js";
 import { fieldKeepsKey } from "./toolbar-fields.js";
 
 defineOptions({ inheritAttrs: false });
@@ -25,8 +24,6 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const attrs = useAttrs();
-
-useFamily(TOOLBAR, "JokiToolbarInput", "JokiToolbar");
 const scope = useFamily(ROVING_SCOPE, "JokiToolbarInput", "JokiToolbar");
 
 const key = `joki-toolbar-input-${useId()}`;
@@ -43,7 +40,7 @@ scope.register({
   keepsKey: (event) => fieldKeepsKey(event, control.value),
 });
 
-const HANDLED_ATTRS = ["onInput", "onKeydown", "onFocus"] as const;
+const HANDLED_ATTRS = ["onInput", "onKeydown"] as const;
 
 const inputProps = computed<Record<string, unknown>>(() => {
   const disabled = isDisabled.value;
@@ -58,9 +55,8 @@ const inputProps = computed<Record<string, unknown>>(() => {
     "aria-disabled": readonlyDisabled ? "true" : undefined,
     "data-disabled": disabled ? "" : undefined,
     "data-orientation": scope.orientation(),
-    onFocus: (event: FocusEvent) => {
+    onFocus: () => {
       scope.remember(key);
-      callEventHandler(attrs.onFocus, event);
     },
     onInput: (event: Event) => {
       if (isDisabled.value) return;

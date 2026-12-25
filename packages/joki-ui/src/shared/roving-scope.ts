@@ -20,10 +20,9 @@ export interface RegisteredRovingItem {
 }
 
 export interface RovingScope {
-  readonly register: (item: RegisteredRovingItem) => () => void;
+  readonly register: (item: RegisteredRovingItem) => void;
   readonly isTabStop: (key: string) => boolean;
   readonly remember: (key: string) => void;
-  readonly keydown: (event: KeyboardEvent, from: HTMLElement | null) => boolean;
   readonly orientation: () => RovingScopeOrientation;
   readonly disabled: () => boolean;
 }

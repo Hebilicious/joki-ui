@@ -107,7 +107,6 @@ export function focusables(scope: Element): Element[] {
   return [...scope.querySelectorAll(FOCUSABLE)].filter(
     (el) =>
       el instanceof HTMLElement &&
-      el.matches(FOCUSABLE) &&
       !el.matches(":disabled") &&
       !(el instanceof HTMLInputElement && el.type === "hidden") &&
       !isGone(el) &&

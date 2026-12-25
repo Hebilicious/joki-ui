@@ -26,7 +26,6 @@ const props = withDefaults(
 const emit = defineEmits<{
   "update:styles": [value: string[]];
   selectFont: [font: string];
-  undo: [];
 }>();
 </script>
 
@@ -44,7 +43,7 @@ const emit = defineEmits<{
       </JokiToggleGroup>
 
       <JokiToolbarGroup aria-label="Actions" :disabled="props.groupDisabled">
-        <JokiToolbarButton @click="emit('undo')">Undo</JokiToolbarButton>
+        <JokiToolbarButton>Undo</JokiToolbarButton>
         <JokiToolbarButton disabled focusable-when-disabled>Redo</JokiToolbarButton>
         <JokiToolbarButton disabled :focusable-when-disabled="false">Skipped</JokiToolbarButton>
         <JokiMenu>
