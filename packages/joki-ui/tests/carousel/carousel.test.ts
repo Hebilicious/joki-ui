@@ -623,7 +623,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     isolatePageVisibility();
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 1000 } });
-    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await userEvent.hover(screen.getByRole("button", { name: "Before" }));
     await expectShown(0);
 
     const content = document.querySelector<HTMLElement>(".carousel-content")!;
@@ -678,7 +678,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     isolatePageVisibility();
 
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 500 } });
-    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await userEvent.hover(screen.getByRole("button", { name: "Before" }));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     await nextTick();
     await Promise.resolve();
@@ -712,7 +712,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
         disabled: disabled.value,
       })),
     );
-    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await userEvent.hover(screen.getByRole("button", { name: "Before" }));
     await nextTick();
     await Promise.resolve();
     await nextTick();
@@ -742,7 +742,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     isolatePageVisibility();
 
     render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });
-    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await userEvent.hover(screen.getByRole("button", { name: "Before" }));
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     await nextTick();
     await Promise.resolve();
@@ -784,7 +784,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     );
 
     render(CarouselPlayground, { props: { playing: true, interval: 500 } });
-    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await userEvent.hover(screen.getByRole("button", { name: "Before" }));
     await nextTick();
     await Promise.resolve();
     await nextTick();
