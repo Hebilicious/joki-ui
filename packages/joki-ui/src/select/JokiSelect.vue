@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Item extends JokiSelectItem">
 import { watch } from "vue";
+import { useFieldControl } from "../field/field-context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
 import { partElements, provideFamily } from "../shared/context.js";
@@ -18,7 +19,8 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ "update:modelValue": [value: Item["value"]]; openChange: [open: boolean] }>();
 
-const elements = partElements();
+const field = useFieldControl();
+const elements = partElements(field?.id);
 const isChosen = (option: Item | undefined) => option !== undefined && option.value === props.modelValue;
 const listbox = useJokiListbox({
   trigger: elements.trigger,
@@ -30,7 +32,7 @@ const listbox = useJokiListbox({
     if (option !== undefined) emit("update:modelValue", option.value);
   },
   searchable: () => props.searchable,
-  disabled: () => props.disabled,
+  disabled: () => props.disabled || (field?.disabled() ?? false),
   placement: () => props.placement,
 });
 watch(
