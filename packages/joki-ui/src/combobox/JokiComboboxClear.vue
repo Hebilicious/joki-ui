@@ -3,16 +3,11 @@ import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { COMBOBOX } from "./combobox-context.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string; readonly keepMounted?: boolean }>(), {
-  as: "button",
-  keepMounted: false,
-});
+const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
 const combobox = useFamily(COMBOBOX, "JokiComboboxClear", "JokiCombobox");
 const element = useTemplateRef<HTMLElement>("clear");
 
-const shown = computed(
-  () => props.keepMounted || (combobox.hasClearableContent() && !combobox.disabled() && !combobox.readonly()),
-);
+const shown = computed(() => combobox.hasClearableContent() && !combobox.disabled());
 
 watch(
   element,

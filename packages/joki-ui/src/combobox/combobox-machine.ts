@@ -71,12 +71,7 @@ export type ComboboxMachineEvent =
     }
   | { readonly type: "ESCAPE" }
   | { readonly type: "DISMISS" }
-  | { readonly type: "CLEAR" }
-  | {
-      readonly type: "SCROLL_NEAR_END";
-      readonly optionsSignature: string | null;
-      readonly status: ComboboxStatus;
-    };
+  | { readonly type: "CLEAR" };
 
 type Payload<Type extends ComboboxMachineEvent["type"]> = Omit<
   Extract<ComboboxMachineEvent, { type: Type }>,
@@ -121,6 +116,18 @@ function closedContext(context: ComboboxMachineContext): ComboboxMachineContext 
   };
 }
 
+function closeToIdle(context: ComboboxMachineContext, run?: () => void) {
+  run?.();
+  return { target: "#jokiCombobox.closed" as const, context: closedContext(context) };
+}
+
+function syncedLoadMoreSignature(
+  lastLoadMoreSignature: string | null,
+  optionsSignature: string | null,
+): string | null {
+  return optionsSignature !== lastLoadMoreSignature ? null : lastLoadMoreSignature;
+}
+
 function inputContext(
   context: ComboboxMachineContext,
   event: Extract<ComboboxMachineEvent, { type: "INPUT" }>,
@@ -157,7 +164,6 @@ export const comboboxMachine = setup({
       ESCAPE: types<Payload<"ESCAPE">>(),
       DISMISS: types<Payload<"DISMISS">>(),
       CLEAR: types<Payload<"CLEAR">>(),
-      SCROLL_NEAR_END: types<Payload<"SCROLL_NEAR_END">>(),
     },
   },
   actions: {
@@ -227,8 +233,7 @@ export const comboboxMachine = setup({
         OPTIONS_SYNC: ({ context, event }) => ({
           context: {
             ...context,
-            lastLoadMoreSignature:
-              event.optionsSignature !== context.lastLoadMoreSignature ? null : context.lastLoadMoreSignature,
+            lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.optionsSignature),
           },
         }),
         CLEAR: (args, enq) => {
@@ -264,39 +269,15 @@ export const comboboxMachine = setup({
             ...context,
             highlightedKey: event.highlightedKey,
             highlightSource: event.highlightSource,
-            lastLoadMoreSignature:
-              event.optionsSignature !== context.lastLoadMoreSignature ? null : context.lastLoadMoreSignature,
+            lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.optionsSignature),
           },
         }),
         COMMIT: (args, enq) => {
           const key = args.event.key ?? args.context.highlightedKey;
           if (key === null) return {};
-          enq(args.actions.commit, args, { key });
-          return {
-            target: "closed",
-            context: closedContext(args.context),
-          };
+          return closeToIdle(args.context, () => enq(args.actions.commit, args, { key }));
         },
-        CLEAR: (args, enq) => {
-          enq(args.actions.clear, args);
-          return {
-            target: "closed",
-            context: closedContext(args.context),
-          };
-        },
-        SCROLL_NEAR_END: (args, enq) => {
-          const { context, event } = args;
-          if (!shouldLoadMore(context.lastLoadMoreSignature, event.optionsSignature, event.status)) {
-            return {};
-          }
-          enq(args.actions.loadMore, args);
-          return {
-            context: {
-              ...context,
-              lastLoadMoreSignature: event.optionsSignature,
-            },
-          };
-        },
+        CLEAR: (args, enq) => closeToIdle(args.context, () => enq(args.actions.clear, args)),
       },
       states: {
         pristine: {
@@ -308,14 +289,8 @@ export const comboboxMachine = setup({
                 context: inputContext(args.context, args.event, cleared, () => enq(args.actions.loadMore, args)),
               };
             },
-            ESCAPE: ({ context }) => ({
-              target: "#jokiCombobox.closed",
-              context: closedContext(context),
-            }),
-            DISMISS: ({ context }) => ({
-              target: "#jokiCombobox.closed",
-              context: closedContext(context),
-            }),
+            ESCAPE: ({ context }) => closeToIdle(context),
+            DISMISS: ({ context }) => closeToIdle(context),
           },
         },
         typing: {
@@ -327,20 +302,10 @@ export const comboboxMachine = setup({
               );
               return cleared !== null ? { target: "cleared", context: nextContext } : { context: nextContext };
             },
-            ESCAPE: (args, enq) => {
-              enq(args.actions.revertQuery, args, { reason: "escape-key" });
-              return {
-                target: "#jokiCombobox.closed",
-                context: closedContext(args.context),
-              };
-            },
-            DISMISS: (args, enq) => {
-              enq(args.actions.revertQuery, args, { reason: "dismiss" });
-              return {
-                target: "#jokiCombobox.closed",
-                context: closedContext(args.context),
-              };
-            },
+            ESCAPE: (args, enq) =>
+              closeToIdle(args.context, () => enq(args.actions.revertQuery, args, { reason: "escape-key" })),
+            DISMISS: (args, enq) =>
+              closeToIdle(args.context, () => enq(args.actions.revertQuery, args, { reason: "dismiss" })),
           },
         },
         cleared: {
@@ -350,24 +315,12 @@ export const comboboxMachine = setup({
                 enq(args.actions.loadMore, args),
               ),
             }),
-            ESCAPE: (args, enq) => {
-              if (args.context.restorable !== null) {
-                enq(args.actions.restoreCleared, args, { choice: args.context.restorable });
-              } else {
-                enq(args.actions.revertQuery, args, { reason: "escape-key" });
-              }
-              return {
-                target: "#jokiCombobox.closed",
-                context: closedContext(args.context),
-              };
-            },
-            DISMISS: (args, enq) => {
-              enq(args.actions.revertQuery, args, { reason: "dismiss" });
-              return {
-                target: "#jokiCombobox.closed",
-                context: closedContext(args.context),
-              };
-            },
+            ESCAPE: (args, enq) =>
+              closeToIdle(args.context, () =>
+                enq(args.actions.restoreCleared, args, { choice: args.context.restorable! }),
+              ),
+            DISMISS: (args, enq) =>
+              closeToIdle(args.context, () => enq(args.actions.revertQuery, args, { reason: "dismiss" })),
           },
         },
       },

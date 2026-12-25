@@ -29,7 +29,6 @@ export type AsyncOptionsLoader<Item> = (
 
 export interface AsyncOptionsConfig {
   readonly debounce?: number;
-  readonly query?: string;
   readonly immediate?: boolean;
   readonly minLength?: number;
 }
@@ -37,8 +36,6 @@ export interface AsyncOptionsConfig {
 interface MachineInput {
   readonly load: AsyncOptionsLoader<unknown>;
   readonly debounce: number;
-  readonly query: string;
-  readonly immediate: boolean;
   readonly minLength: number;
 }
 
@@ -107,11 +104,9 @@ function normalizePage(result: AsyncOptionsPage<unknown>): {
   readonly items: readonly unknown[];
   readonly hasMore: boolean;
 } {
-  if (Array.isArray(result)) return { items: result, hasMore: false };
-  if (typeof result === "object" && result !== null && "items" in result) {
-    return { items: result.items, hasMore: Boolean(result.hasMore) };
-  }
-  return { items: [], hasMore: false };
+  return "items" in result
+    ? { items: result.items, hasMore: Boolean(result.hasMore) }
+    : { items: result, hasMore: false };
 }
 
 function resetShortQuery(context: MachineContext, query: string): MachineContext {
@@ -132,15 +127,8 @@ function handleSetQuery(context: MachineContext, query: string, activeLoading: b
   if (isTooShort(query, context.input.minLength)) {
     return { target: "idle" as const, context: resetShortQuery(context, query) };
   }
-  if (context.input.debounce <= 0) {
-    return {
-      target: "loading" as const,
-      reenter: true,
-      context: { ...context, query, error: undefined, requestedPage: 0 },
-    };
-  }
   return {
-    target: "debouncing" as const,
+    target: context.input.debounce <= 0 ? ("loading" as const) : ("debouncing" as const),
     reenter: true,
     context: { ...context, query, error: undefined, requestedPage: 0 },
   };
@@ -157,7 +145,21 @@ function handleReload(context: MachineContext) {
   };
 }
 
-export const asyncOptionsMachine = setup({
+function handleLoadMore(context: MachineContext, nextPage: number) {
+  if (
+    !context.hasMore ||
+    context.loadedQuery !== context.query ||
+    isTooShort(context.query, context.input.minLength)
+  ) {
+    return {};
+  }
+  return {
+    target: "loading" as const,
+    context: { ...context, error: undefined, requestedPage: nextPage },
+  };
+}
+
+const asyncOptionsMachine = setup({
   schemas: {
     input: types<MachineInput>(),
     context: types<MachineContext>(),
@@ -180,7 +182,7 @@ export const asyncOptionsMachine = setup({
   initial: "idle",
   context: ({ input }) => ({
     input,
-    query: input.query,
+    query: "",
     loadedQuery: null,
     items: [],
     error: undefined,
@@ -193,20 +195,7 @@ export const asyncOptionsMachine = setup({
       on: {
         SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
         RELOAD: ({ context }) => handleReload(context),
-        LOAD_MORE: ({ context }) => {
-          if (
-            !context.hasMore ||
-            context.loadedQuery !== context.query ||
-            isTooShort(context.query, context.input.minLength)
-          ) {
-            return {};
-          }
-          return {
-            target: "loading",
-            context: { ...context, error: undefined, requestedPage: context.page + 1 },
-          };
-        },
-        CANCEL: () => ({}),
+        LOAD_MORE: ({ context }) => handleLoadMore(context, context.page + 1),
       },
     },
     debouncing: {
@@ -261,19 +250,7 @@ export const asyncOptionsMachine = setup({
       on: {
         SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
         RELOAD: ({ context }) => handleReload(context),
-        LOAD_MORE: ({ context }) => {
-          if (
-            !context.hasMore ||
-            context.loadedQuery !== context.query ||
-            isTooShort(context.query, context.input.minLength)
-          ) {
-            return {};
-          }
-          return {
-            target: "loading",
-            context: { ...context, error: undefined, requestedPage: context.requestedPage },
-          };
-        },
+        LOAD_MORE: ({ context }) => handleLoadMore(context, context.requestedPage),
         CANCEL: { target: "idle" },
       },
     },
@@ -284,7 +261,6 @@ export function useAsyncOptions<Item>(
   load: AsyncOptionsLoader<Item>,
   config: AsyncOptionsConfig = {},
 ) {
-  const query = config.query ?? "";
   const debounce = config.debounce ?? 200;
   const minLength = config.minLength ?? 0;
   const immediate = config.immediate ?? false;
@@ -293,20 +269,17 @@ export function useAsyncOptions<Item>(
     input: {
       load: load as AsyncOptionsLoader<unknown>,
       debounce,
-      query,
-      immediate,
       minLength,
     },
   });
 
-  if (immediate && !isTooShort(query, minLength)) {
+  if (immediate && !isTooShort("", minLength)) {
     onMounted(() => {
       actor.send({ type: "RELOAD" });
     });
   }
 
   const items = useSelector(actor, (snapshot) => snapshot.context.items as readonly Item[]);
-  const currentQuery = useSelector(actor, (snapshot) => snapshot.context.query);
   const error = useSelector(actor, (snapshot) => snapshot.context.error);
   const hasMore = useSelector(actor, (snapshot) => snapshot.context.hasMore);
   const status = useSelector<typeof actor, ComboboxStatus>(actor, (snapshot) => {
@@ -318,9 +291,6 @@ export function useAsyncOptions<Item>(
   return {
     get items() {
       return items.value;
-    },
-    get query() {
-      return currentQuery.value;
     },
     get status() {
       return status.value;

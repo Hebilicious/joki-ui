@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import JokiCombobox from "../../../src/combobox/JokiCombobox.vue";
-import JokiComboboxClear from "../../../src/combobox/JokiComboboxClear.vue";
 import JokiComboboxContent from "../../../src/combobox/JokiComboboxContent.vue";
 import JokiComboboxEmpty from "../../../src/combobox/JokiComboboxEmpty.vue";
 import JokiComboboxInput from "../../../src/combobox/JokiComboboxInput.vue";
@@ -22,15 +21,11 @@ const props = withDefaults(
     readonly debounce?: number;
     readonly minLength?: number;
     readonly immediate?: boolean;
-    readonly selectedLabel?: string | undefined;
-    readonly itemToLabel?: ((value: string) => string) | undefined;
   }>(),
   {
     debounce: 0,
     minLength: 0,
     immediate: false,
-    selectedLabel: undefined,
-    itemToLabel: undefined,
   },
 );
 
@@ -54,25 +49,17 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
     v-model="model"
     :options="asyncOptions.items"
     :status="asyncOptions.status"
-    :selected-label="selectedLabel"
-    :item-to-label="itemToLabel"
     @query-change="handleQueryChange"
     @load-more="asyncOptions.loadMore()"
   >
     <JokiComboboxInput aria-label="Parent issue" />
-    <JokiComboboxClear aria-label="Clear">×</JokiComboboxClear>
     <button type="button" @click="asyncOptions.reload()">Reload</button>
     <button type="button" @click="asyncOptions.cancel()">Cancel</button>
     <button type="button" @click="asyncOptions.loadMore()">Load more</button>
-    <JokiComboboxContent class="async-panel">
+    <JokiComboboxContent>
       <JokiComboboxStatus />
-      <JokiComboboxList class="async-list" aria-label="Parent issue">
-        <JokiComboboxOption
-          v-for="(item, index) in asyncOptions.items"
-          :key="item.value"
-          :index="index"
-          class="async-option"
-        >
+      <JokiComboboxList aria-label="Parent issue">
+        <JokiComboboxOption v-for="(item, index) in asyncOptions.items" :key="item.value" :index="index">
           {{ item.label }}
         </JokiComboboxOption>
       </JokiComboboxList>
@@ -80,22 +67,3 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
     </JokiComboboxContent>
   </JokiCombobox>
 </template>
-
-<style scoped>
-.async-panel {
-  max-height: 160px;
-  overflow: hidden;
-  border: 1px solid;
-  background: white;
-}
-
-.async-list {
-  display: grid;
-  max-height: 100px;
-  overflow-y: auto;
-}
-
-.async-option {
-  height: 36px;
-}
-</style>

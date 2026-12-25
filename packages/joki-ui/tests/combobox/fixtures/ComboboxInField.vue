@@ -15,19 +15,13 @@ const props = withDefaults(
   defineProps<{
     readonly options: readonly CountryOption[];
     readonly initialValue?: string | null;
-    readonly fieldDisabled?: boolean;
     readonly fieldsetDisabled?: boolean;
     readonly required?: boolean;
-    readonly invalid?: boolean | undefined;
-    readonly selectedLabel?: string | undefined;
   }>(),
   {
     initialValue: null,
-    fieldDisabled: false,
     fieldsetDisabled: false,
     required: false,
-    invalid: undefined,
-    selectedLabel: undefined,
   },
 );
 
@@ -44,9 +38,9 @@ function onSubmit(event: SubmitEvent): void {
 <template>
   <form @submit="onSubmit">
     <fieldset :disabled="fieldsetDisabled">
-      <JokiField name="country" :disabled="fieldDisabled" :invalid="invalid">
+      <JokiField name="country">
         <JokiFieldLabel>Country</JokiFieldLabel>
-        <JokiCombobox v-model="value" :options="options" :required="required" :selected-label="selectedLabel">
+        <JokiCombobox v-model="value" :options="options" :required="required">
           <JokiComboboxInput />
           <JokiComboboxContent>
             <JokiComboboxList aria-label="Country">

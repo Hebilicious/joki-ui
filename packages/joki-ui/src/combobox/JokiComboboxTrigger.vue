@@ -8,14 +8,12 @@ const combobox = useFamily(COMBOBOX, "JokiComboboxTrigger", "JokiCombobox");
 const element = useTemplateRef<HTMLElement>("trigger");
 
 onMounted(() => {
-  combobox.elements.trigger.value = element.value;
+  combobox.elements.triggerEl.value = element.value;
 });
 
 onBeforeUnmount(() => {
-  combobox.elements.trigger.value = null;
+  combobox.elements.triggerEl.value = null;
 });
-
-defineExpose({ focus: () => element.value?.focus() });
 </script>
 
 <template>

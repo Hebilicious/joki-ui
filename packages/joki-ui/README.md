@@ -339,22 +339,18 @@ local filter. `JokiCombobox` is generic over its items, `Item extends JokiCombob
 | Prop / event      | Type                                         | Default  | Meaning                                                                                                   |
 | ----------------- | -------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | `v-model`         | `Item["value"] \| null`                      | `null`   | The chosen value, or `null` when nothing is selected                                                      |
-| `v-model:query`   | `string`                                     |          | Controlled input text; uncontrolled when omitted (defaults to the chosen value's label)                   |
 | `options`         | `readonly Item[]`                            |          | The options the popup shows, supplied by the app for the current text                                     |
 | `status`          | `"idle" \| "loading" \| "error"`             | `"idle"` | Sets `aria-busy="true"` on the listbox while `"loading"` and surfaces in `JokiComboboxStatus` / `Empty`   |
-| `selectedLabel`   | `string`                                     |          | Label for a chosen value whose option is not rendered yet                                                 |
-| `itemToValue`     | `(value: Item["value"]) => string`           |          | Serializes and identifies non-string values                                                               |
 | `itemToLabel`     | `(value: Item["value"]) => string`           |          | Resolves the label of a chosen value whose option is not rendered                                         |
-| `autoHighlight`   | `boolean \| "always" \| "selected"`          | `false`  | Highlights the first enabled match on input (`true`), selected/first on open (`"always"` / `"selected"`)  |
+| `autoHighlight`   | `boolean`                                    | `false`  | Highlights the first enabled match while typing                                                           |
 | `loop`            | `boolean`                                    | `true`   | Whether arrow keys wrap between the last and first enabled options                                        |
 | `disabled`        | `boolean`                                    | `false`  | Disables the combobox (also inherited from `JokiField` and ancestor `<fieldset disabled>`)                |
-| `readonly`        | `boolean`                                    | `false`  | Keeps the combobox focusable and submitted while ignoring edits and choices                               |
 | `required`        | `boolean`                                    | `false`  | Blocks form submission until a value is chosen                                                            |
-| `name` / `form`   | `string`                                     |          | Form field name (also inherited from `JokiField`) and form id for hidden input submission                 |
+| `name`            | `string`                                     |          | Form field name (also inherited from `JokiField`) for hidden input submission                             |
 | `placement`       | `PlacementOptions`                           | `{}`     | Where the popup sits beside the input                                                                     |
 | `@query-change`   | `(query: string, details)`                   |          | Fires when text changes, with `details.reason` (`"input-change"`, `"item-press"`, `"escape-key"`, etc.)   |
 | `@open-change`    | `(open: boolean)`                            |          | Fires when the popup opens or closes                                                                      |
-| `@load-more`      | `()`                                         |          | Fires when the highlight or scrolling reaches the end of the list (once per page, retrying after `"error"`) |
+| `@load-more`      | `()`                                         |          | Fires when the highlight reaches the last enabled option (once per page, retrying after `"error"`)        |
 
 - DOM focus stays on `JokiComboboxInput` while `ArrowDown`, `ArrowUp`, `Home`, and `End` move the highlight named by
   `aria-activedescendant`. Disabled options are skipped by keyboard and hover.
@@ -363,8 +359,7 @@ local filter. `JokiCombobox` is generic over its items, `Item extends JokiCombob
   `Tab` or clicking outside closes without restoring a cleared value. When closed, `Escape` passes through to the page.
 - Dynamic `options` changes preserve the highlight on the same item across reorders and clear it safely if removed so
   `aria-activedescendant` never dangles.
-- `JokiComboboxStatus` and `JokiComboboxEmpty` are polite live regions carrying `data-status` and scoped slot props
-  `{ status, loading, failed, ... }`.
+- `JokiComboboxStatus` is a polite live region carrying `data-status` and scoped slot props `{ status, count, loading, failed }`; `JokiComboboxEmpty` renders when `options` is empty with `data-status` and `{ status, loading, failed, query }`.
 - `useAsyncOptions(load, { debounce, minLength, immediate })` provides a debounced, `AbortSignal`-canceling, paginated
   loader (`items`, `status`, `error`, `hasMore`, `setQuery`, `loadMore`, `reload`, `cancel`) ready to bind directly to
   `JokiCombobox`.
@@ -395,7 +390,7 @@ const issues = useAsyncOptions(async (query, { signal, page }) => {
     v-model="parentId"
     :options="issues.items"
     :status="issues.status"
-    selected-label="JOKI-9: Components"
+    :item-to-label="(id) => (id === 'JOKI-9' ? 'JOKI-9: Components' : id)"
     @query-change="(q, { reason }) => reason === 'input-change' && issues.setQuery(q)"
     @load-more="issues.loadMore()"
   >

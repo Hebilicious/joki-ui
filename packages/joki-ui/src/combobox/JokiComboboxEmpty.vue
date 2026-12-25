@@ -15,14 +15,7 @@ const defaultMessage = computed(() => {
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    v-if="combobox.count() === 0"
-    role="status"
-    aria-live="polite"
-    aria-atomic="true"
-    :data-status="combobox.status()"
-  >
+  <component :is="props.as" v-if="combobox.count() === 0" :data-status="combobox.status()">
     <slot
       :status="combobox.status()"
       :loading="combobox.status() === 'loading'"

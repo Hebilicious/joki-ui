@@ -11,11 +11,7 @@ import JokiComboboxList from "../../../src/combobox/JokiComboboxList.vue";
 import JokiComboboxOption from "../../../src/combobox/JokiComboboxOption.vue";
 import JokiComboboxStatus from "../../../src/combobox/JokiComboboxStatus.vue";
 import JokiComboboxTrigger from "../../../src/combobox/JokiComboboxTrigger.vue";
-import type {
-  ComboboxAutoHighlight,
-  ComboboxQueryChangeDetails,
-  ComboboxStatus,
-} from "../../../src/combobox/combobox-context.js";
+import type { ComboboxQueryChangeDetails, ComboboxStatus } from "../../../src/combobox/combobox-context.js";
 
 export interface CountryOption {
   readonly value: string;
@@ -27,56 +23,33 @@ export interface CountryOption {
 const props = withDefaults(
   defineProps<{
     readonly options: readonly CountryOption[];
-    readonly label?: string;
     readonly filterLocally?: boolean;
     readonly grouped?: boolean;
     readonly status?: ComboboxStatus;
-    readonly selectedLabel?: string | undefined;
     readonly itemToLabel?: ((value: string) => string) | undefined;
-    readonly autoHighlight?: ComboboxAutoHighlight;
-    readonly loop?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly autoHighlight?: boolean;
     readonly name?: string | undefined;
   }>(),
   {
-    label: "Country",
     filterLocally: false,
     grouped: false,
     status: "idle",
-    selectedLabel: undefined,
     itemToLabel: undefined,
     autoHighlight: false,
-    loop: true,
-    disabled: false,
-    readonly: false,
-    required: false,
     name: undefined,
   },
 );
 
 const model = defineModel<string | null>({ default: null });
-const emit = defineEmits<{
-  queryChange: [query: string, details: ComboboxQueryChangeDetails];
-  openChange: [open: boolean];
-  loadMore: [];
-}>();
+defineEmits<{ loadMore: [] }>();
 
 const filterText = shallowRef("");
 
-function normalize(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase();
-}
-
 const visible = computed(() => {
   if (!props.filterLocally) return props.options;
-  const needle = normalize(filterText.value.trim());
+  const needle = filterText.value.trim().toLowerCase();
   if (needle === "") return props.options;
-  return props.options.filter((option) => normalize(option.label).includes(needle));
+  return props.options.filter((option) => option.label.toLowerCase().includes(needle));
 });
 
 const groups = computed(() => {
@@ -91,69 +64,44 @@ const groups = computed(() => {
 });
 
 function onQueryChange(next: string, details: ComboboxQueryChangeDetails): void {
-  if (details.reason === "input-change") {
-    filterText.value = next;
-  } else {
-    filterText.value = "";
-  }
-  emit("queryChange", next, details);
-}
-
-function onOpenChange(open: boolean): void {
-  if (!open) filterText.value = "";
-  emit("openChange", open);
+  filterText.value = details.reason === "input-change" ? next : "";
 }
 </script>
 
 <template>
-  <div class="combobox-wrap">
+  <div>
     <JokiCombobox
       v-model="model"
       :options="visible"
       :status="status"
-      :selected-label="selectedLabel"
       :item-to-label="itemToLabel"
       :auto-highlight="autoHighlight"
-      :loop="loop"
-      :disabled="disabled"
-      :readonly="readonly"
-      :required="required"
       :name="name"
       :placement="{ align: 'start', offset: 6, padding: 8 }"
       @query-change="onQueryChange"
-      @open-change="onOpenChange"
+      @open-change="(open) => !open && (filterText = '')"
       @load-more="$emit('loadMore')"
     >
-      <JokiComboboxInput class="combobox-input" :aria-label="label" />
-      <JokiComboboxTrigger :aria-label="`Show ${label}`">▾</JokiComboboxTrigger>
+      <JokiComboboxInput aria-label="Country" />
+      <JokiComboboxTrigger aria-label="Show Country">▾</JokiComboboxTrigger>
       <JokiComboboxClear aria-label="Clear">×</JokiComboboxClear>
-      <JokiComboboxContent class="combobox-panel">
+      <JokiComboboxContent>
         <JokiComboboxStatus v-slot="{ status: currentStatus, count }">
           <template v-if="currentStatus === 'loading'">Loading countries...</template>
           <template v-else-if="currentStatus === 'error'">Failed to load countries</template>
           <template v-else>{{ count === 1 ? "1 country" : `${count} countries` }}</template>
         </JokiComboboxStatus>
-        <JokiComboboxList class="combobox-list" :aria-label="label">
+        <JokiComboboxList aria-label="Country">
           <template v-if="grouped">
             <JokiComboboxGroup v-for="group in groups" :key="group.name">
               <JokiComboboxGroupLabel>{{ group.name }}</JokiComboboxGroupLabel>
-              <JokiComboboxOption
-                v-for="entry in group.entries"
-                :key="entry.option.value"
-                :index="entry.index"
-                class="combobox-option"
-              >
+              <JokiComboboxOption v-for="entry in group.entries" :key="entry.option.value" :index="entry.index">
                 {{ entry.option.label }}
               </JokiComboboxOption>
             </JokiComboboxGroup>
           </template>
           <template v-else>
-            <JokiComboboxOption
-              v-for="(option, index) in visible"
-              :key="option.value"
-              :index="index"
-              class="combobox-option"
-            >
+            <JokiComboboxOption v-for="(option, index) in visible" :key="option.value" :index="index">
               {{ option.label }}
             </JokiComboboxOption>
           </template>
@@ -168,32 +116,3 @@ function onOpenChange(open: boolean): void {
     <button type="button">After</button>
   </div>
 </template>
-
-<style scoped>
-.combobox-input {
-  width: 240px;
-  height: 36px;
-}
-
-.combobox-panel {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: var(--joki-anchor-width);
-  max-height: min(200px, var(--joki-available-height));
-  overflow: hidden;
-  padding: 4px;
-  border: 1px solid;
-  background: white;
-}
-
-.combobox-list {
-  display: grid;
-  overflow-y: auto;
-  max-height: 140px;
-}
-
-.combobox-option {
-  height: 36px;
-}
-</style>

@@ -1,6 +1,6 @@
 import { fireEvent, hydrate, render, renderToHtml, screen, waitFor, within, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
-import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import JokiComboboxClear from "../../src/combobox/JokiComboboxClear.vue";
@@ -311,7 +311,7 @@ describe("JokiCombobox async options, status, aria-busy, unrendered chosen label
     expect(screen.queryByText("No countries found")).toBeNull();
   });
 
-  test("a chosen value whose option is not rendered shows its label from selectedLabel/itemToLabel and survives async replacement", async () => {
+  test("a chosen value whose option is not rendered shows its label from itemToLabel and survives async replacement", async () => {
     const view = render(CountryCombobox, {
       props: {
         options: [],
@@ -444,26 +444,6 @@ describe("JokiCombobox async options, status, aria-busy, unrendered chosen label
     expect(calls[2]!.page).toBe(0);
     calls[2]!.defer.resolve({ items: [{ value: "JOKI-2", label: "Issue 2" }], hasMore: false });
     await waitFor(() => expect(calls[2]!.signal.aborted).toBe(false));
-  });
-
-  test("loadMore fires once per page on last option highlight and when scrolling to the bottom", async () => {
-    const onLoadMore = vi.fn();
-    const view = render(CountryCombobox, {
-      props: { options: COUNTRIES.slice(0, 3), onLoadMore },
-    });
-    combobox().focus();
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
-    await waitFor(() => expect(activeOptionLabel()).toBe("Austria"));
-    expect(onLoadMore).toHaveBeenCalledTimes(1);
-
-    await userEvent.keyboard("{ArrowUp}{ArrowDown}");
-    expect(onLoadMore).toHaveBeenCalledTimes(1);
-
-    await view.rerender({ options: COUNTRIES, onLoadMore });
-    const list = listbox();
-    list.scrollTop = list.scrollHeight;
-    list.dispatchEvent(new Event("scroll"));
-    await waitFor(() => expect(onLoadMore).toHaveBeenCalledTimes(2));
   });
 });
 

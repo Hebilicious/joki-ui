@@ -1,6 +1,6 @@
 // Composable for JokiCombobox: wires comboboxMachine, shared listbox core, anchored top-layer
-// placement, remembered labels for unrendered chosen values, loadMore on end-of-list highlight
-// and scroll, field/form integration, and keyboard/pointer interaction.
+// placement, remembered labels for unrendered chosen values, loadMore on end-of-list highlight,
+// field/form integration, and keyboard/pointer interaction.
 //
 // Designed from Vercel's ui-sdk Combobox (https://github.com/vercel-labs/ui,
 // packages/core/src/components/combobox/, at commit c4d98a8eac75150671bf9cc6b10d8ecdc30ab072),
@@ -33,43 +33,33 @@ import { useListboxCore } from "../shared/listbox-core.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { rovingStep } from "../shared/roving-focus.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
-import {
-  comboboxValueKey,
-  type ComboboxAutoHighlight,
-  type ComboboxElements,
-  type ComboboxQueryChangeDetails,
-  type ComboboxQueryChangeReason,
-  type ComboboxStatus,
-  type JokiComboboxItem,
+import type {
+  ComboboxElements,
+  ComboboxQueryChangeDetails,
+  ComboboxQueryChangeReason,
+  ComboboxStatus,
+  JokiComboboxItem,
 } from "./combobox-context.js";
 import { comboboxMachine, type HighlightSource, type RestorableChoice } from "./combobox-machine.js";
 
 export interface JokiComboboxOptions<Item extends JokiComboboxItem = JokiComboboxItem> {
   readonly modelValue: () => Item["value"] | null | undefined;
-  readonly query: () => string | undefined;
   readonly options: () => readonly Item[];
   readonly status: () => ComboboxStatus;
-  readonly selectedLabel: () => string | undefined;
-  readonly itemToValue: () => ((value: Item["value"]) => string) | undefined;
   readonly itemToLabel: () => ((value: Item["value"]) => string) | undefined;
-  readonly autoHighlight: () => ComboboxAutoHighlight;
+  readonly autoHighlight: () => boolean;
   readonly loop: () => boolean;
   readonly disabled: () => boolean;
-  readonly readonly: () => boolean;
   readonly required: () => boolean;
   readonly name: () => string | undefined;
-  readonly form: () => string | undefined;
   readonly placement: MaybeRefOrGetter<PlacementOptions>;
   readonly field: FieldControlBinding | null;
   readonly hiddenInput: Readonly<ShallowRef<HTMLInputElement | null>>;
   readonly onUpdateModelValue: (value: Item["value"] | null) => void;
-  readonly onUpdateQuery: (query: string) => void;
   readonly onQueryChange: (query: string, details: ComboboxQueryChangeDetails) => void;
   readonly onOpenChange: (open: boolean) => void;
   readonly onLoadMore: () => void;
 }
-
-const SCROLL_LOAD_MORE_THRESHOLD_PX = 40;
 
 function createPointerMoveGuard() {
   let last: { readonly x: number; readonly y: number } | undefined;
@@ -92,12 +82,14 @@ function placeCaretAtEnd(input: HTMLInputElement | null): void {
 
 export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComboboxOptions<Item>) {
   const id = useId();
+  const inputRef = shallowRef<HTMLInputElement | null>(null);
   const elements: ComboboxElements = {
-    inputId: options.field?.id ?? `joki-combobox-input-${id}`,
+    triggerId: options.field?.id ?? `joki-combobox-input-${id}`,
     panelId: `joki-combobox-panel-${id}`,
     listId: `joki-combobox-list-${id}`,
-    input: shallowRef<HTMLInputElement | null>(null),
-    trigger: shallowRef<HTMLElement | null>(null),
+    trigger: () => inputRef.value,
+    input: inputRef,
+    triggerEl: shallowRef<HTMLElement | null>(null),
     clear: shallowRef<HTMLElement | null>(null),
     panel: shallowRef<HTMLElement | null>(null),
   };
@@ -107,7 +99,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   const pointerMoved = createPointerMoveGuard();
   const initialValue = options.modelValue() ?? null;
 
-  const keyOf = (value: Item["value"]) => comboboxValueKey(value, options.itemToValue());
+  const keyOf = (value: Item["value"]) => String(value);
 
   function hasValue(value: Item["value"] | null | undefined): value is Item["value"] {
     return value !== null && value !== undefined;
@@ -116,6 +108,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   function rememberCurrentOptions(): void {
     const current = options.modelValue();
     const currentKey = hasValue(current) ? keyOf(current) : null;
+    if (currentKey === null && rememberedLabels.size === 0) return;
     for (const item of options.options()) {
       const key = keyOf(item.value);
       if (key === currentKey || rememberedLabels.has(key)) {
@@ -132,43 +125,31 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
       rememberedLabels.set(key, rendered.label);
       return rendered.label;
     }
-    const remembered = rememberedLabels.get(key);
-    if (remembered !== undefined) return remembered;
-    const fromCallback = options.itemToLabel()?.(value);
-    if (fromCallback !== undefined) return fromCallback;
-    const explicit = options.selectedLabel();
-    if (explicit !== undefined) return explicit;
-    return typeof value === "string" ? value : key;
+    return rememberedLabels.get(key) ?? options.itemToLabel()?.(value) ?? key;
   }
 
   rememberCurrentOptions();
 
-  const localQuery = shallowRef(options.query() ?? resolveLabel(options.modelValue()));
-  const currentQuery = computed(() => options.query() ?? localQuery.value);
+  const localQuery = shallowRef(resolveLabel(options.modelValue()));
   const disabled = computed(
     () => options.disabled() || (options.field?.disabled() ?? false) || fieldsetDisabled.value,
   );
-  const readonly = computed(() => options.readonly());
   const required = computed(() => options.required() || (options.field?.required() ?? false));
   const fieldName = computed(() => options.name() ?? options.field?.name());
-  const editable = () => !disabled.value && !readonly.value;
   const serializedValue = computed(() => {
     const current = options.modelValue();
     return hasValue(current) ? keyOf(current) : "";
   });
 
   function writeQuery(next: string, reason: ComboboxQueryChangeReason, moveCaret = false): void {
-    const changed = next !== currentQuery.value;
+    const changed = next !== localQuery.value;
     localQuery.value = next;
     const inputEl = elements.input.value;
-    if (inputEl !== null && inputEl.value !== next) {
-      inputEl.value = next;
+    if (inputEl !== null) {
+      if (inputEl.value !== next) inputEl.value = next;
       if (moveCaret) placeCaretAtEnd(inputEl);
-    } else if (moveCaret && inputEl !== null) {
-      placeCaretAtEnd(inputEl);
     }
     if (changed) {
-      options.onUpdateQuery(next);
       options.onQueryChange(next, { reason });
     }
   }
@@ -179,21 +160,13 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     return keyOf(item.value) === keyOf(current);
   }
 
-  function enabledOptions(): { readonly item: Item; readonly key: string; readonly index: number }[] {
-    const enabled: { readonly item: Item; readonly key: string; readonly index: number }[] = [];
+  function enabledKeys(): string[] {
     const list = options.options();
-    for (let index = 0; index < list.length; index++) {
-      const item = list[index];
-      if (item !== undefined && !item.disabled) {
-        enabled.push({ item, key: keyOf(item.value), index });
-      }
-    }
-    return enabled;
+    return core.enabledIndexes().map((index) => keyOf(list[index]!.value));
   }
 
   function lastEnabledKey(): string | null {
-    const enabled = enabledOptions();
-    return enabled.at(-1)?.key ?? null;
+    return enabledKeys().at(-1) ?? null;
   }
 
   function optionsSignature(): string | null {
@@ -206,18 +179,8 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     readonly key: string | null;
     readonly source: HighlightSource;
   } {
-    const mode = options.autoHighlight();
-    const enabled = enabledOptions();
-    if (isTyping && queryText.length > 0) {
-      if (mode !== false) {
-        return { key: enabled[0]?.key ?? null, source: "auto" };
-      }
-      return { key: null, source: "none" };
-    }
-    if (mode === "selected" || mode === "always") {
-      const selected = enabled.find((entry) => isChosenItem(entry.item));
-      if (selected !== undefined) return { key: selected.key, source: "auto" };
-      if (mode === "always") return { key: enabled[0]?.key ?? null, source: "auto" };
+    if (isTyping && queryText.length > 0 && options.autoHighlight()) {
+      return { key: enabledKeys()[0] ?? null, source: "auto" };
     }
     return { key: null, source: "none" };
   }
@@ -230,7 +193,6 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
 
   let committing = false;
   let disposed = false;
-  let suppressProgrammaticScroll = false;
 
   function withCommit(fn: () => void): void {
     committing = true;
@@ -293,20 +255,6 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     actor.send(event);
   }
 
-  watch([activeIndex, isOpen], ([index, open]) => {
-    if (!open || index < 0) return;
-    suppressProgrammaticScroll = true;
-    void nextTick(() => {
-      if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => {
-          suppressProgrammaticScroll = false;
-        });
-      } else {
-        suppressProgrammaticScroll = false;
-      }
-    });
-  });
-
   const core = useListboxCore({
     id: elements.listId,
     options: options.options,
@@ -341,7 +289,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   function ownsTarget(target: Node): boolean {
     return Boolean(
       elements.input.value?.contains(target) ||
-        elements.trigger.value?.contains(target) ||
+        elements.triggerEl.value?.contains(target) ||
         elements.clear.value?.contains(target) ||
         elements.panel.value?.contains(target),
     );
@@ -363,9 +311,9 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   });
 
   function syncLabelFromValue(value: Item["value"] | null | undefined): void {
-    if (committing || isEditing.value || options.query() !== undefined) return;
+    if (committing || isEditing.value) return;
     const label = resolveLabel(value);
-    if (label !== currentQuery.value) {
+    if (label !== localQuery.value) {
       writeQuery(label, "sync");
     }
   }
@@ -389,9 +337,8 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
 
       const currentKey = snapshot.context.highlightedKey;
       const source = snapshot.context.highlightSource;
-      const enabled = enabledOptions();
-      const currentStillEnabled = currentKey !== null && enabled.some((entry) => entry.key === currentKey);
-      const auto = autoHighlightTarget(isEditing.value, currentQuery.value);
+      const currentStillEnabled = currentKey !== null && enabledKeys().includes(currentKey);
+      const auto = autoHighlightTarget(isEditing.value, localQuery.value);
 
       let nextKey: string | null;
       let nextSource: HighlightSource;
@@ -427,36 +374,17 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     },
   );
 
-  watch(
-    () => options.selectedLabel(),
-    () => {
-      if (hasValue(options.modelValue())) syncLabelFromValue(options.modelValue());
-    },
-  );
-
-  watch(
-    () => options.query(),
-    (next) => {
-      if (next === undefined) return;
-      localQuery.value = next;
-      const inputEl = elements.input.value;
-      if (inputEl !== null && inputEl.value !== next) {
-        inputEl.value = next;
-      }
-    },
-  );
-
   let stopFieldset: (() => void) | undefined;
   let resetWatcher: FormResetWatcher | undefined;
 
   onMounted(() => {
     const inputEl = elements.input.value;
     if (inputEl === null) return;
-    if (inputEl.value !== currentQuery.value) {
-      if (inputEl.value !== inputEl.defaultValue && editable()) {
+    if (inputEl.value !== localQuery.value) {
+      if (inputEl.value !== inputEl.defaultValue && !disabled.value) {
         handleTyped(inputEl.value);
       } else {
-        inputEl.value = currentQuery.value;
+        inputEl.value = localQuery.value;
       }
     }
     stopFieldset = watchFieldsetDisabled(inputEl, (next) => {
@@ -482,24 +410,14 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     resetWatcher?.stop();
   });
 
-  function openWithTarget(target: "auto" | "first" | "last" | "none"): void {
-    if (!editable()) return;
-    const enabled = enabledOptions();
-    let initialHighlight: { readonly key: string | null; readonly source: HighlightSource };
-    if (target === "first") {
-      initialHighlight = { key: enabled[0]?.key ?? null, source: enabled[0] ? "user" : "none" };
-    } else if (target === "last") {
-      const last = enabled.at(-1);
-      initialHighlight = { key: last?.key ?? null, source: last ? "user" : "none" };
-    } else if (target === "none") {
-      initialHighlight = { key: null, source: "none" };
-    } else {
-      initialHighlight = autoHighlightTarget(false, currentQuery.value);
-    }
+  function openWithTarget(target: "first" | "last" | "none"): void {
+    if (disabled.value) return;
+    const keys = enabledKeys();
+    const key = target === "first" ? (keys[0] ?? null) : target === "last" ? (keys.at(-1) ?? null) : null;
     send({
       type: "OPEN",
-      highlightedKey: initialHighlight.key,
-      highlightSource: initialHighlight.source,
+      highlightedKey: key,
+      highlightSource: key !== null ? "user" : "none",
       lastOptionKey: lastEnabledKey(),
       optionsSignature: optionsSignature(),
       status: options.status(),
@@ -507,7 +425,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   }
 
   function handleTyped(text: string): void {
-    if (!editable()) return;
+    if (disabled.value) return;
     let clearedChoice: RestorableChoice | null = null;
     const current = options.modelValue();
     if (text === "" && hasValue(current)) {
@@ -531,8 +449,8 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
 
   function handleInput(event: Event): void {
     if (!(event.target instanceof HTMLInputElement)) return;
-    if (!editable()) {
-      event.target.value = currentQuery.value;
+    if (disabled.value) {
+      event.target.value = localQuery.value;
       return;
     }
     handleTyped(event.target.value);
@@ -596,8 +514,8 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   }
 
   function handleInputClick(): void {
-    if (!isOpen.value && editable()) {
-      openWithTarget("auto");
+    if (!isOpen.value && !disabled.value) {
+      openWithTarget("none");
     }
   }
 
@@ -606,49 +524,17 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     if (isOpen.value) {
       send({ type: "DISMISS" });
     } else {
-      openWithTarget("auto");
+      openWithTarget("none");
     }
   }
 
-  function handleTriggerKeydown(event: KeyboardEvent): void {
-    if (isOpen.value || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
-    event.preventDefault();
-    elements.input.value?.focus({ preventScroll: true });
-    openWithTarget(event.key === "ArrowUp" ? "last" : "first");
-  }
-
   function handleClearClick(): void {
-    if (!editable()) return;
+    if (disabled.value) return;
     send({ type: "CLEAR" });
     void nextTick(() => elements.input.value?.focus({ preventScroll: true }));
   }
 
-  function bindScrollLoadMore(panel: HTMLElement | null): () => void {
-    if (panel === null) return () => {};
-    let lastScrollTop = 0;
-    const onScroll = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      const top = target.scrollTop;
-      const scrollingDown = top > lastScrollTop;
-      lastScrollTop = top;
-      if (suppressProgrammaticScroll || !scrollingDown || target.scrollHeight <= target.clientHeight) {
-        return;
-      }
-      if (top + target.clientHeight >= target.scrollHeight - SCROLL_LOAD_MORE_THRESHOLD_PX) {
-        send({
-          type: "SCROLL_NEAR_END",
-          optionsSignature: optionsSignature(),
-          status: options.status(),
-        });
-      }
-    };
-    panel.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    return () => panel.removeEventListener("scroll", onScroll, { capture: true });
-  }
-
-  const hasClearableContent = computed(() => hasValue(options.modelValue()) || currentQuery.value !== "");
-
+  const hasClearableContent = computed(() => hasValue(options.modelValue()) || localQuery.value !== "");
   const hasFormInput = computed(() => fieldName.value !== undefined || required.value);
 
   const hiddenInputAttrs = computed(() => {
@@ -656,7 +542,6 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
       return {
         type: "text" as const,
         name: fieldName.value,
-        form: options.form(),
         value: serializedValue.value,
         required: true,
         disabled: disabled.value ? true : undefined,
@@ -671,7 +556,6 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     return {
       type: "hidden" as const,
       name: fieldName.value,
-      form: options.form(),
       value: serializedValue.value,
       disabled: disabled.value ? true : undefined,
     };
@@ -682,35 +566,29 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     isOpen: () => isOpen.value,
     status: options.status,
     count: () => options.options().length,
-    query: () => currentQuery.value,
-    selectedLabel: () => resolveLabel(options.modelValue()),
+    query: () => localQuery.value,
     disabled: () => disabled.value,
-    readonly: () => readonly.value,
-    required: () => required.value,
     hasClearableContent: () => hasClearableContent.value,
     hasFormInput: () => hasFormInput.value,
     hiddenInputAttrs: () => hiddenInputAttrs.value,
     dismiss: () => send({ type: "DISMISS" }),
     focus: () => elements.input.value?.focus(),
-    bindScrollLoadMore,
     inputBindings: () => ({
-      id: elements.inputId,
+      id: elements.triggerId,
       type: "text" as const,
       role: "combobox" as const,
       autocomplete: "off",
       autocapitalize: "none",
       spellcheck: "false" as const,
-      ...(typeof document === "undefined" ? { value: currentQuery.value } : {}),
+      ...(typeof document === "undefined" ? { value: localQuery.value } : {}),
       "aria-autocomplete": "list" as const,
       "aria-expanded": isOpen.value ? ("true" as const) : ("false" as const),
       "aria-controls": isOpen.value ? elements.listId : undefined,
       "aria-activedescendant": core.activeDescendant(),
       "aria-required": required.value ? ("true" as const) : undefined,
       disabled: disabled.value ? true : undefined,
-      readonly: readonly.value ? true : undefined,
       "data-state": isOpen.value ? ("open" as const) : ("closed" as const),
       "data-disabled": disabled.value ? ("" as const) : undefined,
-      "data-readonly": readonly.value ? ("" as const) : undefined,
       "data-required": required.value ? ("" as const) : undefined,
       onInput: handleInput,
       onKeydown: handleInputKeydown,
@@ -724,16 +602,14 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
       disabled: disabled.value ? true : undefined,
       "data-state": isOpen.value ? ("open" as const) : ("closed" as const),
       "data-disabled": disabled.value ? ("" as const) : undefined,
-      "data-readonly": readonly.value ? ("" as const) : undefined,
       onPointerdown: keepFocusInPlace,
       onClick: handleTriggerClick,
-      onKeydown: handleTriggerKeydown,
     }),
     clearBindings: () => ({
       type: "button" as const,
       tabindex: -1,
-      disabled: !editable() ? true : undefined,
-      "data-disabled": !editable() ? ("" as const) : undefined,
+      disabled: disabled.value ? true : undefined,
+      "data-disabled": disabled.value ? ("" as const) : undefined,
       onPointerdown: keepFocusInPlace,
       onClick: handleClearClick,
     }),
@@ -758,7 +634,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
           if (pointerMoved(event)) base.onPointermove();
         },
         onClick: () => {
-          if (item === undefined || item.disabled || !editable()) return;
+          if (item === undefined || item.disabled || disabled.value) return;
           send({ type: "COMMIT", key: keyOf(item.value) });
         },
       };

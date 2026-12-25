@@ -62,6 +62,24 @@ function labelFor(value: CountryValue | null): string {
   return value === null ? "" : ALL_LABELS[value];
 }
 
+function clearTextTransition(context: ComboboxModelContext, stayInTyping: boolean) {
+  if (context.inputValue === "") return {};
+  if (context.chosen !== null) {
+    return {
+      target: "cleared" as const,
+      context: {
+        ...context,
+        restorable: context.chosen,
+        chosen: null,
+        inputValue: "",
+        highlightedKey: null,
+      },
+    };
+  }
+  const nextContext = { ...context, inputValue: "", highlightedKey: null };
+  return stayInTyping ? { context: nextContext } : { target: "typing" as const, context: nextContext };
+}
+
 function maybeLoadMore(
   context: ComboboxModelContext,
   highlightedKey: string | null,
@@ -238,25 +256,7 @@ export const comboboxModel = setup({
                 restorable: null,
               },
             }),
-            CLEAR_TEXT: ({ context }) => {
-              if (context.inputValue === "") return {};
-              if (context.chosen !== null) {
-                return {
-                  target: "cleared",
-                  context: {
-                    ...context,
-                    restorable: context.chosen,
-                    chosen: null,
-                    inputValue: "",
-                    highlightedKey: null,
-                  },
-                };
-              }
-              return {
-                target: "typing",
-                context: { ...context, inputValue: "", highlightedKey: null },
-              };
-            },
+            CLEAR_TEXT: ({ context }) => clearTextTransition(context, false),
             ESCAPE: ({ context }) => ({
               target: "#jokiComboboxWidget.closed",
               context: { ...context, highlightedKey: null, restorable: null, focusOnInput: true },
@@ -276,22 +276,7 @@ export const comboboxModel = setup({
                 highlightedKey: null,
               },
             }),
-            CLEAR_TEXT: ({ context }) => {
-              if (context.inputValue === "") return {};
-              if (context.chosen !== null) {
-                return {
-                  target: "cleared",
-                  context: {
-                    ...context,
-                    restorable: context.chosen,
-                    chosen: null,
-                    inputValue: "",
-                    highlightedKey: null,
-                  },
-                };
-              }
-              return { context: { ...context, inputValue: "", highlightedKey: null } };
-            },
+            CLEAR_TEXT: ({ context }) => clearTextTransition(context, true),
             ESCAPE: ({ context }) => ({
               target: "#jokiComboboxWidget.closed",
               context: {

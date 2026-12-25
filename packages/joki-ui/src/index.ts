@@ -33,7 +33,6 @@ export {
   type AsyncOptionsPage,
 } from "./combobox/use-async-options.js";
 export type {
-  ComboboxAutoHighlight,
   ComboboxQueryChangeDetails,
   ComboboxQueryChangeReason,
   ComboboxStatus,
