@@ -6,11 +6,13 @@ import type { TextareaSubmitOn } from "../../../src/textarea/use-joki-textarea.j
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
+    readonly modelModifiers?: Readonly<Record<string, boolean>> | undefined;
     readonly submitOn?: TextareaSubmitOn;
     readonly disabled?: boolean;
   }>(),
   {
     modelValue: undefined,
+    modelModifiers: undefined,
     submitOn: "none",
     disabled: false,
   },
@@ -26,6 +28,7 @@ const submits = shallowRef(0);
       aria-label="Message"
       name="message"
       :model-value="props.modelValue"
+      :model-modifiers="props.modelModifiers"
       :submit-on="props.submitOn"
       :disabled="props.disabled"
       auto-resize

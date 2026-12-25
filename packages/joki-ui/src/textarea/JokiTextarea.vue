@@ -7,6 +7,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
+    readonly modelModifiers?: Readonly<Record<string, boolean>> | undefined;
     /** Initial text when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | undefined;
     /** Grows and shrinks with its text up to CSS `max-height`, then scrolls. */
@@ -24,6 +25,7 @@ const props = withDefaults(
   }>(),
   {
     modelValue: undefined,
+    modelModifiers: undefined,
     defaultValue: undefined,
     autoResize: false,
     submitOn: "none",
@@ -51,6 +53,7 @@ const textarea = useJokiTextarea({
   required: () => props.required,
   name: () => props.name,
   form: () => props.form,
+  modelModifiers: () => props.modelModifiers,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onSubmit: () => props.onSubmit,
 });

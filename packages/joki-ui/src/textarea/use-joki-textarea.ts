@@ -29,6 +29,7 @@ export interface JokiTextareaOptions {
   readonly required: () => boolean;
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
+  readonly modelModifiers: () => Readonly<Record<string, boolean>> | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onSubmit: () => ((value: string, details: TextareaSubmitDetails) => void) | undefined;
 }
@@ -108,6 +109,10 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     }
   }
 
+  function matchesTrimmed(domValue: string, model: string): boolean {
+    return Boolean(options.modelModifiers()?.trim) && domValue.trim() === model;
+  }
+
   function startFallbackResize(el: HTMLTextAreaElement): void {
     if (stopFallbackResize !== undefined) return;
     let lastWidth = -1;
@@ -152,7 +157,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       const pending = snapshot.context.pending;
       editActor.send({ type: "SETTLE" });
       const controlled = options.modelValue();
-      if (controlled === undefined || controlled === pending.typed) return;
+      if (controlled === undefined || controlled === pending.typed || matchesTrimmed(el.value, controlled)) return;
       writeElementValue(el, controlled, adjustedCaret(controlled, pending.typed, pending.selectionEnd));
       fitFallback?.();
     });
@@ -312,6 +317,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
         if (snapshot.matches("composing")) return;
         const pending = snapshot.context.pending;
         editActor.send({ type: "SETTLE" });
+        if (matchesTrimmed(el.value, next)) return;
         if (el.value !== next) {
           const caret = pending !== null ? adjustedCaret(next, pending.typed, pending.selectionEnd) : undefined;
           writeElementValue(el, next, caret);
