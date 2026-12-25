@@ -29,6 +29,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
+| `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`   | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
 | `JokiMenu`        | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
@@ -139,6 +140,44 @@ Built on `JokiDialog` for interrupting confirmations that wait for an explicit a
 first tabbable `JokiAlertDialogClose` part (the least destructive action), else the first focusable element, else the
 dialog itself. Parts: `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`,
 `JokiAlertDialogDescription`, and `JokiAlertDialogClose`.
+
+### `JokiDrawer`
+
+A modal sheet built on `JokiDialog` and `usePresence`: opens on the native `<dialog>` in the top layer from any edge
+and closes by a pointer swipe toward that edge, Escape, or a press on the backdrop.
+
+| Prop / event   | Type                                       | Default    | Meaning                                                                                         |
+| -------------- | ------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
+| `v-model:open` | `boolean`                                  | `false`    | Whether the drawer is open                                                                      |
+| `side`         | `"bottom" \| "top" \| "left" \| "right"`   | `"bottom"` | The edge the drawer slides from and swipes toward                                               |
+| `dismissible`  | `boolean`                                  | `true`     | Whether Escape, backdrop click, and swipe close it; the trigger, Close and `open` always can    |
+
+| `JokiDrawerContent` prop | Type      | Default | Meaning                                                                         |
+| ------------------------ | --------- | ------- | ------------------------------------------------------------------------------- |
+| `has-title`              | `boolean` | `false` | A `JokiDrawerTitle` is inside: the server HTML carries `aria-labelledby`        |
+| `has-description`        | `boolean` | `false` | A `JokiDrawerDescription` is inside: the server HTML carries `aria-describedby` |
+
+```vue
+<JokiDrawer v-model:open="open" side="left">
+  <JokiDrawerTrigger>Menu</JokiDrawerTrigger>
+  <JokiDrawerContent class="sidebar-drawer" has-title>
+    <JokiDrawerTitle>Navigation</JokiDrawerTitle>
+    <nav>…</nav>
+    <JokiDrawerClose>Close</JokiDrawerClose>
+  </JokiDrawerContent>
+</JokiDrawer>
+```
+
+- Shares `JokiDialog`'s focus management, scroll lock, nesting, and pre-hydration adoption.
+- While dragging along `side`, `JokiDrawerContent` sets `data-dragging`, translates along the edge axis, and updates
+  `--joki-drawer-progress` (`1` fully open to `0` closed). Both `JokiDrawerTrigger` and `JokiDrawerContent` carry
+  `data-side`.
+- Swiping past half the drawer's size or flicking past the velocity threshold closes it; a shorter slow swipe springs
+  back. With `dismissible="false"`, swipes resist with rubber-band physics and spring back.
+- Mark interactive regions that should not start a swipe with `data-drawer-no-drag`; text inputs, textareas, selects,
+  contenteditable elements, and scrollable containers not at their start edge yield automatically.
+- Exit animations and transitions on `JokiDrawerContent[data-state="closed"]` (and its `::backdrop`) finish before the
+  native `<dialog>` closes, and leave immediately under `prefers-reduced-motion: reduce`.
 
 ### `JokiPopover`
 
