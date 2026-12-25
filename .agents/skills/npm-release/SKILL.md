@@ -1,24 +1,24 @@
 ---
 name: npm-release
 description: |
-    Releases and publishes the npm package joki-ui: the release pull request of release-please, the workflow `release-npm.yml`, trusted publishing and provenance, reserving the name, a failed npm release, and npm login from the shell of an agent. Use when you release, when a release fails, when you check the trusted publisher, or when you change `packages/joki-ui/build/publish.ts`, `release-please-config.json` or the release workflows.
+    Releases and publishes the npm package joki-ui: the Kazix release pull request (`kazix.pkl` + `kazix-app`), the workflow `release-npm.yml`, trusted publishing and provenance, reserving the name, a failed npm release, and npm login from the shell of an agent. Use when you release, when a release fails, when you check the trusted publisher, or when you change `packages/joki-ui/build/publish.ts`, `kazix.pkl` or `release-npm.yml`.
 ---
 # npm releases
 
-The npm package is `joki-ui` (packages/joki-ui). The workflow `release-npm.yml` publishes it, with trusted publishing and provenance. It has no npm token, and needs none.
+The npm package is `joki-ui` (packages/joki-ui). Kazix (`kazix.pkl` + the hosted `kazix-app` GitHub App in webhook mode) maintains the release PR and creates tags/GitHub Releases on merge. The workflow `release-npm.yml` publishes each tag to npm with trusted publishing and provenance. It has no npm token, and needs none.
 
 ## Rules
 
 - Only `release-npm.yml` publishes a version. Never publish a version from a computer: it has no provenance, and npm never accepts its version number again, also after an unpublish. The only publish from a computer is the empty `0.0.0` placeholder that reserves the name (below).
 - Never put an npm token in CI. Trusted publishing replaces it.
-- Never change a version or a `CHANGELOG.md` by hand. release-please writes them.
-- A release is done when the new version is on npm with provenance, and CI is green on main and in `release.yml` and `release-npm.yml`.
+- Never change a version or a `CHANGELOG.md` by hand. Kazix writes them.
+- A release is done when the new version is on npm with provenance, and CI is green on main and in `release-npm.yml`.
 
 ## Release
 
-1. release-please keeps the pull request `chore(release): release joki-ui <version>` open, written again on each push to main (`always-update`). Do not update its branch by hand.
-2. When its checks pass, merge it with a squash merge, and pull main.
-3. `release.yml` tags `joki-ui@<version>` with the heb-release App's token, so the tag starts `release-npm.yml`. That workflow runs `moon run verify`, then `node packages/joki-ui/build/publish.ts --version <version>`.
+1. On each push to `main`, `kazix-app` opens or updates the release pull request `chore(release): release joki-ui <version>` on branch `kazix-release/main`. Do not edit its branch by hand.
+2. When its checks pass, merge it with a squash merge, and pull `main`.
+3. `kazix-app` tags `joki-ui@<version>` and publishes the GitHub Release, so the tag push starts `release-npm.yml`. That workflow runs `moon run verify`, then `node packages/joki-ui/build/publish.ts --version <version>`.
 4. Check:
 
    ```sh
