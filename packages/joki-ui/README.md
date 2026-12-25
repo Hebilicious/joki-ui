@@ -30,6 +30,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
+| `JokiHoverCard`   | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
 | `JokiMenu`        | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
 | `JokiSelect`      | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
@@ -149,6 +150,26 @@ dialog itself. Parts: `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiA
 | `triggerTogglesOpen` | `boolean`              | `true`       | Whether a trigger press toggles `open`; `false` leaves the press to the owner's own listener |
 
 An outside press or Escape closes the panel, and focus returns to the trigger.
+
+### `JokiHoverCard`
+
+| Prop / event   | Type                                         | Default  | Meaning                                                                             |
+| -------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `v-model:open` | `boolean`                                    | `false`  | Whether the preview card is open                                                    |
+| `placement`    | `PlacementOptions`                           | `{}`     | Where the card sits beside the trigger (defaults to `bottom`, `center`)             |
+| `role`         | `"region" \| "dialog"`                       | `"region"` | Landmark role of the preview card                                                 |
+| `openDelay`    | `number`                                     | `600`    | Milliseconds before resting hover opens the card                                    |
+| `closeDelay`   | `number`                                     | `300`    | Milliseconds before leaving the trigger and card closes it                          |
+| `focusDelay`   | `number`                                     | `openDelay` | Milliseconds before keyboard focus on the trigger opens the card                 |
+| `disabled`     | `boolean`                                    | `false`  | Stops the card from opening while keeping the trigger working as a link             |
+| `@open-change` | `(open: boolean, reason: HoverCardOpenChangeReason)` |    | Reports each open and close with its reason                                         |
+
+`JokiHoverCardTrigger` renders an `<a>` by default (takes `as`) so clicking or pressing Enter follows the link.
+Hovering with a pointer (touch is ignored) or moving keyboard focus onto the trigger opens `JokiHoverCardContent`
+after its delay without stealing focus; moving across the pointer corridor into the card keeps it open, Tab flows
+from the trigger into focusable controls inside the card and on to the next control after the trigger, focus leaving
+or window blur closes the card, and Escape always dismisses it (WCAG 1.4.13). `JokiHoverCardContent` keeps itself
+mounted with `data-state="closed"` while any CSS exit transition or animation finishes.
 
 ### `JokiMenu`
 

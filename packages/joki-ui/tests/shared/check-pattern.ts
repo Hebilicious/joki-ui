@@ -10,6 +10,7 @@ import { cleanup } from "@joki-ui/vapor-testing";
 
 import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
 import { alertdialog } from "./support/alertdialog-pattern.ts";
+import { hoverCard } from "./support/hover-card-pattern.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { switchPattern } from "./support/switch-pattern.ts";
@@ -26,6 +27,7 @@ export type Pattern =
   | "listbox"
   | "combobox"
   | "disclosure"
+  | "hover-card"
   | "progressbar"
   | "radiogroup"
   | "switch"
@@ -41,6 +43,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   listbox,
   combobox,
   disclosure,
+  "hover-card": hoverCard,
   progressbar,
   radiogroup,
   switch: switchPattern,
