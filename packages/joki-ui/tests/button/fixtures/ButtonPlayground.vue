@@ -127,6 +127,7 @@ defineExpose({
       </label>
       <JokiButton ref="saveRef" @click="onSave">Save</JokiButton>
       <JokiButton type="submit">Submit</JokiButton>
+      <JokiButton type="submit" @click="onPublish">Submit async</JokiButton>
       <JokiButton type="reset">Reset</JokiButton>
       <JokiButton type="submit" disabled focusable-when-disabled @click="onSave">Archive</JokiButton>
       <JokiButton disabled @click="onSave">Delete</JokiButton>

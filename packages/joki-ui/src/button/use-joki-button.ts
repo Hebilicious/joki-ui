@@ -8,7 +8,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { useActorRef, useSelector } from "@xstate/vue";
-import { computed, onMounted, onScopeDispose, shallowRef, type Ref } from "vue";
+import { computed, shallowRef, watch, type Ref } from "vue";
 import { callEventHandler } from "../shared/event-attrs.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
@@ -42,10 +42,17 @@ function invokeClickHandlers(raw: unknown, event: MouseEvent): unknown {
   if (handlers.length === 0) return undefined;
 
   const waits: PromiseLike<unknown>[] = [];
-  for (const fn of handlers) {
-    if (typeof fn !== "function") continue;
-    const result = (fn as (ev: MouseEvent) => unknown)(event);
-    if (isPromiseLike(result)) waits.push(result);
+  try {
+    for (const fn of handlers) {
+      if (typeof fn !== "function") continue;
+      const result = (fn as (ev: MouseEvent) => unknown)(event);
+      if (isPromiseLike(result)) waits.push(result);
+    }
+  } catch (caught) {
+    for (const wait of waits) {
+      void Promise.resolve(wait).then(undefined, () => {});
+    }
+    throw caught;
   }
   if (waits.length === 0) return undefined;
   if (waits.length === 1) return waits[0];
@@ -67,7 +74,6 @@ function activateElement(el: HTMLElement | null): void {
 
 export function useJokiButton(options: UseJokiButtonOptions) {
   const formDisabled = shallowRef(false);
-  let spacePressed = false;
 
   const actor = useActorRef(buttonMachine, {
     input: {
@@ -90,14 +96,21 @@ export function useJokiButton(options: UseJokiButtonOptions) {
     return "other";
   });
 
-  onMounted(() => {
-    const el = options.element.value;
-    if (el === null) return;
-    const stopFieldset = watchFieldsetDisabled(el, (next) => {
-      formDisabled.value = next;
-    });
-    onScopeDispose(stopFieldset);
-  });
+  watch(
+    options.element,
+    (el, _prev, onCleanup) => {
+      if (el === null) {
+        formDisabled.value = false;
+        return;
+      }
+      onCleanup(
+        watchFieldsetDisabled(el, (next) => {
+          formDisabled.value = next;
+        }),
+      );
+    },
+    { flush: "post" },
+  );
 
   const buttonProps = computed<Record<string, unknown>>(() => {
     const kind = elementKind.value;
@@ -148,14 +161,11 @@ export function useJokiButton(options: UseJokiButtonOptions) {
           }
           if (event.key === " ") {
             event.preventDefault();
-            spacePressed = true;
           }
         }
       },
       onKeyup: (event: KeyboardEvent) => {
         if (isInputMethodKeydown(event)) return;
-        const wasSpacePressed = spacePressed;
-        if (event.key === " ") spacePressed = false;
         if (unavailable.value) {
           if (event.key === " ") {
             event.preventDefault();
@@ -167,16 +177,12 @@ export function useJokiButton(options: UseJokiButtonOptions) {
         callEventHandler(options.onKeyupAttr(), event);
         if (
           !event.defaultPrevented &&
-          wasSpacePressed &&
           elementKind.value === "other" &&
           event.target === event.currentTarget &&
           event.key === " "
         ) {
           activateElement(options.element.value);
         }
-      },
-      onBlur: () => {
-        spacePressed = false;
       },
     };
   });

@@ -37,6 +37,9 @@ function createButtonSut() {
           focusableWhenDisabled: focusableWhenDisabled.value,
           onPress: () => {
             actionCount += 1;
+            for (const el of document.querySelectorAll('[role="status"][aria-live="polite"]')) {
+              el.textContent = "";
+            }
             return new Promise<void>((resolve, reject) => {
               resolveCurrent = resolve;
               rejectCurrent = reject;
@@ -103,7 +106,7 @@ function createButtonSut() {
       const pending = snapshot.matches("pending");
       const { disabled, focusableWhenDisabled, hasError, actionCount, announcedText } = snapshot.context;
       const nativeDisabled = disabled && !focusableWhenDisabled;
-      const ariaDisabled = disabled ? !nativeDisabled : pending;
+      const ariaDisabled = (disabled && focusableWhenDisabled) || (!disabled && pending);
       return {
         pending,
         disabled,

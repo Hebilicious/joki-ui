@@ -171,6 +171,15 @@ describe("JokiButton", () => {
     expect(publish.hasAttribute("aria-disabled")).toBe(false);
     expect(publish.hasAttribute("data-pending")).toBe(false);
     expect(lastAction()).toBe("published");
+
+    const submitAsync = button("Submit async");
+    await userEvent.click(submitAsync);
+    expect(submissions().textContent).toBe("1");
+    expect(submitAsync.getAttribute("aria-busy")).toBe("true");
+    await userEvent.click(submitAsync, { force: true });
+    expect(submissions().textContent).toBe("1");
+    await userEvent.click(button("Finish publishing"));
+    await waitFor(() => expect(submitAsync.hasAttribute("aria-busy")).toBe(false));
   });
 
   test("announces pendingAnnouncement politely after 1000ms, cancels when settled sooner, and stays silent for empty string", async () => {

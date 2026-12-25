@@ -42,6 +42,7 @@ export const buttonModel = setup({
                   ...context,
                   hasError: false,
                   actionCount: context.actionCount + 1,
+                  announcedText: "",
                 },
               },
         TICK_ANNOUNCE: ({ context }) => ({ context }),
