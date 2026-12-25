@@ -17,8 +17,7 @@ import {
   type FormResetWatcher,
 } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { LISTBOX_PAGE_SIZE, stepListboxIndex, type ListboxStep } from "../shared/listbox-core.js";
-import { isRightToLeft, rovingStep } from "../shared/roving-focus.js";
+import { isRightToLeft, moveIndex, rovingStep, tabStopIndex, type RovingStep } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import type {
   ListboxActivation,
@@ -31,6 +30,10 @@ import type {
 } from "./listbox-context.js";
 import { standaloneListboxMachine } from "./listbox-machine.js";
 import { allToggled, isSameKeys, rangeSelection, toggledKeys, type RangeAnchor } from "./listbox-range.js";
+
+const PAGE_SIZE = 10;
+
+type ListboxStep = RovingStep | number;
 
 export interface UseJokiListboxOptions {
   readonly id: string;
@@ -56,6 +59,33 @@ export interface UseJokiListboxOptions {
 interface ChangeMeta {
   readonly reason: ListboxValueChangeReason;
   readonly event?: Event | undefined;
+}
+
+function stepEnabledIndex(disabledFlags: readonly boolean[], current: number, step: ListboxStep, loop: boolean): number {
+  const enabled = disabledFlags.flatMap((disabled, index) => (disabled ? [] : [index]));
+  if (enabled.length === 0) return -1;
+  if (step === "first") return enabled[0]!;
+  if (step === "last") return enabled[enabled.length - 1]!;
+
+  const pos = enabled.indexOf(current);
+  if (pos !== -1) {
+    if (step === 1 || step === -1) return enabled[moveIndex(pos, step, enabled.length, loop)]!;
+    return enabled[Math.min(Math.max(pos + step, 0), enabled.length - 1)]!;
+  }
+
+  if (current >= 0 && current < disabledFlags.length) {
+    if (step > 0) {
+      const firstAfter = enabled.findIndex((index) => index > current);
+      if (firstAfter !== -1) return enabled[Math.min(firstAfter + step - 1, enabled.length - 1)]!;
+      return step === 1 && loop ? enabled[0]! : -1;
+    }
+    for (let i = enabled.length - 1; i >= 0; i--) {
+      if (enabled[i]! < current) return enabled[Math.max(i + step + 1, 0)]!;
+    }
+    return step === -1 && loop ? enabled[enabled.length - 1]! : -1;
+  }
+
+  return step > 0 ? enabled[0]! : enabled[enabled.length - 1]!;
 }
 
 function normalizeValue(value: ListboxValue | undefined, multiple: boolean): string[] {
@@ -174,17 +204,26 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     return domOrdered.length > 0 ? domOrdered : [...all];
   }
 
+  function snapshotOrder() {
+    const ordered = orderedEntries();
+    const order = ordered.map((entry) => entry.value());
+    const enabled = new Set<string>();
+    for (const entry of ordered) {
+      if (!isEntryDisabled(entry)) enabled.add(entry.value());
+    }
+    return { ordered, order, enabled };
+  }
+
   const tabStopKey = computed<string | null>(() => {
     if (listboxDisabled.value) return null;
     const ordered = orderedEntries();
-    if (ordered.length === 0) return null;
-    if (remembered.value !== null) {
-      const held = ordered.find((entry) => entry.value() === remembered.value && !isEntryDisabled(entry));
-      if (held !== undefined) return held.key;
-    }
-    const enabled = ordered.filter((entry) => !isEntryDisabled(entry));
-    const selected = enabled.find((entry) => isSelected(entry.value()));
-    return (selected ?? enabled[0])?.key ?? null;
+    const candidates = ordered.map((entry) => ({
+      disabled: isEntryDisabled(entry),
+      preferred: isSelected(entry.value()),
+    }));
+    const rememberedIndex =
+      remembered.value === null ? -1 : ordered.findIndex((entry) => entry.value() === remembered.value);
+    return ordered[tabStopIndex(candidates, rememberedIndex)]?.key ?? null;
   });
 
   function isOptionTabStop(entry: RegisteredListboxOption): boolean {
@@ -196,10 +235,6 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
       return ssrClaimed === entry.key;
     }
     return tabStopKey.value === entry.key;
-  }
-
-  function findEntryByValue(val: string): RegisteredListboxOption | undefined {
-    return orderedEntries().find((entry) => entry.value() === val);
   }
 
   function focusEntry(entry: RegisteredListboxOption | undefined): void {
@@ -265,28 +300,22 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     return true;
   }
 
-  function selectable(val: string): boolean {
-    const entry = findEntryByValue(val);
+  function isSelectableValue(val: string): boolean {
+    const entry = orderedEntries().find((item) => item.value() === val);
     return entry !== undefined && !isEntryDisabled(entry);
   }
 
-  function orderValues(): string[] {
-    return orderedEntries().map((entry) => entry.value());
-  }
-
   function choose(val: string, meta: ChangeMeta): boolean {
-    if (!selectable(val)) return false;
+    if (!isSelectableValue(val)) return false;
     if (isSelected(val)) {
-      if (options.deselectable() && meta.reason === "item-press") {
-        return commitKeys([], meta);
-      }
+      if (options.deselectable() && meta.reason === "item-press") return commitKeys([], meta);
       return false;
     }
     return commitKeys([val], meta);
   }
 
   function toggle(val: string, meta: ChangeMeta): boolean {
-    if (!selectable(val)) return false;
+    if (!isSelectableValue(val)) return false;
     const next = toggledKeys(selectedKeys.value, val);
     if (!commitKeys(next, meta)) return false;
     actor.send({ type: "SET_ANCHOR", anchor: next.length > 0 ? { key: val, base: next } : null });
@@ -294,7 +323,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
   }
 
   function replace(val: string, meta: ChangeMeta): boolean {
-    if (!selectable(val)) return false;
+    if (!isSelectableValue(val)) return false;
     if (!isSameKeys(selectedKeys.value, [val]) && !commitKeys([val], meta)) return false;
     actor.send({ type: "SET_ANCHOR", anchor: { key: val, base: [val] } });
     return true;
@@ -305,7 +334,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     range: { readonly from: string | null; readonly additive: boolean },
     meta: ChangeMeta,
   ): boolean {
-    const order = orderValues();
+    const { order, enabled } = snapshotOrder();
     let currentAnchor: RangeAnchor | null = anchor.value;
     if (currentAnchor === null || !order.includes(currentAnchor.key)) {
       const startKey = range.from !== null && order.includes(range.from) ? range.from : to;
@@ -314,34 +343,35 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     }
     const next = rangeSelection(order, currentAnchor, to, {
       additive: range.additive,
-      selectable,
+      selectable: (key) => enabled.has(key),
     });
     return commitKeys(next, meta);
   }
 
   function toggleAll(meta: ChangeMeta): boolean {
     if (!options.multiple()) return false;
-    const next = allToggled(selectedKeys.value, orderValues().filter(selectable));
+    const { order, enabled } = snapshotOrder();
+    const next = allToggled(
+      selectedKeys.value,
+      order.filter((key) => enabled.has(key)),
+    );
     return commitKeys(next, meta);
   }
 
   function clear(): boolean {
-    const done = commitKeys([], { reason: "imperative" });
-    if (done) actor.send({ type: "SET_ANCHOR", anchor: null });
-    return done;
+    return commitKeys([], { reason: "imperative" });
   }
 
   function selectAll(): boolean {
     if (!options.multiple()) return false;
-    const missing = orderValues().filter((val) => selectable(val) && !isSelected(val));
+    const { order, enabled } = snapshotOrder();
+    const missing = order.filter((val) => enabled.has(val) && !isSelected(val));
     if (missing.length === 0) return false;
     return commitKeys([...selectedKeys.value, ...missing], { reason: "imperative" });
   }
 
   function reset(): void {
-    const target = initialKeys.value;
-    const changed = commitKeys(target, { reason: "reset" });
-    if (!changed && options.modelValue() === undefined) internalKeys.value = [...target];
+    commitKeys(initialKeys.value, { reason: "reset" });
     actor.send({ type: "EXTERNAL_VALUE_CHANGE" });
   }
 
@@ -358,11 +388,12 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     const currentVal = highlighted.value ?? ordered.find((entry) => entry.key === tabStopKey.value)?.value() ?? null;
     const currentIndex = currentVal === null ? -1 : ordered.findIndex((entry) => entry.value() === currentVal);
     const extending = event.shiftKey && options.multiple();
-    const listOptions = ordered.map((entry) => ({
-      label: labelOf(entry),
-      disabled: isEntryDisabled(entry),
-    }));
-    const nextIndex = stepListboxIndex(listOptions, currentIndex, step, extending ? false : options.loop());
+    const nextIndex = stepEnabledIndex(
+      ordered.map((entry) => isEntryDisabled(entry)),
+      currentIndex,
+      step,
+      extending ? false : options.loop(),
+    );
     if (nextIndex < 0) return;
     const nextEntry = ordered[nextIndex];
     if (nextEntry === undefined) return;
@@ -402,13 +433,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
   function activateFocused(event: KeyboardEvent): void {
     const currentVal = highlighted.value;
     if (currentVal === null) return;
-    const entry = findEntryByValue(currentVal);
-    if (entry === undefined) return;
     event.preventDefault();
-    if (event.key === "Enter" && entry.el.value?.matches("a[href]")) {
-      entry.el.value.click();
-      return;
-    }
     const meta: ChangeMeta = { reason: "item-press", event };
     if (!options.multiple()) {
       choose(currentVal, meta);
@@ -445,7 +470,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     }
 
     if (event.key === "PageDown" || event.key === "PageUp") {
-      navigate(event, event.key === "PageDown" ? LISTBOX_PAGE_SIZE : -LISTBOX_PAGE_SIZE);
+      navigate(event, event.key === "PageDown" ? PAGE_SIZE : -PAGE_SIZE);
       return;
     }
 
@@ -532,7 +557,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
           const root = options.root.value;
           if (disposed || root === null) return;
           if (!root.contains(root.ownerDocument.activeElement)) {
-            focusEntry(findEntryByValue(nextHighlighted));
+            focusEntry(orderedEntries().find((entry) => entry.value() === nextHighlighted));
           }
         });
       }
@@ -630,13 +655,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
   }
 
   const context: ListboxFamily = {
-    id: options.id,
-    value: () => value.value,
-    multiple: options.multiple,
-    orientation: options.orientation,
     disabled: () => listboxDisabled.value,
-    readonly: options.readonly,
-    required: options.required,
     isSelected,
     isHighlighted,
     registerOption(entry: RegisteredListboxOption): void {
@@ -650,6 +669,8 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
 
   return {
     context,
+    value: () => value.value,
+    disabled: () => listboxDisabled.value,
     rootAttrs,
     formProxyAttrs,
     submittedValues,

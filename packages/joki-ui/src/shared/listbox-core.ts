@@ -1,11 +1,7 @@
 import { nextTick, watch } from "vue";
 import { isInputMethodKeydown } from "./input-method.js";
-import { moveIndex, rovingStep, rovingTarget, type RovingStep } from "./roving-focus.js";
+import { rovingStep, rovingTarget, type RovingStep } from "./roving-focus.js";
 import { createTypeahead } from "./typeahead.js";
-
-export const LISTBOX_PAGE_SIZE = 10;
-
-export type ListboxStep = RovingStep | number;
 
 /* A list of options with one active option, and no popup: what Select puts in its popover, and
    what a command palette shows under its input. The caller holds the active option in its own
@@ -39,48 +35,6 @@ export interface ListboxCoreOptions {
 /** The active option once the enabled options change: it stays while it is enabled, else the first enabled one. */
 export function activeAfterOptionsChange(active: number, enabled: readonly number[]): number {
   return enabled.includes(active) ? active : (enabled[0] ?? -1);
-}
-
-export function stepListboxIndex(
-  options: readonly ListboxOption[],
-  current: number,
-  step: ListboxStep,
-  loop: boolean,
-): number {
-  const enabled = options.flatMap((option, index) => (option.disabled ? [] : [index]));
-  if (enabled.length === 0) return -1;
-  if (step === "first") return enabled[0]!;
-  if (step === "last") return enabled[enabled.length - 1]!;
-
-  const pos = enabled.indexOf(current);
-  if (pos !== -1) {
-    if (step === 1 || step === -1) return enabled[moveIndex(pos, step, enabled.length, loop)]!;
-    const clamped = Math.min(Math.max(pos + step, 0), enabled.length - 1);
-    return enabled[clamped]!;
-  }
-
-  if (current >= 0 && current < options.length) {
-    if (step > 0) {
-      const firstAfter = enabled.findIndex((index) => index > current);
-      if (firstAfter !== -1) {
-        return enabled[Math.min(firstAfter + step - 1, enabled.length - 1)]!;
-      }
-      return step === 1 && loop ? enabled[0]! : -1;
-    }
-    let lastBefore = -1;
-    for (let i = enabled.length - 1; i >= 0; i--) {
-      if (enabled[i]! < current) {
-        lastBefore = i;
-        break;
-      }
-    }
-    if (lastBefore !== -1) {
-      return enabled[Math.max(lastBefore + step + 1, 0)]!;
-    }
-    return step === -1 && loop ? enabled[enabled.length - 1]! : -1;
-  }
-
-  return step > 0 ? enabled[0]! : enabled[enabled.length - 1]!;
 }
 
 function keepFocusInPlace(event: PointerEvent): void {

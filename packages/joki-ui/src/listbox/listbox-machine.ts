@@ -7,18 +7,6 @@ export interface StandaloneListboxContext {
   readonly anchor: RangeAnchor | null;
 }
 
-type StandaloneListboxEvent =
-  | { readonly type: "FOCUS_OPTION"; readonly key: string; readonly enabled: boolean }
-  | { readonly type: "BLUR" }
-  | { readonly type: "SET_ANCHOR"; readonly anchor: RangeAnchor | null }
-  | { readonly type: "EXTERNAL_VALUE_CHANGE" }
-  | { readonly type: "OPTIONS_CHANGED"; readonly keys: readonly string[]; readonly enabled: readonly string[] };
-
-type Payload<Type extends StandaloneListboxEvent["type"]> = Omit<
-  Extract<StandaloneListboxEvent, { type: Type }>,
-  "type"
->;
-
 function pruneCommon(
   context: StandaloneListboxContext,
   keys: readonly string[],
@@ -33,11 +21,11 @@ export const standaloneListboxMachine = setup({
   schemas: {
     context: types<StandaloneListboxContext>(),
     events: {
-      FOCUS_OPTION: types<Payload<"FOCUS_OPTION">>(),
-      BLUR: types<Payload<"BLUR">>(),
-      SET_ANCHOR: types<Payload<"SET_ANCHOR">>(),
-      EXTERNAL_VALUE_CHANGE: types<Payload<"EXTERNAL_VALUE_CHANGE">>(),
-      OPTIONS_CHANGED: types<Payload<"OPTIONS_CHANGED">>(),
+      FOCUS_OPTION: types<{ readonly key: string; readonly enabled: boolean }>(),
+      BLUR: types<{}>(),
+      SET_ANCHOR: types<{ readonly anchor: RangeAnchor | null }>(),
+      EXTERNAL_VALUE_CHANGE: types<{}>(),
+      OPTIONS_CHANGED: types<{ readonly keys: readonly string[]; readonly enabled: readonly string[] }>(),
     },
   },
 }).createMachine({
@@ -47,6 +35,11 @@ export const standaloneListboxMachine = setup({
     highlighted: null,
     remembered: null,
     anchor: null,
+  },
+  on: {
+    SET_ANCHOR: ({ context, event }) => ({
+      context: { ...context, anchor: event.anchor },
+    }),
   },
   states: {
     idle: {
@@ -60,9 +53,6 @@ export const standaloneListboxMachine = setup({
           },
         }),
         BLUR: () => ({}),
-        SET_ANCHOR: ({ context, event }) => ({
-          context: { ...context, anchor: event.anchor },
-        }),
         EXTERNAL_VALUE_CHANGE: ({ context }) => ({
           context: { ...context, remembered: null, anchor: null },
         }),
@@ -85,9 +75,6 @@ export const standaloneListboxMachine = setup({
         BLUR: ({ context }) => ({
           target: "idle",
           context: { ...context, highlighted: null },
-        }),
-        SET_ANCHOR: ({ context, event }) => ({
-          context: { ...context, anchor: event.anchor },
         }),
         EXTERNAL_VALUE_CHANGE: ({ context }) => ({
           context: { ...context, anchor: null },

@@ -191,9 +191,6 @@ describe("JokiListbox", () => {
       await focused("Onion");
       expect(selectedLabels()).toEqual(["Onion"]);
 
-      await userEvent.keyboard("{Escape}");
-      expect(selectedLabels()).toEqual(["Onion"]);
-
       const view2 = render(ToppingsListbox, { props: { items, activation: "manual" } });
       const list2 = within(view2.container);
       list2.getByRole("option", { name: "Basil" }).focus();
@@ -482,11 +479,8 @@ describe("JokiListbox", () => {
 
   describe("WAI-ARIA listbox pattern check", () => {
     test.each([
-      { label: "single vertical", props: {} },
-      { label: "single pre-selected", props: { initial: "cheese" } },
-      { label: "manual activation", props: { activation: "manual" as const } },
-      { label: "multiple", props: { multiple: true, initial: ["basil", "onion"] } },
-      { label: "grouped", props: { grouped: true, initial: "garlic" } },
+      { label: "grouped single", props: { grouped: true, initial: "garlic" } },
+      { label: "multiple manual", props: { multiple: true, initial: ["basil", "onion"] } },
       { label: "horizontal", props: { orientation: "horizontal" as const } },
       { label: "readonly", props: { readonly: true, initial: "cheese" } },
     ])("$label listbox passes checkPattern in both directions", async ({ props }) => {

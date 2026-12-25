@@ -10,20 +10,18 @@ export interface RangeAnchor {
   readonly base: readonly string[];
 }
 
-export function keysBetween(order: readonly string[], from: string, to: string): string[] {
-  const start = order.indexOf(from);
-  const end = order.indexOf(to);
-  if (start === -1 || end === -1) return [];
-  return order.slice(Math.min(start, end), Math.max(start, end) + 1);
-}
-
 export function rangeSelection(
   order: readonly string[],
   anchor: RangeAnchor,
   to: string,
   options: { readonly additive: boolean; readonly selectable: (key: string) => boolean },
 ): string[] {
-  const range = keysBetween(order, anchor.key, to).filter(options.selectable);
+  const start = order.indexOf(anchor.key);
+  const end = order.indexOf(to);
+  const range =
+    start === -1 || end === -1
+      ? []
+      : order.slice(Math.min(start, end), Math.max(start, end) + 1).filter(options.selectable);
   const base = options.additive ? anchor.base : [];
   const kept = new Set(base);
   return [...base, ...range.filter((key) => !kept.has(key))];

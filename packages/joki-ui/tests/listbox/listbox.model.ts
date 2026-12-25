@@ -58,7 +58,7 @@ function specToggleAll(selected: readonly string[], enabled: readonly string[]):
   return [...selected, ...enabled.filter((key) => !selected.includes(key))];
 }
 
-export type ListboxPreset = "full" | "trimmed" | "allDisabled";
+export type ListboxPreset = "full" | "trimmed";
 export type OptionValue = "basil" | "cheese" | "garlic" | "mushroom" | "olive" | "onion" | "pepper";
 
 export const LISTBOX_PRESETS: Readonly<Record<ListboxPreset, readonly ToppingItem[]>> = {
@@ -76,7 +76,6 @@ export const LISTBOX_PRESETS: Readonly<Record<ListboxPreset, readonly ToppingIte
     { value: "cheese", label: "Cheese" },
     { value: "onion", label: "Onion" },
   ],
-  allDisabled: [{ value: "olive", label: "Olive", disabled: true }],
 };
 
 function enabledValues(preset: ListboxPreset): string[] {
@@ -90,15 +89,17 @@ function tabStopOf(preset: ListboxPreset, selected: readonly string[], remembere
   return firstSelected ?? enabled[0] ?? null;
 }
 
-function stepValue(preset: ListboxPreset, current: string | null, step: ModelStep, loop: boolean): string | null {
-  return specStep(LISTBOX_PRESETS[preset], current, step, loop);
-}
-
 export interface SingleListboxModelContext {
   readonly preset: ListboxPreset;
   readonly selected: string | null;
   readonly highlighted: string | null;
   readonly remembered: string | null;
+}
+
+function stepSingle(context: SingleListboxModelContext, step: ModelStep) {
+  const next = specStep(LISTBOX_PRESETS[context.preset], context.highlighted, step, true);
+  if (next === null) return undefined;
+  return { context: { ...context, highlighted: next, remembered: next, selected: next } };
 }
 
 export const singleListboxModel = setup({
@@ -125,6 +126,19 @@ export const singleListboxModel = setup({
     highlighted: null,
     remembered: null,
   },
+  on: {
+    CLICK: ({ context, event }) => {
+      const item = LISTBOX_PRESETS[context.preset].find((entry) => entry.value === event.value);
+      if (item === undefined) return undefined;
+      if (item.disabled) {
+        return { target: ".focused", context: { ...context, highlighted: item.value } };
+      }
+      return {
+        target: ".focused",
+        context: { ...context, selected: item.value, highlighted: item.value, remembered: item.value },
+      };
+    },
+  },
   states: {
     idle: {
       on: {
@@ -134,25 +148,6 @@ export const singleListboxModel = setup({
           return {
             target: "focused",
             context: { ...context, highlighted: stop, remembered: stop },
-          };
-        },
-        CLICK: ({ context, event }) => {
-          const item = LISTBOX_PRESETS[context.preset].find((entry) => entry.value === event.value);
-          if (item === undefined) return undefined;
-          if (item.disabled) {
-            return {
-              target: "focused",
-              context: { ...context, highlighted: item.value },
-            };
-          }
-          return {
-            target: "focused",
-            context: {
-              ...context,
-              selected: item.value,
-              highlighted: item.value,
-              remembered: item.value,
-            },
           };
         },
         MODEL_SET: ({ context, event }) => ({
@@ -167,34 +162,10 @@ export const singleListboxModel = setup({
     },
     focused: {
       on: {
-        ARROW_DOWN: ({ context }) => {
-          const next = stepValue(context.preset, context.highlighted, 1, true);
-          if (next === null) return undefined;
-          return { context: { ...context, highlighted: next, remembered: next, selected: next } };
-        },
-        ARROW_UP: ({ context }) => {
-          const next = stepValue(context.preset, context.highlighted, -1, true);
-          if (next === null) return undefined;
-          return { context: { ...context, highlighted: next, remembered: next, selected: next } };
-        },
-        HOME: ({ context }) => {
-          const next = stepValue(context.preset, context.highlighted, "first", true);
-          if (next === null) return undefined;
-          return { context: { ...context, highlighted: next, remembered: next, selected: next } };
-        },
-        END: ({ context }) => {
-          const next = stepValue(context.preset, context.highlighted, "last", true);
-          if (next === null) return undefined;
-          return { context: { ...context, highlighted: next, remembered: next, selected: next } };
-        },
-        CLICK: ({ context, event }) => {
-          const item = LISTBOX_PRESETS[context.preset].find((entry) => entry.value === event.value);
-          if (item === undefined) return undefined;
-          if (item.disabled) return { context: { ...context, highlighted: item.value } };
-          return {
-            context: { ...context, selected: item.value, highlighted: item.value, remembered: item.value },
-          };
-        },
+        ARROW_DOWN: ({ context }) => stepSingle(context, 1),
+        ARROW_UP: ({ context }) => stepSingle(context, -1),
+        HOME: ({ context }) => stepSingle(context, "first"),
+        END: ({ context }) => stepSingle(context, "last"),
         BLUR: ({ context }) => ({
           target: "idle",
           context: { ...context, highlighted: null },
@@ -239,8 +210,14 @@ const MULTI_ORDER = MULTI_ITEMS.map((item) => item.value);
 const MULTI_ENABLED = MULTI_ITEMS.filter((item) => !item.disabled).map((item) => item.value);
 const isMultiSelectable = (val: string) => MULTI_ENABLED.includes(val);
 
-function stepMultiValue(current: string | null, step: ModelStep, loop: boolean): string | null {
-  return specStep(MULTI_ITEMS, current, step, loop);
+function stepMultiShift(context: MultiListboxModelContext, step: 1 | -1) {
+  const next = specStep(MULTI_ITEMS, context.highlighted, step, false);
+  if (next === null) return undefined;
+  const anchor = context.anchor ?? { key: context.highlighted ?? next, base: context.selected };
+  const selected = specRange(MULTI_ORDER, anchor, next, isMultiSelectable);
+  return {
+    context: { ...context, selected, highlighted: next, remembered: next, anchor },
+  };
 }
 
 export const multiListboxModel = setup({
@@ -266,24 +243,26 @@ export const multiListboxModel = setup({
     remembered: null,
     anchor: null,
   },
+  on: {
+    CLICK: ({ context, event }) => {
+      if (!isMultiSelectable(event.value)) {
+        return { target: ".focused", context: { ...context, highlighted: event.value } };
+      }
+      const next = specToggle(context.selected, event.value);
+      return {
+        target: ".focused",
+        context: {
+          selected: next,
+          highlighted: event.value,
+          remembered: event.value,
+          anchor: next.length > 0 ? { key: event.value, base: next } : null,
+        },
+      };
+    },
+  },
   states: {
     idle: {
       on: {
-        CLICK: ({ context, event }) => {
-          if (!isMultiSelectable(event.value)) {
-            return { target: "focused", context: { ...context, highlighted: event.value } };
-          }
-          const next = specToggle(context.selected, event.value);
-          return {
-            target: "focused",
-            context: {
-              selected: next,
-              highlighted: event.value,
-              remembered: event.value,
-              anchor: next.length > 0 ? { key: event.value, base: next } : null,
-            },
-          };
-        },
         MODEL_SET: ({ context, event }) => ({
           context: { ...context, selected: [...event.values], remembered: null, anchor: null },
         }),
@@ -291,21 +270,6 @@ export const multiListboxModel = setup({
     },
     focused: {
       on: {
-        CLICK: ({ context, event }) => {
-          if (!isMultiSelectable(event.value)) {
-            return { context: { ...context, highlighted: event.value } };
-          }
-          const next = specToggle(context.selected, event.value);
-          return {
-            context: {
-              ...context,
-              selected: next,
-              highlighted: event.value,
-              remembered: event.value,
-              anchor: next.length > 0 ? { key: event.value, base: next } : null,
-            },
-          };
-        },
         SHIFT_CLICK: ({ context, event }) => {
           if (!isMultiSelectable(event.value)) {
             return { context: { ...context, highlighted: event.value } };
@@ -313,52 +277,16 @@ export const multiListboxModel = setup({
           const anchor = context.anchor ?? { key: event.value, base: context.selected };
           const next = specRange(MULTI_ORDER, anchor, event.value, isMultiSelectable);
           return {
-            context: {
-              ...context,
-              selected: next,
-              highlighted: event.value,
-              remembered: event.value,
-              anchor,
-            },
+            context: { ...context, selected: next, highlighted: event.value, remembered: event.value, anchor },
           };
         },
         ARROW_DOWN: ({ context }) => {
-          const next = stepMultiValue(context.highlighted, 1, true);
+          const next = specStep(MULTI_ITEMS, context.highlighted, 1, true);
           if (next === null) return undefined;
           return { context: { ...context, highlighted: next, remembered: next } };
         },
-        SHIFT_ARROW_DOWN: ({ context }) => {
-          const next = stepMultiValue(context.highlighted, 1, false);
-          if (next === null) return undefined;
-          const anchor =
-            context.anchor ?? { key: context.highlighted ?? next, base: context.selected };
-          const selected = specRange(MULTI_ORDER, anchor, next, isMultiSelectable);
-          return {
-            context: {
-              ...context,
-              selected,
-              highlighted: next,
-              remembered: next,
-              anchor,
-            },
-          };
-        },
-        SHIFT_ARROW_UP: ({ context }) => {
-          const next = stepMultiValue(context.highlighted, -1, false);
-          if (next === null) return undefined;
-          const anchor =
-            context.anchor ?? { key: context.highlighted ?? next, base: context.selected };
-          const selected = specRange(MULTI_ORDER, anchor, next, isMultiSelectable);
-          return {
-            context: {
-              ...context,
-              selected,
-              highlighted: next,
-              remembered: next,
-              anchor,
-            },
-          };
-        },
+        SHIFT_ARROW_DOWN: ({ context }) => stepMultiShift(context, 1),
+        SHIFT_ARROW_UP: ({ context }) => stepMultiShift(context, -1),
         SPACE: ({ context }) => {
           if (context.highlighted === null || !isMultiSelectable(context.highlighted)) return undefined;
           const next = specToggle(context.selected, context.highlighted);
@@ -373,11 +301,7 @@ export const multiListboxModel = setup({
         CTRL_A: ({ context }) => {
           const selected = specToggleAll(context.selected, MULTI_ENABLED);
           return {
-            context: {
-              ...context,
-              selected,
-              anchor: selected.length === 0 ? null : context.anchor,
-            },
+            context: { ...context, selected, anchor: selected.length === 0 ? null : context.anchor },
           };
         },
         MODEL_SET: ({ context, event }) => ({

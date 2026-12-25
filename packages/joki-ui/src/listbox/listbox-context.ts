@@ -24,13 +24,7 @@ export interface RegisteredListboxOption {
 }
 
 export interface ListboxFamily {
-  readonly id: string;
-  readonly value: () => ListboxValue;
-  readonly multiple: () => boolean;
-  readonly orientation: () => ListboxOrientation;
   readonly disabled: () => boolean;
-  readonly readonly: () => boolean;
-  readonly required: () => boolean;
   readonly isSelected: (value: string) => boolean;
   readonly isHighlighted: (value: string) => boolean;
   readonly registerOption: (entry: RegisteredListboxOption) => void;

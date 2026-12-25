@@ -132,12 +132,12 @@ defineExpose({
 <template>
   <component :is="props.as" ref="root" v-bind="rootProps">
     <slot
-      :value="listbox.context.value()"
-      :multiple="listbox.context.multiple()"
-      :orientation="listbox.context.orientation()"
-      :disabled="listbox.context.disabled()"
-      :readonly="listbox.context.readonly()"
-      :required="listbox.context.required()"
+      :value="listbox.value()"
+      :multiple="props.multiple"
+      :orientation="props.orientation"
+      :disabled="listbox.disabled()"
+      :readonly="props.readonly"
+      :required="props.required || (field?.required() ?? false)"
     />
   </component>
   <input ref="formProxy" v-bind="listbox.formProxyAttrs.value" />

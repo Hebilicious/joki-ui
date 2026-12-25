@@ -36,7 +36,6 @@ const props = withDefaults(
     readonly keepMounted?: boolean | undefined;
     readonly name?: string | null | undefined;
     readonly withField?: boolean | undefined;
-    readonly showIndicators?: boolean | undefined;
   }>(),
   {
     items: () => DEFAULT_TOPPINGS,
@@ -57,7 +56,6 @@ const props = withDefaults(
     keepMounted: false,
     name: "toppings",
     withField: false,
-    showIndicators: true,
   },
 );
 
@@ -107,26 +105,21 @@ const groups = () => {
   }
   return [...map.entries()];
 };
-
-defineExpose({
-  setModel: (next: ListboxValue) => {
-    model.value = next;
-  },
-  getModel: () => model.value,
-  focus: () => listboxRef.value?.focus(),
-  clear: () => listboxRef.value?.clear(),
-  selectAll: () => listboxRef.value?.selectAll(),
-});
 </script>
 
 <template>
   <form @submit="onSubmit">
     <button type="button">Before</button>
     <fieldset :disabled="props.fieldsetDisabled">
-      <JokiField v-if="props.withField" :name="props.name ?? undefined" :disabled="props.disabled">
-        <JokiFieldLabel>Toppings</JokiFieldLabel>
+      <component
+        :is="props.withField ? JokiField : 'div'"
+        :name="props.withField ? (props.name ?? undefined) : undefined"
+        :disabled="props.withField ? props.disabled : undefined"
+      >
+        <JokiFieldLabel v-if="props.withField">Toppings</JokiFieldLabel>
         <JokiListbox
           ref="listboxRef"
+          :aria-label="props.withField ? undefined : 'Toppings'"
           :model-value="props.controlled ? model : undefined"
           :default-value="props.defaultValue"
           :multiple="props.multiple"
@@ -134,74 +127,45 @@ defineExpose({
           :deselectable="props.deselectable"
           :orientation="props.orientation"
           :loop="props.loop"
+          :disabled="props.withField ? undefined : props.disabled"
           :readonly="props.readonly"
           :required="props.required"
+          :name="props.withField ? undefined : (props.name ?? undefined)"
           @update:model-value="onUpdate"
           @value-change="onValueChange"
         >
-          <JokiListboxOption
-            v-for="item in props.items"
-            :key="item.value"
-            :value="item.value"
-            :disabled="item.disabled"
-          >
-            <JokiListboxOptionIndicator v-if="props.showIndicators" :keep-mounted="props.keepMounted" class="indicator">
-              ✓
-            </JokiListboxOptionIndicator>
-            {{ item.label }}
-          </JokiListboxOption>
-        </JokiListbox>
-        <JokiFieldDescription>Choose your pizza toppings</JokiFieldDescription>
-      </JokiField>
-
-      <JokiListbox
-        v-else
-        ref="listboxRef"
-        aria-label="Toppings"
-        :model-value="props.controlled ? model : undefined"
-        :default-value="props.defaultValue"
-        :multiple="props.multiple"
-        :activation="props.activation"
-        :deselectable="props.deselectable"
-        :orientation="props.orientation"
-        :loop="props.loop"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :required="props.required"
-        :name="props.name ?? undefined"
-        @update:model-value="onUpdate"
-        @value-change="onValueChange"
-      >
-        <template v-if="props.grouped">
-          <JokiListboxGroup v-for="[groupName, groupItems] in groups()" :key="groupName">
-            <JokiListboxGroupLabel>{{ groupName }}</JokiListboxGroupLabel>
+          <template v-if="props.grouped">
+            <JokiListboxGroup v-for="[groupName, groupItems] in groups()" :key="groupName">
+              <JokiListboxGroupLabel>{{ groupName }}</JokiListboxGroupLabel>
+              <JokiListboxOption
+                v-for="item in groupItems"
+                :key="item.value"
+                :value="item.value"
+                :disabled="item.disabled"
+              >
+                <JokiListboxOptionIndicator :keep-mounted="props.keepMounted" class="indicator">
+                  ✓
+                </JokiListboxOptionIndicator>
+                {{ item.label }}
+              </JokiListboxOption>
+            </JokiListboxGroup>
+          </template>
+          <template v-else>
             <JokiListboxOption
-              v-for="item in groupItems"
+              v-for="item in props.items"
               :key="item.value"
               :value="item.value"
               :disabled="item.disabled"
             >
-              <JokiListboxOptionIndicator v-if="props.showIndicators" :keep-mounted="props.keepMounted" class="indicator">
+              <JokiListboxOptionIndicator :keep-mounted="props.keepMounted" class="indicator">
                 ✓
               </JokiListboxOptionIndicator>
               {{ item.label }}
             </JokiListboxOption>
-          </JokiListboxGroup>
-        </template>
-        <template v-else>
-          <JokiListboxOption
-            v-for="item in props.items"
-            :key="item.value"
-            :value="item.value"
-            :disabled="item.disabled"
-          >
-            <JokiListboxOptionIndicator v-if="props.showIndicators" :keep-mounted="props.keepMounted" class="indicator">
-              ✓
-            </JokiListboxOptionIndicator>
-            {{ item.label }}
-          </JokiListboxOption>
-        </template>
-      </JokiListbox>
+          </template>
+        </JokiListbox>
+        <JokiFieldDescription v-if="props.withField">Choose your pizza toppings</JokiFieldDescription>
+      </component>
     </fieldset>
     <output data-testid="reason">{{ lastReason }}</output>
     <button type="button" @click="listboxRef?.selectAll()">Select all</button>
