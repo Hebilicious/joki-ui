@@ -8,6 +8,7 @@
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 import {
   computed,
+  inject,
   mergeProps,
   nextTick,
   onBeforeUnmount,
@@ -17,20 +18,25 @@ import {
   type ComputedRef,
   type ShallowRef,
 } from "vue";
+import { createActor } from "xstate";
 import { useFieldControl } from "../field/field-context.js";
 import { watchControlValue } from "../field/field-dom.js";
-import { watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
+import { watchFieldsetDisabled } from "../shared/form.js";
 import {
+  INPUT_GROUP,
   createValueChangeDetails,
   textFieldClearTargets,
   writeTextValue,
+  type InputModelModifiers,
   type InputValueChangeDetails,
   type InputValueChangeReason,
 } from "./input-context.js";
+import { inputMachine } from "./input-machine.js";
 
 export interface JokiInputOptions {
   readonly element: Readonly<ShallowRef<HTMLInputElement | null>>;
   readonly modelValue: () => string | undefined;
+  readonly modelModifiers: () => InputModelModifiers | undefined;
   readonly defaultValue: () => string | undefined;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
@@ -44,10 +50,6 @@ export interface JokiInputOptions {
 
 export interface JokiInputApi {
   readonly bindings: ComputedRef<Record<string, unknown>>;
-  readonly filled: ComputedRef<boolean>;
-  readonly disabled: ComputedRef<boolean>;
-  readonly readonly: ComputedRef<boolean>;
-  readonly required: ComputedRef<boolean>;
   readonly getValue: () => string;
   readonly setValue: (value: string) => boolean;
   readonly clear: () => boolean;
@@ -56,6 +58,10 @@ export interface JokiInputApi {
 
 function asNonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+function applyModelModifiers(value: string, modifiers: InputModelModifiers | undefined): string {
+  return modifiers?.trim ? value.trim() : value;
 }
 
 function restoreInputValue(el: HTMLInputElement, previous: string, next: string): void {
@@ -69,6 +75,7 @@ function restoreInputValue(el: HTMLInputElement, previous: string, next: string)
 
 export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   const field = useFieldControl();
+  const group = inject(INPUT_GROUP, null);
   const initialControlled = options.modelValue();
   const initialDefault = shallowRef(options.defaultValue() ?? initialControlled ?? "");
   const localValue = shallowRef(initialControlled ?? options.defaultValue() ?? "");
@@ -82,7 +89,16 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   const required = computed(() => options.required() || (field?.required() ?? false));
 
   let writing = false;
-  let resetWatcher: FormResetWatcher | undefined;
+
+  const actor = createActor(inputMachine, {
+    input: {
+      onReset: handleReset,
+      onResetReconcile: handleResetReconcile,
+    },
+  });
+  actor.start();
+
+  const isComposingState = () => actor.getSnapshot().matches({ composition: "composing" });
 
   function withWriting(fn: () => void): void {
     writing = true;
@@ -97,14 +113,17 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const details = createValueChangeDetails(reason, event);
     options.onValueChange(value, details);
     if (details.canceled) return false;
-    options.onUpdateModelValue(value);
+    options.onUpdateModelValue(applyModelModifiers(value, options.modelModifiers()));
     return true;
   }
 
   function scheduleControlledSync(el: HTMLInputElement, attempted: string): void {
     void nextTick(() => {
+      if (isComposingState()) return;
       const controlled = options.modelValue();
-      if (controlled !== undefined && el.value !== controlled) {
+      if (controlled === undefined) return;
+      if (controlled === applyModelModifiers(attempted, options.modelModifiers())) return;
+      if (el.value !== controlled) {
         withWriting(() => restoreInputValue(el, controlled, attempted));
       }
     });
@@ -115,7 +134,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     if (el?.type === "file" && value !== "") return false;
     if (value === currentValue.value) return false;
     if (!emitChange(value, reason, event)) return false;
-    resetWatcher?.invalidate();
+    actor.send({ type: "USER_EDIT" });
     if (!isControlled()) localValue.value = value;
     if (el !== null && el.value !== value) {
       withWriting(() => writeTextValue(el, value, { asUser: true }));
@@ -126,24 +145,48 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     return true;
   }
 
+  function handleCompositionStart(): void {
+    actor.send({ type: "COMPOSITION_START" });
+  }
+
   function handleInput(event: Event): void {
     if (writing) return;
+    const el = options.element.value;
+    if (el === null) return;
+    const composing = event instanceof InputEvent && event.isComposing;
+    if (composing) actor.send({ type: "COMPOSITION_START" });
+    const previous = currentValue.value;
+    const next = el.value;
+    if (next === previous) return;
+    actor.send({ type: "USER_EDIT" });
+    if (emitChange(next, "input-change", event)) {
+      if (!isControlled()) {
+        localValue.value = next;
+      } else if (!composing && !isComposingState()) {
+        scheduleControlledSync(el, next);
+      }
+      return;
+    }
+    if (composing || isComposingState()) return;
+    withWriting(() => restoreInputValue(el, previous, next));
+  }
+
+  function handleCompositionEnd(event: Event): void {
+    actor.send({ type: "COMPOSITION_END" });
     const el = options.element.value;
     if (el === null) return;
     const previous = currentValue.value;
     const next = el.value;
     if (next === previous) return;
-    resetWatcher?.invalidate();
-    const composing = event instanceof InputEvent && event.isComposing;
+    actor.send({ type: "USER_EDIT" });
     if (emitChange(next, "input-change", event)) {
       if (!isControlled()) {
         localValue.value = next;
-      } else if (!composing) {
+      } else {
         scheduleControlledSync(el, next);
       }
       return;
     }
-    if (composing) return;
     withWriting(() => restoreInputValue(el, previous, next));
   }
 
@@ -153,19 +196,32 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const target = options.defaultValue() ?? (isControlled() ? initialDefault.value : el.value);
     if (target === currentValue.value) {
       if (el.value !== target) withWriting(() => writeTextValue(el, target));
+      group?.sync();
       return;
     }
     if (!emitChange(target, "reset")) {
       withWriting(() => writeTextValue(el, currentValue.value));
+      group?.sync();
       return;
     }
     if (!isControlled()) {
       localValue.value = target;
       if (el.value !== target) withWriting(() => writeTextValue(el, target));
+      group?.sync();
       return;
     }
     if (el.value !== target) withWriting(() => writeTextValue(el, target));
+    group?.sync();
     scheduleControlledSync(el, target);
+  }
+
+  function handleResetReconcile(): void {
+    const el = options.element.value;
+    const controlled = options.modelValue();
+    if (el !== null && controlled !== undefined && el.value !== controlled) {
+      withWriting(() => writeTextValue(el, controlled));
+    }
+    group?.sync();
   }
 
   watch(
@@ -173,20 +229,37 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     (next) => {
       initialDefault.value = next ?? initialControlled ?? "";
       const el = options.element.value;
-      if (el !== null && isControlled() && next !== undefined && el.defaultValue !== next) {
-        el.defaultValue = next;
+      if (el === null) return;
+      if (isControlled()) {
+        const controlled = options.modelValue();
+        if (next !== undefined && el.defaultValue !== next) {
+          withWriting(() => {
+            el.defaultValue = next;
+            if (controlled !== undefined) el.value = controlled;
+          });
+        }
+      } else if (el.value !== localValue.value) {
+        localValue.value = el.value;
       }
     },
-    { flush: "sync" },
+    { flush: "post" },
   );
 
   watch(
     () => options.modelValue(),
     (next) => {
       if (next === undefined) return;
-      resetWatcher?.invalidate();
+      actor.send({ type: "MODEL_CHANGE" });
+      if (isComposingState()) return;
       const el = options.element.value;
       if (el !== null && el.value !== next) {
+        if (
+          options.modelModifiers()?.trim &&
+          el.ownerDocument.activeElement === el &&
+          el.value.trim() === next
+        ) {
+          return;
+        }
         withWriting(() => writeTextValue(el, next));
       }
     },
@@ -210,13 +283,31 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     if (el === null) return;
 
     if (isControlled()) {
-      const controlled = options.modelValue();
-      if (controlled !== undefined && el.value !== controlled) {
-        withWriting(() => writeTextValue(el, controlled));
-      }
+      const controlled = options.modelValue()!;
       const explicitDefault = options.defaultValue();
-      if (explicitDefault !== undefined && el.defaultValue !== explicitDefault) {
-        el.defaultValue = explicitDefault;
+      const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
+      if (typedBeforeHydration) {
+        const adopted = el.value;
+        if (explicitDefault !== undefined && el.defaultValue !== explicitDefault) {
+          withWriting(() => {
+            el.defaultValue = explicitDefault;
+            el.value = adopted;
+          });
+        }
+        if (emitChange(adopted, "input-change")) {
+          scheduleControlledSync(el, adopted);
+        } else {
+          withWriting(() => {
+            el.value = controlled;
+          });
+        }
+      } else {
+        withWriting(() => {
+          if (explicitDefault !== undefined && el.defaultValue !== explicitDefault) {
+            el.defaultValue = explicitDefault;
+          }
+          el.value = controlled;
+        });
       }
     } else {
       if (el.value === "" && el.defaultValue === "" && localValue.value !== "") {
@@ -236,7 +327,14 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     const stopFieldsets = watchFieldsetDisabled(el, (nextDisabled) => {
       fieldsetDisabled.value = nextDisabled;
     });
-    resetWatcher = watchFormReset(el, () => el.form, handleReset);
+
+    const resetRoot = el.getRootNode();
+    const onFormReset = (event: Event) => {
+      if (el.form !== null && event.target === el.form) {
+        actor.send({ type: "RESET_SCHEDULED", event });
+      }
+    };
+    resetRoot.addEventListener("reset", onFormReset, true);
 
     cleanups = [
       () => {
@@ -248,8 +346,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       stopValueWatch,
       stopFieldsets,
       () => {
-        resetWatcher?.stop();
-        resetWatcher = undefined;
+        resetRoot.removeEventListener("reset", onFormReset, true);
       },
     ];
   });
@@ -257,18 +354,18 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   onBeforeUnmount(() => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
+    actor.stop();
   });
 
   const defaultAttr = computed(() => {
     if (initialControlled !== undefined) {
-      return initialControlled !== "" ? initialControlled : options.defaultValue();
+      return initialControlled !== "" ? initialControlled : undefined;
     }
     return options.defaultValue();
   });
 
   const bindings = computed<Record<string, unknown>>(() => {
     const {
-      modelModifiers: _modelModifiers,
       "aria-describedby": rawDescribedBy,
       "aria-labelledby": rawLabelledBy,
       "aria-invalid": rawInvalid,
@@ -302,7 +399,8 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       "data-valid": fieldAttrs?.["data-valid"],
       "^value": defaultAttr.value,
       onInput: handleInput,
-      onCompositionend: handleInput,
+      onCompositionstart: handleCompositionStart,
+      onCompositionend: handleCompositionEnd,
     };
 
     return mergeProps(ownBindings, restAttrs);
@@ -310,10 +408,6 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
 
   return {
     bindings,
-    filled,
-    disabled,
-    readonly,
-    required,
     getValue: () => currentValue.value,
     setValue: (value: string) => write(value, "imperative"),
     clear: () => write("", "imperative"),

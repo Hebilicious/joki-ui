@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAttrs, useTemplateRef } from "vue";
-import type { InputValueChangeDetails } from "./input-context.js";
+import type { InputModelModifiers, InputValueChangeDetails } from "./input-context.js";
 import { useJokiInput } from "./use-joki-input.js";
 
 defineOptions({ inheritAttrs: false });
@@ -8,6 +8,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
+    readonly modelModifiers?: InputModelModifiers | undefined;
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | undefined;
     readonly disabled?: boolean;
@@ -18,6 +19,7 @@ const props = withDefaults(
   }>(),
   {
     modelValue: undefined,
+    modelModifiers: undefined,
     defaultValue: undefined,
     disabled: false,
     readonly: false,
@@ -38,6 +40,7 @@ const element = useTemplateRef<HTMLInputElement>("control");
 const input = useJokiInput({
   element,
   modelValue: () => props.modelValue,
+  modelModifiers: () => props.modelModifiers,
   defaultValue: () => props.defaultValue,
   disabled: () => props.disabled,
   readonly: () => props.readonly,

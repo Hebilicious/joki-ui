@@ -14,11 +14,13 @@ const props = withDefaults(
   defineProps<{
     readonly invalid?: boolean | undefined;
     readonly disabled?: boolean;
+    readonly initialWebsite?: string;
+    readonly websiteDefault?: string | undefined;
   }>(),
-  { invalid: undefined, disabled: false },
+  { invalid: undefined, disabled: false, initialWebsite: "example.com", websiteDefault: undefined },
 );
 
-const website = shallowRef("example.com");
+const website = shallowRef(props.initialWebsite);
 </script>
 
 <template>
@@ -34,9 +36,10 @@ const website = shallowRef("example.com");
       <JokiFieldLabel>Website</JokiFieldLabel>
       <JokiInputGroup data-testid="ssr-group">
         <span>https://</span>
-        <JokiInput v-model="website" />
+        <JokiInput v-model="website" :default-value="props.websiteDefault" />
         <JokiInputClear aria-label="Clear website">×</JokiInputClear>
       </JokiInputGroup>
     </JokiField>
+    <output data-testid="ssr-website-model">{{ website }}</output>
   </form>
 </template>

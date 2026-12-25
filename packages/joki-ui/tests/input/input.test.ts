@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
 import { JokiInputClear } from "../../src/index.js";
+import InputEdgeCases from "./fixtures/InputEdgeCases.vue";
 import InputForm from "./fixtures/InputForm.vue";
 import SsrInputFixture from "./fixtures/SsrInputFixture.vue";
 
@@ -388,6 +389,8 @@ describe("JokiInput SSR and hydration", () => {
       beforeHydrate(container) {
         const preEmail = container.querySelector<HTMLInputElement>("input[type='email']")!;
         preEmail.value = "typed-before-hydration@example.com";
+        const preWebsite = container.querySelector<HTMLInputElement>("input[name='website']")!;
+        preWebsite.value = "typed-before-hydration.dev";
       },
     });
 
@@ -397,10 +400,100 @@ describe("JokiInput SSR and hydration", () => {
     await waitFor(() => expect(describedText(hydratedEmail)).toBe("Your work email. Invalid email."));
 
     const hydratedWebsite = screen.getByRole<HTMLInputElement>("textbox", { name: "Website" });
+    expect(hydratedWebsite.value).toBe("typed-before-hydration.dev");
+    await waitFor(() => expect(screen.getByTestId("ssr-website-model").textContent).toBe("typed-before-hydration.dev"));
     const clearWebsite = await screen.findByRole("button", { name: "Clear website" });
     await userEvent.click(clearWebsite);
     expect(hydratedWebsite.value).toBe("");
     expect(document.activeElement).toBe(hydratedWebsite);
     await waitFor(() => expect(screen.queryByRole("button", { name: "Clear website" })).toBeNull());
+  });
+
+  test("SSR with empty controlled modelValue and non-empty defaultValue renders the model value, not the default", async () => {
+    const html = await renderToHtml("./fixtures/SsrInputFixture.vue", {
+      initialWebsite: "",
+      websiteDefault: "fallback.dev",
+    });
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const websiteInput = doc.querySelector<HTMLInputElement>("input[name='website']");
+    expect(websiteInput?.getAttribute("value")).toBeNull();
+    expect(websiteInput?.hasAttribute("data-filled")).toBe(false);
+  });
+});
+
+describe("JokiInput controlled defaults, modifiers, late defaults, reset handlers, and IME transforms", () => {
+  test("controlled input with defaultValue shows modelValue on mount and default changes, and resets to defaultValue", async () => {
+    render(InputEdgeCases, { props: { initialControlled: "a", initialDefault: "b" } });
+    const input = textbox("Controlled with default");
+    expect(input.value).toBe("a");
+
+    await userEvent.click(screen.getByRole("button", { name: "Change default" }));
+    await nextTick();
+    expect(input.value).toBe("a");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset combo" }));
+    await waitFor(() => {
+      expect(input.value).toBe("c");
+      expect(screen.getByTestId("combo-model").textContent).toBe("c");
+    });
+  });
+
+  test("v-model.trim keeps spaces while typing and trims the emitted model value", async () => {
+    render(InputEdgeCases);
+    const input = textbox("Trimmed name");
+
+    await userEvent.type(input, "  John Smith  ");
+    expect(input.value).toBe("  John Smith  ");
+    expect(screen.getByTestId("trimmed-model").textContent).toBe("John Smith");
+  });
+
+  test("late-loading defaultValue updates data-filled, JokiInputGroup, JokiInputClear, and getValue", async () => {
+    render(InputEdgeCases);
+    const input = textbox("Late default");
+    const group = screen.getByTestId("late-group");
+
+    expect(input.value).toBe("");
+    expect(input.hasAttribute("data-filled")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Clear late" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Load late default" }));
+    await waitFor(() => expect(input.value).toBe("abc"));
+    await waitFor(() => expect(input.hasAttribute("data-filled")).toBe(true));
+    await waitFor(() => expect(group.hasAttribute("data-filled")).toBe(true));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Clear late" })).not.toBeNull());
+
+    await userEvent.click(screen.getByRole("button", { name: "Read late" }));
+    expect(screen.getByTestId("late-read").textContent).toBe("abc");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear late imperative" }));
+    await waitFor(() => expect(input.value).toBe(""));
+    expect(input.hasAttribute("data-filled")).toBe(false);
+  });
+
+  test("a form @reset handler that updates v-model stays in sync with the DOM after native reset", async () => {
+    render(InputEdgeCases);
+    const input = textbox("Reset handled");
+    expect(input.value).toBe("Ada");
+
+    await userEvent.click(screen.getByRole("button", { name: "Trigger reset handler" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("reset-handled-model").textContent).toBe("");
+      expect(input.value).toBe("");
+    });
+  });
+
+  test("a transforming v-model parent does not overwrite the input mid-composition and syncs on compositionend", async () => {
+    render(InputEdgeCases);
+    const input = textbox("Uppercased");
+
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "ab");
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "ab" }));
+    await nextTick();
+    expect(screen.getByTestId("uppercased-model").textContent).toBe("AB");
+    expect(input.value).toBe("ab");
+
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "ab" }));
+    await waitFor(() => expect(input.value).toBe("AB"));
   });
 });

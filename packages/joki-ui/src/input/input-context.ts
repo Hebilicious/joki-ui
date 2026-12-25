@@ -16,6 +16,10 @@ export interface InputValueChangeDetails {
   readonly canceled: boolean;
 }
 
+export interface InputModelModifiers {
+  readonly trim?: boolean;
+}
+
 export interface InputGroupDataAttrs {
   readonly "data-filled": "" | undefined;
   readonly "data-disabled": "" | undefined;
@@ -23,13 +27,11 @@ export interface InputGroupDataAttrs {
 }
 
 export interface InputGroupContext {
-  readonly filled: () => boolean;
-  readonly disabled: () => boolean;
-  readonly readonly: () => boolean;
   readonly canClear: () => boolean;
   readonly dataAttrs: () => InputGroupDataAttrs;
   readonly clear: (event?: Event) => void;
   readonly registerClear: () => () => void;
+  readonly sync: () => void;
 }
 
 export const INPUT_GROUP: InjectionKey<InputGroupContext> = Symbol("joki-input-group");

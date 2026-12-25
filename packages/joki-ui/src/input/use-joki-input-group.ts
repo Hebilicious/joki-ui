@@ -99,6 +99,7 @@ export function useJokiInputGroup(options: JokiInputGroupOptions): JokiInputGrou
   }
 
   let stopObserving: (() => void) | undefined;
+  let syncControl: () => void = () => {};
 
   onMounted(() => {
     const container = options.root.value;
@@ -119,6 +120,7 @@ export function useJokiInputGroup(options: JokiInputGroupOptions): JokiInputGrou
       disabled.value = current.disabled || fieldsetDisabled;
       readonly.value = current.readOnly;
     };
+    syncControl = syncState;
 
     const releaseControl = () => {
       for (const cleanup of controlCleanups) cleanup();
@@ -137,7 +139,7 @@ export function useJokiInputGroup(options: JokiInputGroupOptions): JokiInputGrou
       }
       const attrObserver =
         typeof MutationObserver === "undefined" ? undefined : new MutationObserver(syncState);
-      attrObserver?.observe(next, { attributeFilter: ["disabled", "readonly"] });
+      attrObserver?.observe(next, { attributeFilter: ["disabled", "readonly", "value"] });
       const stopValueWatch = watchControlValue(next, syncState);
       const stopFieldset = watchFieldsetDisabled(next, (nextDisabled) => {
         fieldsetDisabled = nextDisabled;
@@ -164,6 +166,7 @@ export function useJokiInputGroup(options: JokiInputGroupOptions): JokiInputGrou
     treeObserver?.observe(container, { childList: true, subtree: true });
 
     stopObserving = () => {
+      syncControl = () => {};
       treeObserver?.disconnect();
       releaseControl();
       current = null;
@@ -182,13 +185,11 @@ export function useJokiInputGroup(options: JokiInputGroupOptions): JokiInputGrou
   }));
 
   const context: InputGroupContext = {
-    filled: () => filled.value,
-    disabled: () => disabled.value,
-    readonly: () => readonly.value,
     canClear: () => canClear.value,
     dataAttrs: () => dataAttrs.value,
     clear,
     registerClear,
+    sync: () => syncControl(),
   };
 
   return {
