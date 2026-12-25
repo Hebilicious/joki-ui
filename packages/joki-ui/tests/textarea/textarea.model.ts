@@ -1,7 +1,7 @@
 import { setup, types } from "xstate";
 import type { TextareaSubmitOn } from "../../src/textarea/use-joki-textarea.js";
 
-export type ParentMode = "accept" | "reject" | "uppercase" | "trim";
+export type ParentMode = "accept" | "reject" | "uppercase";
 
 export interface TextareaModelContext {
   readonly model: string;
@@ -20,9 +20,6 @@ function applyUserText(context: TextareaModelContext, next: string): TextareaMod
     const upper = next.toUpperCase();
     return { ...context, model: upper, domValue: upper };
   }
-  if (context.mode === "trim") {
-    return { ...context, model: next.trim(), domValue: next };
-  }
   return { ...context, model: next, domValue: next };
 }
 
@@ -30,7 +27,6 @@ function applyComposingText(context: TextareaModelContext, next: string): Textar
   if (context.disabled) return context;
   if (context.mode === "reject") return { ...context, domValue: next };
   if (context.mode === "uppercase") return { ...context, model: next.toUpperCase(), domValue: next };
-  if (context.mode === "trim") return { ...context, model: next.trim(), domValue: next };
   return { ...context, model: next, domValue: next };
 }
 
@@ -72,7 +68,10 @@ export const textareaModel = setup({
           context: context.disabled ? context : { ...context, composing: true },
         }),
         COMPOSITION_UPDATE: ({ context, event }) => ({
-          context: !context.composing || context.disabled ? context : applyComposingText(context, `${context.domValue}${event.text}`),
+          context:
+            !context.composing || context.disabled
+              ? context
+              : applyComposingText(context, `${context.domValue}${event.text}`),
         }),
         COMPOSITION_END: ({ context }) => ({
           context: !context.composing
@@ -94,10 +93,7 @@ export const textareaModel = setup({
           context: {
             ...context,
             model: event.value,
-            domValue:
-              context.composing || (context.mode === "trim" && context.domValue.trim() === event.value)
-                ? context.domValue
-                : event.value,
+            domValue: context.composing ? context.domValue : event.value,
           },
         }),
         SET_MODE: ({ context, event }) => ({

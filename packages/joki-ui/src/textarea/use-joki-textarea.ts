@@ -29,17 +29,12 @@ export interface JokiTextareaOptions {
   readonly required: () => boolean;
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
-  readonly modelModifiers: () => Readonly<Record<string, boolean>> | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onSubmit: () => ((value: string, details: TextareaSubmitDetails) => void) | undefined;
 }
 
 export interface JokiTextareaState {
   readonly initialText: string;
-  readonly filled: ComputedRef<boolean>;
-  readonly disabled: ComputedRef<boolean>;
-  readonly readonly: ComputedRef<boolean>;
-  readonly required: ComputedRef<boolean>;
   readonly attrs: ComputedRef<Record<string, unknown>>;
   readonly fieldAttrs: (callSiteAttrs: Record<string, unknown>) => FieldControlAttrs | null;
   focus(): void;
@@ -92,12 +87,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   const fieldsetDisabled = shallowRef(false);
 
   const isControlled = () => options.modelValue() !== undefined;
-  const currentValue = computed(() => options.modelValue() ?? uncontrolledValue.value);
-  const filled = computed(() => currentValue.value.length > 0);
   const isDisabled = computed(() => options.disabled() || Boolean(field?.disabled()) || fieldsetDisabled.value);
-  const nativeDisabled = computed(() => options.disabled() || Boolean(field?.disabled()));
-  const isReadonly = computed(() => options.readonly());
-  const isRequired = computed(() => options.required() || Boolean(field?.required()));
 
   const editActor = createActor(textareaEditMachine);
   editActor.start();
@@ -116,17 +106,6 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     if (caret !== undefined && el.ownerDocument.activeElement === el) {
       el.setSelectionRange?.(caret, caret);
     }
-  }
-
-  function matchesTrimmed(domValue: string, model: string): boolean {
-    return Boolean(options.modelModifiers()?.trim) && domValue.trim() === model;
-  }
-
-  function syncValueFromElement(el: HTMLTextAreaElement): void {
-    if (!isControlled()) {
-      uncontrolledValue.value = el.value;
-    }
-    fitFallback?.();
   }
 
   function startFallbackResize(el: HTMLTextAreaElement): void {
@@ -173,10 +152,8 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       const pending = snapshot.context.pending;
       editActor.send({ type: "SETTLE" });
       const controlled = options.modelValue();
-      if (controlled === undefined) return;
-      if (controlled === pending.typed || matchesTrimmed(el.value, controlled)) return;
-      const caret = adjustedCaret(controlled, pending.typed, pending.selectionEnd);
-      writeElementValue(el, controlled, caret);
+      if (controlled === undefined || controlled === pending.typed) return;
+      writeElementValue(el, controlled, adjustedCaret(controlled, pending.typed, pending.selectionEnd));
       fitFallback?.();
     });
   }
@@ -221,16 +198,6 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     commitElementValue(el, "compositionend", false);
   }
 
-  function onBlur(): void {
-    const el = options.element.value;
-    if (el === null || !isControlled() || !options.modelModifiers()?.trim) return;
-    const controlled = options.modelValue();
-    if (controlled !== undefined && el.value !== controlled && matchesTrimmed(el.value, controlled)) {
-      writeElementValue(el, controlled);
-      fitFallback?.();
-    }
-  }
-
   function onKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || isDisabled.value || isInputMethodKeydown(event)) return;
     if (!matchesSubmitShortcut(event, options.submitOn())) return;
@@ -247,23 +214,26 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     }
   }
 
-  const baseAttrs = computed<Record<string, unknown>>(() => ({
-    name: options.name() ?? field?.name(),
-    form: options.form(),
-    disabled: nativeDisabled.value || undefined,
-    readonly: isReadonly.value || undefined,
-    required: options.required() || undefined,
-    "data-filled": filled.value ? "" : undefined,
-    "data-disabled": isDisabled.value ? "" : undefined,
-    "data-readonly": isReadonly.value ? "" : undefined,
-    "data-required": isRequired.value ? "" : undefined,
-    style: options.autoResize() ? { "field-sizing": "content" } : undefined,
-    onInput,
-    onCompositionstart: onCompositionStart,
-    onCompositionend: onCompositionEnd,
-    onBlur,
-    onKeydown,
-  }));
+  const baseAttrs = computed<Record<string, unknown>>(() => {
+    const filled = (options.modelValue() ?? uncontrolledValue.value).length > 0;
+    const required = options.required() || Boolean(field?.required());
+    return {
+      name: options.name() ?? field?.name(),
+      form: options.form(),
+      disabled: options.disabled() || Boolean(field?.disabled()) || undefined,
+      readonly: options.readonly() || undefined,
+      required: options.required() || undefined,
+      "data-filled": filled ? "" : undefined,
+      "data-disabled": isDisabled.value ? "" : undefined,
+      "data-readonly": options.readonly() ? "" : undefined,
+      "data-required": required ? "" : undefined,
+      style: options.autoResize() ? { "field-sizing": "content" } : undefined,
+      onInput,
+      onCompositionstart: onCompositionStart,
+      onCompositionend: onCompositionEnd,
+      onKeydown,
+    };
+  });
 
   function fieldAttrs(callSiteAttrs: Record<string, unknown>): FieldControlAttrs | null {
     if (field === null) return null;
@@ -304,7 +274,8 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
 
     const stopValueWatch = watchControlValue(el, () => {
       if (syncingControlled) return;
-      syncValueFromElement(el);
+      if (!isControlled()) uncontrolledValue.value = el.value;
+      fitFallback?.();
     });
 
     const stopFieldsets = watchFieldsetDisabled(el, (disabled) => {
@@ -322,17 +293,14 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
             options.onUpdateModelValue(target);
           }
           void nextTick().then(() => {
-            const controlled = options.modelValue();
-            writeElementValue(el, controlled ?? target);
+            writeElementValue(el, options.modelValue() ?? target);
             fitFallback?.();
-            field?.checkValidity();
           });
           return;
         }
         writeElementValue(el, target);
         uncontrolledValue.value = target;
         fitFallback?.();
-        field?.checkValidity();
       },
     );
 
@@ -343,17 +311,12 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
         const snapshot = editActor.getSnapshot();
         if (snapshot.matches("composing")) return;
         const pending = snapshot.context.pending;
-        editActor.send({ type: "MODEL_SYNC" });
-        if (matchesTrimmed(el.value, next)) {
-          field?.checkValidity();
-          return;
-        }
+        editActor.send({ type: "SETTLE" });
         if (el.value !== next) {
           const caret = pending !== null ? adjustedCaret(next, pending.typed, pending.selectionEnd) : undefined;
           writeElementValue(el, next, caret);
           fitFallback?.();
         }
-        field?.checkValidity();
       },
       { flush: "post" },
     );
@@ -389,10 +352,6 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
 
   return {
     initialText,
-    filled,
-    disabled: isDisabled,
-    readonly: isReadonly,
-    required: isRequired,
     attrs: baseAttrs,
     fieldAttrs,
     focus: () => options.element.value?.focus(),

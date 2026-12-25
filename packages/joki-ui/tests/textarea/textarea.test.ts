@@ -192,29 +192,7 @@ describe("JokiTextarea autoResize", () => {
 });
 
 describe("JokiTextarea controlled editing edge cases", () => {
-  test("v-model.trim keeps whitespace while typing, trims DOM on blur, and parent transforms preserve mid-text caret", async () => {
-    const trimmed = shallowRef("hello w");
-    const trimView = render(
-      withProps(ControlledTextarea, () => ({
-        modelValue: trimmed.value,
-        modelModifiers: { trim: true },
-        "onUpdate:modelValue": (next: string) => {
-          trimmed.value = next.trim();
-        },
-      })),
-    );
-    const trimEl = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
-    await userEvent.click(trimEl);
-    trimEl.setSelectionRange(trimEl.value.length, trimEl.value.length);
-    await userEvent.keyboard("{Backspace}");
-    await nextTick();
-    expect(trimmed.value).toBe("hello");
-    expect(trimEl.value).toBe("hello ");
-    trimEl.blur();
-    await waitFor(() => expect(trimEl.value).toBe("hello"));
-    expect(new FormData(trimView.container.querySelector("form")!).get("message")).toBe("hello");
-    trimView.unmount();
-
+  test("parent transforms preserve mid-text caret position", async () => {
     const upper = shallowRef("AC");
     const upperView = render(
       withProps(ControlledTextarea, () => ({

@@ -28,20 +28,11 @@ function createTextareaSut() {
       const view = render(
         withProps(ControlledTextarea, () => ({
           modelValue: model.value,
-          modelModifiers: mode.value === "trim" ? { trim: true } : undefined,
           submitOn: submitOn.value,
           disabled: disabled.value,
           "onUpdate:modelValue": (next: string) => {
             if (mode.value === "reject") return;
-            if (mode.value === "uppercase") {
-              model.value = next.toUpperCase();
-              return;
-            }
-            if (mode.value === "trim") {
-              model.value = next.trim();
-              return;
-            }
-            model.value = next;
+            model.value = mode.value === "uppercase" ? next.toUpperCase() : next;
           },
         })),
       );
@@ -93,9 +84,7 @@ function createTextareaSut() {
               );
               return;
             }
-            if (mod && shift) {
-              await userEvent.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
-            } else if (mod) {
+            if (mod) {
               await userEvent.keyboard("{Control>}{Enter}{/Control}");
             } else if (shift) {
               await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
@@ -159,7 +148,7 @@ function createTextareaSut() {
 }
 
 describe("JokiTextarea model-based tests", () => {
-  test("covers controlled accept/reject/uppercase/trim, IME composition, submit shortcuts, and reset interleavings", async () => {
+  test("covers controlled accept/reject/uppercase, IME composition, submit shortcuts, and reset interleavings", async () => {
     const { coverage } = await testPaths(textareaModel, {
       samples: 1,
       serializeState: (snapshot) =>
@@ -172,10 +161,7 @@ describe("JokiTextarea model-based tests", () => {
           snapshot.context.composing,
         ]),
       events: {
-        TYPE_APPEND: [
-          { case: "word", generate: fc.constant({ text: "hi" }) },
-          { case: "trailing-space", generate: fc.constant({ text: " " }) },
-        ],
+        TYPE_APPEND: [{ case: "word", generate: fc.constant({ text: "hi" }) }],
         COMPOSITION_START: [{ case: "start", generate: fc.constant({}) }],
         COMPOSITION_UPDATE: [{ case: "kana", generate: fc.constant({ text: "ka" }) }],
         COMPOSITION_END: [{ case: "end", generate: fc.constant({}) }],
@@ -193,7 +179,6 @@ describe("JokiTextarea model-based tests", () => {
           { case: "accept", generate: fc.constant({ mode: "accept" as const }) },
           { case: "reject", generate: fc.constant({ mode: "reject" as const }) },
           { case: "uppercase", generate: fc.constant({ mode: "uppercase" as const }) },
-          { case: "trim", generate: fc.constant({ mode: "trim" as const }) },
         ],
         SET_SUBMIT_ON: [
           { case: "none", generate: fc.constant({ submitOn: "none" as const }) },
@@ -207,12 +192,6 @@ describe("JokiTextarea model-based tests", () => {
       },
       cover: {
         requirements: {
-          "trim keeps trailing space in DOM while model stays trimmed, then reset clears": [
-            ({ event }) => event.type === "SET_MODE" && event.mode === "trim",
-            ({ event }) => event.type === "TYPE_APPEND" && event.text === "hi",
-            ({ event }) => event.type === "TYPE_APPEND" && event.text === " ",
-            ({ event }) => event.type === "FORM_RESET",
-          ],
           "parent transform and external model write during IME composition wait until compositionend": [
             ({ event }) => event.type === "SET_MODE" && event.mode === "uppercase",
             ({ event }) => event.type === "COMPOSITION_START",
@@ -247,7 +226,7 @@ describe("JokiTextarea model-based tests", () => {
       numRuns: 15,
       maxCommands: 10,
       events: {
-        TYPE_APPEND: fc.constantFrom({ text: "a" }, { text: " " }),
+        TYPE_APPEND: fc.constant({ text: "a" }),
         COMPOSITION_START: fc.constant({}),
         COMPOSITION_UPDATE: fc.constant({ text: "n" }),
         COMPOSITION_END: fc.constant({}),
@@ -257,7 +236,6 @@ describe("JokiTextarea model-based tests", () => {
           { mode: "accept" as const },
           { mode: "reject" as const },
           { mode: "uppercase" as const },
-          { mode: "trim" as const },
         ),
         SET_SUBMIT_ON: fc.constantFrom(
           { submitOn: "none" as const },

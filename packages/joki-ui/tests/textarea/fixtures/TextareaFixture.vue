@@ -9,7 +9,6 @@ import type { TextareaSubmitDetails, TextareaSubmitOn } from "../../../src/texta
 
 const props = withDefaults(
   defineProps<{
-    readonly initialText?: string;
     readonly defaultValue?: string | undefined;
     readonly controlled?: boolean;
     readonly autoResize?: boolean;
@@ -19,11 +18,8 @@ const props = withDefaults(
     readonly maxHeight?: string | undefined;
     readonly required?: boolean;
     readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly invalid?: boolean | undefined;
   }>(),
   {
-    initialText: "",
     defaultValue: undefined,
     controlled: true,
     autoResize: true,
@@ -33,12 +29,10 @@ const props = withDefaults(
     maxHeight: undefined,
     required: false,
     disabled: false,
-    readonly: false,
-    invalid: undefined,
   },
 );
 
-const text = shallowRef(props.initialText);
+const text = shallowRef("");
 const formSubmits = shallowRef(0);
 const lastFormData = shallowRef("");
 const handlerSubmits = shallowRef<readonly string[]>([]);
@@ -54,55 +48,23 @@ function onFormSubmit(event: Event): void {
 function handleSubmit(value: string, _details: TextareaSubmitDetails): void {
   handlerSubmits.value = [...handlerSubmits.value, value];
 }
-
-function setFromCode(value: string): void {
-  text.value = value;
-}
-
-function focusTextarea(): void {
-  textareaRef.value?.focus();
-}
 </script>
 
 <template>
   <form v-if="props.withForm" data-testid="textarea-form" @submit="onFormSubmit">
-    <JokiField name="notes" :disabled="props.disabled" :invalid="props.invalid">
+    <JokiField name="notes" :disabled="props.disabled">
       <JokiFieldLabel>Notes</JokiFieldLabel>
       <JokiTextarea
-        v-if="props.controlled && props.withSubmitHandler"
         ref="textareaRef"
-        v-model="text"
+        :model-value="props.controlled ? text : undefined"
         :default-value="props.defaultValue"
         :auto-resize="props.autoResize"
         :submit-on="props.submitOn"
         :required="props.required"
-        :readonly="props.readonly"
+        :on-submit="props.withSubmitHandler ? handleSubmit : undefined"
         rows="1"
         :style="{ width: '240px', boxSizing: 'border-box', lineHeight: '20px', maxHeight: props.maxHeight }"
-        @submit="handleSubmit"
-      />
-      <JokiTextarea
-        v-else-if="props.controlled"
-        ref="textareaRef"
-        v-model="text"
-        :default-value="props.defaultValue"
-        :auto-resize="props.autoResize"
-        :submit-on="props.submitOn"
-        :required="props.required"
-        :readonly="props.readonly"
-        rows="1"
-        :style="{ width: '240px', boxSizing: 'border-box', lineHeight: '20px', maxHeight: props.maxHeight }"
-      />
-      <JokiTextarea
-        v-else
-        ref="textareaRef"
-        :default-value="props.defaultValue"
-        :auto-resize="props.autoResize"
-        :submit-on="props.submitOn"
-        :required="props.required"
-        :readonly="props.readonly"
-        rows="1"
-        :style="{ width: '240px', boxSizing: 'border-box', lineHeight: '20px', maxHeight: props.maxHeight }"
+        @update:model-value="(value) => (text = value)"
       />
       <JokiFieldDescription>Add any extra details.</JokiFieldDescription>
       <JokiFieldError>Notes are required.</JokiFieldError>
@@ -112,17 +74,6 @@ function focusTextarea(): void {
   </form>
   <div v-else>
     <JokiTextarea
-      v-if="props.withSubmitHandler"
-      v-model="text"
-      aria-label="Standalone notes"
-      :auto-resize="props.autoResize"
-      :submit-on="props.submitOn"
-      rows="1"
-      :style="{ width: '240px', boxSizing: 'border-box', lineHeight: '20px', maxHeight: props.maxHeight }"
-      @submit="handleSubmit"
-    />
-    <JokiTextarea
-      v-else
       v-model="text"
       aria-label="Standalone notes"
       :auto-resize="props.autoResize"
@@ -132,9 +83,9 @@ function focusTextarea(): void {
     />
   </div>
 
-  <button type="button" @click="setFromCode('Line 1\nLine 2\nLine 3\nLine 4\nLine 5')">Write multiline</button>
-  <button type="button" @click="setFromCode('')">Clear from code</button>
-  <button type="button" @click="focusTextarea">Focus textarea</button>
+  <button type="button" @click="text = 'Line 1\nLine 2\nLine 3\nLine 4\nLine 5'">Write multiline</button>
+  <button type="button" @click="text = ''">Clear from code</button>
+  <button type="button" @click="textareaRef?.focus()">Focus textarea</button>
 
   <output data-testid="model-value">{{ text }}</output>
   <output data-testid="form-submits">{{ formSubmits }}</output>
