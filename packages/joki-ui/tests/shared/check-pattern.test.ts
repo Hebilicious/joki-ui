@@ -71,4 +71,28 @@ describe("checkPattern", () => {
       'div[role=tabpanel] "yarn": is shown, but its tab button[role=tab] "yarn" isn\'t selected (APG tabs).',
     );
   });
+
+  test("a progressbar passes when named and in range or indeterminate, and fails when unnamed or out of range", async () => {
+    const determinate = render(
+      markup('<div role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"></div>'),
+    );
+    await checkPattern(determinate.container, "progressbar");
+    determinate.unmount();
+
+    const indeterminate = render(
+      markup('<div role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"></div>'),
+    );
+    await checkPattern(indeterminate.container, "progressbar");
+    indeterminate.unmount();
+
+    const broken = render(
+      markup('<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="150"></div>'),
+    );
+    const failure = await checkPattern(broken.container, "progressbar").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has aria-valuenow (150) outside [0, 100]");
+  });
 });

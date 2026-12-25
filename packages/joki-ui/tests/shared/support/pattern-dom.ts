@@ -23,6 +23,7 @@ function implicitRole(el: Element): string {
   if (tag === "button" || tag === "summary") return "button";
   if (tag === "a") return el.hasAttribute("href") ? "link" : "";
   if (tag === "dialog") return "dialog";
+  if (tag === "progress") return "progressbar";
   if (tag === "select") return el.hasAttribute("multiple") ? "listbox" : "combobox";
   if (tag === "textarea") return "textbox";
   if (tag === "input") {
