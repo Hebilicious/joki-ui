@@ -48,25 +48,6 @@ export interface PaginationFamily {
   readonly stepState: (step: PaginationStep) => PaginationStepState;
   readonly pressLink: (page: number, event: MouseEvent, el: HTMLElement | null) => void;
   readonly pressStep: (step: PaginationStep, event: MouseEvent, el: HTMLElement | null) => void;
-  readonly registerLink: (id: string, page: () => number, el: () => HTMLElement | null) => () => void;
-  readonly registerStep: (step: PaginationStep, el: () => HTMLElement | null) => () => void;
 }
 
 export const PAGINATION: InjectionKey<PaginationFamily> = Symbol("joki-pagination");
-
-export function createPageChangeDetails(
-  reason: PaginationPageChangeReason,
-  event?: Event,
-): PaginationPageChangeDetails {
-  let isCanceled = false;
-  return {
-    reason,
-    event,
-    cancel() {
-      isCanceled = true;
-    },
-    get canceled() {
-      return isCanceled;
-    },
-  };
-}

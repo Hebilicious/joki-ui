@@ -11,7 +11,6 @@ import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import {
-  createPageChangeDetails,
   PAGINATION,
   type PaginationFamily,
   type PaginationPageChangeDetails,
@@ -37,22 +36,12 @@ export interface UseJokiPaginationOptions {
   readonly onPageChange: (page: number, details: PaginationPageChangeDetails) => void;
 }
 
-export interface PaginationChangeOptions {
-  readonly reason?: PaginationPageChangeReason | undefined;
-  readonly event?: Event | undefined;
-}
-
 interface HeldStep {
   readonly step: PaginationStep;
   readonly page: number;
 }
 
-interface RegisteredLink {
-  readonly page: () => number;
-  readonly el: () => HTMLElement | null;
-}
-
-export const CONTROL_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
+const CONTROL_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
 
 function opensElsewhere(event: Event | undefined, el: HTMLElement | null): boolean {
   if (!event || !el || !(event instanceof MouseEvent) || !el.matches("a[href]")) {
@@ -184,8 +173,6 @@ export function usePaginationStep(
   readonly bindings: ComputedRef<Record<string, unknown>>;
 } {
   const pagination = useFamily(PAGINATION, partName, "JokiPagination");
-  const unregister = pagination.registerStep(step, () => control.value);
-  onBeforeUnmount(unregister);
 
   const tag = computed<string>(() => asProp() ?? (pagination.hasHref.value ? "a" : "button"));
   const state = computed<PaginationStepState>(() => pagination.stepState(step));
@@ -215,19 +202,16 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
   readonly disabled: ComputedRef<boolean>;
   readonly getPage: () => number;
   readonly getPageCount: () => number;
-  readonly setPage: (page: number, changeOptions?: PaginationChangeOptions) => boolean;
-  readonly next: (changeOptions?: PaginationChangeOptions) => boolean;
-  readonly previous: (changeOptions?: PaginationChangeOptions) => boolean;
-  readonly first: (changeOptions?: PaginationChangeOptions) => boolean;
-  readonly last: (changeOptions?: PaginationChangeOptions) => boolean;
+  readonly setPage: (page: number) => boolean;
+  readonly next: () => boolean;
+  readonly previous: () => boolean;
+  readonly first: () => boolean;
+  readonly last: () => boolean;
 } {
   const internalPage = shallowRef(options.defaultPage());
   const held = shallowRef<HeldStep | null>(null);
   let holdTimer: ReturnType<typeof setTimeout> | undefined;
   let focusFrame: number | undefined;
-
-  const links = new Map<string, RegisteredLink>();
-  const steps = new Map<PaginationStep, () => HTMLElement | null>();
 
   function clearHold(): void {
     if (holdTimer !== undefined) {
@@ -249,8 +233,6 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
   onBeforeUnmount(() => {
     clearHold();
     clearFocusFrame();
-    links.clear();
-    steps.clear();
   });
 
   const controlledPage = computed<number | undefined>(() => {
@@ -322,10 +304,10 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     return disabled.value ? { ...target, disabled: true } : target;
   }
 
-  function keepFocus(pressed: { readonly el: HTMLElement; readonly slot: "link" | PaginationStep } | undefined): void {
+  function keepFocus(pressedEl: HTMLElement | null): void {
     const root = options.root.value;
     const doc = root?.ownerDocument;
-    if (!pressed || !root || !doc || !root.contains(doc.activeElement) || typeof requestAnimationFrame !== "function") {
+    if (!pressedEl || !root || !doc || !root.contains(doc.activeElement) || typeof requestAnimationFrame !== "function") {
       return;
     }
     clearFocusFrame();
@@ -334,20 +316,9 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
       if (doc.activeElement && doc.activeElement !== doc.body) {
         return;
       }
-      const current = page.value;
-      let target: HTMLElement | null = null;
-      if (pressed.el.isConnected) {
-        target = pressed.el;
-      } else if (pressed.slot === "link") {
-        for (const entry of links.values()) {
-          if (entry.page() === current) {
-            target = entry.el();
-            break;
-          }
-        }
-      } else {
-        target = steps.get(pressed.slot)?.() ?? null;
-      }
+      const target = pressedEl.isConnected
+        ? pressedEl
+        : root.querySelector<HTMLElement>('[aria-current="page"]');
       target?.focus({ preventScroll: true });
     });
   }
@@ -356,21 +327,31 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     targetPage: number,
     reason: PaginationPageChangeReason,
     event?: Event,
-    pressed?: { readonly el: HTMLElement; readonly slot: "link" | PaginationStep },
+    pressedEl?: HTMLElement | null,
   ): boolean {
     const target = clampPage(targetPage, pageCount.value);
     if (target === page.value) {
       return false;
     }
-    const details = createPageChangeDetails(reason, event);
+    let isCanceled = false;
+    const details: PaginationPageChangeDetails = {
+      reason,
+      event,
+      cancel() {
+        isCanceled = true;
+      },
+      get canceled() {
+        return isCanceled;
+      },
+    };
     options.onPageChange(target, details);
-    if (details.canceled) {
+    if (isCanceled) {
       return false;
     }
     if (reason === "imperative") {
       clearHold();
     }
-    keepFocus(pressed);
+    keepFocus(pressedEl ?? null);
     if (controlledPage.value === undefined) {
       internalPage.value = target;
     }
@@ -401,16 +382,16 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
         held.value = null;
       }, 0);
     }
-    if (!go(target.page, reason, event, el ? { el, slot } : undefined)) {
+    if (!go(target.page, reason, event, el)) {
       clearHold();
       event.preventDefault();
     }
   }
 
   function createStepper(step: PaginationStep) {
-    return ({ reason = "imperative", event }: PaginationChangeOptions = {}): boolean => {
+    return (): boolean => {
       const target = stepTarget(step, false);
-      return !target.disabled && go(target.page, reason, event);
+      return !target.disabled && go(target.page, "imperative");
     };
   }
 
@@ -429,20 +410,6 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     pressStep(step, event, el) {
       press(step, stepState(step), event, el);
     },
-    registerLink(id, getPage, getEl) {
-      links.set(id, { page: getPage, el: getEl });
-      return () => {
-        links.delete(id);
-      };
-    },
-    registerStep(step, getEl) {
-      steps.set(step, getEl);
-      return () => {
-        if (steps.get(step) === getEl) {
-          steps.delete(step);
-        }
-      };
-    },
   };
 
   return {
@@ -454,8 +421,7 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     disabled,
     getPage: () => page.value,
     getPageCount: () => pageCount.value,
-    setPage: (targetPage, { reason = "imperative", event }: PaginationChangeOptions = {}) =>
-      go(targetPage, reason, event),
+    setPage: (targetPage) => go(targetPage, "imperative"),
     next: createStepper("next"),
     previous: createStepper("previous"),
     first: createStepper("first"),

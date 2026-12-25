@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationLinkState } from "./pagination-context.js";
 import { clampPage } from "./pagination-range.js";
@@ -19,14 +19,6 @@ const props = defineProps<{
 const attrs = useAttrs();
 const control = useTemplateRef<HTMLElement>("control");
 const pagination = useFamily(PAGINATION, "JokiPaginationLink", "JokiPagination");
-
-const id = useId();
-const unregister = pagination.registerLink(
-  id,
-  () => props.page,
-  () => control.value,
-);
-onBeforeUnmount(unregister);
 
 const tag = computed<string>(() => props.as ?? (pagination.hasHref.value ? "a" : "button"));
 const current = computed<boolean>(() => props.page === pagination.page.value);

@@ -31,8 +31,7 @@ const props = withDefaults(
     readonly controlAs?: string | undefined;
     readonly keyByIndex?: boolean;
     readonly preventClick?: boolean;
-  readonly extraLinkPage?: number | undefined;
-  readonly jumpTo?: number;
+    readonly extraLinkPage?: number | undefined;
   }>(),
   {
     pageCount: undefined,
@@ -52,7 +51,6 @@ const props = withDefaults(
     keyByIndex: false,
     preventClick: false,
     extraLinkPage: undefined,
-    jumpTo: 7,
   },
 );
 
@@ -96,7 +94,7 @@ function onControlClick(event: MouseEvent) {
 }
 
 function jumpImperatively() {
-  pagination.value?.setPage(props.jumpTo);
+  pagination.value?.setPage(7);
 }
 
 function stepNextImperatively() {
@@ -164,7 +162,7 @@ function stepNextImperatively() {
       </JokiPaginationList>
     </JokiPagination>
 
-    <button type="button" @click="jumpImperatively">Jump to page {{ props.jumpTo }}</button>
+    <button type="button" @click="jumpImperatively">Jump to page 7</button>
     <button type="button" @click="stepNextImperatively">Imperative next</button>
     <output role="status" aria-label="Last action">{{ lastAction }}</output>
     <span data-testid="click-count">{{ clickCount }}</span>

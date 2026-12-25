@@ -13,37 +13,22 @@ import {
   type PaginationPageChangeDetails,
 } from "../../../src/index.js";
 
-export interface PaginationApi {
-  readonly setPage: (page: number) => boolean;
-  readonly next: () => boolean;
-  readonly previous: () => boolean;
-  readonly first: () => boolean;
-  readonly last: () => boolean;
-}
-
 const props = defineProps<{
-  readonly page?: number | undefined;
+  readonly page: number;
   readonly total: number;
   readonly pageSize: number;
   readonly disabled: boolean;
   readonly cancelPage: number | null;
   readonly onUpdatePage?: (page: number) => void;
-  readonly onReady?: (api: PaginationApi) => void;
+  readonly onReady?: (setPage: (page: number) => boolean) => void;
 }>();
 
 const lastReason = ref("");
 const pagination = useTemplateRef<InstanceType<typeof JokiPagination>>("pagination");
 
 onMounted(() => {
-  const api = pagination.value;
-  if (api) {
-    props.onReady?.({
-      setPage: api.setPage,
-      next: api.next,
-      previous: api.previous,
-      first: api.first,
-      last: api.last,
-    });
+  if (pagination.value) {
+    props.onReady?.(pagination.value.setPage);
   }
 });
 

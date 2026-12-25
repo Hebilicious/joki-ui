@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationPageChangeDetails, type PaginationState } from "./pagination-context.js";
 import { useJokiPagination } from "./use-joki-pagination.js";
-
-defineOptions({ inheritAttrs: false });
 
 defineSlots<{
   default?(props: PaginationState): unknown;
@@ -45,7 +43,6 @@ const emit = defineEmits<{
   pageChange: [page: number, details: PaginationPageChangeDetails];
 }>();
 
-const attrs = useAttrs();
 const root = useTemplateRef<HTMLElement>("root");
 
 const pagination = useJokiPagination({
@@ -69,16 +66,6 @@ const pagination = useJokiPagination({
 
 provideFamily(PAGINATION, pagination.family);
 
-const rootBindings = computed<Record<string, unknown>>(() =>
-  mergeProps(
-    {
-      role: props.as.toLowerCase() === "nav" ? undefined : "navigation",
-      "data-disabled": pagination.disabled.value ? "" : undefined,
-    },
-    attrs,
-  ),
-);
-
 defineExpose({
   getPage: pagination.getPage,
   getPageCount: pagination.getPageCount,
@@ -91,7 +78,12 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootBindings">
+  <component
+    :is="props.as"
+    ref="root"
+    :role="props.as.toLowerCase() === 'nav' ? undefined : 'navigation'"
+    :data-disabled="pagination.disabled.value ? '' : undefined"
+  >
     <slot
       :page="pagination.page.value"
       :pageCount="pagination.pageCount.value"

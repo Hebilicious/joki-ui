@@ -161,10 +161,8 @@ export type {
   PaginationPageChangeDetails,
   PaginationPageChangeReason,
   PaginationState,
-  PaginationStep,
   PaginationStepState,
 } from "./pagination/pagination-context.js";
-export type { PaginationChangeOptions } from "./pagination/use-joki-pagination.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";

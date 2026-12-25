@@ -1,11 +1,11 @@
 import { cleanup, render, within, withProps } from "@joki-ui/vapor-testing";
-import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/test";
+import { assertTestCoverage, createSut, propertyTest } from "@xstate/test";
 import * as fc from "fast-check";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
-import ControlledPagination, { type PaginationApi } from "./fixtures/ControlledPagination.vue";
+import ControlledPagination from "./fixtures/ControlledPagination.vue";
 import {
   modelCurrentPage,
   modelItems,
@@ -26,14 +26,14 @@ interface PaginationObservation {
   readonly lastAction: string;
 }
 
-function createPaginationSut(controlled: boolean) {
+function createPaginationSut() {
   return createSut(paginationModel, {
     create: () => {
-      const page = shallowRef<number | undefined>(controlled ? 1 : undefined);
+      const page = shallowRef(1);
       const pageSize = shallowRef<PageSizeOption>(10);
       const disabled = shallowRef(false);
       const cancelPage = shallowRef<number | null>(null);
-      let api: PaginationApi | undefined;
+      let setPage: ((page: number) => boolean) | undefined;
 
       const view = render(
         withProps(ControlledPagination, () => ({
@@ -43,10 +43,10 @@ function createPaginationSut(controlled: boolean) {
           disabled: disabled.value,
           cancelPage: cancelPage.value,
           onUpdatePage: (next: number) => {
-            if (controlled) page.value = next;
+            page.value = next;
           },
-          onReady: (nextApi: PaginationApi) => {
-            api = nextApi;
+          onReady: (nextSetPage: (page: number) => boolean) => {
+            setPage = nextSetPage;
           },
         })),
       );
@@ -91,7 +91,7 @@ function createPaginationSut(controlled: boolean) {
             if (btn) await userEvent.click(btn, { force: true });
           },
           IMPERATIVE_SET: async ({ page: target }) => {
-            api?.setPage(target);
+            setPage?.(target);
           },
           SET_PAGE_SIZE: async ({ pageSize: nextSize }) => {
             pageSize.value = nextSize;
@@ -103,7 +103,7 @@ function createPaginationSut(controlled: boolean) {
             cancelPage.value = nextCancel;
           },
           CONTROL_PAGE: async ({ page: nextPage }) => {
-            if (controlled) page.value = nextPage;
+            page.value = nextPage;
           },
         },
         settle: async () => {
@@ -158,55 +158,6 @@ function createPaginationSut(controlled: boolean) {
 }
 
 describe("JokiPagination model-based tests", () => {
-  test("uncontrolled widget covers clicks, keyboard, bounds, cancel, disabled, imperative, and pageSize clamping", async () => {
-    const { coverage } = await testPaths(paginationModel, {
-      samples: 1,
-      events: {
-        CLICK_PAGE: [{ case: "page5", generate: fc.constant({ page: 5 }) }],
-        KEY_ENTER_PAGE: [{ case: "page10", generate: fc.constant({ page: 10 }) }],
-        KEY_SPACE_PAGE: [{ case: "page2", generate: fc.constant({ page: 2 }) }],
-        IMPERATIVE_SET: [{ case: "page8", generate: fc.constant({ page: 8 }) }],
-        SET_PAGE_SIZE: [
-          { case: "25", generate: fc.constant({ pageSize: 25 as const }) },
-          { case: "50", generate: fc.constant({ pageSize: 50 as const }) },
-        ],
-        SET_DISABLED: [
-          { case: "true", generate: fc.constant({ disabled: true }) },
-          { case: "false", generate: fc.constant({ disabled: false }) },
-        ],
-        SET_CANCEL_PAGE: [
-          { case: "9", generate: fc.constant({ cancelPage: 9 }) },
-          { case: "null", generate: fc.constant({ cancelPage: null }) },
-        ],
-      },
-      cover: {
-        requirements: {
-          "walk range, cancel, disable, imperative jump, and shrink pageSize": [
-            ({ event }) => event.type === "CLICK_PAGE" && event.page === 5,
-            ({ event }) => event.type === "NEXT",
-            ({ event }) => event.type === "KEY_ENTER_PAGE" && event.page === 10,
-            ({ event }) => event.type === "NEXT",
-            ({ event }) => event.type === "SET_CANCEL_PAGE" && event.cancelPage === 9,
-            ({ event }) => event.type === "PREVIOUS",
-            ({ event }) => event.type === "SET_CANCEL_PAGE" && event.cancelPage === null,
-            ({ event }) => event.type === "SET_DISABLED" && event.disabled === true,
-            ({ event }) => event.type === "FIRST",
-            ({ event }) => event.type === "IMPERATIVE_SET" && event.page === 8,
-            ({ event }) => event.type === "SET_PAGE_SIZE" && event.pageSize === 25,
-            ({ event }) => event.type === "SET_DISABLED" && event.disabled === false,
-            ({ event }) => event.type === "KEY_SPACE_PAGE" && event.page === 2,
-            ({ event }) => event.type === "SET_PAGE_SIZE" && event.pageSize === 50,
-            ({ event }) => event.type === "LAST",
-            ({ event }) => event.type === "FIRST",
-          ],
-        },
-      },
-      sut: createPaginationSut(false),
-    });
-
-    assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
-  });
-
   test("random interleavings of controlled v-model, clicks, keys, pageSize, cancel, and disabled match model", async () => {
     const { coverage } = await propertyTest(paginationModel, {
       seed: 2092,
@@ -226,7 +177,7 @@ describe("JokiPagination model-based tests", () => {
         SET_CANCEL_PAGE: fc.record({ cancelPage: fc.constantFrom<number | null>(null, 2, 5) }),
         CONTROL_PAGE: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
       },
-      sut: createPaginationSut(true),
+      sut: createPaginationSut(),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
