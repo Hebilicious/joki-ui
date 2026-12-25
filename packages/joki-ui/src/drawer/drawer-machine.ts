@@ -41,6 +41,7 @@ interface DrawerGestureContext {
   readonly originTime: number;
   readonly slop: number;
   readonly anchorY: number;
+  readonly anchorExtent: number;
   readonly settle: SettleMotion | null;
 }
 
@@ -54,6 +55,7 @@ type DrawerGestureEvent =
       readonly slop: number;
       readonly side: JokiDrawerSide;
       readonly size: number;
+      readonly extent: number;
       readonly time: number;
     }
   | { readonly type: "POINTER_MOVE"; readonly pointerId: number; readonly x: number; readonly y: number }
@@ -194,6 +196,7 @@ export const drawerGestureMachine = setup({
     originTime: 0,
     slop: DRAWER_PHYSICS.mouseSlop,
     anchorY: 0,
+    anchorExtent: 0,
     settle: null,
   }),
   states: {
@@ -226,6 +229,7 @@ export const drawerGestureMachine = setup({
                 originTime: event.time,
                 slop: event.slop,
                 anchorY: event.y,
+                anchorExtent: event.size,
                 settle: null,
               },
             }),
@@ -248,25 +252,36 @@ export const drawerGestureMachine = setup({
           states: {
             pending: {
               on: {
-                POINTER_MOVE: ({ context, event }) => {
+                POINTER_MOVE: (args, enq) => {
+                  const { context, event } = args;
                   if (event.pointerId !== context.pointerId) return undefined;
                   const dx = event.x - context.originX;
                   const dy = event.y - context.originY;
                   if (Math.max(Math.abs(dx), Math.abs(dy)) < context.slop) return undefined;
                   if (Math.abs(dx) > Math.abs(dy) || context.input.shouldYieldToScroll(context.originTarget, context.side, dy)) {
-                    return { target: "#drawerGesture.gesture.idle" };
+                    return Math.abs(context.size - context.extent) >= 0.5
+                      ? settleOrIdle(args, enq, context.extent, 0)
+                      : { target: "#drawerGesture.gesture.idle" };
                   }
                   const anchorY = context.originY + Math.sign(dy) * context.slop;
-                  const extent = constrainExtent(context.size + (anchorY - event.y), context.size, context.input.isDismissible());
+                  const extent = constrainExtent(context.anchorExtent + (anchorY - event.y), context.size, context.input.isDismissible());
                   return {
                     target: "dragging",
                     context: { ...context, anchorY, extent },
                   };
                 },
-                POINTER_UP: ({ context, event }) =>
-                  event.pointerId === context.pointerId ? { target: "#drawerGesture.gesture.idle" } : undefined,
-                POINTER_CANCEL: ({ context, event }) =>
-                  event.pointerId === context.pointerId ? { target: "#drawerGesture.gesture.idle" } : undefined,
+                POINTER_UP: (args, enq) => {
+                  if (args.event.pointerId !== args.context.pointerId) return undefined;
+                  return Math.abs(args.context.size - args.context.extent) >= 0.5
+                    ? settleOrIdle(args, enq, args.context.extent, 0)
+                    : { target: "#drawerGesture.gesture.idle" };
+                },
+                POINTER_CANCEL: (args, enq) => {
+                  if (args.event.pointerId !== args.context.pointerId) return undefined;
+                  return Math.abs(args.context.size - args.context.extent) >= 0.5
+                    ? settleOrIdle(args, enq, args.context.extent, 0)
+                    : { target: "#drawerGesture.gesture.idle" };
+                },
               },
             },
             dragging: {
@@ -280,7 +295,7 @@ export const drawerGestureMachine = setup({
                 POINTER_MOVE: (args, enq) => {
                   if (args.event.pointerId !== args.context.pointerId) return undefined;
                   const extent = constrainExtent(
-                    args.context.size + (args.context.anchorY - args.event.y),
+                    args.context.anchorExtent + (args.context.anchorY - args.event.y),
                     args.context.size,
                     args.context.input.isDismissible(),
                   );
@@ -319,13 +334,13 @@ export const drawerGestureMachine = setup({
               enq(args.actions.finishSettle, args);
               return { target: "idle", context: { ...args.context, extent: args.context.size } };
             },
-            POINTER_DOWN: ({ context, event }) => ({
-              target: "active.pending",
-              context: {
+            POINTER_DOWN: (args, enq) => {
+              const { context, event } = args;
+              const nextContext: DrawerGestureContext = {
                 ...context,
                 side: event.side,
                 size: event.size,
-                extent: event.size,
+                extent: event.extent,
                 pointerId: event.pointerId,
                 originTarget: event.target,
                 originX: event.x,
@@ -333,8 +348,11 @@ export const drawerGestureMachine = setup({
                 originTime: event.time,
                 slop: event.slop,
                 anchorY: event.y,
-              },
-            }),
+                anchorExtent: event.extent,
+              };
+              enq(args.actions.updateDrag, { ...args, context: nextContext });
+              return { target: "active.pending", context: nextContext };
+            },
           },
         },
         dismissing: {

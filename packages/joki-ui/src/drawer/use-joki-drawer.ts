@@ -13,6 +13,7 @@ import type { JokiDrawerSide } from "./drawer-context.js";
 import {
   axisPoint,
   createVelocityTracker,
+  currentExtent,
   DRAWER_PHYSICS,
   progressOf,
   sampleTranslate,
@@ -217,6 +218,7 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
       slop,
       side,
       size,
+      extent: currentExtent(element, side, size),
       time: event.timeStamp,
     });
   }

@@ -386,25 +386,36 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(element.style.getPropertyValue("--joki-drawer-progress")).toBe("1");
   });
 
-  test("a second swipe started during spring-back interrupts settling and closes the drawer", async () => {
+  test("pressing during spring-back holds the animated position without jumping, and a second swipe interrupts settling to close it", async () => {
     renderSheet({ side: "bottom" });
     const element = await openWithTrigger();
+    const restingTop = element.getBoundingClientRect().top;
     const surface = within(element).getByTestId("drag-surface");
 
     await performSwipe({
       target: surface,
       side: "bottom",
-      distance: 70,
+      distance: 80,
       holdBeforeUpMs: 50,
     });
     expect(element.getAnimations().length).toBeGreaterThan(0);
 
-    await performSwipe({
-      target: surface,
-      side: "bottom",
-      distance: 200,
-      holdBeforeUpMs: 50,
-    });
+    const beforeDownTop = element.getBoundingClientRect().top;
+    expect(beforeDownTop).toBeGreaterThan(restingTop + 5);
+    const rect = surface.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const now = performance.now();
+    const common = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 3, pointerType: "mouse", button: 0 };
+
+    surface.dispatchEvent(createTimedPointerEvent("pointerdown", { ...common, clientX: x, clientY: y }, now));
+    await nextTick();
+    expect(Math.abs(element.getBoundingClientRect().top - beforeDownTop)).toBeLessThanOrEqual(1);
+
+    surface.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + 180 }, now + 20));
+    surface.dispatchEvent(createTimedPointerEvent("pointerup", { ...common, clientX: x, clientY: y + 180 }, now + 80));
+    await nextTick();
+
     expect(openState()).toBe("closed");
     await closed(element);
   });

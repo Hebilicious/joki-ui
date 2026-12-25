@@ -48,6 +48,16 @@ export function sizeAlong(element: HTMLElement, side: JokiDrawerSide): number {
   return isVertical(side) ? element.offsetHeight : element.offsetWidth;
 }
 
+export function currentExtent(element: HTMLElement, side: JokiDrawerSide, size: number): number {
+  const translate = element.ownerDocument.defaultView?.getComputedStyle(element).translate;
+  if (!translate || translate === "none") return size;
+  const parts = translate.trim().split(/\s+/);
+  const token = isVertical(side) ? (parts[1] ?? "0") : (parts[0] ?? "0");
+  const px = Number.parseFloat(token);
+  if (!Number.isFinite(px)) return size;
+  return size - px * towardEdge(side);
+}
+
 export function progressOf(extent: number, size: number): string {
   if (size <= 0) return extent > 0 ? "1" : "0";
   const clamped = Math.max(0, Math.min(1, extent / size));
