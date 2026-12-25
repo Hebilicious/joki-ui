@@ -1206,7 +1206,8 @@ Parts:
 
 - Arrow keys, `Home`, and `End` move focus across every step trigger—including disabled or unreachable ones (`aria-disabled="true"`)—so keyboard users can read upcoming steps; pressing Enter, Space, or clicking an unreachable step does nothing.
 - Leaving the list returns the single roving tab stop to the current step; changing steps via `JokiStepperNext`, `JokiStepperPrevious`, `v-model`, or `controller` moves the tab stop with it.
-- Server HTML renders each step's status, one tab stop on the active step, title `aria-labelledby` references, and only the active panel, and hydrates without mismatches.
+- Removing the active step falls back to the nearest preceding enabled step (or first enabled step): uncontrolled steppers emit `@value-change` with `reason: "item-removed"`, while controlled steppers (or a canceled `item-removed` change) display that fallback as a stand-in until the value changes or the removed step returns.
+- Server HTML renders each step's status, one tab stop on the active step, title `aria-labelledby` references, and only the active panel, and hydrates without mismatches; `aria-describedby` and root slot `hasNext`/`hasPrevious` reconcile on mount.
 
 ### `JokiButton`
 

@@ -50,7 +50,6 @@ function createStepperSut() {
   return createSut(stepperModel, {
     create: () => {
       const linear = shallowRef(true);
-      const loop = shallowRef(true);
       const disabled = shallowRef<readonly StepKey[]>([]);
       const completed = shallowRef<readonly StepKey[]>([]);
       let controller: StepperController | undefined;
@@ -59,7 +58,6 @@ function createStepperSut() {
         withProps(ControlledStepper, () => ({
           steps: buildSteps(disabled.value, completed.value),
           linear: linear.value,
-          loop: loop.value,
           onReady: (api: StepperController) => {
             controller = api;
           },
@@ -79,14 +77,10 @@ function createStepperSut() {
             await userEvent.click(el, { force: true });
           },
           CLICK_NEXT: async () => {
-            const btn = nextBtn();
-            if (btn.getAttribute("aria-disabled") === "true") return;
-            await userEvent.click(btn);
+            await userEvent.click(nextBtn(), { force: true });
           },
           CLICK_PREVIOUS: async () => {
-            const btn = prevBtn();
-            if (btn.getAttribute("aria-disabled") === "true") return;
-            await userEvent.click(btn);
+            await userEvent.click(prevBtn(), { force: true });
           },
           FOCUS_STEP: async ({ step }) => {
             triggerEl(step).focus();

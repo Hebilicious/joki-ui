@@ -7,7 +7,6 @@ export interface StepperModelContext {
   readonly order: readonly StepKey[];
   readonly value: StepKey | null;
   readonly linear: boolean;
-  readonly loop: boolean;
   readonly disabled: readonly StepKey[];
   readonly completed: readonly StepKey[];
   readonly focused: StepKey | null;
@@ -45,11 +44,9 @@ export function stepFromModel(context: StepperModelContext, by: 1 | -1): StepKey
   return null;
 }
 
-function stepRoving(order: readonly StepKey[], current: StepKey, by: 1 | -1, loop: boolean): StepKey {
+function stepRoving(order: readonly StepKey[], current: StepKey, by: 1 | -1): StepKey {
   const index = order.indexOf(current);
-  const next = index + by;
-  if (loop) return order[(next + order.length) % order.length]!;
-  return order[Math.min(Math.max(next, 0), order.length - 1)]!;
+  return order[(index + by + order.length) % order.length]!;
 }
 
 export const stepperModel = setup({
@@ -79,7 +76,6 @@ export const stepperModel = setup({
     order: [...STEP_KEYS],
     value: null,
     linear: true,
-    loop: true,
     disabled: [],
     completed: [],
     focused: null,
@@ -101,12 +97,11 @@ export const stepperModel = setup({
     },
     CLICK_NEXT: ({ context }) => {
       const target = stepFromModel(context, 1);
-      if (target === null) return {};
       return {
         target: ".outside",
         context: {
           ...context,
-          value: target,
+          value: target ?? context.value,
           focused: null,
           stop: null,
         },
@@ -114,12 +109,11 @@ export const stepperModel = setup({
     },
     CLICK_PREVIOUS: ({ context }) => {
       const target = stepFromModel(context, -1);
-      if (target === null) return {};
       return {
         target: ".outside",
         context: {
           ...context,
-          value: target,
+          value: target ?? context.value,
           focused: null,
           stop: null,
         },
@@ -173,13 +167,13 @@ export const stepperModel = setup({
           context: { ...context, focused: event.step, stop: event.step },
         }),
         ARROW_RIGHT: ({ context }) => {
-          const next = stepRoving(context.order, context.focused!, 1, context.loop);
+          const next = stepRoving(context.order, context.focused!, 1);
           return {
             context: { ...context, focused: next, stop: next },
           };
         },
         ARROW_LEFT: ({ context }) => {
-          const next = stepRoving(context.order, context.focused!, -1, context.loop);
+          const next = stepRoving(context.order, context.focused!, -1);
           return {
             context: { ...context, focused: next, stop: next },
           };

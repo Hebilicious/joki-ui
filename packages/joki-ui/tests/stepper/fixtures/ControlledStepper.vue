@@ -25,7 +25,6 @@ export interface MbtStepConfig {
 const props = defineProps<{
   readonly steps: readonly MbtStepConfig[];
   readonly linear: boolean;
-  readonly loop: boolean;
   readonly onReady?: (controller: StepperController) => void;
 }>();
 
@@ -39,7 +38,7 @@ onMounted(() => {
 <template>
   <div>
     <button type="button">Outside</button>
-    <JokiStepper aria-label="Checkout" :linear="props.linear" :loop="props.loop" :controller="controller">
+    <JokiStepper aria-label="Checkout" :linear="props.linear" :controller="controller">
       <JokiStepperList>
         <JokiStepperItem
           v-for="(step, index) in props.steps"
