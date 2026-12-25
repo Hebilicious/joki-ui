@@ -28,6 +28,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | Root              | Parts                                                                                                                                          | Pattern                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
+| `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiMenu`        | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
 | `JokiSelect`      | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
@@ -120,6 +121,21 @@ it.
 Chromium stops letting a page cancel Escape when it is pressed again and again with no other input in between, so
 with `dismissible` set to `false`, Escape pressed several times in a row still closes the dialog (the third press, in
 the Chromium the tests run); `v-model:open` then reports `false`.
+
+### `JokiAlertDialog`
+
+Built on `JokiDialog` for interrupting confirmations that wait for an explicit answer.
+
+| Prop / event   | Type      | Default | Meaning                                                                             |
+| -------------- | --------- | ------- | ----------------------------------------------------------------------------------- |
+| `v-model:open` | `boolean` | `false` | Whether the alert dialog is open                                                    |
+| `dismissible`  | `boolean` | `true`  | Whether Escape closes it; clicking the backdrop never closes an alert dialog        |
+
+`JokiAlertDialogContent` renders a native `<dialog role="alertdialog" aria-modal="true">` and takes the same
+`has-title` and `has-description` SSR props as `JokiDialogContent`. Opening focuses `[autofocus]` if present, else the
+first tabbable `JokiAlertDialogClose` part (the least destructive action), else the first focusable element, else the
+dialog itself. Parts: `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`,
+`JokiAlertDialogDescription`, and `JokiAlertDialogClose`.
 
 ### `JokiPopover`
 
