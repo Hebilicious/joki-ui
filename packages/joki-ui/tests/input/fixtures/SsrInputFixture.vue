@@ -13,11 +13,10 @@ import {
 const props = withDefaults(
   defineProps<{
     readonly invalid?: boolean | undefined;
-    readonly disabled?: boolean;
     readonly initialWebsite?: string;
     readonly websiteDefault?: string | undefined;
   }>(),
-  { invalid: undefined, disabled: false, initialWebsite: "example.com", websiteDefault: undefined },
+  { invalid: undefined, initialWebsite: "example.com", websiteDefault: undefined },
 );
 
 const website = shallowRef(props.initialWebsite);
@@ -25,7 +24,7 @@ const website = shallowRef(props.initialWebsite);
 
 <template>
   <form data-testid="ssr-form" @submit.prevent>
-    <JokiField name="email" :invalid="props.invalid" :disabled="props.disabled">
+    <JokiField name="email" :invalid="props.invalid">
       <JokiFieldLabel>Email</JokiFieldLabel>
       <JokiInput type="email" default-value="ada@example.com" required />
       <JokiFieldDescription>Your work email.</JokiFieldDescription>

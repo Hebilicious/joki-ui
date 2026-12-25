@@ -146,7 +146,16 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     return true;
   }
 
+  function preservesTrimmed(el: HTMLInputElement, controlled: string): boolean {
+    return (
+      Boolean(options.modelModifiers()?.trim) &&
+      el.ownerDocument.activeElement === el &&
+      el.value.trim() === controlled
+    );
+  }
+
   function handleCompositionStart(): void {
+    if (isComposingState()) return;
     const el = options.element.value;
     composition.send({ type: "START", value: el?.value ?? currentValue.value });
   }
@@ -177,20 +186,15 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   }
 
   function handleCompositionEnd(event: Event): void {
-    const snapshot = composition.getSnapshot();
-    const { composedValue, hadInput, deferredModelSync } = snapshot.context;
+    const { composedValue } = composition.getSnapshot().context;
     composition.send({ type: "END" });
     const el = options.element.value;
     if (el === null) return;
     const next = el.value;
     if (composedValue !== null && next === composedValue) {
-      if (isControlled() && (deferredModelSync || hadInput)) {
+      if (isControlled()) {
         const controlled = options.modelValue()!;
-        const preservesTrimmed =
-          Boolean(options.modelModifiers()?.trim) &&
-          el.ownerDocument.activeElement === el &&
-          el.value.trim() === controlled;
-        if (!preservesTrimmed && el.value !== controlled) {
+        if (!preservesTrimmed(el, controlled) && el.value !== controlled) {
           withWriting(() => writeTextValue(el, controlled));
           localValue.value = controlled;
         }
@@ -264,24 +268,14 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     (next) => {
       if (next === undefined) return;
       resetWatcher?.override();
-      if (isComposingState()) {
-        composition.send({ type: "DEFER_MODEL" });
-        return;
-      }
+      if (isComposingState()) return;
       const el = options.element.value;
-      if (el !== null && el.value !== next) {
-        if (
-          options.modelModifiers()?.trim &&
-          el.ownerDocument.activeElement === el &&
-          el.value.trim() === next
-        ) {
-          return;
-        }
+      if (el === null) return;
+      if (el.value !== next) {
+        if (preservesTrimmed(el, next)) return;
         withWriting(() => writeTextValue(el, next));
-        localValue.value = next;
-      } else if (el !== null && el.value === next) {
-        localValue.value = next;
       }
+      localValue.value = next;
     },
     { flush: "sync" },
   );

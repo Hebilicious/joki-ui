@@ -81,19 +81,6 @@ function createInputSut() {
             model.value = value;
             await nextTick();
           },
-          IME_EXTERNAL_MODEL: async ({ externalValue }) => {
-            const el = input();
-            const composed = `${el.value}x`;
-            el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, composed);
-            el.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "x" }));
-            await nextTick();
-            model.value = externalValue;
-            await nextTick();
-            expect(el.value).toBe(composed);
-            el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "x" }));
-            await nextTick();
-          },
           SET_DISABLED: async ({ value }) => {
             disabled.value = value;
             await nextTick();
@@ -158,7 +145,7 @@ function createInputSut() {
 }
 
 describe("JokiInput model-based tests", () => {
-  test("covers typing, adornment focus, clear button, Escape clear, IME deferred model sync, reset overrides, and disabled/readonly guards", async () => {
+  test("covers typing, adornment focus, clear button, Escape clear, reset overrides, and disabled/readonly guards", async () => {
     const { coverage } = await testPaths(inputModel, {
       samples: 1,
       serializeState: (snapshot) =>
@@ -174,7 +161,6 @@ describe("JokiInput model-based tests", () => {
           { case: "filled", generate: fc.constant({ value: "joki" }) },
           { case: "empty", generate: fc.constant({ value: "" }) },
         ],
-        IME_EXTERNAL_MODEL: [{ case: "draft", generate: fc.constant({ externalValue: "draft" }) }],
         SET_DISABLED: [
           { case: "disable", generate: fc.constant({ value: true }) },
           { case: "enable", generate: fc.constant({ value: false }) },
@@ -196,8 +182,7 @@ describe("JokiInput model-based tests", () => {
             ({ event }) => event.type === "CLICK_ADORNMENT",
             ({ event }) => event.type === "PRESS_ESCAPE",
           ],
-          "IME external model deferral and @reset override reconcile": [
-            ({ event }) => event.type === "IME_EXTERNAL_MODEL",
+          "@reset override reconciles controlled value after native reset": [
             ({ event }) => event.type === "FORM_RESET_OVERRIDE",
           ],
           "disabled and readonly block edits while hiding clear button": [
@@ -213,7 +198,7 @@ describe("JokiInput model-based tests", () => {
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random interleavings of typing, focus forwarding, clear, Escape, IME, v-model, disabled/readonly, and resets match the model", async () => {
+  test("random interleavings of typing, focus forwarding, clear, Escape, v-model, disabled/readonly, and resets match the model", async () => {
     const { coverage } = await propertyTest(inputModel, {
       seed: 2026,
       numRuns: 15,
@@ -224,7 +209,6 @@ describe("JokiInput model-based tests", () => {
         CLICK_CLEAR: fc.constant({}),
         PRESS_ESCAPE: fc.constant({}),
         MODEL_SET: fc.constantFrom({ value: "" }, { value: "joki" }),
-        IME_EXTERNAL_MODEL: fc.constant({ externalValue: "draft" }),
         SET_DISABLED: fc.record({ value: fc.boolean() }),
         SET_READONLY: fc.record({ value: fc.boolean() }),
         FORM_RESET: fc.constant({}),

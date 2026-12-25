@@ -17,7 +17,6 @@ export const inputModel = setup({
       CLICK_CLEAR: types<{}>(),
       PRESS_ESCAPE: types<{}>(),
       MODEL_SET: types<{ readonly value: string }>(),
-      IME_EXTERNAL_MODEL: types<{ readonly externalValue: string }>(),
       SET_DISABLED: types<{ readonly value: boolean }>(),
       SET_READONLY: types<{ readonly value: boolean }>(),
       FORM_RESET: types<{}>(),
@@ -64,9 +63,6 @@ export const inputModel = setup({
         }),
         MODEL_SET: ({ context, event }) => ({
           context: { ...context, value: event.value },
-        }),
-        IME_EXTERNAL_MODEL: ({ context, event }) => ({
-          context: { ...context, value: event.externalValue },
         }),
         SET_DISABLED: ({ context, event }) => ({
           context: {

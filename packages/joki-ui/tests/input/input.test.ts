@@ -77,7 +77,7 @@ describe("JokiInput with JokiField", () => {
 });
 
 describe("JokiInput value, v-model, cancelable changes, and imperative methods", () => {
-  test("controlled v-model keeps every keystroke, reflects external updates, and restores rejected updates", async () => {
+  test("controlled v-model keeps every keystroke and reflects external updates", async () => {
     render(InputForm, { props: { controlled: true } });
     const username = textbox("Username");
 
