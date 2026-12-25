@@ -29,21 +29,6 @@ interface AvatarMachineContext {
   readonly fallbackDelay: number;
 }
 
-type AvatarMachineEvent =
-  | { readonly type: "IMAGE_BOUND" }
-  | { readonly type: "IMAGE_DETACHED" }
-  | { readonly type: "IMAGE_LOADING" }
-  | { readonly type: "IMAGE_LOADED"; readonly event?: Event | undefined }
-  | { readonly type: "IMAGE_ERROR"; readonly event?: Event | undefined }
-  | { readonly type: "IMAGE_REMOVED" }
-  | { readonly type: "CONFIGURE_FALLBACK"; readonly delay: number }
-  | { readonly type: "RESET_FALLBACK" };
-
-type Payload<Type extends AvatarMachineEvent["type"]> = Omit<
-  Extract<AvatarMachineEvent, { type: Type }>,
-  "type"
->;
-
 export function hasImageSource(img: Pick<Element, "getAttribute">): boolean {
   return Boolean(img.getAttribute("src") || img.getAttribute("srcset"));
 }
@@ -99,14 +84,14 @@ export const avatarMachine = setup({
     input: types<AvatarMachineInput>(),
     context: types<AvatarMachineContext>(),
     events: {
-      IMAGE_BOUND: types<Payload<"IMAGE_BOUND">>(),
-      IMAGE_DETACHED: types<Payload<"IMAGE_DETACHED">>(),
-      IMAGE_LOADING: types<Payload<"IMAGE_LOADING">>(),
-      IMAGE_LOADED: types<Payload<"IMAGE_LOADED">>(),
-      IMAGE_ERROR: types<Payload<"IMAGE_ERROR">>(),
-      IMAGE_REMOVED: types<Payload<"IMAGE_REMOVED">>(),
-      CONFIGURE_FALLBACK: types<Payload<"CONFIGURE_FALLBACK">>(),
-      RESET_FALLBACK: types<Payload<"RESET_FALLBACK">>(),
+      IMAGE_BOUND: types<{}>(),
+      IMAGE_DETACHED: types<{}>(),
+      IMAGE_LOADING: types<{}>(),
+      IMAGE_LOADED: types<{ readonly event?: Event | undefined }>(),
+      IMAGE_ERROR: types<{ readonly event?: Event | undefined }>(),
+      IMAGE_REMOVED: types<{}>(),
+      CONFIGURE_FALLBACK: types<{ readonly delay: number }>(),
+      RESET_FALLBACK: types<{}>(),
     },
   },
   actors: {
@@ -151,13 +136,12 @@ export const avatarMachine = setup({
   states: {
     binding: {
       initial: "unbound",
+      on: {
+        IMAGE_BOUND: () => ({ target: ".bound" }),
+        IMAGE_DETACHED: noop,
+      },
       states: {
-        unbound: {
-          on: {
-            IMAGE_BOUND: () => ({ target: "bound" }),
-            IMAGE_DETACHED: noop,
-          },
-        },
+        unbound: {},
         bound: {
           on: {
             IMAGE_BOUND: noop,
@@ -167,8 +151,6 @@ export const avatarMachine = setup({
         detaching: {
           invoke: { src: "deferRemoval" },
           on: {
-            IMAGE_BOUND: () => ({ target: "bound" }),
-            IMAGE_DETACHED: noop,
             IMAGE_REMOVED: () => ({ target: "unbound" }),
           },
         },
@@ -176,76 +158,39 @@ export const avatarMachine = setup({
     },
     status: {
       initial: "idle",
+      on: {
+        IMAGE_LOADING: (args, enq) => {
+          enq(args.actions.notifyLoading, args);
+          return { target: ".loading" };
+        },
+        IMAGE_LOADED: (args, enq) => {
+          enq(args.actions.notifyLoaded, args);
+          return { target: ".loaded" };
+        },
+        IMAGE_ERROR: (args, enq) => {
+          enq(args.actions.notifyError, args);
+          return { target: ".error" };
+        },
+        IMAGE_REMOVED: (args, enq) => {
+          enq(args.actions.notifyIdle, args);
+          return { target: ".idle" };
+        },
+      },
       states: {
-        idle: {
-          on: {
-            IMAGE_LOADING: (args, enq) => {
-              enq(args.actions.notifyLoading, args);
-              return { target: "loading" };
-            },
-            IMAGE_LOADED: (args, enq) => {
-              enq(args.actions.notifyLoaded, args);
-              return { target: "loaded" };
-            },
-            IMAGE_ERROR: (args, enq) => {
-              enq(args.actions.notifyError, args);
-              return { target: "error" };
-            },
-            IMAGE_REMOVED: noop,
-          },
-        },
-        loading: {
-          on: {
-            IMAGE_LOADING: noop,
-            IMAGE_LOADED: (args, enq) => {
-              enq(args.actions.notifyLoaded, args);
-              return { target: "loaded" };
-            },
-            IMAGE_ERROR: (args, enq) => {
-              enq(args.actions.notifyError, args);
-              return { target: "error" };
-            },
-            IMAGE_REMOVED: (args, enq) => {
-              enq(args.actions.notifyIdle, args);
-              return { target: "idle" };
-            },
-          },
-        },
-        loaded: {
-          on: {
-            IMAGE_LOADING: keepPreviousImage,
-            IMAGE_LOADED: noop,
-            IMAGE_ERROR: (args, enq) => {
-              enq(args.actions.notifyError, args);
-              return { target: "error" };
-            },
-            IMAGE_REMOVED: (args, enq) => {
-              enq(args.actions.notifyIdle, args);
-              return { target: "idle" };
-            },
-          },
-        },
-        error: {
-          on: {
-            IMAGE_LOADING: (args, enq) => {
-              enq(args.actions.notifyLoading, args);
-              return { target: "loading" };
-            },
-            IMAGE_LOADED: (args, enq) => {
-              enq(args.actions.notifyLoaded, args);
-              return { target: "loaded" };
-            },
-            IMAGE_ERROR: noop,
-            IMAGE_REMOVED: (args, enq) => {
-              enq(args.actions.notifyIdle, args);
-              return { target: "idle" };
-            },
-          },
-        },
+        idle: { on: { IMAGE_REMOVED: noop } },
+        loading: { on: { IMAGE_LOADING: noop } },
+        loaded: { on: { IMAGE_LOADING: keepPreviousImage, IMAGE_LOADED: noop } },
+        error: { on: { IMAGE_ERROR: noop } },
       },
     },
     fallback: {
       initial: "pending",
+      on: {
+        RESET_FALLBACK: ({ context }) => ({
+          target: ".pending",
+          context: { ...context, fallbackDelay: 0 },
+        }),
+      },
       states: {
         pending: {
           on: {
@@ -261,20 +206,12 @@ export const avatarMachine = setup({
           on: {
             CONFIGURE_FALLBACK: ({ context, event }) =>
               configureFallback(context, event.delay, "waiting"),
-            RESET_FALLBACK: ({ context }) => ({
-              target: "pending",
-              context: { ...context, fallbackDelay: 0 },
-            }),
           },
         },
         ready: {
           on: {
             CONFIGURE_FALLBACK: ({ context, event }) =>
               configureFallback(context, event.delay, "ready"),
-            RESET_FALLBACK: ({ context }) => ({
-              target: "pending",
-              context: { ...context, fallbackDelay: 0 },
-            }),
           },
         },
       },

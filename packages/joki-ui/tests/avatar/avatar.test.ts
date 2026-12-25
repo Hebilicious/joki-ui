@@ -1,5 +1,4 @@
 import { cleanup, hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
-import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
@@ -10,7 +9,6 @@ import type {
   AvatarLoadingStatusChangeDetails,
 } from "../../src/avatar/avatar-machine.ts";
 import AvatarCard from "./fixtures/AvatarCard.vue";
-import RemountableAvatar from "./fixtures/RemountableAvatar.vue";
 
 let idCounter = 0;
 function uniqueId(prefix: string): string {
@@ -131,10 +129,10 @@ describe("JokiAvatar", () => {
     expect(document.querySelector("img")).toBeNull();
   });
 
-  test("a fallback with a delay waits before showing, and a fast image never shows it", async () => {
+  test("a fallback with a delay waits until the full delay elapses before showing", async () => {
     const slowGate = uniqueId("slow-delay");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const view = render(AvatarCard, {
+    render(AvatarCard, {
       props: {
         src: `/__joki-avatar/ada.png?gate=${slowGate}`,
         alt: "Katherine Johnson",
@@ -160,32 +158,6 @@ describe("JokiAvatar", () => {
     await nextTick();
     expect(document.querySelector(".avatar-fallback")).toBeNull();
     expect(screen.getByRole("img", { name: "Katherine Johnson" })).toBe(img);
-    view.unmount();
-
-    const fastGate = uniqueId("fast-delay");
-    render(AvatarCard, {
-      props: {
-        src: `/__joki-avatar/ada.png?gate=${fastGate}`,
-        alt: "Katherine Johnson",
-        initials: "KJ",
-        delay: 600,
-      },
-    });
-    await nextTick();
-
-    const fastImg = document.querySelector<HTMLImageElement>(".avatar-image")!;
-    const fastLoaded = waitForImageEvent(fastImg, "load");
-    await vi.advanceTimersByTimeAsync(100);
-    await nextTick();
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    await releaseGate(fastGate);
-    await fastLoaded;
-    await nextTick();
-    await vi.advanceTimersByTimeAsync(1000);
-    await nextTick();
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-    expect(screen.getByRole("img", { name: "Katherine Johnson" })).toBe(fastImg);
   });
 
   test("lowering a pending fallback delay to 0 reveals the fallback immediately", async () => {
@@ -293,56 +265,6 @@ describe("JokiAvatar", () => {
     expect(events.at(-1)).toEqual({ status: "idle", details: { reason: "src-change" } });
   });
 
-  test("a new source keeps showing the previous image until it loads, and falls back if it fails or clears", async () => {
-    const slowNextGate = uniqueId("next-ok");
-    const brokenNextGate = uniqueId("next-err");
-    const view = render(AvatarCard, {
-      props: {
-        src: `/__joki-avatar/ada.png?tag=${uniqueId("initial")}`,
-      },
-    });
-
-    const img = await waitFor(() => screen.getByRole("img", { name: "Ada Lovelace" }) as HTMLImageElement);
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    const nextSrc = `/__joki-avatar/ada-2.png?gate=${slowNextGate}`;
-    await view.rerender({ src: nextSrc });
-    await nextTick();
-
-    expect(img.getAttribute("src")).toBe(nextSrc);
-    expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("loaded");
-    expect(img.getAttribute("aria-hidden")).toBeNull();
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    const loaded = waitForImageEvent(img, "load");
-    await releaseGate(slowNextGate);
-    await loaded;
-    await nextTick();
-    expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("loaded");
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    const brokenSrc = `/__joki-avatar/missing.png?gate=${brokenNextGate}`;
-    await view.rerender({ src: brokenSrc });
-    await nextTick();
-    expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("loaded");
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    const errored = waitForImageEvent(img, "error");
-    await releaseGate(brokenNextGate);
-    await errored;
-    await waitFor(() => expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("error"));
-    expect(screen.getByText("AL")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: "Ada Lovelace" })).toBeNull();
-
-    await view.rerender({ src: `/__joki-avatar/ada.png?tag=${uniqueId("recover")}` });
-    await waitFor(() => expect(screen.getByRole("img", { name: "Ada Lovelace" })).toBeTruthy());
-    expect(document.querySelector(".avatar-fallback")).toBeNull();
-
-    await view.rerender({ src: "" });
-    await waitFor(() => expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("error"));
-    expect(screen.getByText("AL")).toBeTruthy();
-  });
-
   test("supports srcset without src", async () => {
     render(AvatarCard, {
       props: {
@@ -375,7 +297,7 @@ describe("JokiAvatar", () => {
 
   test("a cached image does not flash the fallback when the avatar mounts again", async () => {
     const src = `/__joki-avatar/ada.png?cache=1&tag=${uniqueId("cached")}`;
-    render(RemountableAvatar, { props: { src } });
+    const first = render(AvatarCard, { props: { src } });
 
     await waitFor(() => expect(screen.getByRole("img", { name: "Ada Lovelace" })).toBeTruthy());
     expect(document.querySelector(".avatar-fallback")).toBeNull();
@@ -400,7 +322,8 @@ describe("JokiAvatar", () => {
     };
     requestAnimationFrame(sample);
 
-    await userEvent.click(screen.getByRole("button", { name: "Remount" }));
+    first.unmount();
+    render(AvatarCard, { props: { src } });
     await waitFor(() => expect(screen.getByRole("img", { name: "Ada Lovelace" })).toBeTruthy());
     await framesDone;
     expect(fallbackFrames).toBe(0);

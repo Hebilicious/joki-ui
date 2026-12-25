@@ -5,10 +5,7 @@ export interface AvatarFamily {
   readonly status: AvatarLoadingStatus;
   readonly delayReady: boolean;
   bindImage(img: HTMLImageElement): () => void;
-  registerFallback(delay: number): {
-    update(nextDelay: number): void;
-    unregister(): void;
-  };
+  setFallbackDelay(delay: number | null): void;
 }
 
 export const AVATAR: InjectionKey<AvatarFamily> = Symbol("joki-avatar");

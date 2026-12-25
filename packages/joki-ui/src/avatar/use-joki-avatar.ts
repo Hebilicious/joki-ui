@@ -5,33 +5,18 @@ import {
   avatarMachine,
   hasImageSource,
   imageStatus,
-  normalizeFallbackDelay,
   readAvatarStatus,
-  type AvatarLoadingStatus,
-  type AvatarLoadingStatusChangeDetails,
+  type AvatarMachineInput,
 } from "./avatar-machine.js";
-
-export interface JokiAvatarOptions {
-  readonly onLoadingStatusChange?: (
-    status: AvatarLoadingStatus,
-    details: AvatarLoadingStatusChangeDetails,
-  ) => void;
-}
 
 const IMAGE_SOURCE_ATTRIBUTES = ["src", "srcset", "sizes", "crossorigin"];
 
-export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
+export function useJokiAvatar(options: AvatarMachineInput = {}): AvatarFamily {
   let mounted = false;
   let currentImage: HTMLImageElement | null = null;
-  const fallbackDelays = new Map<symbol, number>();
+  let fallbackDelay: number | null = null;
 
-  const actor = useActorRef(avatarMachine, {
-    input: {
-      onLoadingStatusChange: (status, details) => {
-        options.onLoadingStatusChange?.(status, details);
-      },
-    },
-  });
+  const actor = useActorRef(avatarMachine, { input: options });
 
   const status = useSelector(actor, readAvatarStatus);
   const delayReady = useSelector(actor, (snapshot) => snapshot.matches({ fallback: "ready" }));
@@ -49,21 +34,17 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
 
   function syncFallbackDelay(): void {
     if (!mounted) return;
-    if (fallbackDelays.size === 0) {
+    if (fallbackDelay === null) {
       actor.send({ type: "RESET_FALLBACK" });
-      return;
+    } else {
+      actor.send({ type: "CONFIGURE_FALLBACK", delay: fallbackDelay });
     }
-    let maxDelay = 0;
-    for (const delay of fallbackDelays.values()) {
-      if (delay > maxDelay) maxDelay = delay;
-    }
-    actor.send({ type: "CONFIGURE_FALLBACK", delay: maxDelay });
   }
 
   // Registered after `useActorRef`, so `actor.start()` has already run when this hook executes.
   onMounted(() => {
     mounted = true;
-    syncFallbackDelay();
+    if (fallbackDelay !== null) syncFallbackDelay();
     if (currentImage !== null) {
       actor.send({ type: "IMAGE_BOUND" });
       syncImageStatus(currentImage);
@@ -72,7 +53,7 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
 
   onScopeDispose(() => {
     currentImage = null;
-    fallbackDelays.clear();
+    fallbackDelay = null;
   });
 
   function bindImage(img: HTMLImageElement): () => void {
@@ -110,23 +91,9 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
     };
   }
 
-  function registerFallback(delay: number) {
-    const id = Symbol("joki-avatar-fallback");
-    fallbackDelays.set(id, normalizeFallbackDelay(delay));
+  function setFallbackDelay(delay: number | null): void {
+    fallbackDelay = delay;
     syncFallbackDelay();
-
-    return {
-      update(nextDelay: number) {
-        if (!fallbackDelays.has(id)) return;
-        fallbackDelays.set(id, normalizeFallbackDelay(nextDelay));
-        syncFallbackDelay();
-      },
-      unregister() {
-        if (fallbackDelays.delete(id)) {
-          syncFallbackDelay();
-        }
-      },
-    };
   }
 
   return {
@@ -137,6 +104,6 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
       return delayReady.value;
     },
     bindImage,
-    registerFallback,
+    setFallbackDelay,
   };
 }

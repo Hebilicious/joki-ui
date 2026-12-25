@@ -44,20 +44,13 @@ const props = withDefaults(
     imageStyle: undefined,
   },
 );
-
-function handleStatusChange(
-  status: AvatarLoadingStatus,
-  details: AvatarLoadingStatusChangeDetails,
-): void {
-  props.onStatusChange?.(status, details);
-}
 </script>
 
 <template>
   <JokiAvatar
     :as="props.as"
     class="avatar"
-    @loading-status-change="handleStatusChange"
+    @loading-status-change="(status, details) => props.onStatusChange?.(status, details)"
   >
     <template #default="{ status }">
       <JokiAvatarImage
@@ -81,7 +74,7 @@ function handleStatusChange(
       >
         {{ props.initials }}
       </JokiAvatarFallback>
-      <output class="avatar-status" :data-slot-status="status">{{ status }}</output>
+      <output class="avatar-status">{{ status }}</output>
     </template>
   </JokiAvatar>
 </template>

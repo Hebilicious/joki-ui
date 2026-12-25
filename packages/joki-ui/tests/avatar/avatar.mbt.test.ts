@@ -159,7 +159,15 @@ function createAvatarSut() {
       };
     },
     projectModel: (snapshot): AvatarObservation => {
-      const { status, imageMounted, delayReady, lastReported } = snapshot.context;
+      const status: AvatarLoadingStatus = snapshot.matches("loading")
+        ? "loading"
+        : snapshot.matches("loaded")
+          ? "loaded"
+          : snapshot.matches("error")
+            ? "error"
+            : "idle";
+      const imageMounted = status !== "idle";
+      const { delayReady, lastReported } = snapshot.context;
       return {
         rootState: status,
         imageMounted,
@@ -177,7 +185,6 @@ describe("JokiAvatar model-based tests", () => {
       serializeState: (snapshot) =>
         JSON.stringify({
           value: snapshot.value,
-          imageMounted: snapshot.context.imageMounted,
           inFlight: snapshot.context.inFlight,
           delayReady: snapshot.context.delayReady,
           lastReported: snapshot.context.lastReported,

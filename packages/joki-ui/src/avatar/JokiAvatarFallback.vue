@@ -19,19 +19,16 @@ const props = withDefaults(
 const avatar = useFamily(AVATAR, "JokiAvatarFallback", "JokiAvatar");
 const delayMs = computed(() => normalizeFallbackDelay(props.delay));
 
-let registration: ReturnType<typeof avatar.registerFallback> | undefined;
-
 onMounted(() => {
-  registration = avatar.registerFallback(delayMs.value);
+  avatar.setFallbackDelay(delayMs.value);
 });
 
 watch(delayMs, (next) => {
-  registration?.update(next);
+  avatar.setFallbackDelay(next);
 });
 
 onBeforeUnmount(() => {
-  registration?.unregister();
-  registration = undefined;
+  avatar.setFallbackDelay(null);
 });
 
 const visible = computed(() => avatar.status !== "loaded" && (delayMs.value <= 0 || avatar.delayReady));
