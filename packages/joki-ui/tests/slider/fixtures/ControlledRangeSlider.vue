@@ -5,14 +5,7 @@ import JokiSliderThumb from "../../../src/slider/JokiSliderThumb.vue";
 import JokiSliderTrack from "../../../src/slider/JokiSliderTrack.vue";
 import type { SliderValueCommitDetails } from "../../../src/slider/slider-context.js";
 
-const props = withDefaults(
-  defineProps<{
-    readonly modelValue: number[];
-    readonly readonly?: boolean;
-    readonly disabled?: boolean;
-  }>(),
-  { readonly: false, disabled: false },
-);
+const props = defineProps<{ readonly modelValue: number[] }>();
 
 const emit = defineEmits<{
   "update:modelValue": [value: number[]];
@@ -32,8 +25,6 @@ const emit = defineEmits<{
       :step="25"
       :large-step="50"
       :min-steps-between-thumbs="1"
-      :readonly="props.readonly"
-      :disabled="props.disabled"
       @update:model-value="(next) => emit('update:modelValue', next)"
       @value-commit="(next, details) => emit('valueCommit', next, details)"
     >

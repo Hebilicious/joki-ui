@@ -92,7 +92,7 @@ function enterPress(context: SliderMachineContext, event: Extract<SliderMachineE
       activeThumb: event.thumb,
       lastThumb: event.moved ? event.thumb : context.lastThumb,
       pointerType: event.pointerType,
-      stack: event.stack,
+      stack: [],
       offset: event.offset,
       startValue: event.startValue,
       reason: event.reason,
@@ -140,7 +140,6 @@ export const sliderMachine = setup({
             activeThumb: event.thumb,
             lastThumb: event.moved ? event.thumb : context.lastThumb,
             startValue: event.startValue,
-            reason: "step-key",
             lastEvent: event.event,
           },
         }),
@@ -187,10 +186,7 @@ export const sliderMachine = setup({
         KEY_STEP: ({ context, event }) => ({
           context: {
             ...context,
-            activeThumb: event.thumb,
             lastThumb: event.moved ? event.thumb : context.lastThumb,
-            startValue: context.activeThumb === event.thumb ? context.startValue : event.startValue,
-            reason: "step-key",
             lastEvent: event.event,
           },
         }),

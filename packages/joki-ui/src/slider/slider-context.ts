@@ -27,18 +27,8 @@ export interface SliderValueLabelDetails {
   readonly index: number;
 }
 
-export interface SliderDataAttrs {
-  readonly "data-orientation": SliderOrientation;
-  readonly "data-disabled": "" | undefined;
-  readonly "data-readonly": "" | undefined;
-  readonly "data-required": "" | undefined;
-  readonly "data-dragging": "" | undefined;
-}
-
 export interface JokiSliderContext {
-  readonly id: string;
   readonly value: () => SliderValue;
-  readonly values: () => readonly number[];
   readonly isRange: () => boolean;
   readonly orientation: () => SliderOrientation;
   readonly disabled: () => boolean;
@@ -46,8 +36,6 @@ export interface JokiSliderContext {
   readonly required: () => boolean;
   readonly dragging: () => boolean;
   readonly formattedValue: () => string;
-  readonly thumbInputIds: () => string;
-  readonly dataAttrs: () => SliderDataAttrs;
   readonly control: () => Record<string, unknown>;
   readonly track: () => Record<string, unknown>;
   readonly rangeAttrs: () => Record<string, unknown>;
@@ -59,7 +47,6 @@ export interface JokiSliderContext {
   thumbInputAttrs(index: number, fieldAttrs?: Record<string, unknown>): Record<string, unknown>;
   registerTrack(el: HTMLElement | null): void;
   registerThumbInput(index: number, el: HTMLInputElement | null): void;
-  focus(index?: number): void;
 }
 
 export const SLIDER: InjectionKey<JokiSliderContext> = Symbol("joki-slider");

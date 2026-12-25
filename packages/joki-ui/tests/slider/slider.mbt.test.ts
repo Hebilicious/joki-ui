@@ -19,7 +19,7 @@ interface SliderObservation {
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
-function createSliderSut(readonly: boolean) {
+function createSliderSut() {
   return createSut(sliderModel, {
     create: () => {
       const model = shallowRef<number[]>([25, 75]);
@@ -29,7 +29,6 @@ function createSliderSut(readonly: boolean) {
 
       const view = render(
         withProps(ControlledRangeSlider, () => ({
-          readonly,
           modelValue: model.value,
           "onUpdate:modelValue": (next: number[]) => {
             model.value = next;
@@ -210,7 +209,6 @@ function createSliderSut(readonly: boolean) {
 describe("JokiSlider model-based tests", () => {
   test("interactive range slider: covers keyboard stepping, batched commits, drag/cancel/key-while-dragging, min-gap clamping, and v-model updates", async () => {
     const { coverage } = await testPaths(sliderModel, {
-      input: { readonly: false },
       samples: 1,
       events: {
         FOCUS_THUMB: [
@@ -251,7 +249,7 @@ describe("JokiSlider model-based tests", () => {
           "external v-model updates sync thumbs and hidden input": ({ event }) => event.type === "MODEL_SET",
         },
       },
-      sut: createSliderSut(false),
+      sut: createSliderSut(),
     });
 
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
@@ -259,7 +257,6 @@ describe("JokiSlider model-based tests", () => {
 
   test("random interleavings of focus, keyboard steps, drags, cancels, key-during-drag, and external v-model updates match the model", async () => {
     const { coverage } = await propertyTest(sliderModel, {
-      input: { readonly: false },
       seed: 2026,
       numRuns: 16,
       maxCommands: 12,
@@ -282,7 +279,7 @@ describe("JokiSlider model-based tests", () => {
           value: fc.constantFrom<Pair>([25, 75], [0, 100], [50, 75]),
         }),
       },
-      sut: createSliderSut(false),
+      sut: createSliderSut(),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });

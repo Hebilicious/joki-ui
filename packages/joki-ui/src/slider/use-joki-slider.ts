@@ -16,7 +16,6 @@ import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import type {
   JokiSliderContext,
-  SliderDataAttrs,
   SliderValueChangeDetails,
   SliderValueCommitDetails,
   SliderValueLabelDetails,
@@ -24,7 +23,6 @@ import type {
 import { sliderMachine, type SliderValueChangeReason } from "./slider-machine.js";
 import {
   formatSliderNumber,
-  formatSubmittedValue,
   fractionAlong,
   keyTarget,
   moveThumb,
@@ -108,12 +106,9 @@ export function useJokiSlider(options: JokiSliderOptions) {
     }),
   );
 
-  const initialDefault = () => {
-    const raw = options.defaultValue();
-    return normalizeValue(raw ?? options.modelValue() ?? range.value.min, range.value);
-  };
-
-  const initial = shallowRef<SliderValue>(initialDefault());
+  const initial = shallowRef<SliderValue>(
+    normalizeValue(options.defaultValue() ?? options.modelValue() ?? range.value.min, range.value),
+  );
   const internalValue = shallowRef<SliderValue>(
     normalizeValue(options.modelValue() ?? options.defaultValue() ?? range.value.min, range.value),
   );
@@ -219,18 +214,20 @@ export function useJokiSlider(options: JokiSliderOptions) {
   const locked = computed(() => disabled.value || readonly.value);
   const effectiveName = computed(() => options.name() ?? options.field?.name());
   const effectiveLocale = computed(() => options.locale() ?? pageLocale.value ?? "en-US");
-  const submitted = computed(() => formatSubmittedValue(value.value));
+  const submitted = computed(() =>
+    Array.isArray(value.value) ? value.value.join("/") : String(value.value),
+  );
 
   const dragging = computed(
     () => snapshot.value.matches("resolvingStack") || snapshot.value.matches("dragging"),
   );
 
-  const dataAttrs = computed<SliderDataAttrs>(() => ({
+  const dataAttrs = computed(() => ({
     "data-orientation": orientation.value,
-    "data-disabled": disabled.value ? "" : undefined,
-    "data-readonly": readonly.value ? "" : undefined,
-    "data-required": required.value ? "" : undefined,
-    "data-dragging": dragging.value ? "" : undefined,
+    "data-disabled": disabled.value ? ("" as const) : undefined,
+    "data-readonly": readonly.value ? ("" as const) : undefined,
+    "data-required": required.value ? ("" as const) : undefined,
+    "data-dragging": dragging.value ? ("" as const) : undefined,
   }));
 
   function formatNumber(num: number): string {
@@ -690,9 +687,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
   }));
 
   const context: JokiSliderContext = {
-    id: options.id,
     value: () => value.value,
-    values: () => values.value,
     isRange: () => isRange.value,
     orientation: () => orientation.value,
     disabled: () => disabled.value,
@@ -700,8 +695,6 @@ export function useJokiSlider(options: JokiSliderOptions) {
     required: () => required.value,
     dragging: () => dragging.value,
     formattedValue: () => formattedValue.value,
-    thumbInputIds: () => thumbInputIds.value,
-    dataAttrs: () => dataAttrs.value,
     thumbField: () => (isRange.value ? null : options.field),
     control: () => ({
       ...dataAttrs.value,
@@ -783,7 +776,6 @@ export function useJokiSlider(options: JokiSliderOptions) {
         syncThumbInput(el, index);
       }
     },
-    focus: focusThumb,
   };
 
   return {

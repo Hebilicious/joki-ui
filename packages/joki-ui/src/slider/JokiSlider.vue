@@ -105,7 +105,7 @@ const rootBindings = computed(() => {
     id: _fieldId,
     name: _name,
     disabled: _disabled,
-    "data-disabled": fieldDisabled,
+    "data-disabled": _fieldDisabled,
     ...restField
   } = field.attrs({
     ariaLabel: asString(attrs["aria-label"]),
@@ -113,7 +113,6 @@ const rootBindings = computed(() => {
     ariaDescribedBy: asString(attrs["aria-describedby"]),
   });
   const merged = mergeProps(restField, base, attrs);
-  if (fieldDisabled !== undefined) merged["data-disabled"] = fieldDisabled;
   if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
   return merged;
 });

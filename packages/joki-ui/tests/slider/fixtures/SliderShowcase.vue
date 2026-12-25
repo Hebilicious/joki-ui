@@ -31,7 +31,6 @@ const props = withDefaults(
     readonly required?: boolean;
     readonly name?: string | undefined;
     readonly cancelChanges?: boolean;
-    readonly useControl?: boolean;
     readonly format?: GaugeFormat | undefined;
     readonly locale?: string | undefined;
     readonly getValueLabel?: ((value: number, details: SliderValueLabelDetails) => string) | undefined;
@@ -54,7 +53,6 @@ const props = withDefaults(
     required: false,
     name: "volume",
     cancelChanges: false,
-    useControl: false,
     format: undefined,
     locale: undefined,
     getValueLabel: undefined,
@@ -135,7 +133,7 @@ const thumbBoxStyle = "width: 16px; height: 16px; background: #333;";
           @value-change="onValueChange"
           @value-commit="onValueCommit"
         >
-          <JokiSliderControl v-if="props.useControl" class="slider-control" style="padding: 8px;">
+          <JokiSliderControl class="slider-control" style="padding: 8px;">
             <JokiSliderTrack class="slider-track" :style="trackStyle()">
               <JokiSliderRange class="slider-range" style="background: #00f;" />
               <JokiSliderThumb
@@ -160,29 +158,6 @@ const thumbBoxStyle = "width: 16px; height: 16px; background: #333;";
               </template>
             </JokiSliderTrack>
           </JokiSliderControl>
-          <JokiSliderTrack v-else class="slider-track" :style="trackStyle()">
-            <JokiSliderRange class="slider-range" style="background: #00f;" />
-            <JokiSliderThumb
-              v-if="props.mode === 'single'"
-              class="slider-thumb"
-              :style="thumbBoxStyle"
-              aria-label="Volume"
-            />
-            <template v-else>
-              <JokiSliderThumb
-                :index="0"
-                class="slider-thumb slider-thumb-min"
-                :style="thumbBoxStyle"
-                aria-label="Minimum"
-              />
-              <JokiSliderThumb
-                :index="1"
-                class="slider-thumb slider-thumb-max"
-                :style="thumbBoxStyle"
-                aria-label="Maximum"
-              />
-            </template>
-          </JokiSliderTrack>
           <JokiSliderValue v-if="!props.customValueSlot" class="slider-value" />
           <JokiSliderValue v-else v-slot="{ text, dragging }" class="slider-value">
             {{ dragging ? `Dragging: ${text}` : `Value: ${text}` }}

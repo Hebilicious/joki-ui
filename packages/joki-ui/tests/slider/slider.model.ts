@@ -2,6 +2,7 @@ import { setup, types } from "xstate";
 
 export type ThumbIndex = 0 | 1;
 export type Pair = readonly [number, number];
+type StepKey = "Home" | "End" | "PageUp" | "PageDown" | "ArrowRight" | "ArrowLeft";
 
 const MIN = 0;
 const MAX = 100;
@@ -9,12 +10,7 @@ const STEP = 25;
 const LARGE_STEP = 50;
 const MIN_GAP = 25;
 
-export interface SliderModelInput {
-  readonly readonly: boolean;
-}
-
 export interface SliderModelContext {
-  readonly readonly: boolean;
   readonly values: Pair;
   readonly focused: ThumbIndex | null;
   readonly activeThumb: ThumbIndex | null;
@@ -56,9 +52,9 @@ function commitSession(context: SliderModelContext): SliderModelContext {
   };
 }
 
-function applyKey(context: SliderModelContext, key: string, shiftKey = false) {
+function applyKey(context: SliderModelContext, key: StepKey, shiftKey = false) {
   const index = context.focused;
-  if (index === null || context.readonly) return { context: { ...context, committedOnLastEvent: false } };
+  if (index === null) return { context: { ...context, committedOnLastEvent: false } };
   const current = context.values[index];
   const { lower, upper } = expectedBounds(context.values, index);
   let target: number;
@@ -67,8 +63,7 @@ function applyKey(context: SliderModelContext, key: string, shiftKey = false) {
   else if (key === "PageUp") target = current + LARGE_STEP;
   else if (key === "PageDown") target = current - LARGE_STEP;
   else if (key === "ArrowRight") target = current + (shiftKey ? LARGE_STEP : STEP);
-  else if (key === "ArrowLeft") target = current - (shiftKey ? LARGE_STEP : STEP);
-  else return { context: { ...context, committedOnLastEvent: false } };
+  else target = current - (shiftKey ? LARGE_STEP : STEP);
 
   return {
     target: ".stepping" as const,
@@ -83,7 +78,6 @@ function applyKey(context: SliderModelContext, key: string, shiftKey = false) {
 }
 
 function startTrackPress(context: SliderModelContext, fraction: number) {
-  if (context.readonly) return { context: { ...context, committedOnLastEvent: false } };
   const committed = commitSession(context);
   const pressed = fraction * MAX;
   const chosen = nearestThumb(committed.values, pressed);
@@ -101,7 +95,6 @@ function startTrackPress(context: SliderModelContext, fraction: number) {
 
 export const sliderModel = setup({
   schemas: {
-    input: types<SliderModelInput>(),
     context: types<SliderModelContext>(),
     events: {
       FOCUS_THUMB: types<{ index: ThumbIndex }>(),
@@ -124,14 +117,13 @@ export const sliderModel = setup({
 }).createMachine({
   id: "jokiSliderWidget" as const,
   initial: "outside",
-  context: ({ input }) => ({
-    readonly: input.readonly,
+  context: {
     values: [25, 75] as const,
     focused: null,
     activeThumb: null,
     sessionStart: null,
     committedOnLastEvent: false,
-  }),
+  },
   on: {
     MODEL_SET: ({ context, event }) => ({
       context: { ...context, values: event.value, committedOnLastEvent: false },

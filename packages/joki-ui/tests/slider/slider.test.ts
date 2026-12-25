@@ -223,7 +223,7 @@ describe("JokiSlider", () => {
   });
 
   test("pointer track press focuses and moves thumb (or nearest thumb in range) and commits once", async () => {
-    const single = render(SliderShowcase, { props: { defaultValue: 50, useControl: true } });
+    const single = render(SliderShowcase, { props: { defaultValue: 50 } });
     const p25 = trackPoint(0.25);
     const id1 = pointerDown(trackEl(), p25.x, p25.y);
     await nextTick();
