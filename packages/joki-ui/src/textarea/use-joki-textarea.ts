@@ -76,6 +76,10 @@ function asNonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+function adjustedCaret(next: string, typed: string, selectionEnd: number): number {
+  return Math.max(0, Math.min(next.length, selectionEnd + (next.length - typed.length)));
+}
+
 export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState {
   const field = useFieldControl();
   const initialText = options.modelValue() ?? options.defaultValue() ?? "";
@@ -94,12 +98,28 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   let stopFallbackResize: (() => void) | undefined;
   let fitFallback: (() => void) | undefined;
   let syncingControlled = false;
+  let composing = false;
+  let pendingInput: { readonly typed: string; readonly selectionEnd: number } | null = null;
   let resetWatcher: ReturnType<typeof watchFormReset> | undefined;
 
+  function writeElementValue(el: HTMLTextAreaElement, value: string, caret?: number): void {
+    if (el.value !== value) {
+      syncingControlled = true;
+      el.value = value;
+      syncingControlled = false;
+    }
+    if (caret !== undefined && el.ownerDocument.activeElement === el) {
+      el.setSelectionRange?.(caret, caret);
+    }
+  }
+
+  function matchesTrimmed(domValue: string, model: string): boolean {
+    return Boolean(options.modelModifiers()?.trim) && domValue.trim() === model;
+  }
+
   function syncValueFromElement(el: HTMLTextAreaElement): void {
-    const value = el.value;
     if (!isControlled()) {
-      uncontrolledValue.value = value;
+      uncontrolledValue.value = el.value;
     }
     fitFallback?.();
   }
@@ -134,72 +154,59 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   }
 
   function syncAutoResize(el: HTMLTextAreaElement): void {
-    if (!options.autoResize()) {
-      stopFallbackResize?.();
-      return;
-    }
-    if (supportsFieldSizing()) {
+    if (!options.autoResize() || supportsFieldSizing()) {
       stopFallbackResize?.();
       return;
     }
     startFallbackResize(el);
   }
 
+  function commitElementValue(el: HTMLTextAreaElement, isComposingEvent: boolean): void {
+    const typed = el.value;
+    if (!isControlled()) {
+      uncontrolledValue.value = typed;
+      fitFallback?.();
+      return;
+    }
+    const selectionEnd = el.selectionStart ?? typed.length;
+    if (!composing && !isComposingEvent) {
+      pendingInput = { typed, selectionEnd };
+    }
+    if (typed !== options.modelValue()) {
+      options.onUpdateModelValue(typed);
+    }
+    fitFallback?.();
+    if (composing || isComposingEvent) return;
+
+    void nextTick().then(() => {
+      const pending = pendingInput;
+      pendingInput = null;
+      const controlled = options.modelValue();
+      if (controlled === undefined || composing || pending === null) return;
+      if (controlled === pending.typed || matchesTrimmed(el.value, controlled)) return;
+      const caret = adjustedCaret(controlled, pending.typed, pending.selectionEnd);
+      writeElementValue(el, controlled, caret);
+      fitFallback?.();
+    });
+  }
+
   function onInput(event: Event): void {
     const el = options.element.value;
     if (el === null) return;
     resetWatcher?.invalidate();
-    const next = el.value;
-    if (isControlled()) {
-      const previous = options.modelValue() ?? "";
-      if (next !== previous) {
-        options.onUpdateModelValue(next);
-      }
-      fitFallback?.();
-      if (!(event as InputEvent).isComposing) {
-        const expected = options.modelModifiers()?.trim ? next.trim() : next;
-        const inserted = next.length - previous.length;
-        const caret = Math.max(0, (el.selectionStart ?? next.length) - inserted);
-        void nextTick().then(() => {
-          const controlled = options.modelValue();
-          if (controlled !== undefined && controlled !== expected && el.value !== controlled) {
-            syncingControlled = true;
-            el.value = controlled;
-            syncingControlled = false;
-            el.setSelectionRange?.(caret, caret);
-            fitFallback?.();
-          }
-        });
-      }
-      return;
-    }
-    uncontrolledValue.value = next;
-    fitFallback?.();
+    commitElementValue(el, Boolean((event as InputEvent).isComposing));
+  }
+
+  function onCompositionStart(): void {
+    composing = true;
+    pendingInput = null;
   }
 
   function onCompositionEnd(): void {
+    composing = false;
     const el = options.element.value;
     if (el === null) return;
-    const next = el.value;
-    if (isControlled()) {
-      if (next !== options.modelValue()) {
-        options.onUpdateModelValue(next);
-      }
-      fitFallback?.();
-      const expected = options.modelModifiers()?.trim ? next.trim() : next;
-      void nextTick().then(() => {
-        const controlled = options.modelValue();
-        if (controlled !== undefined && controlled !== expected && el.value !== controlled) {
-          syncingControlled = true;
-          el.value = controlled;
-          syncingControlled = false;
-          fitFallback?.();
-        }
-      });
-      return;
-    }
-    uncontrolledValue.value = next;
-    fitFallback?.();
+    commitElementValue(el, false);
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -230,6 +237,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     "data-required": isRequired.value ? "" : undefined,
     style: options.autoResize() ? { "field-sizing": "content" } : undefined,
     onInput,
+    onCompositionstart: onCompositionStart,
     onCompositionend: onCompositionEnd,
     onKeydown,
   }));
@@ -254,15 +262,15 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
 
     field?.register(el);
 
-    if (isControlled()) {
-      const controlled = options.modelValue()!;
-      if (el.value !== controlled) {
-        syncingControlled = true;
-        el.value = controlled;
-        syncingControlled = false;
+    if (el.value !== initialText) {
+      if (isControlled()) {
+        options.onUpdateModelValue(el.value);
+      } else {
+        uncontrolledValue.value = el.value;
       }
-    } else if (el.value !== uncontrolledValue.value) {
-      uncontrolledValue.value = el.value;
+    } else if (isControlled()) {
+      const controlled = options.modelValue()!;
+      writeElementValue(el, controlled);
     }
 
     syncAutoResize(el);
@@ -280,6 +288,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       el,
       () => el.form,
       () => {
+        pendingInput = null;
         const target = options.defaultValue() ?? el.value;
         if (isControlled()) {
           if (target !== options.modelValue()) {
@@ -287,22 +296,13 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
           }
           void nextTick().then(() => {
             const controlled = options.modelValue();
-            const resolved = controlled ?? target;
-            if (el.value !== resolved) {
-              syncingControlled = true;
-              el.value = resolved;
-              syncingControlled = false;
-            }
+            writeElementValue(el, controlled ?? target);
             fitFallback?.();
             field?.checkValidity();
           });
           return;
         }
-        if (el.value !== target) {
-          syncingControlled = true;
-          el.value = target;
-          syncingControlled = false;
-        }
+        writeElementValue(el, target);
         uncontrolledValue.value = target;
         fitFallback?.();
         field?.checkValidity();
@@ -312,12 +312,20 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     const stopModelWatch = watch(
       () => options.modelValue(),
       (next) => {
-        if (next === undefined) return;
+        if (next === undefined || composing) return;
+        if (matchesTrimmed(el.value, next)) {
+          pendingInput = null;
+          field?.checkValidity();
+          return;
+        }
         if (el.value !== next) {
-          syncingControlled = true;
-          el.value = next;
-          syncingControlled = false;
+          const pending = pendingInput;
+          pendingInput = null;
+          const caret = pending !== null ? adjustedCaret(next, pending.typed, pending.selectionEnd) : undefined;
+          writeElementValue(el, next, caret);
           fitFallback?.();
+        } else {
+          pendingInput = null;
         }
         field?.checkValidity();
       },

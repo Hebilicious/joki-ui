@@ -6,10 +6,8 @@
  * - fieldset disabled ancestor watching (`watchFieldsets`)
  * - form control discovery, labelability, activation and validity inspection
  * - first-invalid-control focus claiming on form submission
- * - script value write interception (`watchValue`)
  */
-import { isFormAssociated, watchControlValue } from "../shared/form.js";
-export { watchControlValue };
+import { isFormAssociated } from "../shared/form.js";
 import type { ValidityKey } from "./field-context.js";
 
 const VALIDITY_KEYS: readonly ValidityKey[] = [

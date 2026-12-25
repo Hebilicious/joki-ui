@@ -1,8 +1,9 @@
-import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { nextTick } from "vue";
+import { nextTick, shallowRef } from "vue";
 
+import ControlledTextarea from "./fixtures/ControlledTextarea.vue";
 import SsrTextareaFixture from "./fixtures/SsrTextareaFixture.vue";
 import TextareaFixture from "./fixtures/TextareaFixture.vue";
 
@@ -153,15 +154,20 @@ describe("JokiTextarea autoResize", () => {
       if (args[0] === "field-sizing") return false;
       return originalSupports(...args);
     });
+    const styleSheet = document.createElement("style");
+    styleSheet.textContent = "textarea { field-sizing: fixed !important; }";
+    document.head.appendChild(styleSheet);
 
     try {
-      render(TextareaFixture, { props: { autoResize: true, maxHeight: "96px", controlled: true } });
+      const view = render(TextareaFixture, { props: { autoResize: true, maxHeight: "96px", controlled: true } });
       const textarea = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Notes" });
-      textarea.style.setProperty("field-sizing", "fixed");
       const baseHeight = heightOf(textarea);
 
       await userEvent.click(screen.getByRole("button", { name: "Write multiline" }));
-      await waitFor(() => expect(heightOf(textarea)).toBeGreaterThan(baseHeight + 30));
+      await waitFor(() => {
+        expect(textarea.style.height).toMatch(/^\d+(\.\d+)?px$/);
+        expect(heightOf(textarea)).toBeGreaterThan(baseHeight + 30);
+      });
       expect(heightOf(textarea)).toBeLessThanOrEqual(96);
 
       textarea.value = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10";
@@ -175,9 +181,52 @@ describe("JokiTextarea autoResize", () => {
         expect(textarea.value).toBe("");
         expect(heightOf(textarea)).toBeLessThanOrEqual(baseHeight + 2);
       });
+
+      await view.rerender({ autoResize: false, maxHeight: "96px", controlled: true });
+      await waitFor(() => expect(textarea.style.height).toBe(""));
     } finally {
+      styleSheet.remove();
       spy.mockRestore();
     }
+  });
+});
+
+describe("JokiTextarea controlled editing edge cases", () => {
+  test("v-model.trim keeps whitespace while typing and backspacing, and parent transforms preserve mid-text caret", async () => {
+    const trimmed = shallowRef("hello w");
+    const trimView = render(
+      withProps(ControlledTextarea, () => ({
+        modelValue: trimmed.value,
+        modelModifiers: { trim: true },
+        "onUpdate:modelValue": (next: string) => {
+          trimmed.value = next.trim();
+        },
+      })),
+    );
+    const trimEl = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+    await userEvent.click(trimEl);
+    trimEl.setSelectionRange(trimEl.value.length, trimEl.value.length);
+    await userEvent.keyboard("{Backspace}");
+    await nextTick();
+    expect(trimmed.value).toBe("hello");
+    expect(trimEl.value).toBe("hello ");
+    trimView.unmount();
+
+    const upper = shallowRef("AC");
+    render(
+      withProps(ControlledTextarea, () => ({
+        modelValue: upper.value,
+        "onUpdate:modelValue": (next: string) => {
+          upper.value = next.toUpperCase();
+        },
+      })),
+    );
+    const upperEl = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+    upperEl.focus();
+    upperEl.setSelectionRange(1, 1);
+    await userEvent.keyboard("b");
+    await waitFor(() => expect(upperEl.value).toBe("ABC"));
+    expect(upperEl.selectionStart).toBe(2);
   });
 });
 
@@ -314,5 +363,22 @@ describe("JokiTextarea SSR and hydration", () => {
       expect(hydrated.value).toBe("Initial note");
       expect(screen.getByTestId("ssr-model").textContent).toBe("Initial note");
     });
+  });
+
+  test("controlled hydration adopts text typed into the server-rendered textarea before mount", async () => {
+    const html = await renderToHtml("./fixtures/SsrTextareaFixture.vue", { initialText: "" });
+
+    await hydrate(SsrTextareaFixture, {
+      html,
+      props: { initialText: "" },
+      beforeHydrate: (container) => {
+        const preHydration = container.querySelector("textarea")!;
+        preHydration.value = "Typed before JS loaded";
+      },
+    });
+
+    const hydrated = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Summary" });
+    expect(hydrated.value).toBe("Typed before JS loaded");
+    await waitFor(() => expect(screen.getByTestId("ssr-model").textContent).toBe("Typed before JS loaded"));
   });
 });
