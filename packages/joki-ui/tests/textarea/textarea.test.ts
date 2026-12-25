@@ -271,6 +271,27 @@ describe("JokiTextarea controlled editing edge cases", () => {
     expect(screen.getByTestId("ssr-model").textContent).toBe("\nleading");
     expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Summary" }).value).toBe("\nleading");
   });
+
+  test("composing while uncontrolled does not block subsequent controlled modelValue updates", async () => {
+    const model = shallowRef<string | undefined>(undefined);
+    render(
+      withProps(ControlledTextarea, () => ({
+        modelValue: model.value,
+        "onUpdate:modelValue": (next: string) => {
+          model.value = next;
+        },
+      })),
+    );
+    const el = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+    el.focus();
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "kana";
+    el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "kana" }));
+    await nextTick();
+
+    model.value = "loaded from server";
+    await waitFor(() => expect(el.value).toBe("loaded from server"));
+  });
 });
 
 describe("JokiTextarea submit shortcuts and IME composition", () => {

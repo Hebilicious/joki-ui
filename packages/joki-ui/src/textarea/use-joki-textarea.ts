@@ -184,6 +184,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   function commitElementValue(el: HTMLTextAreaElement, source: "input" | "compositionend", isComposingEvent: boolean): void {
     const typed = el.value;
     if (!isControlled()) {
+      if (source === "compositionend") editActor.send({ type: "RESET" });
       uncontrolledValue.value = typed;
       fitFallback?.();
       return;

@@ -220,10 +220,13 @@ describe("JokiTextarea model-based tests", () => {
             ({ event }) => event.type === "MODEL_SET" && event.value === "from-code",
             ({ event }) => event.type === "COMPOSITION_END",
           ],
-          "reject restores DOM after input and after form reset": [
+          "reject restores DOM after input, compositionend, and form reset": [
             ({ event }) => event.type === "MODEL_SET" && event.value === "from-code",
             ({ event }) => event.type === "SET_MODE" && event.mode === "reject",
             ({ event }) => event.type === "TYPE_APPEND" && event.text === "hi",
+            ({ event }) => event.type === "COMPOSITION_START",
+            ({ event }) => event.type === "COMPOSITION_UPDATE",
+            ({ event }) => event.type === "COMPOSITION_END",
             ({ event }) => event.type === "FORM_RESET",
           ],
           "composing Enter never submits under enter shortcut": [

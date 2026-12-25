@@ -36,6 +36,10 @@ export const textareaEditMachine = setup({
           target: "composing",
           context: { pending: null },
         }),
+        COMPOSITION_END: ({ event }) => ({
+          target: "reconciling",
+          context: { pending: { typed: event.typed, selectionEnd: event.selectionEnd } },
+        }),
         MODEL_SYNC: () => ({}),
         SETTLE: () => ({}),
         RESET: () => ({}),
@@ -50,6 +54,10 @@ export const textareaEditMachine = setup({
         COMPOSITION_START: () => ({
           target: "composing",
           context: { pending: null },
+        }),
+        COMPOSITION_END: ({ event }) => ({
+          target: "reconciling",
+          context: { pending: { typed: event.typed, selectionEnd: event.selectionEnd } },
         }),
         MODEL_SYNC: () => ({
           target: "idle",

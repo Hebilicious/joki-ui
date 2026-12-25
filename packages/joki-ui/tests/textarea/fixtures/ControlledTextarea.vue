@@ -5,13 +5,14 @@ import type { TextareaSubmitOn } from "../../../src/textarea/use-joki-textarea.j
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue: string;
+    readonly modelValue?: string | undefined;
     readonly modelModifiers?: Readonly<Record<string, boolean>> | undefined;
     readonly submitOn?: TextareaSubmitOn;
     readonly disabled?: boolean;
     readonly autoResize?: boolean;
   }>(),
   {
+    modelValue: undefined,
     modelModifiers: undefined,
     submitOn: "none",
     disabled: false,

@@ -15,7 +15,7 @@ export interface TextareaModelContext {
 
 function applyUserText(context: TextareaModelContext, next: string): TextareaModelContext {
   if (context.disabled) return context;
-  if (context.mode === "reject") return context;
+  if (context.mode === "reject") return { ...context, domValue: context.model };
   if (context.mode === "uppercase") {
     const upper = next.toUpperCase();
     return { ...context, model: upper, domValue: upper };
