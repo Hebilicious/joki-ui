@@ -37,6 +37,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiMenubar`        | `JokiMenu` instances                                                                                                                           | WAI-ARIA menubar                                |
 | `JokiMeter`          | `JokiMeterTrack`, `JokiMeterIndicator`, `JokiMeterLabel`, `JokiMeterValue`                                                                     | WAI-ARIA meter                                  |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
+| `JokiPagination`     | `JokiPaginationList`, `JokiPaginationItem`, `JokiPaginationLink`, `JokiPaginationPrevious`, `JokiPaginationNext`, `JokiPaginationFirst`, `JokiPaginationLast`, `JokiPaginationEllipsis` | Navigation landmark with page items and ellipsis |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiSeparator`      |                                                                                                                                                | WAI-ARIA separator                              |
 | `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
@@ -781,6 +782,52 @@ controls such as `JokiRadioGroup`, `JokiSlider`, `JokiCheckboxGroup`, `JokiSwitc
   controls rendered after it, and focuses or activates the control on click unless it is disabled or the click lands
   inside the control or an interactive descendant such as a link.
 - Prevents double-clicking the label text from selecting it while keeping text selection inside wrapped inputs.
+
+### `JokiPagination`
+
+A named navigation landmark (`<nav>`) with a constant-length page range, ellipsis gaps, previous/next/first/last step
+controls, button or link (`getHref`) rendering, controlled/uncontrolled page state, and `total` + `pageSize` page-count
+calculation.
+
+| Prop / event    | Type                                                              | Default | Meaning                                                                                       |
+| --------------- | ----------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `v-model:page`  | `number`                                                          |         | Controlled current page (1-indexed); `v-model` (`modelValue`) is also supported               |
+| `defaultPage`   | `number`                                                          | `1`     | Initial page when uncontrolled                                                                |
+| `pageCount`     | `number`                                                          |         | Total number of pages (at least `1`); takes precedence over `total` / `pageSize`              |
+| `total`         | `number`                                                          |         | Total item count used with `pageSize` to compute `pageCount`                                  |
+| `pageSize`      | `number`                                                          | `10`    | Items per page when `total` is provided                                                       |
+| `siblingCount`  | `number`                                                          | `1`     | Number of page links shown on each side of the current page                                   |
+| `boundaryCount` | `number`                                                          | `1`     | Number of page links always shown at the start and end                                        |
+| `getHref`       | `(page: number) => string`                                        |         | Renders links (`<a>`) with `href` instead of `<button>`s; disabled bounds omit `href`         |
+| `disabled`      | `boolean`                                                         | `false` | Marks every control `aria-disabled="true"` and ignores clicks/keys (exposed methods still run) |
+| `as`            | `string`                                                          | `"nav"` | Root element (`role="navigation"` is added when `as` is not `"nav"`)                          |
+| `@page-change`  | `(page: number, details: PaginationPageChangeDetails) => void`    |         | Fires before a page change with `details.reason` and `details.cancel()`                       |
+
+Parts:
+
+- `JokiPaginationList` (`<ul role="list">`): default slot receives `{ page, pageCount, pageSize, items, disabled }`.
+- `JokiPaginationItem` (`<li>`): wraps a page link, step control, or ellipsis.
+- `JokiPaginationLink` (`page`, `as`): renders `<a>` when `getHref` is set else `<button type="button">`, sets `aria-current="page"` and `data-current` on the active page, and defaults its content to `page`.
+- `JokiPaginationPrevious`, `JokiPaginationNext`, `JokiPaginationFirst`, `JokiPaginationLast` (`as`): step controls that set `aria-disabled="true"` and `data-disabled` at bounds (and `role="link"` + `tabindex="-1"` without `href` in link mode).
+- `JokiPaginationEllipsis` (`<span>`, `aria-hidden="true"`): renders `"…"` unless slot content is given.
+- Also exports `paginationRange({ page, pageCount, siblingCount, boundaryCount })` for standalone range calculation.
+
+```vue
+<JokiPagination v-model:page="page" :total="95" :page-size="10" aria-label="Results pages">
+  <JokiPaginationList v-slot="{ items }">
+    <JokiPaginationItem>
+      <JokiPaginationPrevious aria-label="Previous page">Previous</JokiPaginationPrevious>
+    </JokiPaginationItem>
+    <JokiPaginationItem v-for="item in items" :key="item">
+      <JokiPaginationLink v-if="typeof item === 'number'" :page="item" />
+      <JokiPaginationEllipsis v-else />
+    </JokiPaginationItem>
+    <JokiPaginationItem>
+      <JokiPaginationNext aria-label="Next page">Next</JokiPaginationNext>
+    </JokiPaginationItem>
+  </JokiPaginationList>
+</JokiPagination>
+```
 
 ### `JokiProgress`
 

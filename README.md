@@ -40,6 +40,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 🪪 `JokiHoverCard` | A preview card on hover and keyboard focus | Hover card |
 | 📋 `JokiMenu` | A list of actions, or a context menu | Menu button |
 | 🧭 `JokiNavigationMenu` | Top or vertical site navigation with hover and press dropdowns | Disclosure navigation |
+| 📄 `JokiPagination` | Page navigation landmark with ellipsis range, step controls, link mode, and page-size support | Navigation landmark |
 | 🔽 `JokiSelect` | A choice from a list, with an optional search | Combobox with a listbox |
 | ⌨️ `JokiCommand` | A command palette or a search list | Combobox with a listbox |
 | 📂 `JokiCollapsible` | A section that opens and closes, on `<details>` | Disclosure |

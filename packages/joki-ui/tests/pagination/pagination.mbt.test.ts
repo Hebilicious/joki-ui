@@ -1,0 +1,185 @@
+import { cleanup, render, within, withProps } from "@joki-ui/vapor-testing";
+import { assertTestCoverage, createSut, propertyTest } from "@xstate/test";
+import * as fc from "fast-check";
+import { userEvent } from "vite-plus/test/browser";
+import { describe, test } from "vite-plus/test";
+import { nextTick, shallowRef } from "vue";
+
+import ControlledPagination from "./fixtures/ControlledPagination.vue";
+import {
+  modelCurrentPage,
+  modelItems,
+  modelPageCount,
+  paginationModel,
+  TOTAL_ITEMS,
+  type PageSizeOption,
+} from "./pagination.model.ts";
+
+interface PaginationObservation {
+  readonly current: readonly string[];
+  readonly range: readonly string[];
+  readonly firstDisabled: boolean;
+  readonly previousDisabled: boolean;
+  readonly nextDisabled: boolean;
+  readonly lastDisabled: boolean;
+  readonly rootDisabled: boolean;
+  readonly lastAction: string;
+}
+
+function createPaginationSut() {
+  return createSut(paginationModel, {
+    create: () => {
+      const page = shallowRef(1);
+      const pageSize = shallowRef<PageSizeOption>(10);
+      const disabled = shallowRef(false);
+      const cancelPage = shallowRef<number | null>(null);
+      let setPage: ((page: number) => boolean) | undefined;
+
+      const view = render(
+        withProps(ControlledPagination, () => ({
+          page: page.value,
+          total: TOTAL_ITEMS,
+          pageSize: pageSize.value,
+          disabled: disabled.value,
+          cancelPage: cancelPage.value,
+          onUpdatePage: (next: number) => {
+            page.value = next;
+          },
+          onReady: (nextSetPage: (page: number) => boolean) => {
+            setPage = nextSetPage;
+          },
+        })),
+      );
+
+      const nav = () => within(view.container).getByRole("navigation", { name: "Results pages" });
+      const button = (name: string) => within(nav()).queryByRole("button", { name });
+
+      return {
+        events: {
+          CLICK_PAGE: async ({ page: target }) => {
+            const btn = button(String(target));
+            if (btn) await userEvent.click(btn, { force: true });
+          },
+          KEY_ENTER_PAGE: async ({ page: target }) => {
+            const btn = button(String(target));
+            if (btn) {
+              btn.focus();
+              await userEvent.keyboard("{Enter}");
+            }
+          },
+          KEY_SPACE_PAGE: async ({ page: target }) => {
+            const btn = button(String(target));
+            if (btn) {
+              btn.focus();
+              await userEvent.keyboard(" ");
+            }
+          },
+          NEXT: async () => {
+            const btn = button("Next page");
+            if (btn) await userEvent.click(btn, { force: true });
+          },
+          PREVIOUS: async () => {
+            const btn = button("Previous page");
+            if (btn) await userEvent.click(btn, { force: true });
+          },
+          FIRST: async () => {
+            const btn = button("First page");
+            if (btn) await userEvent.click(btn, { force: true });
+          },
+          LAST: async () => {
+            const btn = button("Last page");
+            if (btn) await userEvent.click(btn, { force: true });
+          },
+          IMPERATIVE_SET: async ({ page: target }) => {
+            setPage?.(target);
+          },
+          SET_PAGE_SIZE: async ({ pageSize: nextSize }) => {
+            pageSize.value = nextSize;
+          },
+          SET_DISABLED: async ({ disabled: nextDisabled }) => {
+            disabled.value = nextDisabled;
+          },
+          SET_CANCEL_PAGE: async ({ cancelPage: nextCancel }) => {
+            cancelPage.value = nextCancel;
+          },
+          CONTROL_PAGE: async ({ page: nextPage }) => {
+            page.value = nextPage;
+          },
+        },
+        settle: async () => {
+          await nextTick();
+          await Promise.resolve();
+          await nextTick();
+        },
+        read: (): PaginationObservation => {
+          const root = nav();
+          const current = [...root.querySelectorAll('[aria-current="page"]')].map(
+            (el) => el.textContent?.trim() ?? "",
+          );
+          const range = [...root.querySelectorAll("li")]
+            .map((li) => li.textContent?.trim() ?? "")
+            .filter((text) => text !== "" && !["First", "Previous", "Next", "Last"].includes(text));
+          const isDisabled = (label: string) => button(label)?.getAttribute("aria-disabled") === "true";
+          return {
+            current,
+            range,
+            firstDisabled: isDisabled("First page"),
+            previousDisabled: isDisabled("Previous page"),
+            nextDisabled: isDisabled("Next page"),
+            lastDisabled: isDisabled("Last page"),
+            rootDisabled: root.hasAttribute("data-disabled"),
+            lastAction: within(view.container).getByRole("status", { name: "Last action" }).textContent ?? "",
+          };
+        },
+        dispose: () => {
+          view.unmount();
+          cleanup();
+        },
+      };
+    },
+    projectModel: (snapshot): PaginationObservation => {
+      const ctx = snapshot.context;
+      const current = modelCurrentPage(ctx);
+      const count = modelPageCount(ctx);
+      const startDisabled = ctx.disabled || current === 1;
+      const endDisabled = ctx.disabled || current === count;
+      return {
+        current: [String(current)],
+        range: modelItems(ctx).map((item) => (typeof item === "number" ? String(item) : "…")),
+        firstDisabled: startDisabled,
+        previousDisabled: startDisabled,
+        nextDisabled: endDisabled,
+        lastDisabled: endDisabled,
+        rootDisabled: ctx.disabled,
+        lastAction: ctx.lastAction,
+      };
+    },
+  });
+}
+
+describe("JokiPagination model-based tests", () => {
+  test("random interleavings of controlled v-model, clicks, keys, pageSize, cancel, and disabled match model", async () => {
+    const { coverage } = await propertyTest(paginationModel, {
+      seed: 2092,
+      numRuns: 14,
+      maxCommands: 10,
+      events: {
+        CLICK_PAGE: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
+        KEY_ENTER_PAGE: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
+        KEY_SPACE_PAGE: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
+        NEXT: fc.constant({}),
+        PREVIOUS: fc.constant({}),
+        FIRST: fc.constant({}),
+        LAST: fc.constant({}),
+        IMPERATIVE_SET: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
+        SET_PAGE_SIZE: fc.record({ pageSize: fc.constantFrom<PageSizeOption>(10, 25, 50) }),
+        SET_DISABLED: fc.record({ disabled: fc.boolean() }),
+        SET_CANCEL_PAGE: fc.record({ cancelPage: fc.constantFrom<number | null>(null, 2, 5) }),
+        CONTROL_PAGE: fc.record({ page: fc.integer({ min: 1, max: 10 }) }),
+      },
+      sut: createPaginationSut(),
+    });
+
+    assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
+  });
+});
