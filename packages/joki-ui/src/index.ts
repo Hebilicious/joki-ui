@@ -83,6 +83,13 @@ export { default as JokiProgressValue } from "./progress/JokiProgressValue.vue";
 export { default as JokiRadio } from "./radio/JokiRadio.vue";
 export { default as JokiRadioGroup } from "./radio/JokiRadioGroup.vue";
 export { default as JokiRadioIndicator } from "./radio/JokiRadioIndicator.vue";
+export { default as JokiSegmentedControl } from "./segmented-control/JokiSegmentedControl.vue";
+export { default as JokiSegmentedControlIndicator } from "./segmented-control/JokiSegmentedControlIndicator.vue";
+export { default as JokiSegmentedControlItem } from "./segmented-control/JokiSegmentedControlItem.vue";
+export type {
+  SegmentedControlDirection,
+  SegmentedControlOrientation,
+} from "./segmented-control/indicator-layout.js";
 export { default as JokiSelect } from "./select/JokiSelect.vue";
 export { default as JokiSelectContent } from "./select/JokiSelectContent.vue";
 export { default as JokiSelectList } from "./select/JokiSelectList.vue";
@@ -95,6 +102,9 @@ export { default as JokiTabs } from "./tabs/JokiTabs.vue";
 export { default as JokiTabsList } from "./tabs/JokiTabsList.vue";
 export { default as JokiTabsPanel } from "./tabs/JokiTabsPanel.vue";
 export { default as JokiTabsTab } from "./tabs/JokiTabsTab.vue";
+export { default as JokiToggle } from "./toggle/JokiToggle.vue";
+export { default as JokiToggleGroup } from "./toggle/JokiToggleGroup.vue";
+export type { ToggleGroupOrientation } from "./toggle/toggle-context.js";
 export { default as JokiToast } from "./toast/JokiToast.vue";
 export { default as JokiToastAction } from "./toast/JokiToastAction.vue";
 export { default as JokiToastClose } from "./toast/JokiToastClose.vue";

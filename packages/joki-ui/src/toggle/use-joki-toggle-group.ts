@@ -1,0 +1,187 @@
+/* Toggle group: roving focus over toggle buttons in a `role="group"` container, supporting
+   single or multiple selection, optional deselection, and toolbar-like tab stop memory.
+
+   Follows the design of ui-sdk's toggle group (https://github.com/vercel-labs/ui,
+   packages/core/src/components/toggle/toggle-group.ts, commit c4d98a8). ui-sdk is
+   Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
+   https://www.apache.org/licenses/LICENSE-2.0 */
+
+import { computed, onMounted, onScopeDispose, shallowRef, type ShallowRef } from "vue";
+import { watchFieldsetDisabled } from "../shared/form.js";
+import { isInputMethodKeydown } from "../shared/input-method.js";
+import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
+import type { ToggleGroupOrientation } from "./toggle-context.js";
+
+export interface JokiToggleGroupOptions {
+  readonly root: Readonly<ShallowRef<HTMLElement | null>>;
+  readonly modelValue: () => readonly string[] | undefined;
+  readonly defaultValue: () => readonly string[] | undefined;
+  readonly onChange: (value: string[]) => void;
+  readonly multiple: () => boolean;
+  readonly deselectable: () => boolean;
+  readonly disabled: () => boolean;
+  readonly orientation: () => ToggleGroupOrientation;
+  readonly loop: () => boolean;
+}
+
+export interface RegisteredToggle {
+  readonly key: () => string;
+  readonly rovingKey: string;
+  readonly disabled: () => boolean;
+  readonly control: Readonly<ShallowRef<HTMLElement | null>>;
+}
+
+function orderValues(values: readonly string[], order: readonly string[]): string[] {
+  const unique = new Set(values);
+  const ordered = order.filter((item) => unique.has(item));
+  for (const item of unique) {
+    if (!ordered.includes(item)) ordered.push(item);
+  }
+  return ordered;
+}
+
+export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
+  const mounted = shallowRef(false);
+  const formDisabled = shallowRef(false);
+  const internalValue = shallowRef<readonly string[]>([
+    ...(options.modelValue() ?? options.defaultValue() ?? []),
+  ]);
+  const remembered = shallowRef<string | undefined>(undefined);
+  const items = shallowRef<readonly RegisteredToggle[]>([]);
+
+  const value = computed<readonly string[]>(() => options.modelValue() ?? internalValue.value);
+  const groupDisabled = computed(() => options.disabled() || formDisabled.value);
+  const isPressed = (key: string) => value.value.includes(key);
+  const isItemDisabled = (entry: RegisteredToggle) => groupDisabled.value || entry.disabled();
+
+  const tabStop = computed<string | undefined>(() => {
+    const all = items.value;
+    if (all.length === 0) return undefined;
+    if (remembered.value !== undefined && all.some((entry) => entry.rovingKey === remembered.value)) {
+      return remembered.value;
+    }
+    if (groupDisabled.value) return all[0]?.rovingKey;
+    if (!mounted.value && value.value.length > 0) {
+      const pressedEnabled = all.find((entry) => !isItemDisabled(entry) && isPressed(entry.key()));
+      return pressedEnabled?.rovingKey;
+    }
+    const candidates = all.map((entry) => ({
+      disabled: isItemDisabled(entry),
+      preferred: isPressed(entry.key()),
+    }));
+    const index = tabStopIndex(candidates);
+    return index !== -1 ? all[index]?.rovingKey : all[0]?.rovingKey;
+  });
+
+  function groupItems(): HTMLElement[] {
+    const root = options.root.value;
+    if (root === null) return [];
+    const controls = new Set<HTMLElement>();
+    for (const entry of items.value) {
+      const el = entry.control.value;
+      if (el !== null) controls.add(el);
+    }
+    return [...root.querySelectorAll<HTMLElement>("[aria-pressed]")].filter((el) => controls.has(el));
+  }
+
+  function itemOrder(): string[] {
+    const elements = groupItems();
+    if (elements.length === 0) return items.value.map((entry) => entry.key());
+    const byEl = new Map<HTMLElement, string>();
+    for (const entry of items.value) {
+      const el = entry.control.value;
+      if (el !== null) byEl.set(el, entry.key());
+    }
+    return elements.map((el) => byEl.get(el)).filter((key): key is string => key !== undefined);
+  }
+
+  const roving = createRovingFocus({
+    items: groupItems,
+    disabled: (el) => el.hasAttribute("disabled"),
+    orientation: options.orientation,
+    loop: options.loop,
+  });
+
+  function allows(key: string, nextPressed: boolean, itemDisabled: boolean): boolean {
+    if (groupDisabled.value || itemDisabled) return false;
+    if (nextPressed === isPressed(key)) return false;
+    return nextPressed || options.multiple() || options.deselectable();
+  }
+
+  function press(key: string, nextPressed: boolean, itemDisabled: boolean): boolean {
+    if (!allows(key, nextPressed, itemDisabled)) return false;
+    const next = options.multiple()
+      ? orderValues(
+          nextPressed
+            ? [...value.value.filter((item) => item !== key), key]
+            : value.value.filter((item) => item !== key),
+          itemOrder(),
+        )
+      : nextPressed
+        ? [key]
+        : [];
+    if (options.modelValue() === undefined) internalValue.value = next;
+    options.onChange(next);
+    return true;
+  }
+
+  function focus(key?: string): void {
+    if (key !== undefined) {
+      items.value.find((entry) => entry.key() === key)?.control.value?.focus();
+      return;
+    }
+    const stop = tabStop.value;
+    const target =
+      (stop !== undefined ? items.value.find((entry) => entry.rovingKey === stop)?.control.value : undefined) ??
+      roving.enabled()[0];
+    target?.focus();
+  }
+
+  function keydown(event: KeyboardEvent, from: HTMLElement | null): void {
+    if (event.defaultPrevented || isInputMethodKeydown(event)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (from === null) return;
+    roving.keydown(event, from);
+  }
+
+  onMounted(() => {
+    mounted.value = true;
+    const root = options.root.value;
+    if (root === null) return;
+    const stopFieldset = watchFieldsetDisabled(root, (disabled) => {
+      formDisabled.value = disabled;
+    });
+    onScopeDispose(stopFieldset);
+  });
+
+  return {
+    value: () => value.value,
+    disabled: () => groupDisabled.value,
+    orientation: options.orientation,
+    isPressed,
+    isTabStop: (rovingKey: string) => tabStop.value === rovingKey,
+    remember(rovingKey: string): void {
+      remembered.value = rovingKey;
+    },
+    allows,
+    press,
+    keydown,
+    focus,
+    register(entry: RegisteredToggle): void {
+      items.value = [...items.value, entry];
+      onScopeDispose(() => {
+        items.value = items.value.filter((other) => other !== entry);
+        if (remembered.value === entry.rovingKey) remembered.value = undefined;
+      });
+    },
+    get root() {
+      return {
+        role: "group",
+        "data-orientation": options.orientation(),
+        "data-disabled": groupDisabled.value ? "" : undefined,
+      };
+    },
+  };
+}
+
+export type JokiToggleGroup = ReturnType<typeof useJokiToggleGroup>;

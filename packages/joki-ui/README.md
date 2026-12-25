@@ -41,7 +41,9 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
+| `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
+| `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
 
@@ -531,6 +533,46 @@ Mutually exclusive radio options with roving focus on both arrow axes (RTL-aware
 | `loop`         | `boolean`        | `true`  | Wraps arrow navigation from the last radio to the first               |
 
 Parts: `JokiRadio` (`value`, `disabled`, `as`) and `JokiRadioIndicator` (`keepMounted`). Enter submits the owning form and never selects a radio; Space selects the focused radio.
+
+### `JokiSegmentedControl`
+
+Radio-group buttons with a moving `JokiSegmentedControlIndicator` that tracks the checked item (or hovered item when `followHover` is set) via `--joki-indicator-{left,right,top,bottom,width,height}`, `data-activation-direction` (`"none" | "left" | "right" | "up" | "down"`), `data-orientation`, and `data-state` (`"visible" | "hidden"`).
+
+| Prop / event   | Type                         | Default        | Meaning                                                               |
+| -------------- | ---------------------------- | -------------- | --------------------------------------------------------------------- |
+| `v-model`      | `string \| null`             |                | Controlled selected value, or `null` when nothing is checked          |
+| `defaultValue` | `string \| null`             |                | Initial value when uncontrolled, and the value restored on form reset |
+| `orientation`  | `"horizontal" \| "vertical"` | `"horizontal"` | Layout orientation reported via `aria-orientation` and `data-orientation` |
+| `disabled` / `readonly` / `required` | `boolean` | `false`   | Form control state; respects enclosing disabled `<fieldset>`          |
+| `name` / `form`| `string`                     |                | Form field name and external `<form>` association                     |
+| `loop`         | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first                |
+
+Parts: `JokiSegmentedControlItem` (`value`, `disabled`, `as`) and `JokiSegmentedControlIndicator` (`followHover`, `as`). Indicator measurement runs after mount so server rendering performs no forced layout reads.
+
+### `JokiToggle` and `JokiToggleGroup`
+
+Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving-focus toggle groups (`role="group"`).
+
+| `JokiToggle` prop / event | Type      | Default    | Meaning                                                                       |
+| ------------------------- | --------- | ---------- | ----------------------------------------------------------------------------- |
+| `v-model:pressed`         | `boolean` |            | Controlled pressed state when standalone                                      |
+| `defaultPressed`          | `boolean` | `false`    | Initial pressed state when uncontrolled and standalone                        |
+| `value`                   | `string`  |            | Item key when used inside `JokiToggleGroup`                                   |
+| `disabled`                | `boolean` | `false`    | Prevents toggling; respects enclosing disabled `<fieldset>`                   |
+| `focusableWhenDisabled`   | `boolean` | `false`    | Keeps a disabled standalone toggle in tab order with `aria-disabled="true"`   |
+| `as`                      | `string`  | `"button"` | Rendered element; non-buttons receive `role="button"` and Space/Enter support |
+
+| `JokiToggleGroup` prop / event | Type                         | Default        | Meaning                                                                    |
+| ------------------------------ | ---------------------------- | -------------- | -------------------------------------------------------------------------- |
+| `v-model`                      | `string[]`                   |                | Controlled pressed toggle values in document order                         |
+| `defaultValue`                 | `string[]`                   | `[]`           | Initial pressed toggle values when uncontrolled                            |
+| `multiple`                     | `boolean`                    | `false`        | Allows multiple toggles pressed at once                                    |
+| `deselectable`                 | `boolean`                    | `true`         | Allows unpressing the active toggle in single mode (ignored when multiple) |
+| `disabled`                     | `boolean`                    | `false`        | Disables all toggles while keeping them focusable with `aria-disabled`     |
+| `orientation`                  | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` RTL-aware, or `ArrowUp`/`ArrowDown`) |
+| `loop`                         | `boolean`                    | `true`         | Wraps arrow navigation at both ends                                        |
+
+Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle.
 
 ### `JokiSwitch`
 
