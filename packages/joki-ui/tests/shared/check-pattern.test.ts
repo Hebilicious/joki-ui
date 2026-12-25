@@ -123,4 +123,19 @@ describe("checkPattern", () => {
     expect(failure).toContain('button[role=switch] "Wi-Fi": has no aria-checked');
     expect(failure).toContain('button[role=switch] "Airplane": Space should change aria-checked from "false"');
   });
+
+  test("an alertdialog without aria-describedby, aria-modal, or focus inside fails", async () => {
+    const view = render(
+      markup(
+        '<div role="alertdialog" aria-label="Delete project"><button type="button">Cancel</button></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "alertdialog").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no aria-describedby");
+    expect(failure).toContain('has no aria-modal="true"');
+    expect(failure).toContain("opening an alert dialog moves focus into it");
+  });
 });

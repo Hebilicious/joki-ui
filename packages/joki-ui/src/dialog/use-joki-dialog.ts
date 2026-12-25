@@ -15,8 +15,9 @@ export interface JokiDialogOptions {
   readonly open: Ref<boolean>;
   readonly dialog: Readonly<ShallowRef<HTMLDialogElement | null>>;
   readonly trigger: () => HTMLElement | null;
-  /** Whether Escape and an outside press close the dialog. A trigger, a Close part and `open` always can. */
   readonly dismissible: () => boolean;
+  readonly closeOnOutsidePress?: boolean;
+  readonly preferredFocus?: (stops: readonly HTMLElement[]) => HTMLElement | undefined;
 }
 
 const FOCUSABLE = [
@@ -29,16 +30,23 @@ const FOCUSABLE = [
   '[contenteditable]:not([contenteditable="false"])',
 ].join(", ");
 
-/** The elements in the dialog that Tab stops at, in page order. */
 function tabStops(dialog: HTMLDialogElement): HTMLElement[] {
   return [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) => element.tabIndex >= 0 && element.checkVisibility() && !element.closest("[inert]"),
+    (element) =>
+      element.tabIndex >= 0 && !element.matches(":disabled") && element.checkVisibility() && !element.closest("[inert]"),
   );
 }
 
-/** `[autofocus]`, else the first focusable element, else the dialog itself. */
-function initialFocusTarget(dialog: HTMLDialogElement): HTMLElement {
-  return dialog.querySelector<HTMLElement>("[autofocus]") ?? tabStops(dialog)[0] ?? dialog;
+function initialFocusTarget(
+  dialog: HTMLDialogElement,
+  preferredFocus?: (stops: readonly HTMLElement[]) => HTMLElement | undefined,
+): HTMLElement {
+  const auto = dialog.querySelector<HTMLElement>("[autofocus]");
+  if (auto !== null && !auto.matches(":disabled") && auto.checkVisibility() && !auto.closest("[inert]")) {
+    return auto;
+  }
+  const stops = tabStops(dialog);
+  return preferredFocus?.(stops) ?? stops[0] ?? dialog;
 }
 
 /** A press on the backdrop: the browser targets the dialog itself, at a point outside its box. */
@@ -52,17 +60,16 @@ function onBackdrop(dialog: HTMLDialogElement, event: MouseEvent): boolean {
 
 export function useJokiDialog(options: JokiDialogOptions) {
   const { open, dialog } = options;
+  const allowsOutsidePress = () => options.closeOnOutsidePress !== false && options.dismissible();
   let releaseScroll: (() => void) | undefined;
-  // The element focused before this dialog opened it, for a dialog without a trigger.
   let focusedBefore: Element | null = null;
 
   function show(element: HTMLDialogElement): void {
-    // A dialog that a script already opened with `showModal()` keeps its focus, caret and text.
     if (!element.matches(":modal")) {
       focusedBefore = document.activeElement;
       if (element.open) element.close();
       element.showModal();
-      initialFocusTarget(element).focus();
+      initialFocusTarget(element, options.preferredFocus).focus();
     }
     releaseScroll ??= lockScroll();
   }
@@ -99,7 +106,6 @@ export function useJokiDialog(options: JokiDialogOptions) {
   onMounted(() => {
     const element = dialog.value;
     if (element === null) return;
-    // Adoption: a dialog open before hydration becomes open state, which the watcher then leaves as it is.
     if (element.open && !open.value) open.value = true;
     else if (open.value) actor.send({ type: "OPEN" });
   });
@@ -111,25 +117,18 @@ export function useJokiDialog(options: JokiDialogOptions) {
   });
 
   const listeners = {
-    // Escape. The browser would close the dialog itself; the model closes it instead, so `dismissible` can refuse. A
-    // script's `showModal()` reaches the model only with the `toggle` event, a task of its own: an Escape before it
-    // finds the model still closed, so the dialog itself is closed; the `toggle` that follows does not report it open.
+    // A script's `showModal()` queues `toggle` in a separate task, so an immediate Escape fires `cancel` while the model is still closed.
     onCancel(event: Event) {
       event.preventDefault();
       if (options.dismissible()) actor.send({ type: "CANCEL" });
     },
-    // The dialog opened without the model: a script's `showModal()` after hydration, such as joki-ui/early's
-    // `openDialogOnInput` on its shortcut. The model opens, and `show` keeps the dialog's focus as it is.
     onToggle(event: ToggleEvent) {
       if (event.newState === "open" && !open.value) open.value = true;
     },
-    // The dialog closed without the model: a form with `method="dialog"`, a script's `close()`, or an Escape pressed
-    // again and again, which Chromium stops letting a page cancel.
+    // `<form method="dialog">`, script `close()`, or repeated Escape (which Chromium stops letting pages cancel) close the element directly.
     onClose() {
       if (dialog.value?.open === false) open.value = false;
     },
-    // Tab from the last stop goes to the first, and Shift+Tab from the first (or the dialog itself) to the last. A
-    // dialog nested inside handles the keys first and prevents their default when it wraps.
     onKeydown(event: KeyboardEvent) {
       const element = dialog.value;
       if (event.key !== "Tab" || event.defaultPrevented || element === null) return;
@@ -149,11 +148,11 @@ export function useJokiDialog(options: JokiDialogOptions) {
     },
     onPointerdown(event: PointerEvent) {
       const element = dialog.value;
-      actor.send({ type: "PRESS", backdrop: element !== null && onBackdrop(element, event) });
+      actor.send({ type: "PRESS", backdrop: allowsOutsidePress() && element !== null && onBackdrop(element, event) });
     },
     onClick(event: MouseEvent) {
       const element = dialog.value;
-      actor.send({ type: "CLICK", backdrop: options.dismissible() && element !== null && onBackdrop(element, event) });
+      actor.send({ type: "CLICK", backdrop: allowsOutsidePress() && element !== null && onBackdrop(element, event) });
     },
   };
 
