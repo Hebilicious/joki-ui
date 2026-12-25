@@ -42,18 +42,24 @@ function mockReducedMotion(): void {
   });
 }
 
-const PAUSE_TO_STOP_POINTER_MS = 45;
+function createTimedPointerEvent(type: string, init: PointerEventInit, timeStamp: number): PointerEvent {
+  const event = new PointerEvent(type, init);
+  Object.defineProperty(event, "timeStamp", { value: timeStamp });
+  return event;
+}
 
-async function swipeBottom(target: Element, distance: number, cancel = false): Promise<void> {
+function swipeBottom(target: Element, distance: number, cancel = false): void {
   const rect = target.getBoundingClientRect();
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
   const common = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: "mouse", button: 0 };
-  target.dispatchEvent(new PointerEvent("pointerdown", { ...common, clientX: x, clientY: y }));
-  document.dispatchEvent(new PointerEvent("pointermove", { ...common, clientX: x, clientY: y + distance / 2 }));
-  document.dispatchEvent(new PointerEvent("pointermove", { ...common, clientX: x, clientY: y + distance }));
-  await new Promise((resolve) => setTimeout(resolve, PAUSE_TO_STOP_POINTER_MS));
-  document.dispatchEvent(new PointerEvent(cancel ? "pointercancel" : "pointerup", { ...common, clientX: x, clientY: y + distance }));
+  const now = performance.now();
+  target.dispatchEvent(createTimedPointerEvent("pointerdown", { ...common, clientX: x, clientY: y }, now));
+  target.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + distance / 2 }, now + 16));
+  target.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + distance }, now + 32));
+  target.dispatchEvent(
+    createTimedPointerEvent(cancel ? "pointercancel" : "pointerup", { ...common, clientX: x, clientY: y + distance }, now + 90),
+  );
 }
 
 function createDrawerSut(dismissible: boolean) {
@@ -102,20 +108,20 @@ function createDrawerSut(dismissible: boolean) {
           },
           PRESS_INSIDE: () => {
             surfaceEl().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 2 }));
-            document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 2 }));
+            surfaceEl().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, isPrimary: true, pointerId: 2 }));
           },
           CLICK_BACKDROP: () => {
             const point = backdropPoint(dialogEl());
             dialogEl().dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: point.x, clientY: point.y }));
           },
-          SWIPE_DISMISS: async () => {
-            await swipeBottom(surfaceEl(), 200);
+          SWIPE_DISMISS: () => {
+            swipeBottom(surfaceEl(), 200);
           },
-          SWIPE_SHORT: async () => {
-            await swipeBottom(surfaceEl(), 50);
+          SWIPE_SHORT: () => {
+            swipeBottom(surfaceEl(), 50);
           },
-          SWIPE_CANCEL: async () => {
-            await swipeBottom(surfaceEl(), 180, true);
+          SWIPE_CANCEL: () => {
+            swipeBottom(surfaceEl(), 180, true);
           },
         },
         settle: async () => {
