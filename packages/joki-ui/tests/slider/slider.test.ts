@@ -283,16 +283,45 @@ describe("JokiSlider", () => {
   });
 
   test("dragging right or left from stacked thumbs picks the upper or lower thumb", async () => {
-    render(SliderShowcase, { props: { mode: "range", defaultValue: [50, 50] } });
-    const center = thumbCenter(".slider-thumb-min");
+    const rightView = render(SliderShowcase, { props: { mode: "range", defaultValue: [50, 50] } });
+    const rightCenter = thumbCenter(".slider-thumb-min");
 
-    const idRight = pointerDown(thumbEl(".slider-thumb-min"), center.x, center.y);
+    const idRight = pointerDown(thumbEl(".slider-thumb-min"), rightCenter.x, rightCenter.y);
     await nextTick();
-    await pointerMove(center.x + 40, center.y, idRight);
-    await pointerUp(center.x + 40, center.y, idRight);
+    await pointerMove(rightCenter.x + 40, rightCenter.y, idRight);
+    await pointerUp(rightCenter.x + 40, rightCenter.y, idRight);
     expect(sliderNamed("Minimum").getAttribute("aria-valuenow")).toBe("50");
     expect(sliderNamed("Maximum").getAttribute("aria-valuenow")).toBe("70");
     expect(document.activeElement).toBe(sliderNamed("Maximum"));
+    rightView.unmount();
+
+    render(SliderShowcase, { props: { mode: "range", defaultValue: [50, 50] } });
+    const leftCenter = thumbCenter(".slider-thumb-max");
+    const idLeft = pointerDown(thumbEl(".slider-thumb-max"), leftCenter.x, leftCenter.y);
+    await nextTick();
+    await pointerMove(leftCenter.x - 40, leftCenter.y, idLeft);
+    await pointerUp(leftCenter.x - 40, leftCenter.y, idLeft);
+    expect(sliderNamed("Minimum").getAttribute("aria-valuenow")).toBe("30");
+    expect(sliderNamed("Maximum").getAttribute("aria-valuenow")).toBe("50");
+    expect(document.activeElement).toBe(sliderNamed("Minimum"));
+  });
+
+  test("keyboard and native input events are ignored while dragging", async () => {
+    render(SliderShowcase, { props: { defaultValue: 50 } });
+    const vol = sliderNamed("Volume");
+    const center = thumbCenter();
+
+    const dragId = pointerDown(thumbEl(), center.x, center.y);
+    await nextTick();
+    vol.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    vol.value = "80";
+    vol.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    expect(vol.getAttribute("aria-valuenow")).toBe("50");
+    expect(vol.value).toBe("50");
+
+    await pointerUp(center.x, center.y, dragId);
+    expect(screen.getByTestId("commits").textContent).toBe("");
   });
 
   test("screen reader adjustment on native range input updates value and reaches form without duplicate events", async () => {
@@ -433,6 +462,8 @@ describe("JokiSlider", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(vol.getAttribute("aria-valuenow")).toBe("50"));
+    expect(screen.getByTestId("changes").textContent).toContain("50:reset:null");
+    expect(screen.getByTestId("model").textContent).toBe("50");
     single.unmount();
 
     const rangeView = render(SliderShowcase, { props: { mode: "range", defaultValue: [20, 80], name: "price" } });
@@ -478,6 +509,19 @@ describe("JokiSlider", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(minThumb.getAttribute("aria-valuenow")).toBe("26");
     view.unmount();
+
+    const singleHtml = await renderToHtml("./fixtures/SliderShowcase.vue", { defaultValue: 40 });
+    const adoptedView = await hydrate(SliderShowcase, {
+      html: singleHtml,
+      props: { defaultValue: 40 },
+      beforeHydrate: (container) => {
+        const rangeInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
+        rangeInput.value = "65";
+      },
+    });
+    await waitFor(() => expect(sliderNamed("Volume").getAttribute("aria-valuenow")).toBe("65"));
+    expect(sliderNamed("Volume").value).toBe("65");
+    adoptedView.unmount();
   });
 
   test("out-of-root usage throws descriptive errors for every part", () => {

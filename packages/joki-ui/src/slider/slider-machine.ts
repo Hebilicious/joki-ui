@@ -11,7 +11,7 @@ export type SliderValueChangeReason =
 export interface SliderMachineContext {
   readonly activeThumb: number | null;
   readonly lastThumb: number | null;
-  readonly pointerId: number | null;
+  readonly pointerType: string | null;
   readonly stack: readonly number[];
   readonly offset: number;
   readonly startValue: SliderValue | null;
@@ -22,7 +22,7 @@ export interface SliderMachineContext {
 type SliderMachineEvent =
   | {
       readonly type: "START_PRESS";
-      readonly pointerId: number;
+      readonly pointerType: string;
       readonly thumb: number | null;
       readonly stack: readonly number[];
       readonly offset: number;
@@ -55,14 +55,13 @@ type SliderMachineEvent =
       readonly type: "ADJUST";
       readonly thumb: number;
       readonly moved: boolean;
-    }
-  | { readonly type: "LOCKED" };
+    };
 
 type Payload<Type extends SliderMachineEvent["type"]> = Omit<Extract<SliderMachineEvent, { type: Type }>, "type">;
 
 const CLEARED_INTERACTION = {
   activeThumb: null,
-  pointerId: null,
+  pointerType: null,
   stack: [] as readonly number[],
   offset: 0,
   startValue: null,
@@ -77,7 +76,7 @@ function enterPress(context: SliderMachineContext, event: Extract<SliderMachineE
       context: {
         ...context,
         activeThumb: event.stack[0] ?? 0,
-        pointerId: event.pointerId,
+        pointerType: event.pointerType,
         stack: event.stack,
         offset: event.offset,
         startValue: event.startValue,
@@ -92,7 +91,7 @@ function enterPress(context: SliderMachineContext, event: Extract<SliderMachineE
       ...context,
       activeThumb: event.thumb,
       lastThumb: event.moved ? event.thumb : context.lastThumb,
-      pointerId: event.pointerId,
+      pointerType: event.pointerType,
       stack: event.stack,
       offset: event.offset,
       startValue: event.startValue,
@@ -113,7 +112,6 @@ export const sliderMachine = setup({
       KEY_STEP: types<Payload<"KEY_STEP">>(),
       END_KEYS: types<Payload<"END_KEYS">>(),
       ADJUST: types<Payload<"ADJUST">>(),
-      LOCKED: types<Payload<"LOCKED">>(),
     },
   },
 }).createMachine({
@@ -164,10 +162,6 @@ export const sliderMachine = setup({
           target: "idle",
           context: { ...context, ...CLEARED_INTERACTION },
         }),
-        LOCKED: ({ context }) => ({
-          target: "idle",
-          context: { ...context, ...CLEARED_INTERACTION },
-        }),
       },
     },
     dragging: {
@@ -183,10 +177,6 @@ export const sliderMachine = setup({
             : context,
         }),
         END_DRAG: ({ context }) => ({
-          target: "idle",
-          context: { ...context, ...CLEARED_INTERACTION },
-        }),
-        LOCKED: ({ context }) => ({
           target: "idle",
           context: { ...context, ...CLEARED_INTERACTION },
         }),
@@ -206,10 +196,6 @@ export const sliderMachine = setup({
         }),
         START_PRESS: ({ context, event }) => enterPress(context, event),
         END_KEYS: ({ context }) => ({
-          target: "idle",
-          context: { ...context, ...CLEARED_INTERACTION },
-        }),
-        LOCKED: ({ context }) => ({
           target: "idle",
           context: { ...context, ...CLEARED_INTERACTION },
         }),

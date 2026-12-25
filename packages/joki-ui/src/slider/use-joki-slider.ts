@@ -120,6 +120,35 @@ export function useJokiSlider(options: JokiSliderOptions) {
   const formDisabled = shallowRef(false);
   const pageLocale = shallowRef<string | null>(null);
 
+  function readPreHydrationValue(): SliderValue | undefined {
+    if (typeof document === "undefined" || options.modelValue() !== undefined) return undefined;
+    const base = internalValue.value;
+    const current = valuesOf(base);
+    const rangeNow = range.value;
+    let next: readonly number[] = current;
+    let changed = false;
+    for (let index = 0; index < current.length; index++) {
+      const id = index === 0 && options.field !== null && current.length <= 1 ? options.field.id : `${options.id}-thumb-${index}`;
+      const el = document.getElementById(id);
+      if (
+        el instanceof HTMLInputElement &&
+        el.type === "range" &&
+        el.defaultValue !== "" &&
+        el.value !== el.defaultValue &&
+        Number.isFinite(el.valueAsNumber)
+      ) {
+        const moved = moveThumb(next, index, el.valueAsNumber, rangeNow);
+        if (!sameSliderValue(moved, next)) {
+          next = moved;
+          changed = true;
+        }
+      }
+    }
+    return changed ? shapeValue(next, base) : undefined;
+  }
+
+  const preHydrationValue = readPreHydrationValue();
+
   const actor = createActor(sliderMachine);
   const snapshot = shallowRef(actor.getSnapshot());
   actor.subscribe((next) => {
@@ -132,7 +161,6 @@ export function useJokiSlider(options: JokiSliderOptions) {
 
   let resetWatcher: FormResetWatcher | undefined;
   let stopDragListeners: (() => void) | undefined;
-  let activePointerType: string | undefined;
   let stopped = false;
 
   watch(
@@ -309,18 +337,15 @@ export function useJokiSlider(options: JokiSliderOptions) {
     commitValue(startValue, "step-key", event ?? lastEvent, activeThumb);
   }
 
-  function finishDrag(event: Event | undefined, canceled: boolean): void {
+  function finishDrag(event: Event | undefined): void {
     stopDragListeners?.();
     stopDragListeners = undefined;
-    activePointerType = undefined;
     if (stopped) return;
     const snap = snapshot.value;
     if (!snap.matches("resolvingStack") && !snap.matches("dragging")) return;
     const { startValue, reason, activeThumb } = snap.context;
     actor.send({ type: "END_DRAG" });
-    if (!canceled || reason !== null) {
-      commitValue(startValue, reason, event, activeThumb);
-    }
+    commitValue(startValue, reason, event, activeThumb);
   }
 
   watch(
@@ -329,7 +354,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
       if (!isLocked) return;
       const snap = snapshot.value;
       if (snap.matches("resolvingStack") || snap.matches("dragging")) {
-        finishDrag(snap.context.lastEvent, true);
+        finishDrag(snap.context.lastEvent);
       } else if (snap.matches("stepping")) {
         commitKeys();
       }
@@ -367,8 +392,8 @@ export function useJokiSlider(options: JokiSliderOptions) {
     if (event.button !== 0 || isSecondaryPointer(event) || event.defaultPrevented || locked.value) return;
 
     if (dragging.value) {
-      if (activePointerType === event.pointerType) {
-        finishDrag(event, true);
+      if (snapshot.value.context.pointerType === event.pointerType) {
+        finishDrag(event);
       } else {
         return;
       }
@@ -410,10 +435,9 @@ export function useJokiSlider(options: JokiSliderOptions) {
     }
 
     const focusIndex = index ?? stack[0] ?? 0;
-    activePointerType = event.pointerType;
     actor.send({
       type: "START_PRESS",
-      pointerId: event.pointerId,
+      pointerType: event.pointerType,
       thumb: index,
       stack,
       offset,
@@ -467,7 +491,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
       if (moveEvent.pointerId !== pointerId) return;
       if (moveEvent.pointerType === "mouse" && moveEvent.buttons === 0) {
         flush();
-        finishDrag(moveEvent, false);
+        finishDrag(moveEvent);
         return;
       }
       if (
@@ -485,13 +509,13 @@ export function useJokiSlider(options: JokiSliderOptions) {
       if (upEvent.pointerId !== pointerId) return;
       flush();
       if (dragged) swallowNextClick(doc);
-      finishDrag(upEvent, false);
+      finishDrag(upEvent);
     };
 
     const onCancel = (cancelEvent: PointerEvent) => {
       if (cancelEvent.pointerId !== pointerId) return;
       flush();
-      finishDrag(cancelEvent, true);
+      finishDrag(cancelEvent);
     };
 
     doc.addEventListener("pointermove", onMove);
@@ -513,7 +537,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
     );
     if (target === null) return;
     event.preventDefault();
-    if (readonly.value) return;
+    if (readonly.value || dragging.value) return;
     if (snapshot.value.matches("stepping") && snapshot.value.context.activeThumb !== index) {
       commitKeys(event);
     }
@@ -524,7 +548,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
 
   function handleRangeInput(event: Event, index: number, input: HTMLInputElement): void {
     if (stopped) return;
-    if (!locked.value) {
+    if (!locked.value && !dragging.value) {
       const startValue = value.value;
       const moved = applyValues(
         moveThumb(values.value, index, input.valueAsNumber, range.value),
@@ -542,7 +566,6 @@ export function useJokiSlider(options: JokiSliderOptions) {
   function reset(): void {
     if (options.modelValue() !== undefined && options.defaultValue() === undefined) return;
     const target = normalizeValue(initial.value, range.value);
-    if (options.modelValue() === undefined) internalValue.value = target;
     if (!sameSliderValue(value.value, target)) {
       applyValues(valuesOf(target), "reset", undefined, null, false);
     }
@@ -609,6 +632,10 @@ export function useJokiSlider(options: JokiSliderOptions) {
   onMounted(() => {
     const root = options.root.value;
     pageLocale.value = resolvePageLocale(root) ?? null;
+    if (preHydrationValue !== undefined && options.modelValue() === undefined) {
+      internalValue.value = preHydrationValue;
+      options.onUpdate(preHydrationValue);
+    }
     syncHiddenInput();
     syncAllThumbInputs();
     if (root !== null) {

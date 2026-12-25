@@ -4,9 +4,8 @@ import * as fc from "fast-check";
 import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
-import { thumbBounds } from "../../src/slider/slider-values.js";
 import ControlledRangeSlider from "./fixtures/ControlledRangeSlider.vue";
-import { MBT_RANGE, sliderModel, type Pair, type ThumbIndex } from "./slider.model.ts";
+import { expectedBounds, sliderModel, type Pair, type ThumbIndex } from "./slider.model.ts";
 
 interface SliderObservation {
   readonly values: Pair;
@@ -15,7 +14,7 @@ interface SliderObservation {
   readonly dragging: boolean;
   readonly hiddenValue: string;
   readonly focusedThumb: ThumbIndex | null;
-  readonly hasCommitted: boolean;
+  readonly commitsOnEvent: number;
 }
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -24,7 +23,7 @@ function createSliderSut(readonly: boolean) {
   return createSut(sliderModel, {
     create: () => {
       const model = shallowRef<number[]>([25, 75]);
-      let hasCommitted = false;
+      let commitsOnEvent = 0;
       let pointerId = 1;
       let activePointerId = 0;
 
@@ -36,7 +35,7 @@ function createSliderSut(readonly: boolean) {
             model.value = next;
           },
           onValueCommit: () => {
-            hasCommitted = true;
+            commitsOnEvent += 1;
           },
         })),
       );
@@ -49,6 +48,7 @@ function createSliderSut(readonly: boolean) {
       const outsideEl = () => screen.getByRole("button", { name: "Outside" });
 
       const dispatchKey = (key: string, shiftKey = false) => {
+        commitsOnEvent = 0;
         const active = document.activeElement;
         if (!(active instanceof HTMLElement)) return;
         active.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
@@ -65,6 +65,7 @@ function createSliderSut(readonly: boolean) {
       return {
         events: {
           FOCUS_THUMB: async ({ index }) => {
+            commitsOnEvent = 0;
             thumbEl(index).focus();
             await nextTick();
           },
@@ -90,16 +91,19 @@ function createSliderSut(readonly: boolean) {
             dispatchKey("End");
           },
           KEY_UP: async () => {
+            commitsOnEvent = 0;
             const active = document.activeElement;
             if (active instanceof HTMLElement) {
               active.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
             }
           },
           LEAVE: async () => {
+            commitsOnEvent = 0;
             outsideEl().focus();
             await nextTick();
           },
           PRESS_TRACK: async ({ fraction }) => {
+            commitsOnEvent = 0;
             const { clientX, clientY } = pointAt(fraction);
             activePointerId = ++pointerId;
             trackEl().dispatchEvent(
@@ -118,6 +122,7 @@ function createSliderSut(readonly: boolean) {
             await nextTick();
           },
           DRAG_MOVE: async ({ fraction }) => {
+            commitsOnEvent = 0;
             const { clientX, clientY } = pointAt(fraction);
             document.dispatchEvent(
               new PointerEvent("pointermove", {
@@ -134,6 +139,7 @@ function createSliderSut(readonly: boolean) {
             await nextTick();
           },
           POINTER_UP: async () => {
+            commitsOnEvent = 0;
             document.dispatchEvent(
               new PointerEvent("pointerup", {
                 pointerId: activePointerId,
@@ -146,7 +152,20 @@ function createSliderSut(readonly: boolean) {
             );
             await nextTick();
           },
+          POINTER_CANCEL: async () => {
+            commitsOnEvent = 0;
+            document.dispatchEvent(
+              new PointerEvent("pointercancel", {
+                pointerId: activePointerId,
+                pointerType: "mouse",
+                isPrimary: true,
+                bubbles: true,
+              }),
+            );
+            await nextTick();
+          },
           MODEL_SET: async ({ value }) => {
+            commitsOnEvent = 0;
             model.value = [...value];
             await nextTick();
           },
@@ -167,7 +186,7 @@ function createSliderSut(readonly: boolean) {
             dragging: rootEl().hasAttribute("data-dragging"),
             hiddenValue: hiddenEl().value,
             focusedThumb,
-            hasCommitted,
+            commitsOnEvent,
           };
         },
         dispose: () => {
@@ -178,18 +197,18 @@ function createSliderSut(readonly: boolean) {
     },
     projectModel: (snapshot): SliderObservation => ({
       values: snapshot.context.values,
-      minThumbMax: thumbBounds(snapshot.context.values, 0, MBT_RANGE).upper,
-      maxThumbMin: thumbBounds(snapshot.context.values, 1, MBT_RANGE).lower,
+      minThumbMax: expectedBounds(snapshot.context.values, 0).upper,
+      maxThumbMin: expectedBounds(snapshot.context.values, 1).lower,
       dragging: snapshot.matches("dragging"),
       hiddenValue: `${snapshot.context.values[0]}/${snapshot.context.values[1]}`,
       focusedThumb: snapshot.context.focused,
-      hasCommitted: snapshot.context.hasCommitted,
+      commitsOnEvent: snapshot.context.committedOnLastEvent ? 1 : 0,
     }),
   });
 }
 
 describe("JokiSlider model-based tests", () => {
-  test("interactive range slider: covers keyboard stepping, batched commits, pointer drag, min-gap clamping, and v-model updates", async () => {
+  test("interactive range slider: covers keyboard stepping, batched commits, drag/cancel/key-while-dragging, min-gap clamping, and v-model updates", async () => {
     const { coverage } = await testPaths(sliderModel, {
       input: { readonly: false },
       samples: 1,
@@ -207,9 +226,9 @@ describe("JokiSlider model-based tests", () => {
           "keyboard steps batch until keyup and focus switches thumbs": [
             ({ event }) => event.type === "FOCUS_THUMB" && event.index === 0,
             ({ event, snapshots }) =>
-              event.type === "ARROW_RIGHT" && snapshots.at(-1)!.context.hasCommitted === false,
+              event.type === "ARROW_RIGHT" && snapshots.at(-1)!.context.committedOnLastEvent === false,
             ({ event, snapshots }) =>
-              event.type === "KEY_UP" && snapshots.at(-1)!.context.hasCommitted === true,
+              event.type === "KEY_UP" && snapshots.at(-1)!.context.committedOnLastEvent === true,
             ({ event }) => event.type === "FOCUS_THUMB" && event.index === 1,
           ],
           "shift-arrow, page keys, Home/End, and blur commit": [
@@ -221,12 +240,13 @@ describe("JokiSlider model-based tests", () => {
             ({ event }) => event.type === "ARROW_LEFT",
             ({ event }) => event.type === "LEAVE",
           ],
-          "pointer track press from outside and focused, drag move, and pointerup commit": [
+          "pointer track press from outside and focused, drag move, arrow while dragging, pointerup and pointercancel": [
             ({ event, snapshots }) => event.type === "PRESS_TRACK" && snapshots[0]!.matches("outside"),
+            ({ event, snapshots }) => event.type === "ARROW_RIGHT" && snapshots[0]!.matches("dragging"),
             ({ event }) => event.type === "DRAG_MOVE",
             ({ event }) => event.type === "POINTER_UP",
             ({ event, snapshots }) => event.type === "PRESS_TRACK" && snapshots[0]!.matches("focused"),
-            ({ event }) => event.type === "POINTER_UP",
+            ({ event }) => event.type === "POINTER_CANCEL",
           ],
           "external v-model updates sync thumbs and hidden input": ({ event }) => event.type === "MODEL_SET",
         },
@@ -237,7 +257,7 @@ describe("JokiSlider model-based tests", () => {
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random interleavings of focus, keyboard steps, drags, releases, and external v-model updates match the model", async () => {
+  test("random interleavings of focus, keyboard steps, drags, cancels, key-during-drag, and external v-model updates match the model", async () => {
     const { coverage } = await propertyTest(sliderModel, {
       input: { readonly: false },
       seed: 2026,
@@ -257,6 +277,7 @@ describe("JokiSlider model-based tests", () => {
         PRESS_TRACK: { generate: fc.record({ fraction: fc.constantFrom(0.25, 0.5, 0.75) }), offModel: "unsendable" },
         DRAG_MOVE: { generate: fc.record({ fraction: fc.constantFrom(0, 0.5, 1) }), offModel: "unsendable" },
         POINTER_UP: { generate: fc.constant({}), offModel: "unsendable" },
+        POINTER_CANCEL: { generate: fc.constant({}), offModel: "unsendable" },
         MODEL_SET: fc.record({
           value: fc.constantFrom<Pair>([25, 75], [0, 100], [50, 75]),
         }),

@@ -43,6 +43,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
+| `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
@@ -549,6 +550,27 @@ Radio-group buttons with a moving `JokiSegmentedControlIndicator` that tracks th
 | `loop`         | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first                |
 
 Parts: `JokiSegmentedControlItem` (`value`, `disabled`, `as`) and `JokiSegmentedControlIndicator` (`followHover`, `as`). Indicator measurement runs after mount so server rendering performs no forced layout reads.
+
+### `JokiSlider`
+
+Single-thumb or multi-thumb range slider with native `<input type="range">` thumbs (`role="slider"`), pointer drag with off-center grab offset and stacked-thumb resolution, horizontal/vertical orientation, RTL support, locale formatting, `JokiField` integration, and a hidden native `<input type="hidden">` for form submission and reset.
+
+| Prop / event            | Type                                                      | Default        | Meaning                                                                             |
+| ----------------------- | --------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `v-model`               | `number \| number[]`                                      |                | Controlled value: a number for one thumb, or an array with one number per thumb     |
+| `defaultValue`          | `number \| number[]`                                      | `min`          | Initial uncontrolled value and the value restored on form reset                     |
+| `min` / `max`           | `number`                                                  | `0` / `100`    | Bounds; steps from `min` define the highest value on the grid                       |
+| `step` / `largeStep`    | `number`                                                  | `1` / `10 * step` | Arrow step and Shift+arrow / PageUp / PageDown step                              |
+| `minStepsBetweenThumbs` | `number`                                                  | `0`            | Minimum step separation between neighbouring thumbs (thumbs never cross)            |
+| `orientation`           | `"horizontal" \| "vertical"`                              | `"horizontal"` | Axis; vertical sliders grow upward                                                  |
+| `disabled` / `readonly` / `required` | `boolean`                                    | `false`        | Native form semantics; disabled excludes from submission, readonly keeps focus      |
+| `name` / `form`         | `string`                                                  |                | Form field name (`"50"` or `"20/80"` for ranges) and external `<form>` id           |
+| `format` / `locale`     | `GaugeFormat` / `string`                                  | `en-US` on SSR | Formats `aria-valuetext` and `JokiSliderValue`; mount adopts nearest `[lang]`       |
+| `getValueLabel`         | `(value, details) => string`                              |                | Custom `aria-valuetext` per thumb                                                   |
+| `@value-change`         | `(value, details: SliderValueChangeDetails)`              |                | Fires on each step or drag change; call `details.cancel()` to keep the prior value  |
+| `@value-commit`         | `(value, details: SliderValueCommitDetails)`              |                | Fires once when a drag or key hold finishes and the value changed                   |
+
+Parts: `JokiSliderControl` (optional larger hit target), `JokiSliderTrack`, `JokiSliderRange` (`--joki-slider-range-start`, `--joki-slider-range-size`), `JokiSliderThumb` (`index`, `--joki-slider-thumb-position`), and `JokiSliderValue` (`<output>` showing the formatted value or `"min – max"`). Parts carry `data-orientation`, `data-disabled`, `data-readonly`, `data-required`, and `data-dragging`.
 
 ### `JokiToggle` and `JokiToggleGroup`
 
