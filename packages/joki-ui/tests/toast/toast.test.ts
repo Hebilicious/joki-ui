@@ -604,6 +604,12 @@ describe("JokiToastRegion, keyboard (F6, custom shortcut, Escape) and modal stac
     disabled.toaster("No shortcut", { duration: Infinity });
     await nextTick();
     expect(disabled.regionEl().getAttribute("aria-keyshortcuts")).toBeNull();
+    disabled.view.unmount();
+
+    const invalid = mountToast({ shortcut: "unknown+t" });
+    invalid.toaster("Invalid shortcut", { duration: Infinity });
+    await nextTick();
+    expect(invalid.regionEl().getAttribute("aria-keyshortcuts")).toBeNull();
   });
 
   test("non-dismissible toast ignores Escape and Close button while toaster.dismiss still closes it", async () => {

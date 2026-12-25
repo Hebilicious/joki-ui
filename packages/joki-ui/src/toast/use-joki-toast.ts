@@ -72,9 +72,10 @@ function parseShortcut(shortcut: string): ParsedShortcut | null {
   for (const token of tokens) {
     const lower = token.toLowerCase();
     if (lower === "alt") alt = true;
-    else if (lower === "ctrl") ctrl = true;
+    else if (lower === "ctrl" || lower === "control") ctrl = true;
     else if (lower === "meta") meta = true;
     else if (lower === "shift") shift = true;
+    else if (key) return null;
     else key = token;
   }
   if (!key) return null;
