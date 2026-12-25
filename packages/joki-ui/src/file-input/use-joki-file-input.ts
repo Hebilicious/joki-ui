@@ -133,6 +133,8 @@ function compareDocumentOrder(a: HTMLElement, b: HTMLElement): number {
 export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputReturn {
   const initialValue = shallowRef<readonly File[]>([...(options.modelValue() ?? options.defaultValue() ?? NO_FILES)]);
   const localValue = shallowRef<readonly File[]>([...initialValue.value]);
+  const activeItemKey = shallowRef<string | null>(null);
+  let dropGeneration = 0;
 
   const ownOrFieldDisabled = () => options.disabled() || (options.field?.disabled() ?? false);
   const actor = createActor(fileInputMachine, { input: { disabled: ownOrFieldDisabled() } });
@@ -149,6 +151,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
   watch(
     ownOrFieldDisabled,
     (next) => {
+      if (next) dropGeneration += 1;
       actor.send({ type: "SET_DISABLED", disabled: next });
     },
     { flush: "sync" },
@@ -177,6 +180,16 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     const parsed = parseAccept(options.accept()).join(",");
     return parsed || undefined;
   });
+
+  watch(
+    value,
+    (files) => {
+      if (activeItemKey.value !== null && !files.some((entry) => fileKey(entry) === activeItemKey.value)) {
+        activeItemKey.value = null;
+      }
+    },
+    { flush: "sync" },
+  );
 
   const formAttrs = computed(() => ({
     "data-disabled": disabled.value ? ("" as const) : undefined,
@@ -393,17 +406,14 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
 
   function isActiveItem(file: File): boolean {
     const key = fileKey(file);
-    const active = snapshot.value.context.activeItemKey;
-    const files = value.value;
-    if (active !== null && files.some((entry) => fileKey(entry) === active)) {
-      return active === key;
-    }
-    const first = files[0];
+    const active = activeItemKey.value;
+    if (active !== null) return active === key;
+    const first = value.value[0];
     return first !== undefined && fileKey(first) === key;
   }
 
   function setActiveItem(file: File): void {
-    actor.send({ type: "SET_ACTIVE_ITEM", key: fileKey(file) });
+    activeItemKey.value = fileKey(file);
   }
 
   function dropzoneState(key: string): FileInputDropzoneState {
@@ -428,9 +438,17 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     const doc = el.ownerDocument;
     const win = doc.defaultView ?? window;
 
+    let zoneMounted = true;
     const take = (files: File[] | Promise<File[]>, event: DragEvent): void => {
-      if (Array.isArray(files)) receive(files, "drop", event);
-      else void files.then((resolved) => receive(resolved, "drop", event));
+      if (Array.isArray(files)) {
+        receive(files, "drop", event);
+        return;
+      }
+      const generation = dropGeneration;
+      void files.then((resolved) => {
+        if (!zoneMounted || generation !== dropGeneration) return;
+        receive(resolved, "drop", event);
+      });
     };
 
     const onPaste = (event: ClipboardEvent): void => {
@@ -530,6 +548,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     doc.addEventListener("paste", onDocumentPaste, true);
 
     return () => {
+      zoneMounted = false;
       stopTargetWatch();
       unregisterElementZone?.();
       releaseGuard();
@@ -544,6 +563,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
   }
 
   function handleReset(): void {
+    dropGeneration += 1;
     if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
       writeInput();
       return;
@@ -580,6 +600,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     el.addEventListener("focus", onInputFocus);
 
     const stopFieldset = watchFieldsetDisabled(el, (next) => {
+      if (next) dropGeneration += 1;
       actor.send({ type: "SET_FORM_DISABLED", disabled: next });
     });
     resetWatcher = watchFormReset(el, () => el.form, handleReset, writeInput);
@@ -594,6 +615,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
   });
 
   onBeforeUnmount(() => {
+    dropGeneration += 1;
     cleanupInput?.();
     cleanupInput = undefined;
   });

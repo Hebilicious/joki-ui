@@ -6,33 +6,24 @@ import {
   JokiFileInputItemRemove,
   JokiFileInputList,
   JokiFileInputTrigger,
-  type FileInputValueChangeDetails,
 } from "../../../src/index.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue?: readonly File[] | undefined;
+    readonly accept?: string | undefined;
     readonly multiple?: boolean;
     readonly maxFiles?: number | undefined;
+    readonly maxSize?: number | undefined;
     readonly disabled?: boolean;
-    readonly cancelNext?: boolean;
   }>(),
   {
-    modelValue: undefined,
+    accept: "image/*,.pdf",
     multiple: true,
     maxFiles: 2,
+    maxSize: 100,
     disabled: false,
-    cancelNext: false,
   },
 );
-
-const emit = defineEmits<{
-  "update:modelValue": [value: File[]];
-}>();
-
-function onValueChange(_next: File[], details: FileInputValueChangeDetails): void {
-  if (props.cancelNext) details.cancel();
-}
 </script>
 
 <template>
@@ -40,14 +31,11 @@ function onValueChange(_next: File[], details: FileInputValueChangeDetails): voi
     <JokiFileInput
       data-testid="mbt-root"
       name="uploads"
-      accept="image/*,.pdf"
-      :model-value="props.modelValue"
+      :accept="props.accept"
       :multiple="props.multiple"
       :max-files="props.maxFiles"
-      :max-size="100"
+      :max-size="props.maxSize"
       :disabled="props.disabled"
-      @update:model-value="(next) => emit('update:modelValue', next)"
-      @value-change="onValueChange"
     >
       <template #default="{ value }">
         <JokiFileInputDropzone data-testid="mbt-zone" role="group" aria-label="Drop zone">

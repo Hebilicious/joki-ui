@@ -6,12 +6,12 @@ import { describe, expect, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import MbtFileInput from "./fixtures/MbtFileInput.vue";
-import { fileInputModel } from "./file-input.model.ts";
+import { MBT_ACCEPT, MBT_MAX_FILES, MBT_MAX_SIZE, fileInputModel } from "./file-input.model.ts";
 
 interface FileInputObservation {
   readonly files: readonly string[];
   readonly disabled: boolean;
-  readonly dragging: "none" | "accept" | "reject";
+  readonly dragStatus: "none" | "accept" | "reject";
   readonly rootDragging: boolean;
   readonly submittedNames: readonly string[];
 }
@@ -41,8 +41,10 @@ function createFileInputSut() {
 
       const view = render(
         withProps(MbtFileInput, () => ({
+          accept: MBT_ACCEPT,
           multiple: multiple.value,
-          maxFiles: 2,
+          maxFiles: MBT_MAX_FILES,
+          maxSize: MBT_MAX_SIZE,
           disabled: disabled.value,
         })),
       );
@@ -69,16 +71,12 @@ function createFileInputSut() {
             activeDrag = null;
           },
           DRAG_ENTER_VALID: async () => {
-            if (activeDrag !== null) {
-              fireDrag(zone(), "dragleave", activeDrag);
-            }
+            if (activeDrag !== null) fireDrag(zone(), "dragleave", activeDrag);
             activeDrag = makeTransfer(["a.png"]);
             fireDrag(zone(), "dragenter", activeDrag);
           },
           DRAG_ENTER_INVALID: async () => {
-            if (activeDrag !== null) {
-              fireDrag(zone(), "dragleave", activeDrag);
-            }
+            if (activeDrag !== null) fireDrag(zone(), "dragleave", activeDrag);
             activeDrag = makeTransfer(["c.txt"]);
             fireDrag(zone(), "dragenter", activeDrag);
           },
@@ -122,7 +120,7 @@ function createFileInputSut() {
         },
         read: (): FileInputObservation => {
           const z = zone();
-          const dragging = z.hasAttribute("data-drag-reject")
+          const dragStatus = z.hasAttribute("data-drag-reject")
             ? "reject"
             : z.hasAttribute("data-drag-accept")
               ? "accept"
@@ -133,7 +131,7 @@ function createFileInputSut() {
           return {
             files: listItems().map((el) => el.textContent?.replace("×", "").trim() ?? ""),
             disabled: screen.getByRole<HTMLButtonElement>("button", { name: "Browse" }).disabled,
-            dragging,
+            dragStatus,
             rootDragging: root().hasAttribute("data-dragging"),
             submittedNames: submitted,
           };
@@ -145,12 +143,12 @@ function createFileInputSut() {
       };
     },
     projectModel: (snapshot): FileInputObservation => {
-      const { files, disabled, dragging } = snapshot.context;
+      const { files, disabled, dragStatus } = snapshot.context;
       return {
         files,
         disabled,
-        dragging,
-        rootDragging: dragging !== "none",
+        dragStatus,
+        rootDragging: dragStatus !== "none",
         submittedNames: disabled ? [] : files,
       };
     },
@@ -158,15 +156,16 @@ function createFileInputSut() {
 }
 
 describe("JokiFileInput model-based tests", () => {
-  test("covers drops, drag states, removals, disabled guards, single/multiple switching, and form reset", async () => {
+  test("covers idle/dragging transitions, disable-while-dragging, removals, single replacement, and uncontrolled form reset", async () => {
     const { coverage } = await testPaths(fileInputModel, {
       samples: 1,
       serializeState: (snapshot) =>
         JSON.stringify([
-          snapshot.context.files.length,
+          snapshot.value,
+          snapshot.context.files,
           snapshot.context.multiple,
           snapshot.context.disabled,
-          snapshot.context.dragging,
+          snapshot.context.dragStatus,
         ]),
       events: {
         DROP_VALID: [
@@ -191,21 +190,48 @@ describe("JokiFileInput model-based tests", () => {
       },
       cover: {
         requirements: {
-          "drop valid files, remove by click and key, and reset form": [
-            ({ event }) => event.type === "DROP_VALID",
-            ({ event }) => event.type === "REMOVE_FIRST_CLICK",
-            ({ event }) => event.type === "REMOVE_FIRST_KEY",
-            ({ event }) => event.type === "FORM_RESET",
+          "disabling while dragging clears drag state back to idle": [
+            ({ event, snapshot, snapshots }) =>
+              event.type === "SET_DISABLED" &&
+              event.value &&
+              snapshots[0]?.value === "dragging" &&
+              snapshot.value === "idle",
           ],
-          "drag enter/leave accept and reject states cleared by disabling": [
-            ({ event }) => event.type === "DRAG_ENTER_VALID",
-            ({ event }) => event.type === "DRAG_ENTER_INVALID",
-            ({ event }) => event.type === "DRAG_LEAVE",
-            ({ event }) => event.type === "SET_DISABLED" && event.value,
+          "drop while dragging commits valid file and exits dragging": [
+            ({ event, snapshot, snapshots }) =>
+              event.type === "DROP_VALID" &&
+              snapshots[0]?.value === "dragging" &&
+              snapshot.value === "idle" &&
+              snapshot.context.files.length > (snapshots[0]?.context.files.length ?? 0),
           ],
-          "invalid drop and single-mode replacement": [
-            ({ event }) => event.type === "DROP_INVALID",
-            ({ event }) => event.type === "SET_MULTIPLE" && !event.value,
+          "single mode replaces an existing file on valid drop": [
+            ({ event, snapshot, snapshots }) => {
+              const prev = snapshots[0];
+              return (
+                event.type === "DROP_VALID" &&
+                prev !== undefined &&
+                !prev.context.multiple &&
+                prev.context.files.length === 1 &&
+                snapshot.context.files.length === 1 &&
+                snapshot.context.files[0] !== prev.context.files[0]
+              );
+            },
+          ],
+          "removing by button and Delete key drops the first file": [
+            ({ event, snapshot, snapshots }) =>
+              event.type === "REMOVE_FIRST_CLICK" &&
+              snapshots[0] !== undefined &&
+              snapshot.context.files.length === snapshots[0].context.files.length - 1,
+            ({ event, snapshot, snapshots }) =>
+              event.type === "REMOVE_FIRST_KEY" &&
+              snapshots[0] !== undefined &&
+              snapshot.context.files.length === snapshots[0].context.files.length - 1,
+          ],
+          "form reset clears non-empty uncontrolled file list": [
+            ({ event, snapshot, snapshots }) =>
+              event.type === "FORM_RESET" &&
+              (snapshots[0]?.context.files.length ?? 0) > 0 &&
+              snapshot.context.files.length === 0,
           ],
         },
       },

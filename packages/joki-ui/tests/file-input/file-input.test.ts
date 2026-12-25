@@ -371,6 +371,53 @@ describe("JokiFileInput drops and pastes", () => {
     await waitFor(() => expect(lastAction().textContent).toBe("attachments:drop:photo.png|"));
     expect(relativePath(nestedFile)).toBe("trip/photo.png");
   });
+
+  test("async folder drop settling after a form reset or disable cycle is ignored", async () => {
+    render(FileInputPlayground);
+    const lateFile = makeFile({ name: "late.png", type: "image/png", size: 12 });
+    let resolveRead: ((entries: unknown[]) => void) | undefined;
+    const fakeEntry = {
+      isFile: false,
+      isDirectory: true,
+      fullPath: "/slow",
+      createReader() {
+        let called = false;
+        return {
+          readEntries(resolve: (entries: unknown[]) => void) {
+            if (called) {
+              resolve([]);
+              return;
+            }
+            called = true;
+            resolveRead = resolve;
+          },
+        };
+      },
+    };
+    const event = new DragEvent("drop", { bubbles: true, cancelable: true, composed: true });
+    Object.defineProperty(event, "dataTransfer", {
+      value: {
+        types: ["Files"],
+        files: [],
+        items: [{ kind: "file", type: "image/png", webkitGetAsEntry: () => fakeEntry, getAsFile: () => lateFile }],
+      },
+    });
+    zone().dispatchEvent(event);
+
+    await userEvent.click(resetButton());
+    resolveRead?.([
+      {
+        isFile: true,
+        isDirectory: false,
+        fullPath: "/slow/late.png",
+        file: (res: (f: File) => void) => res(lateFile),
+      },
+    ]);
+    await nextTick();
+    await nextTick();
+    expect(listItems()).toHaveLength(0);
+    expect(lastAction().textContent).toBe("");
+  });
 });
 
 describe("JokiFileInput picker, hidden input, forms and JokiField", () => {

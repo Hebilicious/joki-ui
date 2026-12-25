@@ -725,7 +725,9 @@ Ties a form control to its label, description and error messages, and groups rel
 - Works with `JokiFieldControl`, plain native `<input>` / `<textarea>` / `<select>` elements (wired automatically or via
   `JokiField`'s default slot props `{ disabled, invalid, valid, required, focused, controlId, describedBy }`), and
   `JokiSelect` (which consumes `useFieldControl()` automatically for its `id`, `disabled`, `aria-labelledby`,
-  `aria-describedby` and `aria-invalid`). Custom form controls can call `useFieldControl()` to wire into `JokiField`.
+  `aria-describedby` and `aria-invalid`). Plain `<button>` controls without a `role` (such as `JokiFileInputTrigger`)
+  combine the field's label and their own text in `aria-labelledby` and activate when `JokiFieldLabel` is clicked.
+  Custom form controls can call `useFieldControl()` to wire into `JokiField`.
 - Field parts carry `data-disabled`, `data-required`, `data-focused`, `data-invalid` and `data-valid` as state selectors.
 
 ### `JokiFileInput`
