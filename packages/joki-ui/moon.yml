@@ -16,6 +16,12 @@ fileGroups:
   vaporTesting: ["/packages/vapor-testing/src/**/*", "/packages/vapor-testing/package.json", "/packages/vapor-testing/tsconfig.json"]
 
 tasks:
+  conventions:
+    description: "Check deterministic component conventions: script setup lang=ts, no asChild, data-state, --joki-* CSS vars, exports and family test folders."
+    command: "node"
+    args: ["build/check-conventions.ts"]
+    inputs: ["src/**/*", "tests/**/*", "build/check-conventions.ts"]
+
   typecheck:
     description: "Type-check the components, their tests, the size fixture and their Vue fixtures with Vize."
     command: "vize"

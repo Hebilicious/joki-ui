@@ -89,9 +89,20 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   // Tree shaking: an app that imports only JokiPopover ships none of the other families' code.
   const popoverOnly = readBundle(join(project, "dist/popover-only/assets"));
   const fullPage = readBundle(join(project, "dist/client/assets"));
+  const indexSource = readFileSync(join(packageDir, "src/index.ts"), "utf8");
+  const otherJokiComponents = [...indexSource.matchAll(/export\s*\{\s*default\s+as\s+(Joki[A-Za-z0-9]+)\s*\}/g)]
+    .map((match) => match[1])
+    .filter((name): name is string => typeof name === "string" && !name.startsWith("JokiPopover"));
+  if (otherJokiComponents.length === 0) {
+    throw new Error("Found no non-Popover Joki* exports in src/index.ts to verify tree-shaking against.");
+  }
   const foreignCode = [
-    ...["JokiCollapsible", "JokiCommand", "JokiDialog", "JokiMenu", "JokiSelect", "JokiTabs"],
-    ...["showModal", "listbox", "menuitem", "tablist", "aria-activedescendant"],
+    ...otherJokiComponents,
+    "showModal",
+    "listbox",
+    "menuitem",
+    "tablist",
+    "aria-activedescendant",
   ];
   for (const foreign of foreignCode) {
     if (popoverOnly.includes(foreign)) {
