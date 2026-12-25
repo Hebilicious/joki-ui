@@ -1,8 +1,9 @@
-import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
-import { userEvent } from "vite-plus/test/browser";
+import { hydrate, render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { describe, expect, test } from "vite-plus/test";
+import { ref } from "vue";
 
 import JokiSeparator from "../../src/separator/JokiSeparator.vue";
+import type { SeparatorOrientation } from "../../src/separator/separator.js";
 import SeparatorFixture from "./fixtures/SeparatorFixture.vue";
 
 const divider = () => document.querySelector<HTMLElement>(".fixture-separator")!;
@@ -27,7 +28,7 @@ describe("JokiSeparator", () => {
 
   test("falls back to horizontal for an invalid runtime orientation", () => {
     render(JokiSeparator, {
-      props: { orientation: "diagonal" as unknown as "horizontal" },
+      props: { orientation: "diagonal" as unknown as SeparatorOrientation },
     });
     const separator = screen.getByRole("separator");
     expect(separator.getAttribute("aria-orientation")).toBe("horizontal");
@@ -44,24 +45,32 @@ describe("JokiSeparator", () => {
   });
 
   test("updates orientation and decorative state reactively", async () => {
-    render(SeparatorFixture, { props: { showControls: true, showSlot: true } });
+    const orientation = ref<SeparatorOrientation>("horizontal");
+    const decorative = ref(false);
+    render(
+      withProps(SeparatorFixture, () => ({
+        orientation: orientation.value,
+        decorative: decorative.value,
+        showSlot: true,
+      })),
+    );
     const el = divider();
     expect(el.getAttribute("role")).toBe("separator");
     expect(el.getAttribute("aria-orientation")).toBe("horizontal");
     expect(el.getAttribute("data-orientation")).toBe("horizontal");
     expect(el.textContent?.trim()).toBe("horizontal");
 
-    await userEvent.click(screen.getByRole("button", { name: "Set vertical" }));
+    orientation.value = "vertical";
     await waitFor(() => expect(el.getAttribute("aria-orientation")).toBe("vertical"));
     expect(el.getAttribute("data-orientation")).toBe("vertical");
     expect(el.textContent?.trim()).toBe("vertical");
 
-    await userEvent.click(screen.getByRole("button", { name: "Toggle decorative" }));
+    decorative.value = true;
     await waitFor(() => expect(el.getAttribute("role")).toBe("none"));
     expect(el.hasAttribute("aria-orientation")).toBe(false);
     expect(el.getAttribute("data-orientation")).toBe("vertical");
 
-    await userEvent.click(screen.getByRole("button", { name: "Toggle decorative" }));
+    decorative.value = false;
     await waitFor(() => expect(el.getAttribute("role")).toBe("separator"));
     expect(el.getAttribute("aria-orientation")).toBe("vertical");
   });
@@ -77,60 +86,52 @@ describe("JokiSeparator", () => {
   });
 
   describe("server rendering", () => {
-    test("renders horizontal, vertical, and decorative separators to HTML and hydrates cleanly", async () => {
-      const horizontalHtml = await renderToHtml("./fixtures/SeparatorFixture.vue", {
-        orientation: "horizontal",
-      });
-      const parsedHorizontal = new DOMParser()
-        .parseFromString(horizontalHtml, "text/html")
-        .querySelector(".fixture-separator")!;
-      expect(parsedHorizontal.getAttribute("role")).toBe("separator");
-      expect(parsedHorizontal.getAttribute("aria-orientation")).toBe("horizontal");
-      expect(parsedHorizontal.getAttribute("data-orientation")).toBe("horizontal");
+    test.each([
+      {
+        name: "horizontal",
+        props: { orientation: "horizontal" as const },
+        tagName: "DIV",
+        role: "separator",
+        ariaOrientation: "horizontal",
+        dataOrientation: "horizontal",
+      },
+      {
+        name: "vertical hr",
+        props: { orientation: "vertical" as const, as: "hr" },
+        tagName: "HR",
+        role: "separator",
+        ariaOrientation: "vertical",
+        dataOrientation: "vertical",
+      },
+      {
+        name: "decorative",
+        props: { orientation: "vertical" as const, decorative: true },
+        tagName: "DIV",
+        role: "none",
+        ariaOrientation: null,
+        dataOrientation: "vertical",
+      },
+    ])("renders $name separator to HTML and hydrates cleanly", async ({
+      props,
+      tagName,
+      role,
+      ariaOrientation,
+      dataOrientation,
+    }) => {
+      const html = await renderToHtml("./fixtures/SeparatorFixture.vue", props);
+      const parsed = new DOMParser().parseFromString(html, "text/html").querySelector(".fixture-separator")!;
+      expect(parsed.tagName).toBe(tagName);
+      expect(parsed.getAttribute("role")).toBe(role);
+      expect(parsed.getAttribute("aria-orientation")).toBe(ariaOrientation);
+      expect(parsed.getAttribute("data-orientation")).toBe(dataOrientation);
 
-      const horizontalView = await hydrate(SeparatorFixture, {
-        html: horizontalHtml,
-        props: { orientation: "horizontal" },
-      });
-      expect(screen.getByRole("separator").getAttribute("aria-orientation")).toBe("horizontal");
-      horizontalView.unmount();
-
-      const verticalHtml = await renderToHtml("./fixtures/SeparatorFixture.vue", {
-        orientation: "vertical",
-        as: "hr",
-      });
-      const parsedVertical = new DOMParser()
-        .parseFromString(verticalHtml, "text/html")
-        .querySelector(".fixture-separator")!;
-      expect(parsedVertical.tagName).toBe("HR");
-      expect(parsedVertical.getAttribute("role")).toBe("separator");
-      expect(parsedVertical.getAttribute("aria-orientation")).toBe("vertical");
-      expect(parsedVertical.getAttribute("data-orientation")).toBe("vertical");
-
-      const verticalView = await hydrate(SeparatorFixture, {
-        html: verticalHtml,
-        props: { orientation: "vertical", as: "hr" },
-      });
-      expect(screen.getByRole("separator").tagName).toBe("HR");
-      verticalView.unmount();
-
-      const decorativeHtml = await renderToHtml("./fixtures/SeparatorFixture.vue", {
-        orientation: "vertical",
-        decorative: true,
-      });
-      const parsedDecorative = new DOMParser()
-        .parseFromString(decorativeHtml, "text/html")
-        .querySelector(".fixture-separator")!;
-      expect(parsedDecorative.getAttribute("role")).toBe("none");
-      expect(parsedDecorative.hasAttribute("aria-orientation")).toBe(false);
-      expect(parsedDecorative.getAttribute("data-orientation")).toBe("vertical");
-
-      await hydrate(SeparatorFixture, {
-        html: decorativeHtml,
-        props: { orientation: "vertical", decorative: true },
-      });
-      expect(screen.queryByRole("separator")).toBeNull();
-      expect(divider().getAttribute("role")).toBe("none");
+      await hydrate(SeparatorFixture, { html, props });
+      const el = divider();
+      expect(el.tagName).toBe(tagName);
+      expect(el.getAttribute("role")).toBe(role);
+      expect(el.getAttribute("aria-orientation")).toBe(ariaOrientation);
+      expect(el.getAttribute("data-orientation")).toBe(dataOrientation);
+      if (role === "none") expect(screen.queryByRole("separator")).toBeNull();
     });
   });
 });

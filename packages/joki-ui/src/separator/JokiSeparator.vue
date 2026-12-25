@@ -12,9 +12,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly orientation?: SeparatorOrientation;
-    readonly decorative?: boolean;
-    readonly as?: string;
+    readonly orientation?: SeparatorOrientation | undefined;
+    readonly decorative?: boolean | undefined;
+    readonly as?: string | undefined;
   }>(),
   {
     orientation: "horizontal",
