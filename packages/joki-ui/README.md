@@ -182,7 +182,8 @@ the accessibility tree (`aria-hidden="true"`) until loaded.
 ```
 
 - All parts carry `data-state` (`"idle"`, `"loading"`, `"loaded"`, or `"error"`), and the default slots of `JokiAvatar`
-  and `JokiAvatarFallback` receive `{ status }`.
+  and `JokiAvatarFallback` receive `{ status }`. Render at most one `JokiAvatarImage` and one `JokiAvatarFallback` per
+  `JokiAvatar`.
 - Images already in the browser cache resolve synchronously to `"loaded"` on mount before the first paint, so the
   fallback never flashes.
 - Changing `src` on an already-loaded image keeps showing the previous image (without flashing the fallback) until the
