@@ -20,7 +20,6 @@ export interface CommandFamily {
   readonly page: () => string | null;
   readonly pages: () => readonly string[];
   readonly connectInput: Command["connectInput"];
-  readonly registerItemPage: Command["registerItemPage"];
   readonly input: Command["input"];
   readonly list: Command["list"];
   item(index: number): ReturnType<Command["item"]>;

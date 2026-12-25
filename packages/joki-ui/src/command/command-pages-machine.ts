@@ -1,6 +1,6 @@
 import { setup, types } from "xstate";
 
-export type CommandPagesChangeReason = "item-press" | "back" | "escape-key" | "imperative";
+export type CommandPagesChangeReason = "item-press" | "back" | "escape-key";
 
 export interface CommandPagesChangeDetails {
   readonly reason: CommandPagesChangeReason;
@@ -12,15 +12,14 @@ export interface CommandPagesChangeDetails {
 export interface PendingPageSync {
   readonly nextPages: readonly string[];
   readonly nextQueries: readonly string[];
-  readonly previousQuery: string;
-  readonly appliedQuery: string;
+  readonly nextQuery: string;
 }
 
-export interface CommandPagesMachineInput {
+interface CommandPagesMachineInput {
   readonly initialPages: readonly string[];
 }
 
-export interface CommandPagesMachineContext {
+interface CommandPagesMachineContext {
   readonly pages: readonly string[];
   readonly queries: readonly string[];
   readonly pending: PendingPageSync | null;
@@ -30,41 +29,24 @@ export function samePages(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-export function commonPrefixLength(a: readonly string[], b: readonly string[]): number {
+function commonPrefixLength(a: readonly string[], b: readonly string[]): number {
   const limit = Math.min(a.length, b.length);
   let index = 0;
   while (index < limit && a[index] === b[index]) index += 1;
   return index;
 }
 
-export function createPagesChangeDetails(
-  reason: CommandPagesChangeReason,
-  event?: Event,
-): CommandPagesChangeDetails {
-  let isCanceled = false;
+function externalContext(
+  context: CommandPagesMachineContext,
+  pages: readonly string[],
+): CommandPagesMachineContext {
+  const nextPages = [...pages];
+  const prefix = commonPrefixLength(context.pages, nextPages);
   return {
-    reason,
-    event,
-    cancel() {
-      isCanceled = true;
-    },
-    get canceled() {
-      return isCanceled;
-    },
+    pages: nextPages,
+    queries: context.queries.slice(0, prefix),
+    pending: null,
   };
-}
-
-export function effectivePageState(context: CommandPagesMachineContext): {
-  readonly pages: readonly string[];
-  readonly queries: readonly string[];
-} {
-  return context.pending === null
-    ? { pages: context.pages, queries: context.queries }
-    : { pages: context.pending.nextPages, queries: context.pending.nextQueries };
-}
-
-function settledTarget(pages: readonly string[]): ".root" | ".nested" {
-  return pages.length === 0 ? ".root" : ".nested";
 }
 
 export const commandPagesMachine = setup({
@@ -74,7 +56,6 @@ export const commandPagesMachine = setup({
     events: {
       PUSH: types<{ readonly page: string; readonly query: string }>(),
       POP: types<{}>(),
-      SET_PAGES: types<{ readonly pages: readonly string[] }>(),
       STAGE_CONTROLLED: types<{ readonly pending: PendingPageSync }>(),
       SYNC_EXPIRED: types<{ readonly expected: PendingPageSync }>(),
       SYNC_PAGES: types<{ readonly pages: readonly string[] }>(),
@@ -89,66 +70,27 @@ export const commandPagesMachine = setup({
     pending: null,
   }),
   on: {
-    PUSH: ({ context, event }) => {
-      const { pages, queries } = effectivePageState(context);
-      return {
-        target: ".nested",
-        context: {
-          pages: [...pages, event.page],
-          queries: [...queries.slice(0, pages.length), event.query],
-          pending: null,
-        },
-      };
-    },
-    SET_PAGES: ({ context, event }) => {
-      if (samePages(context.pages, event.pages)) return {};
-      const nextPages = [...event.pages];
-      const prefix = commonPrefixLength(context.pages, nextPages);
-      return {
-        target: settledTarget(nextPages),
-        context: {
-          pages: nextPages,
-          queries: context.queries.slice(0, prefix),
-          pending: null,
-        },
-      };
-    },
+    PUSH: ({ context, event }) => ({
+      target: ".nested",
+      context: {
+        pages: [...context.pages, event.page],
+        queries: [...context.queries.slice(0, context.pages.length), event.query],
+        pending: null,
+      },
+    }),
     STAGE_CONTROLLED: ({ context, event }) => ({
       target: ".awaiting",
       context: {
         ...context,
-        pending:
-          context.pending === null
-            ? event.pending
-            : { ...event.pending, previousQuery: context.pending.previousQuery },
+        pending: event.pending,
       },
     }),
     SYNC_PAGES: ({ context, event }) => {
-      if (context.pending !== null && samePages(context.pending.nextPages, event.pages)) {
-        const nextPages = [...event.pages];
-        return {
-          target: settledTarget(nextPages),
-          context: {
-            pages: nextPages,
-            queries: context.pending.nextQueries,
-            pending: null,
-          },
-        };
-      }
-      if (samePages(context.pages, event.pages)) {
-        return context.pending !== null
-          ? { target: settledTarget(context.pages), context: { ...context, pending: null } }
-          : {};
-      }
-      const nextPages = [...event.pages];
-      const prefix = commonPrefixLength(context.pages, nextPages);
+      if (samePages(context.pages, event.pages)) return {};
+      const next = externalContext(context, event.pages);
       return {
-        target: settledTarget(nextPages),
-        context: {
-          pages: nextPages,
-          queries: context.queries.slice(0, prefix),
-          pending: null,
-        },
+        target: next.pages.length === 0 ? ".root" : ".nested",
+        context: next,
       };
     },
   },
@@ -173,17 +115,28 @@ export const commandPagesMachine = setup({
     },
     awaiting: {
       on: {
-        POP: ({ context }) => {
-          const { pages, queries } = effectivePageState(context);
-          if (pages.length === 0) return {};
-          const nextPages = pages.slice(0, -1);
+        SYNC_PAGES: ({ context, event }) => {
+          if (context.pending !== null && samePages(context.pending.nextPages, event.pages)) {
+            const nextPages = [...event.pages];
+            return {
+              target: nextPages.length === 0 ? "root" : "nested",
+              context: {
+                pages: nextPages,
+                queries: context.pending.nextQueries,
+                pending: null,
+              },
+            };
+          }
+          if (samePages(context.pages, event.pages)) {
+            return {
+              target: context.pages.length === 0 ? "root" : "nested",
+              context: { ...context, pending: null },
+            };
+          }
+          const next = externalContext(context, event.pages);
           return {
-            target: nextPages.length === 0 ? "root" : "nested",
-            context: {
-              pages: nextPages,
-              queries: queries.slice(0, nextPages.length),
-              pending: null,
-            },
+            target: next.pages.length === 0 ? "root" : "nested",
+            context: next,
           };
         },
         SYNC_EXPIRED: ({ context, event }) =>

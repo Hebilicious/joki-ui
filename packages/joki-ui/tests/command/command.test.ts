@@ -7,7 +7,7 @@ import JokiCommandPage from "../../src/command/JokiCommandPage.vue";
 import type { CommandPagesChangeDetails } from "../../src/command/command-pages-machine.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import { confirmCompositionWithEnter } from "../shared/support/input-method.ts";
-import CommandPagesFixture, { type CommandPagesController } from "./fixtures/CommandPagesFixture.vue";
+import CommandPagesFixture from "./fixtures/CommandPagesFixture.vue";
 import type { PaletteCommand } from "./fixtures/command-pages-data.js";
 import SearchResults, { type SearchResult } from "./fixtures/SearchResults.vue";
 
@@ -333,21 +333,17 @@ describe("JokiCommand pages", () => {
     expect(screen.getByTestId("active-page").textContent).toBe("theme");
   });
 
-  test("controlled v-model:pages supports external updates, imperative push/pop/setPages, cancel(), and frozen props", async () => {
+  test("controlled v-model:pages supports external updates, cancel(), and frozen props", async () => {
     const pages = shallowRef<readonly string[]>([]);
     const cancelReason = shallowRef<"back" | undefined>(undefined);
     const freezeControlled = shallowRef(false);
     const reasons: string[] = [];
-    const exposed: { current: CommandPagesController | null } = { current: null };
 
     render(
       withProps(CommandPagesFixture, () => ({
         pages: pages.value,
         cancelReason: cancelReason.value,
         freezeControlled: freezeControlled.value,
-        onReady: (controller: CommandPagesController) => {
-          exposed.current = controller;
-        },
         "onUpdate:pages": (next: readonly string[]) => {
           pages.value = [...next];
         },
@@ -356,8 +352,9 @@ describe("JokiCommand pages", () => {
         },
       })),
     );
+
     await userEvent.type(commandInput(), "them");
-    expect(exposed.current?.push("theme")).toBe(true);
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(pages.value).toEqual(["theme"]));
     expect(commandInput().value).toBe("");
     await highlightedCommand("Light");
@@ -373,29 +370,15 @@ describe("JokiCommand pages", () => {
     await nextTick();
 
     await userEvent.type(commandInput(), "acc");
-    expect(exposed.current?.push("accent")).toBe(true);
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(pages.value).toEqual(["theme", "accent"]));
     expect(commandInput().value).toBe("");
 
     pages.value = ["theme"];
     await waitFor(() => expect(screen.getByTestId("active-page").textContent).toBe("theme"));
-    expect(exposed.current?.pop()).toBe(true);
-    await waitFor(() => expect(pages.value).toEqual([]));
-    expect(commandInput().value).toBe("them");
-
-    expect(exposed.current?.pop()).toBe(false);
-    expect(exposed.current?.setPages([])).toBe(false);
-
-    expect(exposed.current?.push("theme")).toBe(true);
-    expect(exposed.current?.push("accent")).toBe(true);
-    await waitFor(() => expect(pages.value).toEqual(["theme", "accent"]));
-    expect(commandInput().value).toBe("");
-    await userEvent.keyboard("{Backspace}");
-    await waitFor(() => expect(pages.value).toEqual(["theme"]));
-    expect(commandInput().value).toBe("");
     await userEvent.keyboard("{Backspace}");
     await waitFor(() => expect(pages.value).toEqual([]));
-    expect(commandInput().value).toBe("them");
+    await waitFor(() => expect(commandInput().value).toBe("them"));
 
     freezeControlled.value = true;
     await nextTick();
@@ -406,42 +389,15 @@ describe("JokiCommand pages", () => {
     expect(commandInput().value).toBe("them");
 
     expect(reasons).toEqual([
-      "imperative:ok",
+      "item-press:ok",
       "back:canceled",
-      "imperative:ok",
-      "imperative:ok",
-      "imperative:ok",
-      "imperative:ok",
-      "back:ok",
+      "item-press:ok",
       "back:ok",
       "item-press:ok",
     ]);
   });
 
-  test("JokiCommandPage and JokiCommandItem page prop compose pages and throw outside JokiCommand", async () => {
-    const pages = shallowRef<readonly string[]>([]);
-    render(
-      withProps(CommandPagesFixture, () => ({
-        pages: pages.value,
-        usePageComponent: true,
-        "onUpdate:pages": (next: readonly string[]) => {
-          pages.value = [...next];
-        },
-      })),
-    );
-
-    await userEvent.type(commandInput(), "change");
-    expect(screen.getByRole("group", { name: "Settings" })).toBeTruthy();
-    await userEvent.keyboard("{Enter}");
-
-    await waitFor(() => expect(labels()).toEqual(["Light", "Dark", "System", "Accent color…"]));
-    expect(commandInput().value).toBe("");
-
-    await userEvent.keyboard("{Backspace}");
-    await waitFor(() => expect(commandInput().value).toBe("change"));
-    expect(option("Change theme…")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Settings" })).toBeTruthy();
-
+  test("JokiCommandPage throws outside JokiCommand", () => {
     expect(() => render(JokiCommandPage)).toThrow("<JokiCommandPage> must be used inside <JokiCommand>");
   });
 
@@ -478,7 +434,6 @@ describe("JokiCommand SSR and hydration", () => {
   test("server-renders an open page and JokiCommandPage, then hydrates without mismatches and navigates back", async () => {
     const html = await renderToHtml("./fixtures/CommandPagesFixture.vue", {
       defaultPages: ["theme"],
-      usePageComponent: true,
     });
     const doc = new DOMParser().parseFromString(html, "text/html");
 
@@ -491,7 +446,7 @@ describe("JokiCommand SSR and hydration", () => {
 
     await hydrate(CommandPagesFixture, {
       html,
-      props: { defaultPages: ["theme"], usePageComponent: true },
+      props: { defaultPages: ["theme"] },
     });
 
     await highlightedCommand("Light");

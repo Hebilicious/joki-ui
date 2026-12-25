@@ -467,8 +467,8 @@ site search inside a dialog. `JokiCommand` is generic over its items, `Item exte
 | `@pages-change` | `(pages: readonly string[], details: CommandPagesChangeDetails)`     |         | Fires before the page stack changes, with `details.reason` and `details.cancel()` |
 
 The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results for the
-current page as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group, and an
-optional `page` prop that opens that page instead of emitting `select` (as `item.page` does on item data).
+current page as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group. Setting
+`page` on an item in `items` opens that page instead of emitting `select`.
 
 DOM focus stays in the field, a `combobox` whose `aria-activedescendant` names the highlighted result. ArrowDown and
 ArrowUp move the highlight, Home and End jump to the first and the last result, and disabled results are skipped.
@@ -477,11 +477,10 @@ Choosing a command with a `page` opens that page on the stack, saves the current
 highlights the best match. `Backspace` in an empty field pops the page and restores that page's text. `Escape` empties
 the field first; pressed again with an empty field on a nested page, it pops the page and restores that page's text;
 pressed at the root with an empty field, Escape is left to the page, such as to close the dialog the command sits in.
-`@pages-change` reports `details.reason` (`"item-press"`, `"back"`, `"escape-key"`, or `"imperative"`), and calling
-`details.cancel()` keeps the stack and query unchanged. `JokiCommand` exposes `push(page)`, `pop()`, and
-`setPages(pages)`. Each new `items` array or page change highlights its first enabled result, so Enter chooses the best
-match. The pointer highlights the result it moves onto, but not when the list changes or scrolls under a pointer that
-rests on it, and a finger never highlights.
+`@pages-change` reports `details.reason` (`"item-press"`, `"back"`, or `"escape-key"`), and calling `details.cancel()`
+keeps the stack and query unchanged. Each new `items` array or page change highlights its first enabled result, so Enter
+chooses the best match. The pointer highlights the result it moves onto, but not when the list changes or scrolls under
+a pointer that rests on it, and a finger never highlights.
 
 - `JokiCommandList` is the `listbox`; give it an `aria-label`. Each `JokiCommandItem` is an `option`, with
   `aria-selected` and `data-highlighted` on the highlighted one.
@@ -500,7 +499,7 @@ rests on it, and a finger never highlights.
     {{ page ? `${page}: ${count} commands` : `${count} results` }}
   </JokiCommandStatus>
   <JokiCommandList aria-label="Results">
-    <JokiCommandItem v-for="(result, index) in results" :key="result.id" :index="index" :page="result.page">
+    <JokiCommandItem v-for="(result, index) in results" :key="result.id" :index="index">
       {{ result.label }}
     </JokiCommandItem>
   </JokiCommandList>

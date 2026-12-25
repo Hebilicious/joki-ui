@@ -5,9 +5,6 @@ import { activeAfterOptionsChange, useListboxCore } from "../shared/listbox-core
 import type { CommandInputConnection, JokiCommandItemData } from "./command-context.js";
 import {
   commandPagesMachine,
-  commonPrefixLength,
-  createPagesChangeDetails,
-  effectivePageState,
   samePages,
   type CommandPagesChangeDetails,
   type CommandPagesChangeReason,
@@ -42,15 +39,10 @@ function createPointerMoveGuard() {
   };
 }
 
-interface ItemPageEntry {
-  readonly page: string;
-}
-
 export function useJokiCommand(options: JokiCommandOptions) {
   const listId = `joki-command-${useId()}`;
   const highlighted = shallowRef(-1);
   const pointerMoved = createPointerMoveGuard();
-  const itemPages = new Map<number, ItemPageEntry>();
   let connectedInput: CommandInputConnection | null = null;
 
   const initialPages = options.pages() ?? options.defaultPages();
@@ -59,85 +51,75 @@ export function useJokiCommand(options: JokiCommandOptions) {
   const pages = computed(() => snapshot.value.context.pages);
   const page = computed(() => pages.value.at(-1) ?? null);
 
-  watch(
-    () => {
-      const controlled = options.pages();
-      return controlled === undefined ? undefined : [...controlled];
-    },
-    (next) => {
-      if (next !== undefined) actor.send({ type: "SYNC_PAGES", pages: next });
-    },
-    { flush: "sync" },
-  );
-
   function readQuery(): string {
-    const pending = actor.getSnapshot().context.pending;
-    return pending !== null ? pending.appliedQuery : (connectedInput?.getQuery() ?? "");
+    return connectedInput?.getQuery() ?? "";
   }
 
   function writeQuery(next: string): void {
     connectedInput?.setQuery(next);
   }
 
-  function currentPageState() {
-    return effectivePageState(actor.getSnapshot().context);
-  }
+  watch(
+    () => {
+      const controlled = options.pages();
+      return controlled === undefined ? undefined : [...controlled];
+    },
+    (next) => {
+      if (next === undefined) return;
+      const pending = actor.getSnapshot().context.pending;
+      const matchedQuery = pending !== null && samePages(pending.nextPages, next) ? pending.nextQuery : undefined;
+      actor.send({ type: "SYNC_PAGES", pages: next });
+      if (matchedQuery !== undefined) writeQuery(matchedQuery);
+    },
+    { flush: "sync" },
+  );
 
   function requestPagesTransition(
     nextPages: readonly string[],
     nextQueries: readonly string[],
-    nextQuery: string | undefined,
-    uncontrolledEvent:
-      | { readonly type: "PUSH"; readonly page: string; readonly query: string }
-      | { readonly type: "POP" }
-      | { readonly type: "SET_PAGES"; readonly pages: readonly string[] },
+    nextQuery: string,
+    uncontrolledEvent: { readonly type: "PUSH"; readonly page: string; readonly query: string } | { readonly type: "POP" },
     reason: CommandPagesChangeReason,
     event?: Event,
   ): boolean {
-    const { pages: current } = currentPageState();
-    if (samePages(current, nextPages)) return false;
+    if (samePages(actor.getSnapshot().context.pages, nextPages)) return false;
 
-    const details = createPagesChangeDetails(reason, event);
+    let canceled = false;
+    const details: CommandPagesChangeDetails = {
+      reason,
+      event,
+      cancel() {
+        canceled = true;
+      },
+      get canceled() {
+        return canceled;
+      },
+    };
     options.onPagesChange(nextPages, details);
-    if (details.canceled) return false;
+    if (canceled) return false;
 
-    const controlled = options.pages() !== undefined;
-    const previousQuery = readQuery();
-    if (controlled) {
-      const appliedQuery = nextQuery ?? previousQuery;
-      const pending: PendingPageSync = {
-        nextPages,
-        nextQueries,
-        previousQuery,
-        appliedQuery,
-      };
+    if (options.pages() !== undefined) {
+      const pending: PendingPageSync = { nextPages, nextQueries, nextQuery };
       actor.send({ type: "STAGE_CONTROLLED", pending });
-      const recorded = actor.getSnapshot().context.pending;
       options.onUpdatePages(nextPages);
-      if (samePages(options.pages() ?? [], nextPages)) {
-        actor.send({ type: "SYNC_PAGES", pages: nextPages });
-      }
-      if (nextQuery !== undefined) writeQuery(nextQuery);
-      if (recorded !== null && actor.getSnapshot().context.pending === recorded) {
+      if (actor.getSnapshot().context.pending === pending) {
         void nextTick(() => {
-          const currentPending = actor.getSnapshot().context.pending;
-          if (currentPending !== recorded) return;
-          actor.send({ type: "SYNC_EXPIRED", expected: recorded });
-          if (recorded.appliedQuery !== recorded.previousQuery && readQuery() === recorded.appliedQuery) {
-            writeQuery(recorded.previousQuery);
+          const snap = actor.getSnapshot();
+          if (snap.status === "active" && snap.context.pending === pending) {
+            actor.send({ type: "SYNC_EXPIRED", expected: pending });
           }
         });
       }
     } else {
       actor.send(uncontrolledEvent);
       options.onUpdatePages(nextPages);
-      if (nextQuery !== undefined) writeQuery(nextQuery);
+      writeQuery(nextQuery);
     }
     return true;
   }
 
-  function push(nextPage: string, reason: CommandPagesChangeReason = "imperative", event?: Event): boolean {
-    const { pages: currentPages, queries } = currentPageState();
+  function push(nextPage: string, reason: CommandPagesChangeReason, event?: Event): boolean {
+    const { pages: currentPages, queries } = actor.getSnapshot().context;
     const currentQuery = readQuery();
     const nextPages = [...currentPages, nextPage];
     const nextQueries = [...queries.slice(0, currentPages.length), currentQuery];
@@ -151,8 +133,8 @@ export function useJokiCommand(options: JokiCommandOptions) {
     );
   }
 
-  function pop(reason: CommandPagesChangeReason = "imperative", event?: Event): boolean {
-    const { pages: currentPages, queries } = currentPageState();
+  function pop(reason: CommandPagesChangeReason, event?: Event): boolean {
+    const { pages: currentPages, queries } = actor.getSnapshot().context;
     if (currentPages.length === 0) return false;
     const nextPages = currentPages.slice(0, -1);
     const restoredQuery = queries[nextPages.length] ?? "";
@@ -160,31 +142,11 @@ export function useJokiCommand(options: JokiCommandOptions) {
     return requestPagesTransition(nextPages, nextQueries, restoredQuery, { type: "POP" }, reason, event);
   }
 
-  function setPages(
-    nextPages: readonly string[],
-    reason: CommandPagesChangeReason = "imperative",
-    event?: Event,
-  ): boolean {
-    const { pages: currentPages, queries } = currentPageState();
-    const copied = [...nextPages];
-    const prefix = commonPrefixLength(currentPages, copied);
-    const nextQueries = queries.slice(0, prefix);
-    return requestPagesTransition(
-      copied,
-      nextQueries,
-      undefined,
-      { type: "SET_PAGES", pages: copied },
-      reason,
-      event,
-    );
-  }
-
   function commit(index: number, event?: Event): void {
     const item = options.items()[index];
     if (item === undefined || item.disabled) return;
-    const targetPage = itemPages.get(index)?.page ?? item.page;
-    if (targetPage !== undefined) {
-      push(targetPage, "item-press", event);
+    if (item.page !== undefined) {
+      push(item.page, "item-press", event);
       return;
     }
     options.onSelect(index);
@@ -224,20 +186,10 @@ export function useJokiCommand(options: JokiCommandOptions) {
     get pages() {
       return pages.value;
     },
-    push,
-    pop,
-    setPages,
     connectInput(connection: CommandInputConnection) {
       connectedInput = connection;
       return () => {
         if (connectedInput === connection) connectedInput = null;
-      };
-    },
-    registerItemPage(index: number, targetPage: string) {
-      const entry: ItemPageEntry = { page: targetPage };
-      itemPages.set(index, entry);
-      return () => {
-        if (itemPages.get(index) === entry) itemPages.delete(index);
       };
     },
     input() {

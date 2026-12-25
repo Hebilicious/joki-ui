@@ -46,18 +46,11 @@ provideFamily(COMMAND, {
   page: () => command.page,
   pages: () => command.pages,
   connectInput: command.connectInput,
-  registerItemPage: command.registerItemPage,
   input: command.input,
   get list() {
     return command.list;
   },
   item: command.item,
-});
-
-defineExpose({
-  push: (page: string) => command.push(page, "imperative"),
-  pop: () => command.pop("imperative"),
-  setPages: (pages: readonly string[]) => command.setPages(pages, "imperative"),
 });
 </script>
 
