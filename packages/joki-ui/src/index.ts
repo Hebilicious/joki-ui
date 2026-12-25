@@ -113,6 +113,18 @@ export type {
   InputValueChangeReason,
 } from "./input/input-context.js";
 export { default as JokiLabel } from "./label/JokiLabel.vue";
+export { default as JokiListbox } from "./listbox/JokiListbox.vue";
+export { default as JokiListboxGroup } from "./listbox/JokiListboxGroup.vue";
+export { default as JokiListboxGroupLabel } from "./listbox/JokiListboxGroupLabel.vue";
+export { default as JokiListboxOption } from "./listbox/JokiListboxOption.vue";
+export { default as JokiListboxOptionIndicator } from "./listbox/JokiListboxOptionIndicator.vue";
+export type {
+  ListboxActivation,
+  ListboxOrientation,
+  ListboxValue,
+  ListboxValueChangeDetails,
+  ListboxValueChangeReason,
+} from "./listbox/listbox-context.js";
 export {
   useFieldControl,
   type FieldControlAttrs,

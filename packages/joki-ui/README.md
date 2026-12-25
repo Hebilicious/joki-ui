@@ -50,6 +50,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiFileInput`   | `JokiFileInputTrigger`, `JokiFileInputDropzone`, `JokiFileInputList`, `JokiFileInputItem`, `JokiFileInputItemRemove`                           | File picker, dropzone, validation and file list |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiLabel`       |                                                                                                                                                | Native `<label>` for native and custom controls |
+| `JokiListbox`     | `JokiListboxOption`, `JokiListboxOptionIndicator`, `JokiListboxGroup`, `JokiListboxGroupLabel`                                                 | WAI-ARIA standalone listbox (single or multiple) |
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
@@ -378,6 +379,49 @@ Parts:
   <JokiNavigationMenuIndicator />
   <JokiNavigationMenuViewport />
 </JokiNavigationMenu>
+```
+
+### `JokiListbox`
+
+An always-visible list of options (`role="listbox"`) for single or multiple selection with roving tabindex, arrow/`Home`/`End`/`PageUp`/`PageDown` navigation, typeahead, option groups, disabled/read-only states, form integration, and SSR hydration.
+
+| Prop / event / expose | Type                                                                            | Default                          | Meaning                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `v-model`             | `string \| string[] \| null`                                                    |                                  | Controlled selected value (`string \| null` in single mode, `string[]` with `multiple`)                   |
+| `defaultValue`        | `string \| readonly string[] \| null`                                           |                                  | Initial value when uncontrolled, and the value restored on form reset                                     |
+| `multiple`            | `boolean`                                                                       | `false`                          | Enables multi-select (`aria-multiselectable="true"`), Shift ranges, and `Ctrl`/`Cmd`+`A`                  |
+| `activation`          | `"automatic" \| "manual"`                                                       | `"automatic"` / `"manual"`       | Whether selection follows focus (`"automatic"`, single default) or waits for Space/Enter (multiple default) |
+| `deselectable`        | `boolean`                                                                       | `false`                          | Whether pressing the selected option in single mode clears the selection to `null`                        |
+| `orientation`         | `"vertical" \| "horizontal"`                                                    | `"vertical"`                     | Arrow-key axis; horizontal swaps `ArrowLeft` and `ArrowRight` in right-to-left text                       |
+| `loop`                | `boolean`                                                                       | `true`                           | Whether arrow keys wrap from the last option to the first (Shift ranges never wrap)                       |
+| `disabled`            | `boolean`                                                                       | `false`                          | Disables the listbox (also inherited from `JokiField` and ancestor `<fieldset disabled>`)                 |
+| `readonly`            | `boolean`                                                                       | `false`                          | Keeps the listbox browsable and submitted while ignoring selection changes                                |
+| `required`            | `boolean`                                                                       | `false`                          | Blocks form submission until at least one value is selected                                               |
+| `name` / `form`       | `string`                                                                        |                                  | Form field name (inherited from `JokiField`) and optional external form id for hidden inputs              |
+| `as`                  | `string`                                                                        | `"div"`                          | Root element rendered for the `role="listbox"` container                                                  |
+| `@value-change`       | `(value, details: ListboxValueChangeDetails) => void`                           |                                  | Fires before a change with `details.reason` and `details.cancel()`                                        |
+| `focus()` / `clear()` / `selectAll()` | exposed methods                                                 |                                  | Moves focus to the tab stop, clears the selection, or selects all enabled options in multiple mode        |
+
+Parts:
+
+- `JokiListboxOption` (`<div>`, takes `value`, optional `label` for typeahead, `disabled`, `as`): renders `role="option"` with `aria-selected`, `data-state="checked" | "unchecked"`, `data-highlighted`, and `data-disabled`; default slot receives `{ selected, highlighted, disabled }`.
+- `JokiListboxOptionIndicator` (`<span>`, takes `keepMounted`, `as`): decorative check (`aria-hidden="true"`, excluded from accessible names and typeahead) mounted only while its option is selected unless `keepMounted` is set.
+- `JokiListboxGroup` (`<div role="group">`) and `JokiListboxGroupLabel` (`<div>`): group options under an `aria-labelledby` heading; arrow keys and Shift ranges cross group boundaries seamlessly.
+
+```vue
+<JokiListbox v-model="toppings" multiple aria-label="Toppings" name="toppings">
+  <JokiListboxGroup>
+    <JokiListboxGroupLabel>Herbs</JokiListboxGroupLabel>
+    <JokiListboxOption value="basil">
+      <JokiListboxOptionIndicator>✓</JokiListboxOptionIndicator>
+      Basil
+    </JokiListboxOption>
+    <JokiListboxOption value="garlic">
+      <JokiListboxOptionIndicator>✓</JokiListboxOptionIndicator>
+      Garlic
+    </JokiListboxOption>
+  </JokiListboxGroup>
+</JokiListbox>
 ```
 
 ### `JokiSelect`
