@@ -47,6 +47,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
 | `JokiTimeline`    | `JokiTimelineItem`, `JokiTimelineMarker`, `JokiTimelineConnector`, `JokiTimelineTime`, `JokiTimelineTitle`, `JokiTimelineDescription`          | List or WAI-ARIA feed of dated events           |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
+| `JokiFileInput`   | `JokiFileInputTrigger`, `JokiFileInputDropzone`, `JokiFileInputList`, `JokiFileInputItem`, `JokiFileInputItemRemove`                           | File picker, dropzone, validation and file list |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiLabel`       |                                                                                                                                                | Native `<label>` for native and custom controls |
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
@@ -726,6 +727,59 @@ Ties a form control to its label, description and error messages, and groups rel
   `JokiSelect` (which consumes `useFieldControl()` automatically for its `id`, `disabled`, `aria-labelledby`,
   `aria-describedby` and `aria-invalid`). Custom form controls can call `useFieldControl()` to wire into `JokiField`.
 - Field parts carry `data-disabled`, `data-required`, `data-focused`, `data-invalid` and `data-valid` as state selectors.
+
+### `JokiFileInput`
+
+File picker, drag-and-drop dropzone, clipboard paste handler, file validation with rejection reporting, roving-focus
+attachments list, and a hidden native `<input type="file">` for form submission, constraint validation, and reset.
+
+| Prop / event    | Type                                                                       | Default | Meaning                                                                                               |
+| --------------- | -------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `v-model`       | `readonly File[]`                                                          |         | Controlled list of selected files                                                                     |
+| `defaultValue`  | `readonly File[]`                                                          | `[]`    | Initial files when uncontrolled, and the value restored on form reset                                 |
+| `accept`        | `string \| readonly string[]`                                              |         | Accepted MIME types, wildcards (`"image/*"`), or extensions (`".pdf"`)                                |
+| `multiple`      | `boolean`                                                                  | `false` | Appends accepted files up to `maxFiles`; when `false`, a new accepted file replaces the current one   |
+| `directory`     | `boolean`                                                                  | `false` | Picks whole folders (`webkitdirectory`); implies `multiple`                                           |
+| `maxFiles`      | `number`                                                                   |         | Maximum total accepted files (counts existing files when `multiple` is `true`)                        |
+| `maxSize` / `minSize` | `number`                                                             |         | Maximum / minimum file size in bytes                                                                  |
+| `validate`      | `(file: File, batch: { accepted: readonly File[] }) => string \| null \| undefined \| void` | | Custom validator returning a rejection reason string                                    |
+| `capture`       | `boolean \| "user" \| "environment"`                                       |         | Mobile camera capture attribute on the hidden native file input                                       |
+| `name` / `form` | `string`                                                                   |         | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id                         |
+| `required` / `disabled` | `boolean`                                                          | `false` | Constraint validation and disabling (also inherited from `JokiField` and `<fieldset disabled>`)       |
+| `announcement`  | `(change: FileInputChange) => string \| null \| undefined`                 |         | Overrides the polite live-region announcement; return `null` to silence                               |
+| `@value-change` | `(value: File[], details: FileInputValueChangeDetails)`                    |         | Fires before changes with `reason`, `added`, `removed`, `rejected`, and `details.cancel()`            |
+| `@reject`       | `(rejected: FileRejection[], details: FileInputRejectDetails)`             |         | Fires after `@value-change` whenever any file fails validation, even when none are accepted           |
+
+| Part                      | Element    | Props / behavior                                                                                                     |
+| ------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `JokiFileInputTrigger`    | `<button>` | Opens the native picker; wires into `JokiField` (label + button text name it, description and error describe it)     |
+| `JokiFileInputDropzone`   | `<div>`    | Handles drops (`target="element" \| "document"`) and pastes (`pasteTarget`); sets `data-dragging`, `data-drag-accept`, `data-drag-reject`, `data-disabled` |
+| `JokiFileInputList`       | `<div>`    | `role="list"` container exposing `{ value, disabled, required, dragging }`                                           |
+| `JokiFileInputItem`       | `<div>`    | `role="listitem"` (`file` prop) with one roving tab stop, arrow/`Home`/`End` navigation, and `Backspace`/`Delete` removal |
+| `JokiFileInputItemRemove` | `<button>` | Out-of-tab-order (`tabindex="-1"`) remove button named `Remove <file.name>`; transfers focus on removal              |
+
+```vue
+<JokiField name="attachments">
+  <JokiFieldLabel>Attachments</JokiFieldLabel>
+  <JokiFileInput v-model="files" accept="image/*,.pdf" multiple :max-files="3" :max-size="1_000_000" required>
+    <JokiFileInputDropzone v-slot="{ dragging }" role="group" aria-label="Drop files">
+      <span>{{ dragging ? "Release to add" : "Drop files here" }}</span>
+      <JokiFileInputTrigger>Browse files</JokiFileInputTrigger>
+    </JokiFileInputDropzone>
+    <JokiFileInputList aria-label="Attached files">
+      <JokiFileInputItem v-for="file in files" :key="file.name" :file="file">
+        <span>{{ file.name }}</span>
+        <JokiFileInputItemRemove>×</JokiFileInputItemRemove>
+      </JokiFileInputItem>
+    </JokiFileInputList>
+  </JokiFileInput>
+  <JokiFieldDescription>Images or PDFs, up to 1 MB.</JokiFieldDescription>
+  <JokiFieldError>Add at least one file.</JokiFieldError>
+</JokiField>
+```
+
+- Exposes `getValue()`, `setValue(files, options?)`, `addFiles(files, options?)`, `removeFile(file, options?)`, `clear(options?)`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput`, and `focus()` on `JokiFileInputTrigger`.
+- Helper exports: `formatFileSize(bytes, locale?)` and `relativePath(file)`.
 
 ### `JokiInput`
 
