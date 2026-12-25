@@ -119,20 +119,23 @@ export function watchFieldsetDisabled(el: Element, onChange: (disabled: boolean)
 
 export interface FormResetWatcher {
   invalidate(): void;
+  override(): void;
   stop(): void;
 }
 
 interface FormResetContext {
   readonly onReset: () => void;
+  readonly onReconcile: (() => void) | undefined;
   readonly events: readonly Event[];
 }
 
 const formResetMachine = setup({
   schemas: {
-    input: types<{ readonly onReset: () => void }>(),
+    input: types<{ readonly onReset: () => void; readonly onReconcile?: (() => void) | undefined }>(),
     context: types<FormResetContext>(),
     events: {
       SCHEDULE: types<{ readonly event: Event }>(),
+      OVERRIDE: types<{}>(),
       INVALIDATE: types<{}>(),
     },
   },
@@ -142,11 +145,16 @@ const formResetMachine = setup({
         context.onReset();
       }
     },
+    applyReconcile: ({ context }: { context: FormResetContext }) => {
+      if (context.events.some((event) => !event.defaultPrevented)) {
+        context.onReconcile?.();
+      }
+    },
   },
 }).createMachine({
   id: "formReset" as const,
   initial: "idle",
-  context: ({ input }) => ({ onReset: input.onReset, events: [] }),
+  context: ({ input }) => ({ onReset: input.onReset, onReconcile: input.onReconcile, events: [] }),
   states: {
     idle: {
       on: {
@@ -154,6 +162,7 @@ const formResetMachine = setup({
           target: "pending",
           context: { ...context, events: [event.event] },
         }),
+        OVERRIDE: () => ({}),
         INVALIDATE: () => ({}),
       },
     },
@@ -173,6 +182,30 @@ const formResetMachine = setup({
           reenter: true,
           context: { ...context, events: [...context.events, event.event] },
         }),
+        OVERRIDE: { target: "overridden" },
+        INVALIDATE: ({ context }) => ({
+          target: "idle",
+          context: { ...context, events: [] },
+        }),
+      },
+    },
+    overridden: {
+      after: {
+        0: (args, enq) => {
+          enq(args.actions.applyReconcile, args);
+          return {
+            target: "idle",
+            context: { ...args.context, events: [] },
+          };
+        },
+      },
+      on: {
+        SCHEDULE: ({ context, event }) => ({
+          target: "pending",
+          reenter: true,
+          context: { ...context, events: [...context.events, event.event] },
+        }),
+        OVERRIDE: () => ({}),
         INVALIDATE: ({ context }) => ({
           target: "idle",
           context: { ...context, events: [] },
@@ -186,9 +219,10 @@ export function watchFormReset(
   el: Element,
   getForm: () => HTMLFormElement | null,
   onReset: () => void,
+  onReconcile?: () => void,
 ): FormResetWatcher {
   const root = el.getRootNode();
-  const actor = createActor(formResetMachine, { input: { onReset } });
+  const actor = createActor(formResetMachine, { input: { onReset, onReconcile } });
   actor.start();
   // Capture phase sees resets even if a form listener calls `stopPropagation()`, while the zero-delay
   // transition runs after target/bubble listeners so `event.defaultPrevented` is finalized.
@@ -201,6 +235,9 @@ export function watchFormReset(
   return {
     invalidate() {
       actor.send({ type: "INVALIDATE" });
+    },
+    override() {
+      actor.send({ type: "OVERRIDE" });
     },
     stop() {
       root.removeEventListener("reset", handleReset, true);

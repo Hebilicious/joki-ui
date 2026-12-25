@@ -39,6 +39,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
+| `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
@@ -505,6 +506,35 @@ Ties a form control to its label, description and error messages, and groups rel
   `JokiSelect` (which consumes `useFieldControl()` automatically for its `id`, `disabled`, `aria-labelledby`,
   `aria-describedby` and `aria-invalid`). Custom form controls can call `useFieldControl()` to wire into `JokiField`.
 - Field parts carry `data-disabled`, `data-required`, `data-focused`, `data-invalid` and `data-valid` as state selectors.
+
+### `JokiInput`
+
+A native `<input>` wired to an enclosing `JokiField` through `useFieldControl()`, paired with `JokiInputGroup` and `JokiInputClear`.
+
+| Prop / event    | Type                                                              | Default | Meaning                                                                            |
+| --------------- | ----------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `v-model`       | `string`                                                          |         | Controlled value (supports `v-model.trim`)                                         |
+| `defaultValue`  | `string`                                                          |         | Initial value when uncontrolled, and the value restored on form reset              |
+| `disabled`      | `boolean`                                                         | `false` | Disables the input (also inherited from `JokiField` and `<fieldset disabled>`)     |
+| `readonly`      | `boolean`                                                         | `false` | Keeps the input focusable and submitted while preventing edits                     |
+| `required`      | `boolean`                                                         | `false` | Marks the input and its `JokiFieldLabel` required                                  |
+| `name` / `id`   | `string`                                                          |         | Overrides the `name` or `id` inherited from `JokiField`                            |
+| `@value-change` | `(value: string, details: InputValueChangeDetails)`               |         | Fires before changes with `details.reason` (`"input-change"`, `"clear-press"`, `"reset"`, `"imperative"`) and `details.cancel()` |
+
+```vue
+<JokiField name="website">
+  <JokiFieldLabel>Website</JokiFieldLabel>
+  <JokiInputGroup>
+    <span>https://</span>
+    <JokiInput v-model="website" />
+    <JokiInputClear aria-label="Clear website">×</JokiInputClear>
+  </JokiInputGroup>
+</JokiField>
+```
+
+- `JokiInput` automatically receives `id`, `name`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `disabled`, and `data-*` attributes (`data-filled`, `data-disabled`, `data-readonly`, `data-required`, `data-focused`, `data-invalid`, `data-valid`) from `JokiField`, adopts pre-hydration user input, and exposes `focus()`, `clear()`, `setValue(value)`, and `getValue()`.
+- `JokiInputGroup` (`<div>` by default, takes `as`) forwards clicks on non-interactive adornments to focus the inner `<input>` or `<textarea>` and sets `data-filled`, `data-disabled`, and `data-readonly`. When a `JokiInputClear` is composed inside it, pressing Escape clears a filled input first and marks the event default-prevented so enclosing dialogs hear the next Escape.
+- `JokiInputClear` (`<button type="button">` by default, takes `as`) renders only while the input has text and is neither disabled nor readonly. Clicking it empties the input, dispatches native `input` and `change` events, reports `"clear-press"`, and restores focus to the input. Throws `<JokiInputClear> must be used inside <JokiInputGroup>` outside a group.
 
 ### `JokiProgress`
 

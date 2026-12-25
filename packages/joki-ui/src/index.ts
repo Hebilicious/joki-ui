@@ -46,6 +46,13 @@ export { default as JokiFieldSet } from "./field/JokiFieldSet.vue";
 export { default as JokiHoverCard } from "./hover-card/JokiHoverCard.vue";
 export { default as JokiHoverCardContent } from "./hover-card/JokiHoverCardContent.vue";
 export { default as JokiHoverCardTrigger } from "./hover-card/JokiHoverCardTrigger.vue";
+export { default as JokiInput } from "./input/JokiInput.vue";
+export { default as JokiInputClear } from "./input/JokiInputClear.vue";
+export { default as JokiInputGroup } from "./input/JokiInputGroup.vue";
+export type {
+  InputValueChangeDetails,
+  InputValueChangeReason,
+} from "./input/input-context.js";
 export {
   useFieldControl,
   type FieldControlAttrs,
