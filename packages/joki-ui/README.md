@@ -29,6 +29,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
+| `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
@@ -155,6 +156,37 @@ Built on `JokiDialog` for interrupting confirmations that wait for an explicit a
 first tabbable `JokiAlertDialogClose` part (the least destructive action), else the first focusable element, else the
 dialog itself. Parts: `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`,
 `JokiAlertDialogDescription`, and `JokiAlertDialogClose`.
+
+### `JokiAvatar`
+
+Shows a person's image with a fallback (such as initials) until the image loads or when it fails. `JokiAvatarImage`
+renders a real `<img>` from the first render (server markup included) so the browser fetches it once with its own
+`src`, `srcset`, `sizes`, `crossorigin`, `referrerpolicy`, and `loading` attributes, keeping it out of sight and out of
+the accessibility tree (`aria-hidden="true"`) until loaded.
+
+| `JokiAvatar` prop / event | Type                                                                                    | Default  | Meaning                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
+| `as`                      | `string`                                                                                | `"span"` | Element rendered for the avatar container                                           |
+| `@loading-status-change`  | `(status: AvatarLoadingStatus, details: AvatarLoadingStatusChangeDetails) => void`      |          | Fires when status changes (`"idle"`, `"loading"`, `"loaded"`, `"error"`)            |
+
+| `JokiAvatarFallback` prop | Type     | Default  | Meaning                                                                                 |
+| ------------------------- | -------- | -------- | --------------------------------------------------------------------------------------- |
+| `as`                      | `string` | `"span"` | Element rendered for the fallback                                                       |
+| `delay`                   | `number` | `0`      | Milliseconds to wait before showing the fallback so fast images do not flash it         |
+
+```vue
+<JokiAvatar class="avatar" @loading-status-change="(status, details) => console.log(status, details.reason)">
+  <JokiAvatarImage class="avatar-image" src="/avatars/ada.png" alt="Ada Lovelace" />
+  <JokiAvatarFallback class="avatar-fallback" :delay="300">AL</JokiAvatarFallback>
+</JokiAvatar>
+```
+
+- All parts carry `data-state` (`"idle"`, `"loading"`, `"loaded"`, or `"error"`), and the default slots of `JokiAvatar`
+  and `JokiAvatarFallback` receive `{ status }`.
+- Images already in the browser cache resolve synchronously to `"loaded"` on mount before the first paint, so the
+  fallback never flashes.
+- Changing `src` on an already-loaded image keeps showing the previous image (without flashing the fallback) until the
+  new source loads or fails. Removing `JokiAvatarImage` returns the status to `"idle"` and brings the fallback back.
 
 ### `JokiDrawer`
 

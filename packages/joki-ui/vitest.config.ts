@@ -2,9 +2,10 @@ import vize from "@vizejs/vite-plugin";
 import { vaporTesting } from "@joki-ui/vapor-testing/vite";
 import { playwright } from "vite-plus/test/browser-playwright";
 import { defineConfig } from "vite-plus/test/config";
+import { avatarTestServer } from "./tests/avatar/avatar-server.ts";
 
 export default defineConfig({
-  plugins: [...vize({ configMode: false, scanPatterns: [], vapor: true }), vaporTesting()],
+  plugins: [...vize({ configMode: false, scanPatterns: [], vapor: true }), vaporTesting(), avatarTestServer()],
   // Prebundling a package that creates Vue reactivity gives the page a second Vue runtime.
   optimizeDeps: { include: ["vue", "xstate"], exclude: ["@xstate/vue"] },
   test: {
