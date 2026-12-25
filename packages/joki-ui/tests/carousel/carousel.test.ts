@@ -674,11 +674,12 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("uncontrolled defaultPlaying respects prefers-reduced-motion: reduce while PlayToggle still starts it", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
     isolatePageVisibility();
 
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 500 } });
+    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     await nextTick();
     await Promise.resolve();
     await nextTick();
@@ -737,11 +738,12 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("a canceled or no-op navigation while playing keeps rotation active", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
     isolatePageVisibility();
 
     render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });
+    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     await nextTick();
     await Promise.resolve();
     await nextTick();

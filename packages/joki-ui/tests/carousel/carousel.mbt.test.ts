@@ -32,7 +32,6 @@ afterEach(() => {
 function createCarouselSut() {
   return createSut(carouselModel, {
     create: async () => {
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
       mockReducedMotion();
       isolatePageVisibility();
 
@@ -54,6 +53,10 @@ function createCarouselSut() {
       const nextBtn = () => view.container.querySelector<HTMLButtonElement>(".carousel-next")!;
       const toggleBtn = () => view.container.querySelector<HTMLButtonElement>(".carousel-play-toggle")!;
       const beforeBtn = () => view.container.querySelector<HTMLButtonElement>("button")!;
+      const afterBtn = () =>
+        [...view.container.querySelectorAll<HTMLButtonElement>("button")].find(
+          (button) => button.textContent?.trim() === "After",
+        )!;
       const indicatorEl = (page: number) =>
         view.container.querySelectorAll<HTMLButtonElement>(".carousel-indicator")[page - 1]!;
       const activeSlideLink = () =>
@@ -64,6 +67,8 @@ function createCarouselSut() {
           throw new Error("Waiting for carousel initial measurement");
         }
       });
+      await userEvent.hover(afterBtn());
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
 
       return {
         events: {
