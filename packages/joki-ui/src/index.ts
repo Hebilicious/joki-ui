@@ -63,8 +63,11 @@ export {
   type ValidityKey,
 } from "./field/field-context.js";
 export { default as JokiMenu } from "./menu/JokiMenu.vue";
+export { default as JokiMenuCheckboxItem } from "./menu/JokiMenuCheckboxItem.vue";
 export { default as JokiMenuContent } from "./menu/JokiMenuContent.vue";
 export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";
+export { default as JokiMenuRadioGroup } from "./menu/JokiMenuRadioGroup.vue";
+export { default as JokiMenuRadioItem } from "./menu/JokiMenuRadioItem.vue";
 export { default as JokiMenuTrigger } from "./menu/JokiMenuTrigger.vue";
 export { default as JokiNavigationMenu } from "./navigation-menu/JokiNavigationMenu.vue";
 export { default as JokiNavigationMenuContent } from "./navigation-menu/JokiNavigationMenuContent.vue";

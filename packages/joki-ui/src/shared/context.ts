@@ -13,7 +13,7 @@ export function partElements(customTriggerId?: string): PartElements {
   return {
     triggerId,
     panelId: `joki-panel-${id}`,
-    trigger: () => document.getElementById(triggerId),
+    trigger: () => (typeof document === "undefined" ? null : document.getElementById(triggerId)),
     panel: shallowRef(null),
   };
 }
@@ -41,6 +41,7 @@ export function trackPanel(elements: PartElements, open: () => boolean): void {
   watch(
     open,
     (shown) => {
+      if (typeof document === "undefined") return;
       const panel = shown ? document.getElementById(elements.panelId) : null;
       if (mounted && shown && panel === null) {
         throw new Error(

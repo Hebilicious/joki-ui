@@ -34,6 +34,8 @@ provideFamily(MENU, {
     return menu.panel;
   },
   item: (key, options) => menu.item(key, options),
+  checkboxState: (value, defaultChecked) => menu.checkboxState(value, defaultChecked),
+  radioState: (name, defaultValue) => menu.radioState(name, defaultValue),
 });
 </script>
 

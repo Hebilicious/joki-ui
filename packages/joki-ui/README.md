@@ -32,7 +32,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
-| `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
+| `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`, `JokiMenuCheckboxItem`, `JokiMenuRadioGroup`, `JokiMenuRadioItem`                       | WAI-ARIA menu button                            |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
@@ -226,9 +226,23 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 | `anchor`       | `PlacementAnchor`     | trigger | What the menu opens beside instead, such as an element or the point a context menu was opened at |
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
 
-Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter or a click chooses it, and
-Escape or Tab closes the menu. `JokiMenuItem` takes `disabled` and emits `select`; choosing an item closes the menu.
-A disabled item stays focusable and carries `aria-disabled`.
+Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter, Space, or a click activates it,
+and Escape or Tab closes the menu. `JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and
+emits `select`; choosing an item closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable
+and carries `aria-disabled`.
+
+Checkable menu items:
+
+- `JokiMenuCheckboxItem` renders a `role="menuitemcheckbox"` item with `aria-checked` and
+  `data-state="checked" | "unchecked"`. Bind `v-model` to control it or pass `defaultChecked` (and optional `value`
+  key) when uncontrolled; uncontrolled state persists across menu close and reopen. `closeOnSelect` defaults to `false`
+  so the menu stays open while toggling filters, and the default slot receives `{ checked, disabled }`.
+- `JokiMenuRadioGroup` renders a `role="group"` container for single-choice `JokiMenuRadioItem` options. Bind
+  `v-model` (`string | null`) to control it or pass `defaultValue` (and optional `name` key) when uncontrolled;
+  `disabled` disables every radio in the group, and the default slot receives `{ value, disabled }`.
+- `JokiMenuRadioItem` requires `value` and renders a `role="menuitemradio"` item with `aria-checked` and
+  `data-state="checked" | "unchecked"`. `closeOnSelect` defaults to `false`, and the default slot receives
+  `{ checked, disabled }`.
 
 A context menu has no trigger: open it with `v-model:open`, pass the pointer position as `anchor` (any object with
 `getBoundingClientRect()`), and the element focus should return to as `returnFocus`.

@@ -232,4 +232,19 @@ describe("checkPattern", () => {
     expect(failure).toContain("End should set aria-valuenow to the maximum (10), but it's 5");
     expect(failure).toContain("Home should set aria-valuenow to the minimum (0)");
   });
+
+  test("a menu with missing aria-checked or two checked radios in one group fails", async () => {
+    const view = render(
+      markup(
+        '<div><button type="button" aria-haspopup="menu" aria-expanded="true" aria-controls="m-1">View</button><div id="m-1" role="menu"><button type="button" role="menuitemcheckbox" tabindex="-1">Sidebar</button><div role="group" aria-label="Sort"><button type="button" role="menuitemradio" aria-checked="true" tabindex="-1">Name</button><button type="button" role="menuitemradio" aria-checked="true" tabindex="-1">Date</button></div></div></div>',
+      ),
+    );
+    view.container.querySelector<HTMLElement>('[role="menuitemcheckbox"]')!.focus();
+    const failure = await checkPattern(view.container, "menu").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('button[role=menuitemcheckbox] "Sidebar": has no aria-checked');
+    expect(failure).toContain('div[role=group] "Sort": has 2 checked menuitemradio items; one is checked at most (APG menu).');
+  });
 });
