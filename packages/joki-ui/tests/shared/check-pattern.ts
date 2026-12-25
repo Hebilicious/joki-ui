@@ -10,6 +10,7 @@ import { cleanup } from "@joki-ui/vapor-testing";
 
 import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
+import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
@@ -22,6 +23,7 @@ export type Pattern =
   | "combobox"
   | "disclosure"
   | "progressbar"
+  | "radiogroup"
   | "tabs"
   | "tree";
 
@@ -33,6 +35,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   combobox,
   disclosure,
   progressbar,
+  radiogroup,
   tabs,
   tree,
 };
