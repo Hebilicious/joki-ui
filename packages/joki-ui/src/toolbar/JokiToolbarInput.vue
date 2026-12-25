@@ -2,7 +2,8 @@
 import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { callEventHandler, omitAttrs, ROVING_SCOPE } from "../shared/roving-scope.js";
+import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOOLBAR } from "./toolbar-context.js";
 import { fieldKeepsKey } from "./toolbar-fields.js";
 

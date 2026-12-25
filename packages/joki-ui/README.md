@@ -49,6 +49,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
+| `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
 
@@ -227,9 +228,10 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
 
 Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter, Space, or a click activates it,
-and Escape or Tab closes the menu. `JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and
-emits `select`; choosing an item closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable
-and carries `aria-disabled`.
+and Escape or Tab closes the menu. `JokiMenuTrigger` accepts `as` (`"button"`), `disabled`, and `focusableWhenDisabled`
+(defaults to `false` standalone and `true` inside `JokiToolbar`, where it joins the toolbar's roving focus).
+`JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and emits `select`; choosing an item
+closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable and carries `aria-disabled`.
 
 Checkable menu items:
 
@@ -657,7 +659,7 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `defaultPressed`          | `boolean` | `false`    | Initial pressed state when uncontrolled and standalone                        |
 | `value`                   | `string`  |            | Item key when used inside `JokiToggleGroup`                                   |
 | `disabled`                | `boolean` | `false`    | Prevents toggling; respects enclosing disabled `<fieldset>`                   |
-| `focusableWhenDisabled`   | `boolean` | `false`    | Keeps a disabled standalone toggle in tab order with `aria-disabled="true"`   |
+| `focusableWhenDisabled`   | `boolean` | `false` (`true` in group/toolbar) | Keeps a disabled toggle focusable with `aria-disabled="true"` instead of native `disabled` |
 | `as`                      | `string`  | `"button"` | Rendered element; non-buttons receive `role="button"` and Space/Enter support |
 
 | `JokiToggleGroup` prop / event | Type                         | Default        | Meaning                                                                    |
@@ -670,7 +672,7 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `orientation`                  | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` RTL-aware, or `ArrowUp`/`ArrowDown`) |
 | `loop`                         | `boolean`                    | `true`         | Wraps arrow navigation at both ends                                        |
 
-Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle.
+Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle. When placed inside `JokiToolbar` (or `JokiToolbarGroup`), `JokiToggleGroup` delegates roving navigation, `orientation`, and `loop` to the enclosing toolbar and inherits its disabled state.
 
 ### `JokiCheckbox` and `JokiCheckboxGroup`
 

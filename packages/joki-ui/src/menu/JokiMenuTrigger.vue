@@ -2,7 +2,8 @@
 import { computed, inject, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { callEventHandler, omitAttrs, ROVING_SCOPE } from "../shared/roving-scope.js";
+import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { MENU } from "./menu-context.js";
 
 defineOptions({ inheritAttrs: false });
