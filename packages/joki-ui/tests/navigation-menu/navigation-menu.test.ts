@@ -539,10 +539,12 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
 
   test("canceled or ignored ArrowDown does not leak stale panel focus into a later opening of the same item", async () => {
     const cancelValue = shallowRef<string | undefined>("guides");
+    const onUpdateModelValue = vi.fn();
     const canceledView = render(
       withProps(SiteNavMenu, () => ({
         cancelValue: cancelValue.value,
         openOnHover: false,
+        "onUpdate:modelValue": onUpdateModelValue,
       })),
     );
     const guides = within(canceledView.container).getByRole("button", { name: "Guides" });
@@ -550,12 +552,14 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     guides.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(guides.getAttribute("aria-expanded")).toBe("false");
+    expect(onUpdateModelValue).not.toHaveBeenCalled();
 
     cancelValue.value = undefined;
     await nextTick();
     await userEvent.click(guides);
     await nextTick();
     expect(guides.getAttribute("aria-expanded")).toBe("true");
+    expect(onUpdateModelValue).toHaveBeenCalledWith("guides");
     expect(document.activeElement).toBe(guides);
     canceledView.unmount();
 
