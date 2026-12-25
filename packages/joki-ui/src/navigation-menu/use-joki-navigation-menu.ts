@@ -217,7 +217,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     const controlled = options.modelValue() !== undefined;
     if (controlled) {
       const staged = { value: nextValue, opener: nextOpener, focusPanel };
-      actor.send({ type: "STAGE_CONTROLLED", ...staged });
+      actor.send({ type: "STAGE_CONTROLLED", staged });
       options.onUpdateModelValue(nextValue);
       queueMicrotask(() => {
         actor.send({ type: "CLEAR_CONTROLLED", expected: staged });

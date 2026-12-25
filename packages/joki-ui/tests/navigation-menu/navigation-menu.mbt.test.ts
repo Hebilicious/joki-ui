@@ -209,6 +209,16 @@ describe("JokiNavigationMenu model-based tests", () => {
               event.value === "products" &&
               snapshots.at(-1)!.context.openValue === null,
           ],
+          "hover opens and Escape closes while preserving outside focus": [
+            ({ event, snapshots }) =>
+              event.type === "HOVER_TRIGGER" &&
+              event.value === "products" &&
+              snapshots[0]!.context.focus.kind === "outside",
+            ({ event, snapshots }) =>
+              event.type === "ESCAPE" &&
+              snapshots.at(-1)!.context.openValue === null &&
+              snapshots.at(-1)!.context.focus.kind === "outside",
+          ],
           "hover opens and hover leave closes": [
             ({ event }) => event.type === "HOVER_TRIGGER" && event.value === "products",
             ({ event, snapshots }) =>

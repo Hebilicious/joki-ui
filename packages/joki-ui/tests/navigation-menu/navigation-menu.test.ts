@@ -1,7 +1,7 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, within, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
-import { nextTick } from "vue";
+import { nextTick, shallowRef } from "vue";
 
 import {
   JokiNavigationMenuContent,
@@ -537,19 +537,47 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     expect(viewport.hidden).toBe(true);
   });
 
-  test("valueChange details.cancel() prevents opening and does not leak pending ArrowDown focus", async () => {
-    const view = render(SiteNavMenu, { props: { cancelValue: "guides", openOnHover: false } });
-    const guides = screen.getByRole("button", { name: "Guides" });
-    const products = screen.getByRole("button", { name: "Products" });
+  test("canceled or ignored ArrowDown does not leak stale panel focus into a later opening of the same item", async () => {
+    const cancelValue = shallowRef<string | undefined>("guides");
+    const canceledView = render(
+      withProps(SiteNavMenu, () => ({
+        cancelValue: cancelValue.value,
+        openOnHover: false,
+      })),
+    );
+    const guides = within(canceledView.container).getByRole("button", { name: "Guides" });
 
     guides.focus();
     await userEvent.keyboard("{ArrowDown}");
     expect(guides.getAttribute("aria-expanded")).toBe("false");
-    expect(view.emitted("update:modelValue")).toBeUndefined();
 
-    await userEvent.click(products);
-    expect(products.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(products);
+    cancelValue.value = undefined;
+    await nextTick();
+    await userEvent.click(guides);
+    await nextTick();
+    expect(guides.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(guides);
+    canceledView.unmount();
+
+    const model = shallowRef<string | null>(null);
+    const controlledView = render(
+      withProps(SiteNavMenu, () => ({
+        modelValue: model.value,
+        openOnHover: false,
+      })),
+    );
+    const controlledGuides = within(controlledView.container).getByRole("button", { name: "Guides" });
+    controlledGuides.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await nextTick();
+    expect(controlledGuides.getAttribute("aria-expanded")).toBe("false");
+
+    model.value = "guides";
+    await nextTick();
+    await nextTick();
+    expect(controlledGuides.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(controlledGuides);
+    controlledView.unmount();
   });
 
   test("controlled null modelValue stays closed despite defaultValue, and ArrowDown focuses keepMounted standalone content", async () => {

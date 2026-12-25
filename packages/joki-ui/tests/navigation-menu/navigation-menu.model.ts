@@ -208,17 +208,17 @@ export const navigationMenuModel = setup({
             },
           };
         },
-        ESCAPE: ({ context }) => {
-          if (context.focus.kind === "outside") return {};
-          return {
-            target: "closed",
-            context: {
-              openValue: null,
-              opener: null,
-              focus: { kind: "top", item: context.openValue! },
-            },
-          };
-        },
+        ESCAPE: ({ context }) => ({
+          target: "closed",
+          context: {
+            openValue: null,
+            opener: null,
+            focus:
+              context.focus.kind === "outside"
+                ? { kind: "outside" }
+                : { kind: "top", item: context.openValue! },
+          },
+        }),
         CLICK_PANEL_LINK: () => ({
           target: "closed",
           context: {

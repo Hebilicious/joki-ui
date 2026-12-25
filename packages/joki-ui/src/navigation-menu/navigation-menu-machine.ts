@@ -111,7 +111,7 @@ export const navigationMenuMachine = setup({
       OPEN: types<OpenPayload>(),
       CLOSE: types<{}>(),
       UPGRADE_OPENER: types<{ readonly opener: NavigationMenuOpener; readonly focusPanel?: boolean }>(),
-      STAGE_CONTROLLED: types<PendingControlledChange>(),
+      STAGE_CONTROLLED: types<{ readonly staged: PendingControlledChange }>(),
       CLEAR_CONTROLLED: types<{ readonly expected: PendingControlledChange }>(),
       SYNC_VALUE: types<SyncPayload>(),
       FULFILL_PENDING_FOCUS: types<{}>(),
@@ -139,11 +139,7 @@ export const navigationMenuMachine = setup({
     STAGE_CONTROLLED: ({ context, event }) => ({
       context: {
         ...context,
-        pendingControlled: {
-          value: event.value,
-          opener: event.opener,
-          focusPanel: event.focusPanel,
-        },
+        pendingControlled: event.staged,
       },
     }),
     CLEAR_CONTROLLED: ({ context, event }) =>
