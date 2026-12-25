@@ -32,7 +32,8 @@ const FOCUSABLE = [
 
 function tabStops(dialog: HTMLDialogElement): HTMLElement[] {
   return [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (element) => element.tabIndex >= 0 && element.checkVisibility() && !element.closest("[inert]"),
+    (element) =>
+      element.tabIndex >= 0 && !element.matches(":disabled") && element.checkVisibility() && !element.closest("[inert]"),
   );
 }
 

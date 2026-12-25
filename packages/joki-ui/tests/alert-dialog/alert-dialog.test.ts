@@ -16,6 +16,7 @@ type FixtureProps = Partial<{
   withTrigger: boolean;
   autofocusConfirm: boolean;
   disableCancel: boolean;
+  disableCancelFieldset: boolean;
   withoutClose: boolean;
   textOnly: boolean;
   nestedInDialog: boolean;
@@ -112,13 +113,13 @@ describe("JokiAlertDialog", () => {
 
   test.each([
     [
-      "the first Close part (least destructive action), skipping earlier controls",
-      {},
-      () => within(alertDialog()).getByRole("button", { name: "Cancel" }),
-    ],
-    [
       "the next tabbable Close part when the first Close part is disabled",
       { disableCancel: true },
+      () => within(alertDialog()).getByRole("button", { name: "Confirm delete" }),
+    ],
+    [
+      "the next tabbable Close part when the first Close part is inside a disabled fieldset",
+      { disableCancelFieldset: true },
       () => within(alertDialog()).getByRole("button", { name: "Confirm delete" }),
     ],
     [

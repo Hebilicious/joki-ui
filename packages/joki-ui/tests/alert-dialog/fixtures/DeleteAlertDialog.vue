@@ -18,6 +18,7 @@ const props = withDefaults(
     readonly withTrigger?: boolean;
     readonly autofocusConfirm?: boolean;
     readonly disableCancel?: boolean;
+    readonly disableCancelFieldset?: boolean;
     readonly withoutClose?: boolean;
     readonly textOnly?: boolean;
     readonly nestedInDialog?: boolean;
@@ -27,6 +28,7 @@ const props = withDefaults(
     withTrigger: true,
     autofocusConfirm: false,
     disableCancel: false,
+    disableCancelFieldset: false,
     withoutClose: false,
     textOnly: false,
     nestedInDialog: false,
@@ -68,7 +70,9 @@ const triggerRef = useTemplateRef<InstanceType<typeof JokiAlertDialogTrigger>>("
           <label>Confirm name <input type="text" /></label>
           <button type="button">Erase logs</button>
           <template v-if="!props.withoutClose">
-            <JokiAlertDialogClose :disabled="props.disableCancel || undefined">Cancel</JokiAlertDialogClose>
+            <fieldset :disabled="props.disableCancelFieldset || undefined">
+              <JokiAlertDialogClose :disabled="props.disableCancel || undefined">Cancel</JokiAlertDialogClose>
+            </fieldset>
             <JokiAlertDialogClose :autofocus="props.autofocusConfirm || undefined">Confirm delete</JokiAlertDialogClose>
           </template>
         </template>
