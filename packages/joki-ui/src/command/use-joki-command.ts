@@ -123,7 +123,7 @@ export function useJokiCommand(options: JokiCommandOptions) {
           const currentPending = actor.getSnapshot().context.pending;
           if (currentPending !== recorded) return;
           actor.send({ type: "SYNC_EXPIRED", expected: recorded });
-          if (nextQuery !== undefined && readQuery() === recorded.appliedQuery) {
+          if (recorded.appliedQuery !== recorded.previousQuery && readQuery() === recorded.appliedQuery) {
             writeQuery(recorded.previousQuery);
           }
         });

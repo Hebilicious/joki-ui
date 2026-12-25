@@ -89,14 +89,17 @@ export const commandPagesMachine = setup({
     pending: null,
   }),
   on: {
-    PUSH: ({ context, event }) => ({
-      target: ".nested",
-      context: {
-        pages: [...context.pages, event.page],
-        queries: [...context.queries.slice(0, context.pages.length), event.query],
-        pending: null,
-      },
-    }),
+    PUSH: ({ context, event }) => {
+      const { pages, queries } = effectivePageState(context);
+      return {
+        target: ".nested",
+        context: {
+          pages: [...pages, event.page],
+          queries: [...queries.slice(0, pages.length), event.query],
+          pending: null,
+        },
+      };
+    },
     SET_PAGES: ({ context, event }) => {
       if (samePages(context.pages, event.pages)) return {};
       const nextPages = [...event.pages];
@@ -170,6 +173,19 @@ export const commandPagesMachine = setup({
     },
     awaiting: {
       on: {
+        POP: ({ context }) => {
+          const { pages, queries } = effectivePageState(context);
+          if (pages.length === 0) return {};
+          const nextPages = pages.slice(0, -1);
+          return {
+            target: nextPages.length === 0 ? "root" : "nested",
+            context: {
+              pages: nextPages,
+              queries: queries.slice(0, nextPages.length),
+              pending: null,
+            },
+          };
+        },
         SYNC_EXPIRED: ({ context, event }) =>
           context.pending === event.expected
             ? {
