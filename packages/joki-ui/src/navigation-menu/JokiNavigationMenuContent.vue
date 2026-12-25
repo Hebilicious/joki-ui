@@ -6,7 +6,7 @@ import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
-import { createHiddenCollapse } from "./navigation-menu-dom.js";
+import { HIDDEN_COLLAPSE_STYLES } from "./navigation-menu-dom.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -34,7 +34,7 @@ const contentRef = useTemplateRef<HTMLElement>("content");
 const presence = usePresence({
   open: isOpen,
   element: contentRef,
-  onExitComplete: () => menu.onContentExitComplete(itemValue.value),
+  onExitComplete: () => menu.onContentExitComplete(),
 });
 
 const kept = computed(() => props.keepMounted || props.hiddenUntilFound);
@@ -43,6 +43,7 @@ const shown = computed(() => isOpen.value || presence.present.value || inViewpor
 const shouldRender = computed(() => shown.value || kept.value);
 const standalone = computed(() => !menu.hasViewport.value);
 const motion = computed(() => menu.contentMotion(itemValue.value));
+const hiddenCollapsed = computed(() => props.hiddenUntilFound && !shown.value && !inViewport.value);
 
 useAnchoredPlacement(
   () => menu.triggerOf(itemValue.value),
@@ -111,40 +112,8 @@ watch(
   },
 );
 
-let collapseCleanup: (() => void) | undefined;
-watch(
-  [contentRef, () => props.hiddenUntilFound && !shown.value && !inViewport.value],
-  ([el, shouldCollapse]) => {
-    collapseCleanup?.();
-    collapseCleanup = undefined;
-    if (el === null || !props.hiddenUntilFound) return;
-    const collapse = createHiddenCollapse(el);
-    collapse.apply(shouldCollapse);
-    collapseCleanup = () => collapse.release();
-  },
-  { immediate: true, flush: "post" },
-);
-
-let stopBeforeMatch: (() => void) | undefined;
-watch(
-  [contentRef, () => props.hiddenUntilFound],
-  ([el, findable]) => {
-    stopBeforeMatch?.();
-    stopBeforeMatch = undefined;
-    if (el === null || !findable) return;
-    const onBeforeMatch = (event: Event) => {
-      menu.openItem(itemValue.value, "find-in-page", "imperative", event);
-    };
-    el.addEventListener("beforematch", onBeforeMatch);
-    stopBeforeMatch = () => el.removeEventListener("beforematch", onBeforeMatch);
-  },
-  { immediate: true, flush: "sync" },
-);
-
 onBeforeUnmount(() => {
   stopObservingSize?.();
-  collapseCleanup?.();
-  stopBeforeMatch?.();
   menu.registerContent(itemValue.value, null);
   menu.setContentPresent(itemValue.value, false);
 });
@@ -160,6 +129,9 @@ const bindings = computed(() => ({
   tabindex: standalone.value ? -1 : undefined,
   popover: standalone.value ? "manual" : undefined,
   "data-joki-panel": standalone.value ? "" : undefined,
+  onBeforematch: props.hiddenUntilFound
+    ? (event: Event) => menu.openItem(itemValue.value, "find-in-page", "imperative", event)
+    : undefined,
   onKeydown: (event: KeyboardEvent) => {
     if (standalone.value && contentRef.value !== null) {
       menu.onSurfaceKeydown(event, contentRef.value);
@@ -179,7 +151,11 @@ const bindings = computed(() => ({
 
 <template>
   <Teleport v-if="shouldRender" :to="menu.viewportEl.value ?? 'body'" :disabled="!inViewport">
-    <component :is="props.as" ref="content" v-bind="mergeProps(bindings, attrs)">
+    <component
+      :is="props.as"
+      ref="content"
+      v-bind="mergeProps(bindings, attrs, hiddenCollapsed ? { style: HIDDEN_COLLAPSE_STYLES } : {})"
+    >
       <slot :open="isOpen" :motion="motion" :orientation="menu.orientation.value" />
     </component>
   </Teleport>

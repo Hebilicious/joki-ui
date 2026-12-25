@@ -11,7 +11,7 @@ import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from "vue";
 import { createHoverIntent, createHoverWarmGroup, createSafeArea, type HoverPoint } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import { isRightToLeft } from "../shared/roving-focus.js";
+import { isRightToLeft, moveIndex, rovingStep } from "../shared/roving-focus.js";
 import {
   createViewportSize,
   documentOrder,
@@ -26,8 +26,6 @@ import {
   listKey,
   motionOf,
   opensElsewhere,
-  panelKey,
-  stepIndex,
   type NavigationMenuMotion,
   type NavigationMenuOrientation,
 } from "./navigation-menu-keyboard.js";
@@ -86,7 +84,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   const previous = computed(() => snapshot.value.context.previous);
   const forward = computed(() => snapshot.value.context.forward);
   const opener = computed(() => snapshot.value.context.opener);
-  const exiting = computed(() => snapshot.value.context.exiting);
   const pendingFocus = computed(() => snapshot.value.context.pendingFocus);
   const open = computed(() => value.value !== null);
   const orientation = computed(() => options.orientation());
@@ -166,14 +163,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     for (const update of indicatorUpdaters) update();
   }
 
-  function stopHover(): void {
-    const state = hoverIntent.state;
-    if (state === "opening" || state === "bridging" || state === "closing") {
-      hoverIntent.clear();
-    }
-    safeArea.stop();
-  }
-
   function syncHoverClosed(): void {
     if (hoverIntent.state !== "idle") hoverIntent.syncOpen(false);
   }
@@ -231,7 +220,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
           value: nextValue,
           opener: nextOpener,
           order: orderedTriggerKeys(),
-          hasViewport: hasViewport.value,
           focusPanel,
         });
       }
@@ -418,12 +406,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
 
   function onTriggerKeydown(key: string, event: KeyboardEvent): void {
     if (!ownsNavigationEvent(options.id, event)) return;
-    if (event.key === "Escape" && value.value === key) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeMenu("escape-key", event, true);
-      return;
-    }
     if (event.key === "Tab" && !event.shiftKey && value.value === key) {
       const content = contentOf(key);
       const trigger = triggerOf(key);
@@ -449,7 +431,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     if (step === undefined) return;
     if (step !== "enter") {
       event.preventDefault();
-      items[stepIndex(index, step, items.length)]?.focus({ preventScroll: true });
+      items[moveIndex(index, step, items.length, false)]?.focus({ preventScroll: true });
       return;
     }
     const triggerMatch = [...triggers.entries()].find(([, entry]) => entry.element === items[index]);
@@ -490,7 +472,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       }
     }
     if (isModified(event) || isEditableField(event)) return;
-    const step = panelKey(event.key, isRightToLeft(surface));
+    const step = rovingStep(event.key, "both", isRightToLeft(surface));
     if (step === undefined) return;
     const openContent = contentOf(value.value) ?? surface;
     const stops = tabbables(openContent);
@@ -499,7 +481,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     const index = stops.findIndex((stop) => stop === target || stop.contains(target));
     if (index === -1) return;
     event.preventDefault();
-    stops[stepIndex(index, step, stops.length)]?.focus({ preventScroll: true });
+    stops[moveIndex(index, step, stops.length, false)]?.focus({ preventScroll: true });
   }
 
   function onRootKeydown(event: KeyboardEvent): void {
@@ -646,8 +628,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     };
   }
 
-  function onContentExitComplete(key: string): void {
-    actor.send({ type: "CONTENT_EXIT_COMPLETE", value: key });
+  function onContentExitComplete(): void {
     if (!hasViewport.value && value.value === null) {
       commitOpenChangeComplete(false);
     }
@@ -664,7 +645,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     if (!viewportPresent.value && value.value !== key) return false;
     return (
       value.value === key ||
-      exiting.value.includes(key) ||
       contentPresent ||
       (value.value === null && active.value === key && viewportPresent.value)
     );
@@ -713,7 +693,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
         type: "SYNC_VALUE",
         value: next,
         order: orderedTriggerKeys(),
-        hasViewport: hasViewport.value,
       });
       if (next === null) {
         syncHoverClosed();
@@ -777,7 +756,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       document.removeEventListener("pointerdown", onDocumentPointerDown, true);
       document.removeEventListener("keydown", onDocumentKeydown);
     }
-    stopHover();
+    safeArea.stop();
     hoverIntent.dispose();
     viewportSize.disconnect();
   });
@@ -785,11 +764,9 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   return {
     id: options.id,
     value,
-    active,
     open,
     orientation,
     nested,
-    mounted,
     rootEl,
     listEl,
     viewportEl,
@@ -813,7 +790,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     unregisterLink,
     registerIndicator,
     openItem,
-    closeMenu,
     closeForLink,
     onTriggerPointerEnter,
     onTriggerPointerMove,

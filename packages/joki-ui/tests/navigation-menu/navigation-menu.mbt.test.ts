@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
-import ControlledNavMenu from "./fixtures/ControlledNavMenu.vue";
+import SiteNavMenu from "./fixtures/SiteNavMenu.vue";
 import { navigationMenuModel, type NavTriggerKey, type TopLevelStop } from "./navigation-menu.model.ts";
 
 interface NavObservation {
@@ -31,8 +31,11 @@ function createNavMenuSut() {
       await userEvent.unhover(document.body);
       const model = shallowRef<string | null>(null);
       const view = render(
-        withProps(ControlledNavMenu, () => ({
+        withProps(SiteNavMenu, () => ({
           modelValue: model.value,
+          delay: 0,
+          closeDelay: 0,
+          disabledTrigger: true,
           "onUpdate:modelValue": (next: string | null) => {
             model.value = next;
           },
@@ -41,7 +44,7 @@ function createNavMenuSut() {
 
       const triggerEl = (key: NavTriggerKey) => screen.getByRole("button", { name: TRIGGER_LABELS[key] });
       const pricingLink = () => screen.getByRole("link", { name: "Pricing" });
-      const outsideEl = () => screen.getByRole("button", { name: "Outside" });
+      const outsideEl = () => screen.getByRole("button", { name: "After" });
       const topEl = (item: TopLevelStop) => (item === "pricing" ? pricingLink() : triggerEl(item));
 
       return {

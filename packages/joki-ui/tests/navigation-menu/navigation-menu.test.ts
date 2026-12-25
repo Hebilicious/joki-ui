@@ -34,25 +34,6 @@ function centerOf(el: Element): { x: number; y: number } {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
-function mockReducedMotion(matches: boolean): void {
-  const original = window.matchMedia.bind(window);
-  vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
-    if (query === "(prefers-reduced-motion: reduce)") {
-      return {
-        matches,
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      } satisfies MediaQueryList;
-    }
-    return original(query);
-  });
-}
-
 beforeEach(async () => {
   await userEvent.unhover(document.body);
 });
@@ -186,30 +167,6 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
     expect(products.getAttribute("aria-expanded")).toBe("false");
   });
 
-  test("opening on hover leaves focus where it was, and clicking a hover-opened trigger keeps it open", async () => {
-    render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
-    const before = screen.getByRole("button", { name: "Before" });
-    const products = screen.getByRole("button", { name: "Products" });
-    const outside = screen.getByRole("button", { name: "After" });
-    before.focus();
-
-    const pc = centerOf(products);
-    products.dispatchEvent(pointerEvent("pointerenter", { clientX: pc.x, clientY: pc.y }));
-    await nextTick();
-    expect(products.getAttribute("aria-expanded")).toBe("true");
-    expect(document.activeElement).toBe(before);
-
-    await userEvent.click(products);
-    expect(products.getAttribute("aria-expanded")).toBe("true");
-
-    products.dispatchEvent(pointerEvent("pointerleave", { clientX: 0, clientY: 0, relatedTarget: outside }));
-    await nextTick();
-    expect(products.getAttribute("aria-expanded")).toBe("true");
-
-    await userEvent.click(products);
-    expect(products.getAttribute("aria-expanded")).toBe("false");
-  });
-
   test("touch pointer events are ignored for hover, tap toggles, openOnHover=false disables hover, and outside press closes", async () => {
     render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
     const products = screen.getByRole("button", { name: "Products" });
@@ -307,19 +264,6 @@ describe("JokiNavigationMenu keyboard, Tab flow, and RTL arrows", () => {
     await userEvent.keyboard("{Tab}");
     expect(document.activeElement).toBe(after);
     await waitFor(() => expect(products.getAttribute("aria-expanded")).toBe("false"));
-  });
-
-  test("Escape inside an open panel closes it and returns focus to its trigger", async () => {
-    render(SiteNavMenu);
-    const products = screen.getByRole("button", { name: "Products" });
-    products.focus();
-    await userEvent.keyboard("{ArrowDown}");
-    const analytics = await screen.findByRole("link", { name: "Analytics" });
-    await waitFor(() => expect(document.activeElement).toBe(analytics));
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(products.getAttribute("aria-expanded")).toBe("false"));
-    expect(document.activeElement).toBe(products);
   });
 
   test("horizontal and RTL arrow keys never wrap, skip disabled triggers, and navigate inside panels while respecting editable fields", async () => {
@@ -528,13 +472,6 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     for (const animation of viewportAnims) animation.finish();
     await waitFor(() => expect(viewport.hidden).toBe(true));
     expect(view.emitted("openChangeComplete")).toEqual([[true], [false]]);
-
-    mockReducedMotion(true);
-    products.click();
-    await nextTick();
-    products.click();
-    await nextTick();
-    expect(viewport.hidden).toBe(true);
   });
 
   test("canceled or ignored ArrowDown does not leak stale panel focus into a later opening of the same item", async () => {

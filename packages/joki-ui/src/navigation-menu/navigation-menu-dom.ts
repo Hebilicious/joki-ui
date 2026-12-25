@@ -78,13 +78,6 @@ function frameOf(element: HTMLElement): { readonly width: number; readonly heigh
   };
 }
 
-function layoutSize(element: HTMLElement): { readonly width: number; readonly height: number } {
-  return {
-    width: element.offsetWidth,
-    height: element.offsetHeight,
-  };
-}
-
 export function createViewportSize(config: {
   readonly viewport: () => HTMLElement | null;
   readonly content: () => HTMLElement | null;
@@ -118,7 +111,6 @@ export function createViewportSize(config: {
         });
 
   return {
-    write,
     observe(element: HTMLElement): () => void {
       resize?.observe(element);
       return () => {
@@ -127,7 +119,7 @@ export function createViewportSize(config: {
       };
     },
     measure(element: HTMLElement): void {
-      sizes.set(element, layoutSize(element));
+      sizes.set(element, { width: element.offsetWidth, height: element.offsetHeight });
       write();
     },
     disconnect(): void {
@@ -277,40 +269,12 @@ export function bindIndicatorElement(
   };
 }
 
-const COLLAPSED_STYLES: Readonly<Record<string, string>> = {
+export const HIDDEN_COLLAPSE_STYLES: Readonly<Record<string, string>> = {
   position: "absolute",
   width: "0",
   height: "0",
   padding: "0",
-  "border-width": "0",
+  borderWidth: "0",
   overflow: "hidden",
-  "pointer-events": "none",
+  pointerEvents: "none",
 };
-
-export function createHiddenCollapse(element: HTMLElement) {
-  const saved = new Map<string, { readonly before: string; readonly after: string }>();
-
-  function release(): void {
-    for (const [name, { before, after }] of saved) {
-      if (element.style.getPropertyValue(name) !== after) continue;
-      if (before) element.style.setProperty(name, before);
-      else element.style.removeProperty(name);
-    }
-    saved.clear();
-  }
-
-  function apply(collapsed: boolean): void {
-    if (collapsed === (saved.size > 0)) return;
-    if (!collapsed) {
-      release();
-      return;
-    }
-    for (const [name, value] of Object.entries(COLLAPSED_STYLES)) {
-      const before = element.style.getPropertyValue(name);
-      element.style.setProperty(name, value);
-      saved.set(name, { before, after: element.style.getPropertyValue(name) });
-    }
-  }
-
-  return { apply, release };
-}

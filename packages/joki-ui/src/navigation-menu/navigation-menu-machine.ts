@@ -36,7 +36,6 @@ export interface NavigationMenuMachineContext {
   readonly previous: string | null;
   readonly forward: boolean | null;
   readonly opener: NavigationMenuOpener | null;
-  readonly exiting: readonly string[];
   readonly pendingFocus: string | null;
   readonly pendingControlled: PendingControlledChange | null;
   readonly reportedOpen: boolean;
@@ -47,14 +46,12 @@ interface OpenPayload {
   readonly value: string;
   readonly opener: NavigationMenuOpener;
   readonly order: readonly string[];
-  readonly hasViewport: boolean;
   readonly focusPanel?: boolean;
 }
 
 interface SyncPayload {
   readonly value: string | null;
   readonly order: readonly string[];
-  readonly hasViewport: boolean;
 }
 
 function transitionToOpen(
@@ -73,10 +70,6 @@ function transitionToOpen(
   }
   const switching = from !== null;
   const forward = switching ? payload.order.indexOf(payload.value) > payload.order.indexOf(from) : null;
-  const exiting = [
-    ...context.exiting.filter((key) => key !== payload.value && key !== from),
-    ...(switching && payload.hasViewport ? [from] : []),
-  ];
   return {
     ...context,
     value: payload.value,
@@ -84,7 +77,6 @@ function transitionToOpen(
     previous: switching ? from : null,
     forward,
     opener: payload.opener,
-    exiting,
     pendingFocus,
     pendingControlled: null,
     openedSinceClose: switching ? context.openedSinceClose : true,
@@ -115,7 +107,6 @@ export const navigationMenuMachine = setup({
       CLEAR_CONTROLLED: types<{ readonly expected: PendingControlledChange }>(),
       SYNC_VALUE: types<SyncPayload>(),
       FULFILL_PENDING_FOCUS: types<{}>(),
-      CONTENT_EXIT_COMPLETE: types<{ readonly value: string }>(),
       VIEWPORT_EXIT_COMPLETE: types<{}>(),
       MARK_REPORTED: types<{ readonly open: boolean }>(),
     },
@@ -129,7 +120,6 @@ export const navigationMenuMachine = setup({
     previous: null,
     forward: null,
     opener: input.initialValue !== null ? "imperative" : null,
-    exiting: [],
     pendingFocus: null,
     pendingControlled: null,
     reportedOpen: input.initialValue !== null,
@@ -148,12 +138,6 @@ export const navigationMenuMachine = setup({
         : {},
     FULFILL_PENDING_FOCUS: ({ context }) =>
       context.pendingFocus !== null ? { context: { ...context, pendingFocus: null } } : {},
-    CONTENT_EXIT_COMPLETE: ({ context, event }) => ({
-      context: {
-        ...context,
-        exiting: context.exiting.filter((key) => key !== event.value),
-      },
-    }),
     MARK_REPORTED: ({ context, event }) => ({
       context: {
         ...context,
@@ -180,7 +164,6 @@ export const navigationMenuMachine = setup({
           value: event.value,
           opener: staged?.opener ?? "imperative",
           order: event.order,
-          hasViewport: event.hasViewport,
           focusPanel: staged?.focusPanel ?? false,
         }),
       };
@@ -198,7 +181,6 @@ export const navigationMenuMachine = setup({
           context: {
             ...context,
             active: null,
-            exiting: [],
           },
         }),
       },
