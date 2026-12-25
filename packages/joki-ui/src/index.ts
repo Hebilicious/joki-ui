@@ -57,6 +57,8 @@ export { default as JokiSelectList } from "./select/JokiSelectList.vue";
 export { default as JokiSelectOption } from "./select/JokiSelectOption.vue";
 export { default as JokiSelectSearch } from "./select/JokiSelectSearch.vue";
 export { default as JokiSelectTrigger } from "./select/JokiSelectTrigger.vue";
+export { default as JokiSwitch } from "./switch/JokiSwitch.vue";
+export { default as JokiSwitchThumb } from "./switch/JokiSwitchThumb.vue";
 export { default as JokiTabs } from "./tabs/JokiTabs.vue";
 export { default as JokiTabsList } from "./tabs/JokiTabsList.vue";
 export { default as JokiTabsPanel } from "./tabs/JokiTabsPanel.vue";

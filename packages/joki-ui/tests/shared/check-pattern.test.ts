@@ -109,4 +109,18 @@ describe("checkPattern", () => {
     expect(failure).toContain("has 2 checked radios; one is checked at most (APG radio group).");
     expect(failure).toContain("ArrowDown should move focus to the next radio");
   });
+
+  test("a switch without aria-checked or whose Space changes nothing fails", async () => {
+    const view = render(
+      markup(
+        '<div><button type="button" role="switch">Wi-Fi</button><button type="button" role="switch" aria-checked="false">Airplane</button></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "switch").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('button[role=switch] "Wi-Fi": has no aria-checked');
+    expect(failure).toContain('button[role=switch] "Airplane": Space should change aria-checked from "false"');
+  });
 });
