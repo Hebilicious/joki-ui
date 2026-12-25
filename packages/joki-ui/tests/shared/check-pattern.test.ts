@@ -277,4 +277,20 @@ describe("checkPattern", () => {
     expect(failure).toContain("has 2 tab stops");
     expect(failure).toContain("ArrowRight should move focus to the next item");
   });
+
+  test("a trigger-menu with textbox aria-expanded, missing autocomplete, or inert ArrowDown/Escape fails", async () => {
+    const broken = render(
+      markup(
+        '<div><textarea aria-label="Message" aria-expanded="true" aria-haspopup="listbox" aria-controls="tm-list"></textarea><div id="tm-list" role="listbox"><div id="tm-o1" role="option" aria-selected="true">Alice</div><div id="tm-o2" role="option" aria-selected="false">Bob</div></div></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "trigger-menu").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('has no aria-autocomplete="list"');
+    expect(failure).toContain("is a textbox and must not carry aria-expanded");
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("ArrowDown should make an option active with aria-activedescendant");
+  });
 });

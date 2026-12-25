@@ -212,6 +212,34 @@ export { default as JokiTooltipTrigger } from "./tooltip/JokiTooltipTrigger.vue"
 export type { TooltipType } from "./tooltip/use-joki-tooltip.js";
 export { default as JokiTree } from "./tree/JokiTree.vue";
 export type { JokiTreeItemData } from "./tree/tree-context.js";
+export { default as JokiTriggerMenu } from "./trigger-menu/JokiTriggerMenu.vue";
+export { default as JokiTriggerMenuContent } from "./trigger-menu/JokiTriggerMenuContent.vue";
+export { default as JokiTriggerMenuEmpty } from "./trigger-menu/JokiTriggerMenuEmpty.vue";
+export { default as JokiTriggerMenuInput } from "./trigger-menu/JokiTriggerMenuInput.vue";
+export { default as JokiTriggerMenuItem } from "./trigger-menu/JokiTriggerMenuItem.vue";
+export { default as JokiTriggerMenuList } from "./trigger-menu/JokiTriggerMenuList.vue";
+export { default as JokiTriggerMenuStatus } from "./trigger-menu/JokiTriggerMenuStatus.vue";
+export type {
+  AsyncTriggerDefinition,
+  JokiTriggerMenuItemData,
+  StaticTriggerDefinition,
+  TriggerDefinition,
+  TriggerMenuOpenChangeDetails,
+  TriggerMenuQueryChangeDetails,
+  TriggerMenuSelectDetails,
+} from "./trigger-menu/trigger-context.js";
+export type {
+  TriggerBoundary,
+  TriggerFilter,
+  TriggerMatch,
+  TriggerRule,
+} from "./trigger-menu/trigger-match.js";
+export type {
+  TriggerItemsLoader,
+  TriggerMenuAsyncStatus,
+  TriggerMenuOpenChangeReason,
+  TriggerMenuQueryChangeReason,
+} from "./trigger-menu/trigger-menu-machine.js";
 export type { JokiSelectItem } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";

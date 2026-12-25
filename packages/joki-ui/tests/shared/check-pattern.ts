@@ -22,6 +22,7 @@ import { toggleGroupPattern, togglePattern } from "./support/toggle-pattern.ts";
 import { toolbarPattern } from "./support/toolbar-pattern.ts";
 import { tooltipPattern } from "./support/tooltip-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
+import { triggerMenu } from "./support/trigger-menu-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
@@ -46,7 +47,8 @@ export type Pattern =
   | "toggle-group"
   | "toolbar"
   | "tooltip"
-  | "tree";
+  | "tree"
+  | "trigger-menu";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   accordion,
@@ -70,6 +72,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   toolbar: toolbarPattern,
   tooltip: tooltipPattern,
   tree,
+  "trigger-menu": triggerMenu,
 };
 
 /**
