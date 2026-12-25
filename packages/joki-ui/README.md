@@ -158,11 +158,9 @@ An outside press or Escape closes the panel, and focus returns to the trigger.
 | `v-model:open` | `boolean`                                    | `false`  | Whether the preview card is open                                                    |
 | `placement`    | `PlacementOptions`                           | `{}`     | Where the card sits beside the trigger (defaults to `bottom`, `center`)             |
 | `role`         | `"region" \| "dialog"`                       | `"region"` | Landmark role of the preview card                                                 |
-| `openDelay`    | `number`                                     | `600`    | Milliseconds before resting hover opens the card                                    |
-| `closeDelay`   | `number`                                     | `300`    | Milliseconds before leaving the trigger and card closes it                          |
-| `focusDelay`   | `number`                                     | `openDelay` | Milliseconds before keyboard focus on the trigger opens the card                 |
-| `disabled`     | `boolean`                                    | `false`  | Stops the card from opening while keeping the trigger working as a link             |
-| `@open-change` | `(open: boolean, reason: HoverCardOpenChangeReason)` |    | Reports each open and close with its reason                                         |
+| `openDelay`    | `number`               | `600`      | Milliseconds before resting hover or keyboard focus opens the card  |
+| `closeDelay`   | `number`               | `300`      | Milliseconds before leaving the trigger and card closes it          |
+| `disabled`     | `boolean`              | `false`    | Stops the card from opening while keeping the trigger working as a link |
 
 `JokiHoverCardTrigger` renders an `<a>` by default (takes `as`) so clicking or pressing Enter follows the link.
 Hovering with a pointer (touch is ignored) or moving keyboard focus onto the trigger opens `JokiHoverCardContent`

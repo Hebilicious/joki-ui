@@ -10,18 +10,11 @@
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { useActorRef } from "@xstate/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
-import { createActor, createCallbackLogic, setup, types } from "xstate";
 import { useJokiPopover } from "../popover/use-joki-popover.js";
-import {
-  createHoverIntent,
-  HOVER_CARD_HOVER_PRESET,
-  type HoverCloseDetails,
-} from "../shared/hover-intent.js";
+import { createHoverIntent, HOVER_CARD_HOVER_PRESET } from "../shared/hover-intent.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import type { HoverCardOpenChangeReason } from "./hover-card-context.js";
 
 export interface JokiHoverCardOptions {
   readonly open: Ref<boolean>;
@@ -31,10 +24,8 @@ export interface JokiHoverCardOptions {
   readonly role?: MaybeRefOrGetter<"region" | "dialog">;
   readonly openDelay?: MaybeRefOrGetter<number>;
   readonly closeDelay?: MaybeRefOrGetter<number>;
-  readonly focusDelay?: MaybeRefOrGetter<number | undefined>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
   readonly panelId?: string;
-  readonly onOpenChange?: (open: boolean, reason: HoverCardOpenChangeReason) => void;
 }
 
 const TABBABLE_SELECTOR = [
@@ -51,62 +42,9 @@ const TABBABLE_SELECTOR = [
 
 const MODIFIER_KEYS = /^(Meta|Control|Alt|Shift)$/;
 
-const modalityMachine = setup({
-  schemas: {
-    events: {
-      KEY_NAV: types<{}>(),
-      POINTER: types<{}>(),
-      WINDOW_BLUR: types<{}>(),
-      RESTORE_START: types<{}>(),
-      RESTORE_END: types<{}>(),
-    },
-  },
-}).createMachine({
-  id: "hoverCardModality" as const,
-  initial: "pointer",
-  states: {
-    pointer: {
-      on: {
-        KEY_NAV: () => ({ target: "keyboard" }),
-        POINTER: () => ({}),
-        WINDOW_BLUR: () => ({ target: "windowAway" }),
-        RESTORE_START: () => ({ target: "restoring" }),
-        RESTORE_END: () => ({}),
-      },
-    },
-    keyboard: {
-      on: {
-        KEY_NAV: () => ({}),
-        POINTER: () => ({ target: "pointer" }),
-        WINDOW_BLUR: () => ({ target: "windowAway" }),
-        RESTORE_START: () => ({ target: "restoring" }),
-        RESTORE_END: () => ({}),
-      },
-    },
-    windowAway: {
-      on: {
-        KEY_NAV: () => ({ target: "keyboard" }),
-        POINTER: () => ({ target: "pointer" }),
-        WINDOW_BLUR: () => ({}),
-        RESTORE_START: () => ({ target: "restoring" }),
-        RESTORE_END: () => ({}),
-      },
-    },
-    restoring: {
-      on: {
-        KEY_NAV: () => ({}),
-        POINTER: () => ({}),
-        WINDOW_BLUR: () => ({}),
-        RESTORE_START: () => ({}),
-        RESTORE_END: () => ({ target: "pointer" }),
-      },
-    },
-  },
-});
-
 interface ModalityTracker {
   count: number;
-  readonly actor: ReturnType<typeof createActor<typeof modalityMachine>>;
+  keyboard: boolean;
   readonly onKeydown: (event: KeyboardEvent) => void;
   readonly onPointer: () => void;
   readonly onWindowBlur: (event: Event) => void;
@@ -118,24 +56,22 @@ function acquireModality(doc: Document): () => void {
   let tracker = trackers.get(doc);
   if (tracker === undefined) {
     const view = doc.defaultView;
-    const actor = createActor(modalityMachine);
-    actor.start();
     const state: ModalityTracker = {
       count: 0,
-      actor,
+      keyboard: false,
       onKeydown(event: KeyboardEvent) {
         const modifierOnly =
           event.metaKey || event.ctrlKey || event.altKey || MODIFIER_KEYS.test(event.key);
         if (event.key === "Tab" || !modifierOnly) {
-          actor.send({ type: "KEY_NAV" });
+          state.keyboard = true;
         }
       },
       onPointer() {
-        actor.send({ type: "POINTER" });
+        state.keyboard = false;
       },
       onWindowBlur(event: Event) {
         if (event.target === view) {
-          actor.send({ type: "WINDOW_BLUR" });
+          state.keyboard = false;
         }
       },
     };
@@ -160,119 +96,19 @@ function acquireModality(doc: Document): () => void {
     doc.removeEventListener("pointerdown", current.onPointer, true);
     doc.removeEventListener("touchstart", current.onPointer, true);
     doc.defaultView?.removeEventListener("blur", current.onWindowBlur);
-    current.actor.stop();
     trackers.delete(doc);
   };
 }
 
 function isKeyboardFocus(doc: Document): boolean {
-  const tracker = trackers.get(doc);
-  return tracker !== undefined && tracker.actor.getSnapshot().matches("keyboard");
+  return trackers.get(doc)?.keyboard === true;
 }
 
 function restoreFocus(element: HTMLElement): void {
   const tracker = trackers.get(element.ownerDocument);
-  tracker?.actor.send({ type: "RESTORE_START" });
-  try {
-    element.focus({ preventScroll: true });
-  } finally {
-    tracker?.actor.send({ type: "RESTORE_END" });
-  }
+  if (tracker !== undefined) tracker.keyboard = false;
+  element.focus({ preventScroll: true });
 }
-
-interface TransitionMachineInput {
-  readonly onSync: (open: boolean, reason: HoverCardOpenChangeReason) => void;
-  readonly onRejected: () => void;
-}
-
-interface TransitionMachineContext {
-  readonly input: TransitionMachineInput;
-  readonly targetOpen: boolean | null;
-  readonly reason: HoverCardOpenChangeReason | null;
-}
-
-const awaitTickActor = createCallbackLogic<{ type: never }>(({ sendBack }) => {
-  let active = true;
-  void nextTick()
-    .then(() => nextTick())
-    .then(() => {
-      if (active) sendBack({ type: "TICK_EXPIRED" });
-    });
-  return () => {
-    active = false;
-  };
-});
-
-const transitionMachine = setup({
-  schemas: {
-    input: types<TransitionMachineInput>(),
-    context: types<TransitionMachineContext>(),
-    events: {
-      REQUEST: types<{ readonly open: boolean; readonly reason: HoverCardOpenChangeReason }>(),
-      SYNC: types<{ readonly open: boolean }>(),
-      TICK_EXPIRED: types<{}>(),
-    },
-  },
-  actors: {
-    awaitTick: awaitTickActor,
-  },
-  actions: {
-    notifySync: (
-      { context, event }: { context: TransitionMachineContext; event: { readonly open: boolean } },
-    ) => {
-      const reason =
-        context.targetOpen === event.open && context.reason !== null ? context.reason : "imperative";
-      context.input.onSync(event.open, reason);
-    },
-    notifyRejected: ({ context }: { context: TransitionMachineContext }) => {
-      context.input.onRejected();
-    },
-  },
-}).createMachine({
-  id: "hoverCardTransition" as const,
-  initial: "settled",
-  context: ({ input }) => ({ input, targetOpen: null, reason: null }),
-  states: {
-    settled: {
-      on: {
-        REQUEST: ({ context, event }) => ({
-          target: "pending",
-          context: { ...context, targetOpen: event.open, reason: event.reason },
-        }),
-        SYNC: (args, enq) => {
-          enq(args.actions.notifySync, args);
-          return {};
-        },
-      },
-    },
-    pending: {
-      invoke: {
-        src: "awaitTick",
-      },
-      on: {
-        REQUEST: ({ context, event }) => ({
-          target: "pending",
-          reenter: true,
-          context: { ...context, targetOpen: event.open, reason: event.reason },
-        }),
-        SYNC: (args, enq) => {
-          enq(args.actions.notifySync, args);
-          return {
-            target: "settled",
-            context: { ...args.context, targetOpen: null, reason: null },
-          };
-        },
-        TICK_EXPIRED: (args, enq) => {
-          enq(args.actions.notifyRejected, args);
-          return {
-            target: "settled",
-            context: { ...args.context, targetOpen: null, reason: null },
-          };
-        },
-      },
-    },
-  },
-});
 
 function isTabbable(element: HTMLElement): boolean {
   if (element.tabIndex < 0 || element.matches(":disabled")) return false;
@@ -298,36 +134,26 @@ function findNextTabbablesAfter(trigger: HTMLElement, panel: HTMLElement): HTMLE
   return index >= 0 ? outside.slice(index + 1) : [];
 }
 
-function mapHoverCloseReason(reason: HoverCloseDetails["reason"]): HoverCardOpenChangeReason {
-  switch (reason) {
-    case "hover-leave":
-      return "hover-leave";
-    case "focus-leave":
-      return "focus-out";
-    case "warm-group":
-    case "imperative":
-      return "imperative";
-  }
-}
-
 export function useJokiHoverCard(options: JokiHoverCardOptions) {
   const readTrigger = () => toValue(options.trigger);
   const readPanel = () => toValue(options.panel);
   const readDisabled = () => toValue(options.disabled) ?? false;
   const readOpenDelay = () => toValue(options.openDelay) ?? HOVER_CARD_HOVER_PRESET.openDelay;
   const readCloseDelay = () => toValue(options.closeDelay) ?? HOVER_CARD_HOVER_PRESET.closeDelay;
-  const readFocusDelay = () => toValue(options.focusDelay) ?? readOpenDelay();
 
+  let active = true;
   let releaseModality: (() => void) | undefined;
   let detachWindowBlur: (() => void) | undefined;
   let detachOpenListeners: (() => void) | undefined;
 
-  const isActive = () => transition.getSnapshot().status === "active";
-
-  function applyOpen(next: boolean, reason: HoverCardOpenChangeReason): void {
-    if (!isActive() || options.open.value === next) return;
-    transition.send({ type: "REQUEST", open: next, reason });
+  function setOpen(next: boolean): void {
+    if (!active || options.open.value === next) return;
     options.open.value = next;
+    void nextTick(() => {
+      if (active && options.open.value !== next) {
+        hoverIntent.syncOpen(options.open.value);
+      }
+    });
   }
 
   function isInside(target: EventTarget | null | undefined): boolean {
@@ -344,12 +170,12 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
       if (!options.open.value) return;
       event.preventDefault();
       event.stopPropagation();
-      applyOpen(false, "escape-key");
+      setOpen(false);
     };
 
     const onDocumentFocusin = (event: FocusEvent) => {
       if (!options.open.value || isInside(event.target)) return;
-      applyOpen(false, "focus-out");
+      setOpen(false);
     };
 
     doc.addEventListener("keydown", onDocumentKeydown);
@@ -361,36 +187,8 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
     };
   }
 
-  const transition = useActorRef(transitionMachine, {
-    input: {
-      onSync: (next, reason) => {
-        hoverIntent.syncOpen(next);
-        if (next) {
-          attachOpenListeners();
-        } else {
-          detachOpenListeners?.();
-        }
-        options.onOpenChange?.(next, reason);
-      },
-      onRejected: () => {
-        hoverIntent.syncOpen(options.open.value);
-      },
-    },
-  });
-
-  const popoverOpen = computed<boolean>({
-    get: () => options.open.value,
-    set: (next) => {
-      if (!next && options.open.value) {
-        applyOpen(false, "outside-press");
-      } else {
-        options.open.value = next;
-      }
-    },
-  });
-
   const popover = useJokiPopover({
-    open: popoverOpen,
+    open: options.open,
     trigger: options.trigger,
     panel: options.panel,
     ...(options.panelId !== undefined ? { panelId: options.panelId } : {}),
@@ -405,24 +203,25 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
     preset: "hoverCard",
     openDelay: readOpenDelay,
     closeDelay: readCloseDelay,
-    focusDelay: readFocusDelay,
+    focusDelay: readOpenDelay,
     trigger: readTrigger,
     content: readPanel,
     warmGroup: null,
     disabled: readDisabled,
-    onOpen: ({ by }) => {
-      applyOpen(true, by === "focus" ? "trigger-focus" : "trigger-hover");
-    },
-    onClose: ({ reason }) => {
-      applyOpen(false, mapHoverCloseReason(reason));
-    },
+    onOpen: () => setOpen(true),
+    onClose: () => setOpen(false),
   });
 
   watch(
     () => options.open.value,
     (next) => {
-      if (!isActive()) return;
-      transition.send({ type: "SYNC", open: next });
+      if (!active) return;
+      hoverIntent.syncOpen(next);
+      if (next) {
+        attachOpenListeners();
+      } else {
+        detachOpenListeners?.();
+      }
     },
   );
 
@@ -432,11 +231,9 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
     releaseModality = acquireModality(doc);
 
     const onWindowBlur = (event: Event) => {
-      if (event.target !== view || !isActive()) return;
+      if (event.target !== view || !active) return;
       hoverIntent.clear();
-      if (options.open.value) {
-        applyOpen(false, "window-blur");
-      }
+      if (options.open.value) setOpen(false);
     };
     view?.addEventListener("blur", onWindowBlur);
     detachWindowBlur = () => {
@@ -451,6 +248,7 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
   });
 
   onBeforeUnmount(() => {
+    active = false;
     detachOpenListeners?.();
     detachWindowBlur?.();
     releaseModality?.();
@@ -459,18 +257,17 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
   });
 
   function handleTriggerFocus(event: FocusEvent): void {
-    if (!isActive()) return;
+    if (!active) return;
     const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : readTrigger();
     if (target === null || !isKeyboardFocus(target.ownerDocument)) return;
     hoverIntent.focus();
   }
 
   function handleTriggerBlur(event: FocusEvent): void {
-    if (!isActive()) return;
+    if (!active) return;
     hoverIntent.blur(event);
     if (options.open.value && !isInside(event.relatedTarget)) {
-      const doc = readTrigger()?.ownerDocument ?? document;
-      applyOpen(false, event.relatedTarget === null && !doc.hasFocus() ? "window-blur" : "focus-out");
+      setOpen(false);
     }
   }
 
@@ -494,37 +291,36 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
     const stops = getTabbables(panel);
     const first = stops[0];
     const last = stops[stops.length - 1];
-    const active = doc.activeElement;
-    if (event.shiftKey && (first === undefined || active === first || active === panel)) {
+    const focused = doc.activeElement;
+    if (event.shiftKey && (first === undefined || focused === first || focused === panel)) {
       trigger.focus({ preventScroll: true });
       if (doc.activeElement === trigger) {
         event.preventDefault();
       }
       return;
     }
-    if (!event.shiftKey && (last === undefined || active === last)) {
+    if (!event.shiftKey && (last === undefined || focused === last)) {
       const candidates = findNextTabbablesAfter(trigger, panel);
       if (focusFirstFocusable(candidates, doc)) {
         event.preventDefault();
-        applyOpen(false, "focus-out");
+        setOpen(false);
       }
     }
   }
 
   function handlePanelFocusout(event: FocusEvent): void {
-    if (!isActive() || !options.open.value || isInside(event.relatedTarget)) return;
-    const doc = readPanel()?.ownerDocument ?? document;
-    applyOpen(false, event.relatedTarget === null && !doc.hasFocus() ? "window-blur" : "focus-out");
+    if (!active || !options.open.value || isInside(event.relatedTarget)) return;
+    setOpen(false);
   }
 
   const trigger = computed(() => ({
     ...popover.trigger,
     "data-disabled": readDisabled() ? "" : undefined,
     onPointerenter: (event: PointerEvent) => {
-      if (isActive()) hoverIntent.enterTrigger(event);
+      if (active) hoverIntent.enterTrigger(event);
     },
     onPointerleave: (event: PointerEvent) => {
-      if (isActive()) hoverIntent.leaveTrigger(event);
+      if (active) hoverIntent.leaveTrigger(event);
     },
     onFocus: handleTriggerFocus,
     onBlur: handleTriggerBlur,
@@ -534,10 +330,10 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
   const panel = computed(() => ({
     ...popover.panel,
     onPointerenter: (event: PointerEvent) => {
-      if (isActive()) hoverIntent.enterContent(event);
+      if (active) hoverIntent.enterContent(event);
     },
     onPointerleave: (event: PointerEvent) => {
-      if (isActive()) hoverIntent.leaveContent(event);
+      if (active) hoverIntent.leaveContent(event);
     },
     onFocusout: handlePanelFocusout,
     onKeydown: handlePanelKeydown,
@@ -545,7 +341,6 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
 
   return {
     panelId: popover.panelId,
-    dismiss: (reason: HoverCardOpenChangeReason) => applyOpen(false, reason),
     get trigger() {
       return trigger.value;
     },

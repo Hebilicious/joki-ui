@@ -20,7 +20,7 @@ const layer = useFloatingLayer({
   panel: hoverCard.elements.panel,
   active: () => hoverCard.open.value,
   dismiss: () => {
-    hoverCard.dismiss("escape-key");
+    hoverCard.open.value = false;
   },
   bindings: () => ({
     ...hoverCard.panel,

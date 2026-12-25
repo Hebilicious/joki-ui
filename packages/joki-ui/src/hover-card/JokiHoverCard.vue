@@ -2,7 +2,7 @@
 import { partElements, provideFamily } from "../shared/context.js";
 import { HOVER_CARD_HOVER_PRESET } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import { HOVER_CARD, type HoverCardOpenChangeReason } from "./hover-card-context.js";
+import { HOVER_CARD } from "./hover-card-context.js";
 import { useJokiHoverCard } from "./use-joki-hover-card.js";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -12,7 +12,6 @@ const props = withDefaults(
     readonly role?: "region" | "dialog";
     readonly openDelay?: number | undefined;
     readonly closeDelay?: number | undefined;
-    readonly focusDelay?: number | undefined;
     readonly disabled?: boolean;
   }>(),
   {
@@ -23,7 +22,6 @@ const props = withDefaults(
     disabled: false,
   },
 );
-const emit = defineEmits<{ openChange: [open: boolean, reason: HoverCardOpenChangeReason] }>();
 
 const elements = partElements();
 const hoverCard = useJokiHoverCard({
@@ -35,14 +33,11 @@ const hoverCard = useJokiHoverCard({
   role: () => props.role,
   openDelay: () => props.openDelay ?? HOVER_CARD_HOVER_PRESET.openDelay,
   closeDelay: () => props.closeDelay ?? HOVER_CARD_HOVER_PRESET.closeDelay,
-  focusDelay: () => props.focusDelay,
   disabled: () => props.disabled,
-  onOpenChange: (next, reason) => emit("openChange", next, reason),
 });
 provideFamily(HOVER_CARD, {
   elements,
   open,
-  dismiss: hoverCard.dismiss,
   get trigger() {
     return { ...hoverCard.trigger, id: elements.triggerId };
   },

@@ -3,7 +3,6 @@ import { ref } from "vue";
 import JokiHoverCard from "../../../src/hover-card/JokiHoverCard.vue";
 import JokiHoverCardContent from "../../../src/hover-card/JokiHoverCardContent.vue";
 import JokiHoverCardTrigger from "../../../src/hover-card/JokiHoverCardTrigger.vue";
-import type { HoverCardOpenChangeReason } from "../../../src/hover-card/hover-card-context.js";
 import type { PlacementOptions } from "../../../src/shared/placement.js";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -12,9 +11,7 @@ const props = withDefaults(
     readonly placement?: PlacementOptions;
     readonly openDelay?: number;
     readonly closeDelay?: number;
-    readonly focusDelay?: number;
     readonly disabled?: boolean;
-    readonly role?: "region" | "dialog";
     readonly textOnly?: boolean;
     readonly disabledCardControl?: boolean;
     readonly animate?: boolean;
@@ -23,22 +20,14 @@ const props = withDefaults(
   {
     placement: () => ({ offset: 8, padding: 8 }),
     disabled: false,
-    role: "region",
     textOnly: false,
     disabledCardControl: false,
     animate: false,
     triggerAs: "a",
   },
 );
-const emit = defineEmits<{ openChange: [open: boolean, reason: HoverCardOpenChangeReason] }>();
 
 const triggerRef = ref<{ focus: () => void } | null>(null);
-const lastAction = ref("");
-
-function onOpenChange(next: boolean, reason: HoverCardOpenChangeReason): void {
-  lastAction.value = `${next ? "open" : "close"}: ${reason}`;
-  emit("openChange", next, reason);
-}
 </script>
 
 <template>
@@ -49,10 +38,7 @@ function onOpenChange(next: boolean, reason: HoverCardOpenChangeReason): void {
       :placement="props.placement"
       :open-delay="props.openDelay"
       :close-delay="props.closeDelay"
-      :focus-delay="props.focusDelay"
       :disabled="props.disabled"
-      :role="props.role"
-      @open-change="onOpenChange"
     >
       <JokiHoverCardTrigger
         ref="triggerRef"
@@ -77,7 +63,6 @@ function onOpenChange(next: boolean, reason: HoverCardOpenChangeReason): void {
     </JokiHoverCard>
     <button type="button" @click="triggerRef?.focus()">Focus trigger</button>
     <output data-testid="open-state">{{ open ? "open" : "closed" }}</output>
-    <output data-testid="last-action">{{ lastAction }}</output>
   </div>
 </template>
 

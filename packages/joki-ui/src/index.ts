@@ -36,7 +36,6 @@ export { default as JokiFieldSet } from "./field/JokiFieldSet.vue";
 export { default as JokiHoverCard } from "./hover-card/JokiHoverCard.vue";
 export { default as JokiHoverCardContent } from "./hover-card/JokiHoverCardContent.vue";
 export { default as JokiHoverCardTrigger } from "./hover-card/JokiHoverCardTrigger.vue";
-export type { HoverCardOpenChangeReason } from "./hover-card/hover-card-context.js";
 export {
   useFieldControl,
   type FieldControlAttrs,
