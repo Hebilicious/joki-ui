@@ -1,13 +1,11 @@
 import { setup, types } from "xstate";
 
-import { moveIndex, type RovingStep } from "../../src/shared/roving-focus.js";
-
 export const ENABLED_RADIOS = ["free", "pro", "enterprise"] as const;
 export type EnabledRadio = (typeof ENABLED_RADIOS)[number];
 
-function stepRadio(current: EnabledRadio, step: RovingStep): EnabledRadio {
+function stepRadio(current: EnabledRadio, step: 1 | -1): EnabledRadio {
   const index = ENABLED_RADIOS.indexOf(current);
-  return ENABLED_RADIOS[moveIndex(index, step, ENABLED_RADIOS.length, true)]!;
+  return ENABLED_RADIOS[(index + step + ENABLED_RADIOS.length) % ENABLED_RADIOS.length]!;
 }
 
 export interface RadioModelInput {

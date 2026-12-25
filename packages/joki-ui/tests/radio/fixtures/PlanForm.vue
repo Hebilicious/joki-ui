@@ -12,10 +12,11 @@ const props = withDefaults(
     readonly fieldsetDisabled?: boolean;
     readonly readonly?: boolean;
     readonly required?: boolean;
-    readonly name?: string;
+    readonly name?: string | null | undefined;
     readonly loop?: boolean;
     readonly keepMounted?: boolean;
     readonly as?: string;
+    readonly proValue?: string;
   }>(),
   {
     initial: undefined,
@@ -30,6 +31,7 @@ const props = withDefaults(
     loop: true,
     keepMounted: false,
     as: "button",
+    proValue: "pro",
   },
 );
 
@@ -46,7 +48,7 @@ function onUpdate(next: string | null): void {
 function onSubmit(event: SubmitEvent): void {
   event.preventDefault();
   const form = event.currentTarget as HTMLFormElement;
-  const value = new FormData(form).get(props.name);
+  const value = props.name ? new FormData(form).get(props.name) : null;
   const str = typeof value === "string" ? value : null;
   submitted.value = str ?? "";
   emit("submit", str);
@@ -64,7 +66,7 @@ function onSubmit(event: SubmitEvent): void {
           :disabled="props.disabled"
           :readonly="props.readonly"
           :required="props.required"
-          :name="props.name"
+          :name="props.name ?? undefined"
           :loop="props.loop"
           aria-label="Plan"
           @update:model-value="onUpdate"
@@ -76,7 +78,7 @@ function onSubmit(event: SubmitEvent): void {
             Free
           </label>
           <label>
-            <JokiRadio value="pro" :as="props.as">
+            <JokiRadio :value="props.proValue" :as="props.as">
               <JokiRadioIndicator :keep-mounted="props.keepMounted" class="indicator" />
             </JokiRadio>
             Pro

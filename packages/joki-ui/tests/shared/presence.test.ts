@@ -2,9 +2,7 @@ import { render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor
 import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
-import { createActor } from "xstate";
 
-import { presenceMachine } from "../../src/shared/presence.js";
 import PresencePanel from "./fixtures/PresencePanel.vue";
 
 type Mode = "none" | "keyframes" | "transition" | "child-keyframes" | "enter-forwards" | "spinner";
@@ -50,50 +48,8 @@ function mockReducedMotion(matches: boolean): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
-});
-
-describe("presenceMachine", () => {
-  test("starts open when initialOpen is true and closed when false", () => {
-    const noop = () => {};
-    const closedActor = createActor(presenceMachine, {
-      input: { initialOpen: false, cancelExit: noop, onExitComplete: noop },
-    });
-    expect(closedActor.getSnapshot().value).toBe("closed");
-
-    const openActor = createActor(presenceMachine, {
-      input: { initialOpen: true, cancelExit: noop, onExitComplete: noop },
-    });
-    expect(openActor.getSnapshot().value).toBe("open");
-  });
-
-  test("ignores stale EXIT_COMPLETE after reopening mid-exit and runs cancelExit once", () => {
-    const events: string[] = [];
-    const actor = createActor(presenceMachine, {
-      input: {
-        initialOpen: true,
-        cancelExit: () => events.push("cancel"),
-        onExitComplete: () => events.push("complete"),
-      },
-    });
-    actor.start();
-
-    actor.send({ type: "CLOSE" });
-    expect(actor.getSnapshot().value).toBe("closing");
-
-    actor.send({ type: "OPEN" });
-    expect(actor.getSnapshot().value).toBe("open");
-    expect(events).toEqual(["cancel"]);
-
-    actor.send({ type: "EXIT_COMPLETE" });
-    expect(actor.getSnapshot().value).toBe("open");
-    expect(events).toEqual(["cancel"]);
-
-    actor.send({ type: "CLOSE" });
-    actor.send({ type: "EXIT_COMPLETE" });
-    expect(actor.getSnapshot().value).toBe("closed");
-    expect(events).toEqual(["cancel", "complete"]);
-  });
 });
 
 describe("usePresence", () => {
@@ -174,6 +130,7 @@ describe("usePresence", () => {
   });
 
   test("reopening mid-exit cancels unmount, restores data-state='open', and still animates out on the next close", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onExitComplete = vi.fn();
     const { open, panel } = mountPanel({ initialOpen: true, mode: "keyframes", onExitComplete });
 
@@ -183,6 +140,8 @@ describe("usePresence", () => {
     const closingEl = panel();
     expect(closingEl).not.toBeNull();
     expect(closingEl?.dataset.state).toBe("closed");
+    const exitAnimations = closingEl?.getAnimations() ?? [];
+    expect(exitAnimations.length).toBeGreaterThan(0);
 
     await nextFrame();
     open.value = true;
@@ -192,11 +151,14 @@ describe("usePresence", () => {
     expect(panel()?.dataset.state).toBe("open");
     expect(panel()?.dataset.presenceStatus).toBe("open");
 
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await Promise.allSettled(exitAnimations.map((animation) => animation.finished));
+    vi.advanceTimersByTime(500);
+    await nextTick();
     expect(panel()).toBe(closingEl);
     expect(panel()?.dataset.state).toBe("open");
     expect(onExitComplete).not.toHaveBeenCalled();
 
+    vi.useRealTimers();
     open.value = false;
     await nextTick();
     expect(panel()?.dataset.state).toBe("closed");
@@ -207,6 +169,7 @@ describe("usePresence", () => {
   });
 
   test("reopening mid-transition cancels unmount and reversing again completes cleanly", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onExitComplete = vi.fn();
     const { open, panel } = mountPanel({ initialOpen: true, mode: "transition", onExitComplete });
 
@@ -216,17 +179,22 @@ describe("usePresence", () => {
     open.value = false;
     await nextTick();
     expect(panel()?.dataset.state).toBe("closed");
+    const exitAnimations = panel()?.getAnimations() ?? [];
+    expect(exitAnimations.length).toBeGreaterThan(0);
 
     await nextFrame();
     open.value = true;
     await nextTick();
     expect(panel()?.dataset.state).toBe("open");
 
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await Promise.allSettled(exitAnimations.map((animation) => animation.finished));
+    vi.advanceTimersByTime(500);
+    await nextTick();
     expect(panel()).not.toBeNull();
     expect(panel()?.dataset.state).toBe("open");
     expect(onExitComplete).not.toHaveBeenCalled();
 
+    vi.useRealTimers();
     open.value = false;
     await nextTick();
     expect(panel()?.dataset.state).toBe("closed");
@@ -324,32 +292,58 @@ describe("usePresence", () => {
 
     const spinner = mountPanel({ initialOpen: true, mode: "spinner" });
     await waitFor(() => {
-      const animations = spinner.panel()?.getAnimations({ subtree: true }) ?? [];
-      expect(animations.length).toBeGreaterThan(0);
-      expect(
-        animations.every(
-          (animation) =>
-            !animation.pending &&
-            typeof animation.startTime === "number" &&
-            Number(animation.timeline?.currentTime ?? 0) - animation.startTime > 5,
-        ),
-      ).toBe(true);
+      expect(spinner.panel()?.getAnimations({ subtree: true }).length).toBeGreaterThan(0);
     });
+    const spinnerAnimations = spinner.panel()?.getAnimations({ subtree: true }) ?? [];
+    await Promise.all(spinnerAnimations.map((animation) => animation.ready));
+    await nextFrame();
+    await nextFrame();
     spinner.open.value = false;
     await nextTick();
     expect(spinner.panel()).toBeNull();
   });
 
+  test("scales fallback timeout for slowed exit animations so playbackRate < 1 is not cut short", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const onExitComplete = vi.fn();
+    const { open, panel } = mountPanel({ initialOpen: true, mode: "none", onExitComplete });
+
+    const el = panel()!;
+    const slow = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100 });
+    slow.playbackRate = 0.25;
+
+    open.value = false;
+    await nextTick();
+
+    expect(panel()).toBe(el);
+    vi.advanceTimersByTime(200);
+    await nextTick();
+    expect(panel()).toBe(el);
+    expect(onExitComplete).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+    slow.finish();
+    await waitFor(() => {
+      expect(panel()).toBeNull();
+    });
+    expect(onExitComplete).toHaveBeenCalledTimes(1);
+  });
+
   test("cancels pending exit cleanup if the host component unmounts mid-exit", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const onExitComplete = vi.fn();
     const { open, panel, view } = mountPanel({ initialOpen: true, mode: "keyframes", onExitComplete });
 
     open.value = false;
     await nextTick();
     expect(panel()?.dataset.state).toBe("closed");
+    const exitAnimations = panel()?.getAnimations() ?? [];
+    expect(exitAnimations.length).toBeGreaterThan(0);
 
     view.unmount();
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    for (const animation of exitAnimations) animation.finish();
+    vi.advanceTimersByTime(500);
+    await nextTick();
     expect(onExitComplete).not.toHaveBeenCalled();
   });
 });

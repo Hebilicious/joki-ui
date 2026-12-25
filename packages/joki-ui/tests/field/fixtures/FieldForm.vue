@@ -12,6 +12,7 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly browserMessage?: boolean;
     readonly matchedErrors?: boolean;
+    readonly forcedError?: boolean;
     readonly withSecondField?: boolean;
   }>(),
   {
@@ -19,6 +20,7 @@ const props = withDefaults(
     disabled: false,
     browserMessage: false,
     matchedErrors: false,
+    forcedError: false,
     withSecondField: false,
   },
 );
@@ -61,6 +63,9 @@ function onSubmit(): void {
       <template v-else-if="props.matchedErrors">
         <JokiFieldError match="valueMissing" data-testid="missing-error">Email is required.</JokiFieldError>
         <JokiFieldError match="typeMismatch" data-testid="format-error">Enter a valid email.</JokiFieldError>
+      </template>
+      <template v-else-if="props.forcedError">
+        <JokiFieldError :match="true" data-testid="forced-error">Server rejected this email.</JokiFieldError>
       </template>
       <template v-else>
         <JokiFieldError data-testid="email-error">Please enter an email.</JokiFieldError>

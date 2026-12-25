@@ -10,6 +10,14 @@
 
 import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, onMounted, onScopeDispose, shallowRef, watch, type ShallowRef } from "vue";
+import {
+  HIDDEN_INPUT_STYLE,
+  dispatchNativeChange,
+  isLabelable,
+  submitImplicitly,
+  watchFieldsetDisabled,
+  watchFormReset,
+} from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 import { radioMachine } from "./radio-machine.js";
@@ -29,7 +37,7 @@ export interface JokiRadioGroupOptions {
 }
 
 export interface JokiRadioOptions {
-  readonly value: string;
+  readonly value: () => string;
   readonly disabled: () => boolean;
   readonly as: () => string;
   readonly control: Readonly<ShallowRef<HTMLElement | null>>;
@@ -37,113 +45,14 @@ export interface JokiRadioOptions {
 }
 
 interface RegisteredRadio {
-  readonly value: string;
+  readonly value: () => string;
   readonly disabled: () => boolean;
   readonly control: Readonly<ShallowRef<HTMLElement | null>>;
   readonly input: Readonly<ShallowRef<HTMLInputElement | null>>;
 }
 
-const HIDDEN_INPUT_STYLE =
-  "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none";
-
-const BLOCKS_IMPLICIT_SUBMIT = new Set([
-  "text",
-  "search",
-  "url",
-  "tel",
-  "email",
-  "password",
-  "date",
-  "month",
-  "week",
-  "time",
-  "datetime-local",
-  "number",
-]);
-
 function isNativeButton(el: EventTarget | null): el is HTMLButtonElement {
   return typeof HTMLButtonElement !== "undefined" && el instanceof HTMLButtonElement;
-}
-
-export function isLabelable(el: HTMLElement | null): boolean {
-  if (el === null) return false;
-  return (
-    el instanceof HTMLButtonElement ||
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLMeterElement ||
-    el instanceof HTMLOutputElement ||
-    el instanceof HTMLProgressElement
-  );
-}
-
-function isDisabledByFieldset(el: Element): boolean {
-  for (let node = el.parentElement; node !== null; node = node.parentElement) {
-    if (!(node instanceof HTMLFieldSetElement) || !node.disabled) continue;
-    const legend = node.querySelector(":scope > legend");
-    if (!legend?.contains(el)) return true;
-  }
-  return false;
-}
-
-function watchAncestorFieldsets(el: Element, onChange: (disabled: boolean) => void): () => void {
-  let previous: boolean | undefined;
-  let observer: MutationObserver | undefined;
-
-  const check = () => {
-    let outermost: HTMLFieldSetElement | null = null;
-    for (let node = el.parentElement; node !== null; node = node.parentElement) {
-      if (node instanceof HTMLFieldSetElement) outermost = node;
-    }
-    if (outermost !== null && typeof MutationObserver !== "undefined") {
-      observer ??= new MutationObserver(check);
-      observer.disconnect();
-      for (let node = el.parentElement; node !== null; node = node.parentElement) {
-        observer.observe(node, { childList: true, attributeFilter: ["disabled"] });
-        if (node === outermost) break;
-      }
-    } else {
-      observer?.disconnect();
-    }
-    const disabled = isDisabledByFieldset(el);
-    if (disabled !== previous) {
-      previous = disabled;
-      onChange(disabled);
-    }
-  };
-
-  check();
-  return () => observer?.disconnect();
-}
-
-function submitImplicitly(form: HTMLFormElement | null): void {
-  if (form === null) return;
-  const root = form.getRootNode();
-  const scope = root instanceof Document || root instanceof ShadowRoot ? root : form;
-  const submitter = [...scope.querySelectorAll<HTMLElement>("button, input[type=submit], input[type=image]")].find(
-    (el): el is HTMLButtonElement | HTMLInputElement =>
-      (el instanceof HTMLButtonElement || el instanceof HTMLInputElement) &&
-      el.form === form &&
-      (el.type === "submit" || el.type === "image"),
-  );
-  if (submitter !== undefined) {
-    if (!submitter.disabled) submitter.click();
-    return;
-  }
-  const blockingCount = [...form.elements].filter(
-    (el) => el instanceof HTMLInputElement && BLOCKS_IMPLICIT_SUBMIT.has(el.type),
-  ).length;
-  if (blockingCount <= 1) form.requestSubmit();
-}
-
-function dispatchNativeChange(input: HTMLInputElement | null | undefined): void {
-  if (input === null || input === undefined) return;
-  queueMicrotask(() => {
-    if (!input.isConnected) return;
-    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
 }
 
 export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
@@ -176,11 +85,10 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   });
 
   const groupDisabled = computed(() => options.disabled() || formDisabled.value);
-  const inputName = computed(() => options.name() ?? (options.required() ? options.id : undefined));
 
   const radios = shallowRef<readonly RegisteredRadio[]>([]);
-  const hasRadio = (radioValue: string) => radios.value.some((entry) => entry.value === radioValue);
-  const findRadio = (radioValue: string) => radios.value.find((entry) => entry.value === radioValue);
+  const hasRadio = (radioValue: string) => radios.value.some((entry) => entry.value() === radioValue);
+  const findRadio = (radioValue: string) => radios.value.find((entry) => entry.value() === radioValue);
   const isItemDisabled = (entry: { readonly disabled: () => boolean }) => groupDisabled.value || entry.disabled();
 
   const tabStop = computed<string | undefined>(() => {
@@ -191,10 +99,10 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     }
     const candidates = radios.value.map((entry) => ({
       disabled: isItemDisabled(entry),
-      preferred: entry.value === current,
+      preferred: entry.value() === current,
     }));
-    const remembered = radios.value.findIndex((entry) => entry.value === focused.value);
-    return radios.value[tabStopIndex(candidates, remembered)]?.value;
+    const remembered = radios.value.findIndex((entry) => entry.value() === focused.value);
+    return radios.value[tabStopIndex(candidates, remembered)]?.value();
   });
 
   function radioOf(target: EventTarget | null): HTMLElement | undefined {
@@ -231,7 +139,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     for (const entry of radios.value) {
       const input = entry.input.value;
       if (input !== null) {
-        const shouldBeChecked = current === entry.value;
+        const shouldBeChecked = current === entry.value();
         if (input.checked !== shouldBeChecked) input.checked = shouldBeChecked;
       }
     }
@@ -244,7 +152,10 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     if (value.value === next) return;
     if (options.modelValue() === undefined) internalValue.value = next;
     options.onChange(next);
-    if (value.value === next) dispatchNativeChange(entry?.input.value);
+    dispatchNativeChange(
+      () => findRadio(next)?.input.value,
+      () => !disposed && value.value === next,
+    );
   }
 
   function reset(): void {
@@ -252,6 +163,9 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     if (options.modelValue() === undefined) internalValue.value = target;
     if (value.value !== target) options.onChange(target);
     syncInputs();
+    queueMicrotask(() => {
+      if (!disposed) syncInputs();
+    });
   }
 
   function focus(): void {
@@ -267,7 +181,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
 
     if (event.key === "Enter") {
       event.preventDefault();
-      if (!event.repeat) submitImplicitly(formElement());
+      if (!event.repeat && !groupDisabled.value) submitImplicitly(formElement());
       return;
     }
 
@@ -295,20 +209,11 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     const cleanups: (() => void)[] = [];
     if (root !== null) {
       cleanups.push(
-        watchAncestorFieldsets(root, (disabled) => {
+        watchFieldsetDisabled(root, (disabled) => {
           formDisabled.value = disabled;
         }),
       );
-      const doc = root.ownerDocument;
-      const onReset = (event: Event) => {
-        const form = formElement();
-        if (form === null || event.target !== form) return;
-        setTimeout(() => {
-          if (!event.defaultPrevented) reset();
-        });
-      };
-      doc.addEventListener("reset", onReset, true);
-      cleanups.push(() => doc.removeEventListener("reset", onReset, true));
+      cleanups.push(watchFormReset(root, formElement, reset));
     }
     onScopeDispose(() => {
       for (const cleanup of cleanups) cleanup();
@@ -355,7 +260,8 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
       };
     },
     radio(radio: JokiRadioOptions) {
-      const checked = value.value === radio.value;
+      const radioValue = radio.value();
+      const checked = value.value === radioValue;
       const disabled = isItemDisabled(radio);
       const readonly = options.readonly();
       const required = options.required();
@@ -366,39 +272,43 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
         "aria-checked": checked ? "true" : "false",
         "aria-disabled": disabled ? "true" : undefined,
         disabled: isButton && disabled ? true : undefined,
-        tabindex: disabled ? undefined : tabStop.value === radio.value ? 0 : -1,
+        tabindex: disabled ? undefined : tabStop.value === radioValue ? 0 : -1,
         "data-state": checked ? "checked" : "unchecked",
         "data-disabled": disabled ? "" : undefined,
         "data-readonly": readonly ? "" : undefined,
         "data-required": required ? "" : undefined,
-        "data-value": radio.value,
+        "data-value": radioValue,
         onMousedown: (event: MouseEvent) => {
           if (disabled) event.preventDefault();
         },
         onFocus: () => {
-          if (!disabled) send({ type: "FOCUS", value: radio.value });
+          if (!disabled) send({ type: "FOCUS", value: radio.value() });
         },
         onClick: () => {
-          if (!disabled) select(radio.value);
+          if (!disabled) select(radio.value());
         },
-        onKeydown: (event: KeyboardEvent) => handleKeydown(event, radio.value, radio.control.value),
+        onKeydown: (event: KeyboardEvent) => handleKeydown(event, radio.value(), radio.control.value),
         onKeyup: (event: KeyboardEvent) => {
           if (event.key === " " && !disabled && !isNativeButton(radio.control.value)) {
-            select(radio.value);
+            select(radio.value());
           }
         },
       };
     },
     input(radio: JokiRadioOptions) {
+      const radioValue = radio.value();
       const disabled = isItemDisabled(radio);
-      const isInitial = initial.value === radio.value;
+      const isInitial = initial.value === radioValue;
+      const name = options.name();
+      const unnamedRequired = name === undefined && options.required();
+      const required = options.required() && (name !== undefined || value.value === null);
       return {
-        type: "radio",
-        name: inputName.value,
-        value: radio.value,
+        type: unnamedRequired ? "checkbox" : "radio",
+        name,
+        value: radioValue,
         form: options.form(),
         checked: isInitial || undefined,
-        required: options.required() || undefined,
+        required: required || undefined,
         disabled: disabled || undefined,
         "aria-hidden": "true" as const,
         tabindex: -1,
@@ -410,12 +320,12 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
           event.preventDefault();
           if (disabled) return;
           control.focus();
-          select(radio.value);
+          select(radio.value());
         },
       };
     },
-    indicator(radioValue: string, itemDisabled: () => boolean) {
-      const checked = value.value === radioValue;
+    indicator(radioValue: () => string, itemDisabled: () => boolean) {
+      const checked = value.value === radioValue();
       const disabled = groupDisabled.value || itemDisabled();
       return {
         "data-state": checked ? ("checked" as const) : ("unchecked" as const),

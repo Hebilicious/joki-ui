@@ -54,6 +54,12 @@ describe("JokiField labelling and description", () => {
     expect(display.getAttribute("aria-invalid")).toBe("true");
     expect(describedText(display)).toBe("Extra hint. Shown on your profile. Display name is required.");
     expect(document.activeElement).toBe(display);
+
+    const alias = screen.getByTestId<HTMLInputElement>("alias-input");
+    expect(alias.getAttribute("aria-labelledby")).toBe("custom-alias-name");
+    alias.focus();
+    await waitFor(() => expect(alias.hasAttribute("data-focused")).toBe(true));
+    expect(alias.getAttribute("aria-labelledby")).toBe("custom-alias-name");
   });
 
   test("a label wrapping a field names the control, checks it when clicked anywhere, and keeps its description", async () => {
@@ -147,6 +153,15 @@ describe("JokiField errors and validation", () => {
     await userEvent.click(screen.getByRole("button", { name: "Set valid email" }));
     await waitFor(() => expect(screen.queryByTestId("format-error")).toBeNull());
     expect(email.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  test("an explicit JokiFieldError with match=true marks the control aria-invalid", async () => {
+    render(FieldForm, { props: { forcedError: true } });
+    const email = screen.getByRole<HTMLInputElement>("textbox", { name: "Email" });
+    await waitFor(() => expect(screen.getByTestId("forced-error").textContent).toBe("Server rejected this email."));
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByTestId("email-field").hasAttribute("data-invalid")).toBe(true);
+    expect(describedText(email)).toBe("We never share it. Server rejected this email.");
   });
 
   test("a field marked invalid shows its error right away, and a field marked valid never shows browser errors", async () => {

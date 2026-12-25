@@ -8,7 +8,10 @@
  * - first-invalid-control focus claiming on form submission
  * - script value write interception (`watchValue`)
  */
+import { isFormAssociated as isFormAssociatedElement, isLabelable, watchFieldsetDisabled } from "../shared/form.js";
 import type { ValidityKey } from "./field-context.js";
+
+export { isLabelable, watchFieldsetDisabled as watchFieldsets };
 
 export const VALIDITY_KEYS: readonly ValidityKey[] = [
   "valueMissing",
@@ -56,8 +59,7 @@ interface ValidatingElement extends HTMLElement {
 }
 
 function isFormAssociated(el: Element): el is ValidatingElement {
-  const ctor = el.constructor as { formAssociated?: boolean } | undefined;
-  return Boolean(ctor?.formAssociated) && "validity" in el;
+  return isFormAssociatedElement(el);
 }
 
 export function isValidatingControl(el: Element): el is ValidatingElement {
@@ -127,19 +129,6 @@ export function findControl(root: HTMLElement): HTMLElement | null {
   return null;
 }
 
-export function isLabelable(el: HTMLElement): boolean {
-  return (
-    el instanceof HTMLButtonElement ||
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLMeterElement ||
-    el instanceof HTMLOutputElement ||
-    el instanceof HTMLProgressElement ||
-    isFormAssociated(el)
-  );
-}
-
 function isDisabledElement(el: HTMLElement): boolean {
   return el.matches(":disabled") || el.getAttribute("aria-disabled") === "true";
 }
@@ -179,53 +168,6 @@ export function pressesInside(event: Event, el: HTMLElement, control: HTMLElemen
   if (control?.contains(target) && !(control.contains(el) && el.contains(target))) return true;
   const inner = target.closest("a[href], button, input, select, textarea");
   return inner !== null && inner !== el && el.contains(inner);
-}
-
-export function watchFieldsets(el: HTMLElement, onChange: (disabled: boolean) => void): () => void {
-  let disabled: boolean | undefined;
-  let observer: MutationObserver | undefined;
-  let active = true;
-
-  const check = () => {
-    let lastFieldset: HTMLFieldSetElement | null = null;
-    let now = false;
-    for (let node = el.parentElement; node !== null; node = node.parentElement) {
-      if (node instanceof HTMLFieldSetElement) {
-        lastFieldset = node;
-        if (!now && node.disabled) {
-          const legend = node.querySelector(":scope > legend");
-          if (!legend?.contains(el)) now = true;
-        }
-      }
-    }
-    if (lastFieldset !== null && typeof MutationObserver !== "undefined") {
-      observer ??= new MutationObserver(check);
-      observer.disconnect();
-      for (let node = el.parentElement; node !== null; node = node.parentElement) {
-        observer.observe(node, { childList: true, attributeFilter: ["disabled"] });
-        if (node === lastFieldset) break;
-      }
-    } else {
-      observer?.disconnect();
-    }
-    if (now !== disabled) {
-      disabled = now;
-      onChange(now);
-    }
-  };
-
-  if (el.isConnected) {
-    check();
-  } else {
-    queueMicrotask(() => {
-      if (active) check();
-    });
-  }
-
-  return () => {
-    active = false;
-    observer?.disconnect();
-  };
 }
 
 export function registerElementId(el: HTMLElement, register: (id: string) => () => void): () => void {

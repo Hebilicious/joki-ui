@@ -59,8 +59,14 @@ export async function radiogroup(run: PatternRun): Promise<void> {
 
   checkTabStop(run, composite, true);
   const stop = tabStops(group)[0];
-  if (stop !== undefined && checked[0] !== undefined && !isDisabled(checked[0]) && stop !== checked[0]) {
-    run.problem(stop, `takes Tab, but the checked radio, ${describe(checked[0])}, should (APG radio group).`);
+  const checkedStop = checked[0] !== undefined && !isDisabled(checked[0]) ? checked[0] : undefined;
+  const expectedStop = checkedStop ?? radios.find((radio) => !isDisabled(radio));
+  if (stop !== undefined && expectedStop !== undefined && stop !== expectedStop) {
+    const reason =
+      checkedStop !== undefined
+        ? `the checked radio, ${describe(expectedStop)}`
+        : `the first enabled radio, ${describe(expectedStop)}`;
+    run.problem(stop, `takes Tab, but ${reason}, should (APG radio group).`);
   }
 
   const enabledCount = radios.filter((radio) => !isDisabled(radio)).length;

@@ -137,9 +137,9 @@ describe("JokiRadioGroup", () => {
   test("keys pressed in quick succession are never lost", async () => {
     render(PlanForm, { props: { initial: "free" } });
     radio("Free").focus();
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
-    await focused("Free");
-    expect(radio("Free").getAttribute("aria-checked")).toBe("true");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await focused("Enterprise");
+    expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
   });
 
   test("readonly moves focus with arrows without changing selection", async () => {
@@ -202,19 +202,57 @@ describe("JokiRadioGroup", () => {
     await waitFor(() => expect(radio("Free").getAttribute("aria-checked")).toBe("true"));
     expect(radio("Pro").getAttribute("aria-checked")).toBe("false");
     expect(new FormData(form).get("plan")).toBe("free");
+
+    form.reset();
+    await userEvent.click(radio("Enterprise"));
+    expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
+    expect(new FormData(form).get("plan")).toBe("enterprise");
   });
 
-  test("required validates via hidden native inputs and redirects invalid focus to the visible tab stop", async () => {
-    const view = render(PlanForm, { props: { required: true } });
+  test("updating a radio's value prop updates selection and submitted FormData", async () => {
+    const view = render(PlanForm, { props: { controlled: false, name: "plan", proValue: "pro" } });
+    const form = view.container.querySelector("form")!;
+
+    await view.rerender({ controlled: false, name: "plan", proValue: "pro-plus" });
+    await userEvent.click(radio("Pro"));
+    expect(radio("Pro").getAttribute("aria-checked")).toBe("true");
+    expect(new FormData(form).get("plan")).toBe("pro-plus");
+  });
+
+  test("controlled radio changes dispatch native input/change only when accepted", async () => {
+    const acceptedView = render(PlanForm);
+    const acceptedForm = acceptedView.container.querySelector("form")!;
+    const acceptedEvents: string[] = [];
+    acceptedForm.addEventListener("input", () => acceptedEvents.push("input"));
+    acceptedForm.addEventListener("change", () => acceptedEvents.push("change"));
+
+    await userEvent.click(radio("Pro"));
+    await waitFor(() => expect(acceptedEvents).toEqual(["input", "change"]));
+    acceptedView.unmount();
+
+    const rejectedView = render(PlanForm, { props: { cancel: true } });
+    const rejectedForm = rejectedView.container.querySelector("form")!;
+    const rejectedEvents: string[] = [];
+    rejectedForm.addEventListener("input", () => rejectedEvents.push("input"));
+    rejectedForm.addEventListener("change", () => rejectedEvents.push("change"));
+
+    await userEvent.click(radio("Pro"));
+    await Promise.resolve();
+    expect(rejectedEvents).toEqual([]);
+  });
+
+  test("required validates via hidden native inputs without leaking a generated field name", async () => {
+    const view = render(PlanForm, { props: { required: true, name: null } });
     const form = view.container.querySelector("form")!;
     expect(form.checkValidity()).toBe(false);
 
-    const hiddenInput = form.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    const hiddenInput = form.querySelector<HTMLInputElement>('input[aria-hidden="true"]')!;
     hiddenInput.focus();
     await focused("Free");
 
     await userEvent.click(radio("Pro"));
     expect(form.checkValidity()).toBe(true);
+    expect([...new FormData(form).entries()]).toEqual([]);
   });
 
   test("JokiRadioIndicator mounts only when checked unless keepMounted is set", async () => {

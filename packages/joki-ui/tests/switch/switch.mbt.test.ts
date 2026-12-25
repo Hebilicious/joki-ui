@@ -75,12 +75,10 @@ function createSwitchSut() {
           },
           FORM_RESET: async () => {
             form().reset();
-            await new Promise<void>((resolve) => setTimeout(resolve));
             await nextTick();
           },
         },
         settle: async () => {
-          await new Promise<void>((resolve) => setTimeout(resolve));
           await nextTick();
           await nextTick();
         },

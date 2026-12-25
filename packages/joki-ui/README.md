@@ -35,8 +35,11 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
+| `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
+| `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
+| `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 
-A part used outside its root throws `<Part> must be used inside <Root>`.
+A part that requires a root throws `<Part> must be used inside <Root>`.
 
 ### Parts render their own elements
 
@@ -377,6 +380,52 @@ Ties a form control to its label, description and error messages, and groups rel
   `JokiSelect` (which consumes `useFieldControl()` automatically for its `id`, `disabled`, `aria-labelledby`,
   `aria-describedby` and `aria-invalid`). Custom form controls can call `useFieldControl()` to wire into `JokiField`.
 - Field parts carry `data-disabled`, `data-required`, `data-focused`, `data-invalid` and `data-valid` as state selectors.
+
+### `JokiProgress`
+
+Renders a `role="progressbar"` with clamped `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, locale-aware `aria-valuetext`, and `--joki-progress-percent`.
+
+| Prop            | Type                                                    | Default     | Meaning                                                                             |
+| --------------- | ------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
+| `value`         | `number \| null`                                        | `null`      | Current value between `min` and `max`; `null` renders an indeterminate progress bar |
+| `min` / `max`   | `number`                                                | `0` / `100` | Bounds for clamping and percentage calculation                                      |
+| `format`        | `Intl.NumberFormatOptions \| ((value: number) => string)` | `{ style: "percent" }` | Formats the value for `aria-valuetext` and `JokiProgressValue`          |
+| `locale`        | `string`                                                |             | Explicit BCP 47 locale; otherwise SSR uses `en-US` and mount adopts `[lang]`        |
+| `getValueLabel` | `(value, details) => string`                            |             | Overrides `aria-valuetext` without changing `JokiProgressValue`                     |
+
+Parts: `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, and `JokiProgressValue` (`aria-hidden="true"`). Every part carries `data-state` (`"indeterminate"`, `"progressing"`, or `"complete"`).
+
+### `JokiRadioGroup`
+
+Mutually exclusive radio options with roving focus on both arrow axes (RTL-aware), disabled skipping, and hidden native `<input type="radio">` elements for form submission, constraint validation, and reset.
+
+| Prop / event   | Type             | Default | Meaning                                                               |
+| -------------- | ---------------- | ------- | --------------------------------------------------------------------- |
+| `v-model`      | `string \| null` |         | Controlled selected value, or `null` when nothing is checked          |
+| `defaultValue` | `string \| null` |         | Initial value when uncontrolled, and the value restored on form reset |
+| `disabled`     | `boolean`        | `false` | Disables the group and excludes it from form submission               |
+| `readonly`     | `boolean`        | `false` | Moves focus with arrows while preventing selection changes            |
+| `required`     | `boolean`        | `false` | Blocks form submission until a radio is checked                       |
+| `name` / `form`| `string`         |         | Form field name and external form association                         |
+| `loop`         | `boolean`        | `true`  | Wraps arrow navigation from the last radio to the first               |
+
+Parts: `JokiRadio` (`value`, `disabled`, `as`) and `JokiRadioIndicator` (`keepMounted`). Enter submits the owning form and never selects a radio; Space selects the focused radio.
+
+### `JokiSwitch`
+
+Binary `role="switch"` control with a hidden native `<input type="checkbox">` rendered in server HTML so forms submit, validate, and reset before hydration.
+
+| Prop / event     | Type      | Default  | Meaning                                                                |
+| ---------------- | --------- | -------- | ---------------------------------------------------------------------- |
+| `v-model`        | `boolean` |          | Controlled checked state                                               |
+| `defaultChecked` | `boolean` |          | Initial state when uncontrolled, and the state restored on form reset  |
+| `disabled`       | `boolean` | `false`  | Prevents focus and toggles, and excludes the switch from submission    |
+| `readonly`       | `boolean` | `false`  | Keeps focus and form submission while ignoring user toggles            |
+| `required`       | `boolean` | `false`  | Blocks form submission until checked                                   |
+| `name` / `value` | `string`  | `value="on"` | Field name and submitted value when checked                        |
+| `form`           | `string`  |          | External `<form>` id association                                       |
+
+Part: `JokiSwitchThumb`. Space toggles the switch; Enter submits the owning form and never toggles. Both parts carry `data-state` (`"checked"` or `"unchecked"`), `data-disabled`, `data-readonly`, and `data-required`.
 
 ## Before hydration: `joki-ui/early`
 

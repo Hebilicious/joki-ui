@@ -43,6 +43,12 @@ const bio = shallowRef("");
         <JokiFieldError data-testid="bio-error">Bio is required.</JokiFieldError>
       </JokiField>
 
+      <JokiField name="alias">
+        <JokiFieldLabel>Alias</JokiFieldLabel>
+        <span id="custom-alias-name">Custom alias name</span>
+        <input type="text" aria-labelledby="custom-alias-name" data-testid="alias-input" />
+      </JokiField>
+
       <button type="submit">Save native</button>
     </form>
 

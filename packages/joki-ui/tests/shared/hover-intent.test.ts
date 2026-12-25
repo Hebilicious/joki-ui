@@ -6,11 +6,6 @@ import {
   createHoverWarmGroup,
   createSafeArea,
   defaultHoverWarmGroup,
-  HOVER_CARD_HOVER_PRESET,
-  HOVER_PRESETS,
-  HOVER_WARM_WINDOW_MS,
-  SAFE_AREA_REST_MS,
-  TOOLTIP_HOVER_PRESET,
   type HoverCloseDetails,
   type HoverIntent,
   type HoverOpenDetails,
@@ -66,18 +61,6 @@ afterEach(() => {
   defaultHoverWarmGroup.reset();
   document.body.replaceChildren();
   vi.useRealTimers();
-});
-
-describe("presets", () => {
-  test("tooltip preset is 600 ms open, 0 ms close, 0 ms focus", () => {
-    expect(TOOLTIP_HOVER_PRESET).toEqual({ openDelay: 600, closeDelay: 0, focusDelay: 0 });
-    expect(HOVER_PRESETS.tooltip).toEqual(TOOLTIP_HOVER_PRESET);
-  });
-
-  test("hover card preset is 600 ms open, 300 ms close, 0 ms focus", () => {
-    expect(HOVER_CARD_HOVER_PRESET).toEqual({ openDelay: 600, closeDelay: 300, focusDelay: 0 });
-    expect(HOVER_PRESETS.hoverCard).toEqual(HOVER_CARD_HOVER_PRESET);
-  });
 });
 
 describe("open and close delays", () => {
@@ -242,7 +225,7 @@ describe("warm group", () => {
 
     b.leaveTrigger(pointerEvent("pointerleave"));
     expect(bClosed).toEqual([{ reason: "hover-leave" }]);
-    now += HOVER_WARM_WINDOW_MS - 1;
+    now += 399;
     expect(group.isWarm()).toBe(true);
 
     a.enterTrigger(pointerEvent("pointerenter"));
@@ -253,7 +236,7 @@ describe("warm group", () => {
     expect(a.isOpen).toBe(true);
 
     a.leaveTrigger(pointerEvent("pointerleave"));
-    now += HOVER_WARM_WINDOW_MS;
+    now += 400;
     expect(group.isWarm()).toBe(false);
 
     b.enterTrigger(pointerEvent("pointerenter"));
@@ -264,6 +247,23 @@ describe("warm group", () => {
       { by: "hover", instant: true },
       { by: "hover", instant: false },
     ]);
+  });
+
+  test("removing an active warm-group member does not expose an earlier member's cooldown", () => {
+    let now = 10_000;
+    const group = createHoverWarmGroup({ now: () => now });
+    const a = { close: vi.fn() };
+    const b = { close: vi.fn() };
+
+    group.activate(a);
+    group.deactivate(a);
+    now += 50;
+    group.activate(b);
+    now += 50;
+    group.remove(b);
+
+    expect(group.isWarm()).toBe(false);
+    expect(group.resolveDelay(600)).toBe(600);
   });
 
   test("cancelling a pending open never warms the group", () => {
@@ -632,14 +632,16 @@ describe("safe area and pointer corridor", () => {
     expect(safeArea.contains({ x: 210, y: 148 }, onRest)).toBe(true);
 
     expect(safeArea.contains({ x: 350, y: 150 }, onRest)).toBe(false);
+    expect(safeArea.active()).toBe(false);
 
     safeArea.start({ x: 140, y: 120 }, content, "y");
     expect(safeArea.contains({ x: 160, y: 140 }, onRest)).toBe(true);
     expect(safeArea.contains({ x: 160, y: 130 }, onRest)).toBe(false);
+    expect(safeArea.active()).toBe(false);
 
     safeArea.start({ x: 140, y: 120 }, content, "y");
     expect(safeArea.contains({ x: 160, y: 140 }, onRest)).toBe(true);
-    vi.advanceTimersByTime(SAFE_AREA_REST_MS - 1);
+    vi.advanceTimersByTime(299);
     expect(onRest).not.toHaveBeenCalled();
     expect(safeArea.active()).toBe(true);
 
@@ -655,7 +657,7 @@ describe("safe area and pointer corridor", () => {
 
     safeArea.stop();
     expect(safeArea.active()).toBe(false);
-    vi.advanceTimersByTime(SAFE_AREA_REST_MS);
+    vi.advanceTimersByTime(300);
     expect(onRest).toHaveBeenCalledTimes(1);
   });
 });
@@ -731,22 +733,29 @@ describe("sync and lifecycle", () => {
   test("dispose cleans up active bridge listeners", () => {
     const trigger = placeBox("button", { left: 100, top: 100, width: 80, height: 30 });
     const content = placeBox("div", { left: 60, top: 150, width: 160, height: 100 });
-    const onClose = vi.fn();
+    const addSpy = vi.spyOn(document, "addEventListener");
+    const removeSpy = vi.spyOn(document, "removeEventListener");
 
-    const intent = createHoverIntent({
-      preset: "tooltip",
-      trigger: () => trigger,
-      content: () => content,
-      onClose,
-    });
+    try {
+      const intent = createHoverIntent({
+        preset: "tooltip",
+        trigger: () => trigger,
+        content: () => content,
+      });
 
-    intent.enterTrigger(pointerEvent("pointerenter"));
-    vi.advanceTimersByTime(600);
-    intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
-    expect(intent.state).toBe("bridging");
+      intent.enterTrigger(pointerEvent("pointerenter"));
+      vi.advanceTimersByTime(600);
+      intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
+      expect(intent.state).toBe("bridging");
 
-    intent.dispose();
-    document.dispatchEvent(pointerEvent("pointermove", { clientX: 400, clientY: 400 }));
-    expect(onClose).not.toHaveBeenCalled();
+      const added = addSpy.mock.calls.find(([type]) => type === "pointermove")?.[1];
+      expect(added).toBeDefined();
+
+      intent.dispose();
+      expect(removeSpy).toHaveBeenCalledWith("pointermove", added);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+    }
   });
 });

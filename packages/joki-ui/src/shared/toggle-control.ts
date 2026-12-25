@@ -7,29 +7,19 @@
 // c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the Apache License,
 // Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import {
+  HIDDEN_INPUT_STYLE,
+  dispatchNativeChange,
+  isLabelable,
+  submitImplicitly,
+  watchFieldsetDisabled,
+  watchFormReset,
+} from "./form.js";
 import { isInputMethodKeydown } from "./input-method.js";
 
 export type CheckedState = boolean | "indeterminate";
 
 export type ToggleDataState = "checked" | "unchecked" | "indeterminate";
-
-export const HIDDEN_INPUT_STYLE =
-  "position:absolute;inset:0;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none";
-
-const BLOCKS_IMPLICIT_SUBMISSION = new Set([
-  "text",
-  "search",
-  "url",
-  "tel",
-  "email",
-  "password",
-  "date",
-  "month",
-  "week",
-  "time",
-  "datetime-local",
-  "number",
-]);
 
 let labelIdCounter = 0;
 
@@ -41,80 +31,6 @@ export function checkedDataState(checked: CheckedState): ToggleDataState {
 export function ariaCheckedValue(checked: CheckedState): "true" | "false" | "mixed" {
   if (checked === "indeterminate") return "mixed";
   return checked ? "true" : "false";
-}
-
-function isLabelable(el: Element): boolean {
-  return (
-    el instanceof HTMLButtonElement ||
-    el instanceof HTMLInputElement ||
-    el instanceof HTMLSelectElement ||
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLMeterElement ||
-    el instanceof HTMLOutputElement ||
-    el instanceof HTMLProgressElement
-  );
-}
-
-function defaultSubmitButton(form: HTMLFormElement): HTMLButtonElement | HTMLInputElement | undefined {
-  const root = form.getRootNode();
-  if (!(root instanceof Document || root instanceof ShadowRoot)) return undefined;
-  return [...root.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input[type=submit], input[type=image]")].find(
-    (el) => el.form === form && (el.type === "submit" || el.type === "image"),
-  );
-}
-
-export function submitImplicitly(form: HTMLFormElement | null | undefined): void {
-  if (!form) return;
-  const button = defaultSubmitButton(form);
-  if (button) {
-    if (!button.disabled) button.click();
-    return;
-  }
-  const blocking = [...form.elements].filter(
-    (el) => el instanceof HTMLInputElement && BLOCKS_IMPLICIT_SUBMISSION.has(el.type),
-  );
-  if (blocking.length <= 1) form.requestSubmit();
-}
-
-function isDisabledByFieldset(el: Element): boolean {
-  for (let node = el.parentElement; node !== null; node = node.parentElement) {
-    if (!(node instanceof HTMLFieldSetElement) || !node.disabled) continue;
-    const legend = node.querySelector(":scope > legend");
-    if (!legend?.contains(el)) return true;
-  }
-  return false;
-}
-
-function watchFieldsetDisabled(el: Element, onChange: (disabled: boolean) => void): () => void {
-  let current: boolean | undefined;
-  let observer: MutationObserver | undefined;
-
-  const check = () => {
-    let outermostFieldset: HTMLFieldSetElement | null = null;
-    for (let node = el.parentElement; node !== null; node = node.parentElement) {
-      if (node instanceof HTMLFieldSetElement) outermostFieldset = node;
-    }
-    const next = isDisabledByFieldset(el);
-    if (outermostFieldset !== null && typeof MutationObserver !== "undefined") {
-      observer ??= new MutationObserver(check);
-      observer.disconnect();
-      for (let node = el.parentElement; node !== null; node = node.parentElement) {
-        observer.observe(node, { childList: true, attributeFilter: ["disabled"] });
-        if (node === outermostFieldset) break;
-      }
-    } else {
-      observer?.disconnect();
-    }
-    if (next !== current) {
-      current = next;
-      onChange(next);
-    }
-  };
-
-  check();
-  return () => {
-    observer?.disconnect();
-  };
 }
 
 function labelsOf(el: HTMLElement): HTMLLabelElement[] {
@@ -160,15 +76,6 @@ function syncNonLabelableLabels(control: HTMLElement, input: HTMLInputElement): 
   update();
   control.addEventListener("focusin", update);
   return () => control.removeEventListener("focusin", update);
-}
-
-function dispatchNativeChange(input: HTMLInputElement | null): void {
-  if (input === null) return;
-  queueMicrotask(() => {
-    if (!input.isConnected) return;
-    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
 }
 
 function syncInputElement(input: HTMLInputElement | null, checked: CheckedState): void {
@@ -248,7 +155,10 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     localChecked.value = next;
     options.onUpdate(next);
     syncInputElement(options.input.value, checked.value);
-    dispatchNativeChange(options.input.value);
+    dispatchNativeChange(
+      () => options.input.value,
+      () => checked.value === next,
+    );
     return true;
   }
 
@@ -257,6 +167,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     localChecked.value = target;
     if (checked.value !== target) options.onUpdate(target);
     syncInputElement(options.input.value, checked.value);
+    queueMicrotask(() => syncInputElement(options.input.value, checked.value));
   }
 
   watch(
@@ -286,38 +197,10 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     inputEl.defaultChecked = initial.value === true;
     syncInputElement(inputEl, checked.value);
 
-    const doc = inputEl.ownerDocument;
-    const onReset = (event: Event) => {
-      if (event.target !== inputEl.form) return;
-      // Use a macrotask rather than a microtask: on a native reset button click, the browser flushes microtasks
-      // between capture and target listeners, before bubble listeners can call `event.preventDefault()`.
-      setTimeout(() => {
-        if (!event.defaultPrevented) reset();
-      });
-    };
-    doc.addEventListener("reset", onReset, true);
+    const stopReset = watchFormReset(inputEl, () => inputEl.form, reset);
 
     const onInputFocus = () => focus();
     inputEl.addEventListener("focus", onInputFocus);
-
-    let stopInvalidWatch: (() => void) | undefined;
-    const onInvalid = () => {
-      if (stopInvalidWatch !== undefined) return;
-      const snapshot = checked.value;
-      inputEl.style.inset = "auto";
-      stopInvalidWatch = watch(
-        checked,
-        (next) => {
-          if (next !== snapshot || inputEl.validity.valid) {
-            stopInvalidWatch?.();
-            stopInvalidWatch = undefined;
-            inputEl.style.inset = "0";
-          }
-        },
-        { flush: "sync" },
-      );
-    };
-    inputEl.addEventListener("invalid", onInvalid);
 
     const onInputClick = (event: MouseEvent) => {
       const targetControl = options.control.value;
@@ -336,11 +219,9 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
       controlEl !== null && !isLabelable(controlEl) ? syncNonLabelableLabels(controlEl, inputEl) : undefined;
 
     cleanupInput = () => {
-      doc.removeEventListener("reset", onReset, true);
+      stopReset();
       inputEl.removeEventListener("focus", onInputFocus);
-      inputEl.removeEventListener("invalid", onInvalid);
       inputEl.removeEventListener("click", onInputClick);
-      stopInvalidWatch?.();
       stopFieldset();
       stopLabels?.();
     };

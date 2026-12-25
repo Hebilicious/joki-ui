@@ -10,77 +10,22 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { useActorRef, useSelector } from "@xstate/vue";
-import { computed, onBeforeUnmount, onMounted, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
-import { setup, types } from "xstate";
+import { computed, onMounted, toValue, watch, type MaybeRefOrGetter, type Ref } from "vue";
+import { createCallbackLogic, setup, types } from "xstate";
 
 export type PresenceStatus = "closed" | "open" | "closing";
 export type PresenceDataState = "open" | "closed";
 
 export interface PresenceMachineInput {
   readonly initialOpen: boolean;
-  readonly cancelExit: () => void;
+  readonly getElement: () => HTMLElement | null;
   readonly onExitComplete: () => void;
 }
 
 interface PresenceMachineContext {
   readonly input: PresenceMachineInput;
   readonly initialOpen: boolean;
-  readonly closingRun: number;
 }
-
-export const presenceMachine = setup({
-  schemas: {
-    input: types<PresenceMachineInput>(),
-    context: types<PresenceMachineContext>(),
-    events: {
-      OPEN: types<{}>(),
-      CLOSE: types<{}>(),
-      EXIT_COMPLETE: types<{}>(),
-    },
-  },
-  actions: {
-    cancelExit: ({ context }: { context: PresenceMachineContext }) => context.input.cancelExit(),
-    onExitComplete: ({ context }: { context: PresenceMachineContext }) => context.input.onExitComplete(),
-  },
-}).createMachine({
-  id: "presence" as const,
-  initial: "closed",
-  context: ({ input }) => ({ input, initialOpen: input.initialOpen, closingRun: 0 }),
-  states: {
-    closed: {
-      always: ({ context }) =>
-        context.initialOpen ? { target: "open", context: { ...context, initialOpen: false } } : undefined,
-      on: {
-        OPEN: () => ({ target: "open" }),
-        CLOSE: () => ({}),
-        EXIT_COMPLETE: () => ({}),
-      },
-    },
-    open: {
-      on: {
-        OPEN: () => ({}),
-        CLOSE: ({ context }) => ({
-          target: "closing",
-          context: { ...context, closingRun: context.closingRun + 1 },
-        }),
-        EXIT_COMPLETE: () => ({}),
-      },
-    },
-    closing: {
-      on: {
-        OPEN: (args, enq) => {
-          enq(args.actions.cancelExit, args);
-          return { target: "open" };
-        },
-        CLOSE: () => ({}),
-        EXIT_COMPLETE: (args, enq) => {
-          enq(args.actions.onExitComplete, args);
-          return { target: "closed" };
-        },
-      },
-    },
-  },
-});
 
 const SAFETY_MARGIN_MS = 50;
 
@@ -129,11 +74,14 @@ function longestComputedDurationMs(element: HTMLElement): number {
 function remainingDurationMs(animations: readonly Animation[]): number {
   let longest = 0;
   for (const animation of animations) {
+    const rate = animation.playbackRate;
+    if (!Number.isFinite(rate) || rate === 0) continue;
     const timing = animation.effect?.getComputedTiming();
     const end = Number(timing?.endTime);
     if (!timing || !Number.isFinite(end)) continue;
     const local = Number(timing.localTime) || 0;
-    longest = Math.max(longest, Math.max(0, end - local));
+    const remaining = rate > 0 ? Math.max(0, end - local) / rate : Math.max(0, local) / -rate;
+    longest = Math.max(longest, remaining);
   }
   return longest;
 }
@@ -144,7 +92,11 @@ function isClockTimeline(animation: Animation): boolean {
 }
 
 function isPaused(animation: Animation): boolean {
-  return animation.playState === "paused" || (animation.pending && Number(animation.currentTime) > 0);
+  return (
+    animation.playState === "paused" ||
+    animation.playbackRate === 0 ||
+    (animation.pending && Number(animation.currentTime) > 0)
+  );
 }
 
 function startedOnExit(animation: Animation): boolean {
@@ -191,6 +143,99 @@ export function waitForExitAnimations(element: HTMLElement, onFinish: () => void
   };
 }
 
+const waitForExitActor = createCallbackLogic<
+  { type: never },
+  { readonly getElement: () => HTMLElement | null }
+>(({ input, sendBack }) => {
+  let active = true;
+  let stopExit: (() => void) | undefined;
+  const stopWatch = watch(
+    () => input.getElement(),
+    (el) => {
+      if (!active) return;
+      if (el === null) {
+        sendBack({ type: "EXIT_COMPLETE" });
+        return;
+      }
+      if (el.getAttribute("data-state") !== "closed") {
+        el.setAttribute("data-state", "closed");
+      }
+      stopExit = waitForExitAnimations(el, () => {
+        if (active) sendBack({ type: "EXIT_COMPLETE" });
+      });
+    },
+    { immediate: true, flush: "post", once: true },
+  );
+  return () => {
+    active = false;
+    stopWatch();
+    stopExit?.();
+  };
+});
+
+export const presenceMachine = setup({
+  schemas: {
+    input: types<PresenceMachineInput>(),
+    context: types<PresenceMachineContext>(),
+    events: {
+      OPEN: types<{}>(),
+      CLOSE: types<{}>(),
+      EXIT_COMPLETE: types<{}>(),
+    },
+  },
+  actors: {
+    waitForExit: waitForExitActor,
+  },
+  actions: {
+    restoreOpenState: ({ context }: { context: PresenceMachineContext }) => {
+      const el = context.input.getElement();
+      if (el !== null && el.getAttribute("data-state") === "closed") {
+        el.setAttribute("data-state", "open");
+      }
+    },
+    onExitComplete: ({ context }: { context: PresenceMachineContext }) => context.input.onExitComplete(),
+  },
+}).createMachine({
+  id: "presence" as const,
+  initial: "closed",
+  context: ({ input }) => ({ input, initialOpen: input.initialOpen }),
+  states: {
+    closed: {
+      always: ({ context }) =>
+        context.initialOpen ? { target: "open", context: { ...context, initialOpen: false } } : undefined,
+      on: {
+        OPEN: () => ({ target: "open" }),
+        CLOSE: () => ({}),
+        EXIT_COMPLETE: () => ({}),
+      },
+    },
+    open: {
+      entry: (args, enq) => {
+        enq(args.actions.restoreOpenState, args);
+      },
+      on: {
+        OPEN: () => ({}),
+        CLOSE: () => ({ target: "closing" }),
+        EXIT_COMPLETE: () => ({}),
+      },
+    },
+    closing: {
+      invoke: {
+        src: "waitForExit",
+        input: ({ context }) => ({ getElement: context.input.getElement }),
+      },
+      on: {
+        OPEN: () => ({ target: "open" }),
+        CLOSE: () => ({}),
+        EXIT_COMPLETE: (args, enq) => {
+          enq(args.actions.onExitComplete, args);
+          return { target: "closed" };
+        },
+      },
+    },
+  },
+});
+
 export interface PresenceOptions {
   readonly open: MaybeRefOrGetter<boolean>;
   readonly element: MaybeRefOrGetter<HTMLElement | null>;
@@ -204,29 +249,19 @@ export interface Presence {
 }
 
 export function usePresence(options: PresenceOptions): Presence {
-  let stopExit: (() => void) | undefined;
   let mounted = false;
-
-  function cancelExit(): void {
-    stopExit?.();
-    stopExit = undefined;
-  }
-
-  onBeforeUnmount(cancelExit);
 
   const actor = useActorRef(presenceMachine, {
     input: {
       initialOpen: toValue(options.open),
-      cancelExit,
+      getElement: () => toValue(options.element),
       onExitComplete: () => {
-        cancelExit();
         options.onExitComplete?.();
       },
     },
   });
 
   const status = useSelector(actor, (snapshot) => snapshot.value as PresenceStatus);
-  const closingRun = useSelector(actor, (snapshot) => snapshot.context.closingRun);
   const present = computed(() => status.value !== "closed");
   const state = computed<PresenceDataState>(() => (status.value === "open" ? "open" : "closed"));
 
@@ -246,38 +281,6 @@ export function usePresence(options: PresenceOptions): Presence {
       actor.send({ type: isOpen ? "OPEN" : "CLOSE" });
     },
     { flush: "sync" },
-  );
-
-  watch(
-    () => (status.value === "closing" ? closingRun.value : 0),
-    (run) => {
-      const el = toValue(options.element);
-      if (run === 0) {
-        if (status.value === "open" && el !== null && el.getAttribute("data-state") === "closed") {
-          el.setAttribute("data-state", "open");
-        }
-        return;
-      }
-
-      cancelExit();
-      if (el === null) {
-        actor.send({ type: "EXIT_COMPLETE" });
-        return;
-      }
-
-      if (el.getAttribute("data-state") !== "closed") {
-        el.setAttribute("data-state", "closed");
-      }
-
-      let settled = false;
-      const stop = waitForExitAnimations(el, () => {
-        settled = true;
-        stopExit = undefined;
-        actor.send({ type: "EXIT_COMPLETE" });
-      });
-      if (!settled) stopExit = stop;
-    },
-    { flush: "post" },
   );
 
   return { present, state, status };

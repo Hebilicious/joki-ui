@@ -62,18 +62,6 @@ describe("JokiSwitch", () => {
     expect(switchNamed("Airplane mode").getAttribute("aria-checked")).toBe("true");
   });
 
-  test("Space toggles the switch while keeping focus", async () => {
-    render(SwitchForm);
-    const airplane = switchNamed("Airplane mode");
-    airplane.focus();
-    await userEvent.keyboard(" ");
-    expect(airplane.getAttribute("aria-checked")).toBe("true");
-    expect(document.activeElement).toBe(airplane);
-    await userEvent.keyboard(" ");
-    expect(airplane.getAttribute("aria-checked")).toBe("false");
-    expect(document.activeElement).toBe(airplane);
-  });
-
   test("Enter submits the owning form and never toggles the switch", async () => {
     render(SwitchForm);
     const airplane = switchNamed("Airplane mode");
@@ -195,15 +183,34 @@ describe("JokiSwitch", () => {
     expect(formDataString()).not.toContain("airplane=");
   });
 
-  test("a prevented form reset leaves switch state unchanged", async () => {
+  test("a prevented form reset leaves switch state unchanged and a synchronous reset does not overwrite a follow-up toggle", async () => {
     render(SwitchForm);
     const form = document.querySelector("form")!;
-    form.addEventListener("reset", (event) => event.preventDefault());
+    const prevent = (event: Event) => event.preventDefault();
+    form.addEventListener("reset", prevent);
 
     await userEvent.click(switchNamed("Wi-Fi"));
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-    await new Promise<void>((resolve) => setTimeout(resolve));
     expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
+
+    form.removeEventListener("reset", prevent);
+    form.reset();
+    await userEvent.click(switchNamed("Airplane mode"));
+    expect(switchNamed("Airplane mode").getAttribute("aria-checked")).toBe("true");
+    expect(formDataString()).toContain("airplane=on");
+  });
+
+  test("a rejected controlled switch change does not dispatch native input/change events", async () => {
+    const view = render(SwitchForm, { props: { cancelWifi: true } });
+    const form = view.container.querySelector("form")!;
+    const events: string[] = [];
+    form.addEventListener("input", () => events.push("input"));
+    form.addEventListener("change", () => events.push("change"));
+
+    await userEvent.click(switchNamed("Wi-Fi"));
+    await Promise.resolve();
+    expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("true");
+    expect(events).toEqual([]);
   });
 
   test("supports custom element via `as`, forwards attrs and listeners, and exposes focus()", async () => {

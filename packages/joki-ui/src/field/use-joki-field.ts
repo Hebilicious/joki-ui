@@ -5,6 +5,7 @@
  * https://github.com/vercel-labs/ui (commit c4d98a8)
  */
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
+import { watchFormReset } from "../shared/form.js";
 import type {
   FieldContext,
   FieldControlAttrs,
@@ -54,12 +55,15 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
   const adoptedControlId = shallowRef<string | null>(null);
   const labelable = shallowRef(true);
 
-  const errorEntries = new Set<() => boolean | ValidityKey | undefined>();
+  const errorEntries = shallowRef<readonly (() => boolean | ValidityKey | undefined)[]>([]);
   let wiredControls: readonly HTMLElement[] = [];
   let stopRegisteredValueWatch: (() => void) | undefined;
   let validityQueued = false;
 
   const isDisabled = computed(() => options.disabled() || options.parentSetDisabled() || domDisabled.value);
+  const hasForcedError = computed(
+    () => !isDisabled.value && errorEntries.value.some((getMatch) => getMatch() === true),
+  );
   const isShown = computed(() => {
     const ext = options.invalid();
     return ext !== undefined ? ext : revealed.value;
@@ -68,8 +72,12 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     const ext = options.invalid();
     return ext !== undefined ? ext : !validity.value.valid;
   });
-  const isInvalid = computed(() => isShown.value && isBad.value);
-  const isValid = computed(() => options.invalid() === undefined && isShown.value && !isBad.value);
+  const isInvalid = computed(
+    () => (isShown.value && isBad.value) || (options.invalid() !== false && hasForcedError.value),
+  );
+  const isValid = computed(
+    () => options.invalid() === undefined && isShown.value && !isBad.value && !hasForcedError.value,
+  );
 
   const state = computed<FieldState>(() => ({
     disabled: isDisabled.value,
@@ -104,7 +112,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
   }
 
   function hasShownErrorInPage(): boolean {
-    for (const getMatch of errorEntries) {
+    for (const getMatch of errorEntries.value) {
       if (isErrorShown(getMatch())) return true;
     }
     return false;
@@ -202,9 +210,9 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
   }
 
   function registerErrorEntry(match: () => boolean | ValidityKey | undefined): () => void {
-    errorEntries.add(match);
+    errorEntries.value = [...errorEntries.value, match];
     return () => {
-      errorEntries.delete(match);
+      errorEntries.value = errorEntries.value.filter((entry) => entry !== match);
     };
   }
 
@@ -233,10 +241,8 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
         .filter((token) => token.length > 0 && !addedDescribed.has(token))
         .join(" ");
       const ownAriaLabel = el.getAttribute("aria-label") ?? undefined;
-      const ownAriaLabelledBy =
-        el.hasAttribute("aria-labelledby") && !written.has("aria-labelledby")
-          ? (el.getAttribute("aria-labelledby") ?? undefined)
-          : undefined;
+      const consumerLabelledBy = el.hasAttribute("aria-labelledby") && !written.has("aria-labelledby");
+      const ownAriaLabelledBy = consumerLabelledBy ? (el.getAttribute("aria-labelledby") ?? undefined) : undefined;
       const attrs = controlAttrs({
         id: el.id || undefined,
         ariaLabel: ownAriaLabel,
@@ -245,7 +251,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       });
       const shouldSetDisabled = options.disabled() || (options.parentSetDisabled() && !domDisabled.value);
       const entries: readonly [string, string | undefined][] = [
-        ["aria-labelledby", attrs["aria-labelledby"]],
+        ["aria-labelledby", consumerLabelledBy ? undefined : attrs["aria-labelledby"]],
         ["aria-describedby", attrs["aria-describedby"]],
         ["aria-invalid", attrs["aria-invalid"]],
         ["disabled", shouldSetDisabled ? "" : undefined],
@@ -356,7 +362,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       adoptControl(next);
       stopValueWatch = watchControlValue(next, checkValidity);
       attrObserver?.disconnect();
-      attrObserver?.observe(next, { attributeFilter: ["aria-describedby", "aria-label", "id"] });
+      attrObserver?.observe(next, { attributeFilter: ["aria-describedby", "aria-label", "aria-labelledby", "id"] });
       write();
     };
 
@@ -414,14 +420,10 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       event.preventDefault();
       if (target instanceof HTMLElement) claimInvalidFocus(target, form);
     };
-    const onReset = (event: Event) => {
-      if (event.target !== formOf()) return;
-      setTimeout(() => {
-        if (event.defaultPrevented) return;
-        revealed.value = false;
-        readValidity(root);
-      });
-    };
+    const stopReset = watchFormReset(root, formOf, () => {
+      revealed.value = false;
+      checkValidity();
+    });
 
     const doc = root.ownerDocument;
     root.addEventListener("focusin", onFocusIn);
@@ -429,7 +431,6 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     root.addEventListener("invalid", onInvalid, true);
     doc.addEventListener("input", onInputOrChange);
     doc.addEventListener("change", onInputOrChange);
-    doc.addEventListener("reset", onReset, true);
 
     const stopFieldsets = watchFieldsets(root, (disabled) => {
       domDisabled.value = disabled;
@@ -455,13 +456,13 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     cleanups = [
       stopUnregistered,
       stopFieldsets,
+      stopReset,
       () => validityObserver?.disconnect(),
       () => root.removeEventListener("focusin", onFocusIn),
       () => root.removeEventListener("focusout", onFocusOut),
       () => root.removeEventListener("invalid", onInvalid, true),
       () => doc.removeEventListener("input", onInputOrChange),
       () => doc.removeEventListener("change", onInputOrChange),
-      () => doc.removeEventListener("reset", onReset, true),
       releaseRoot,
     ];
   });
