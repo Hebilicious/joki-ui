@@ -107,3 +107,102 @@ export const menuModel = setup({
     },
   },
 });
+
+export const CHECKABLE_ITEMS = ["sidebar", "wrap", "name", "date"] as const;
+export type CheckableItemKey = (typeof CHECKABLE_ITEMS)[number];
+
+function stepCheckable(current: CheckableItemKey, step: RovingStep): CheckableItemKey {
+  const index = CHECKABLE_ITEMS.indexOf(current);
+  return CHECKABLE_ITEMS[moveIndex(index, step, CHECKABLE_ITEMS.length, true)]!;
+}
+
+export interface CheckableMenuModelContext {
+  readonly focused: CheckableItemKey | null;
+  readonly sidebar: boolean;
+  readonly wrap: boolean;
+  readonly sort: "name" | "date";
+  readonly focus: "initial" | "menu" | "trigger" | "elsewhere";
+}
+
+function applyCheckableActivation(context: CheckableMenuModelContext) {
+  switch (context.focused) {
+    case "sidebar":
+      return {
+        context: { ...context, sidebar: !context.sidebar },
+      };
+    case "wrap":
+      return {
+        target: "closed" as const,
+        context: { ...context, wrap: !context.wrap, focused: null, focus: "trigger" as const },
+      };
+    case "name":
+      return {
+        context: { ...context, sort: "name" as const },
+      };
+    case "date":
+      return {
+        target: "closed" as const,
+        context: { ...context, sort: "date" as const, focused: null, focus: "trigger" as const },
+      };
+    default:
+      return { context };
+  }
+}
+
+export const checkableMenuModel = setup({
+  schemas: {
+    context: types<CheckableMenuModelContext>(),
+    events: {
+      OPEN_CLICK: types<{}>(),
+      OPEN_ARROW_UP: types<{}>(),
+      ARROW_DOWN: types<{}>(),
+      ARROW_UP: types<{}>(),
+      ACTIVATE_SPACE: types<{}>(),
+      ACTIVATE_ENTER: types<{}>(),
+      CLICK_SIDEBAR: types<{}>(),
+      ESCAPE: types<{}>(),
+      CLICK_ELSEWHERE: types<{}>(),
+    },
+  },
+}).createMachine({
+  id: "jokiCheckableMenuWidget" as const,
+  initial: "closed",
+  context: { focused: null, sidebar: true, wrap: true, sort: "name", focus: "initial" },
+  states: {
+    closed: {
+      on: {
+        OPEN_CLICK: ({ context }) => ({
+          target: "open",
+          context: { ...context, focused: "sidebar", focus: "menu" },
+        }),
+        OPEN_ARROW_UP: ({ context }) => ({
+          target: "open",
+          context: { ...context, focused: "date", focus: "menu" },
+        }),
+      },
+    },
+    open: {
+      on: {
+        ARROW_DOWN: ({ context }) => ({
+          context: { ...context, focused: stepCheckable(context.focused!, 1) },
+        }),
+        ARROW_UP: ({ context }) => ({
+          context: { ...context, focused: stepCheckable(context.focused!, -1) },
+        }),
+        ACTIVATE_SPACE: ({ context }) => applyCheckableActivation(context),
+        ACTIVATE_ENTER: ({ context }) => applyCheckableActivation(context),
+        CLICK_SIDEBAR: ({ context }) => ({
+          context: { ...context, focused: "sidebar", sidebar: !context.sidebar, focus: "menu" },
+        }),
+        ESCAPE: ({ context }) => ({
+          target: "closed",
+          context: { ...context, focused: null, focus: "trigger" },
+        }),
+        CLICK_ELSEWHERE: ({ context }) => ({
+          target: "closed",
+          context: { ...context, focused: null, focus: "elsewhere" },
+        }),
+      },
+    },
+  },
+});

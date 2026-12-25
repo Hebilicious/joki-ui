@@ -11,6 +11,7 @@ export interface JokiPopoverOptions {
   readonly anchor?: MaybeRefOrGetter<PlacementAnchor>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions>;
   readonly focusOnOpen?: () => boolean;
+  readonly focusPanel?: () => void;
   readonly restoreFocus?: (trigger: HTMLElement) => void;
   readonly triggerTogglesOpen?: () => boolean;
   readonly role?: MaybeRefOrGetter<"dialog" | "region" | "menu" | "listbox">;
@@ -64,7 +65,10 @@ export function useJokiPopover(options: JokiPopoverOptions) {
       if (open) {
         document.addEventListener("pointerdown", dismissFromOutside, true);
         if (!focus.getSnapshot().matches("waiting")) {
-          focus.send({ type: "OPEN", focus: options.focusOnOpen?.() === false ? undefined : focusPanel });
+          focus.send({
+            type: "OPEN",
+            focus: options.focusOnOpen?.() === false ? undefined : (options.focusPanel ?? focusPanel),
+          });
           void nextTick(rendered);
         }
         return;

@@ -152,6 +152,7 @@ export async function menu(run: PatternRun): Promise<void> {
       run.problem(item, `has no aria-checked; a ${role} says whether it's checked (APG menu).`);
     }
   }
+  checkMenuRadioGroups(run, popup);
   const composite: Composite = { container: popup, items: () => menuItems(popup), noun: "item", source };
   // Tab leaves a menu, so its items need no tab stop, but never more than one.
   checkTabStop(run, composite, false);
@@ -173,7 +174,76 @@ export async function menu(run: PatternRun): Promise<void> {
     run.problem(trigger, `still has aria-expanded="true" after its menu closed (APG menu button).`);
   }
   const reopened = await reopen(run, trigger, "Enter", "menu", "menu button");
-  if (reopened !== undefined) await checkEnterActivates(run, reopened, trigger, arrows);
+  if (reopened === undefined) return;
+  const checkbox = menuItems(reopened).find((el) => roleOf(el) === "menuitemcheckbox" && !isDisabled(el));
+  if (
+    checkbox !== undefined &&
+    !(await checkMenuItemSpace(run, reopened, trigger, arrows, checkbox, (before) => {
+      if (checkbox.getAttribute("aria-checked") === before) {
+        run.problem(checkbox, `Space should toggle aria-checked from "${before}" (APG menu).`);
+      }
+    }))
+  ) {
+    return;
+  }
+  const radio = menuItems(reopened).find(
+    (el) => roleOf(el) === "menuitemradio" && el.getAttribute("aria-checked") !== "true" && !isDisabled(el),
+  );
+  if (
+    radio !== undefined &&
+    !(await checkMenuItemSpace(run, reopened, trigger, arrows, radio, () => {
+      if (radio.getAttribute("aria-checked") !== "true") {
+        run.problem(radio, "Space should check the focused menuitemradio (APG menu).");
+      }
+      checkMenuRadioGroups(run, reopened);
+    }))
+  ) {
+    return;
+  }
+  await checkEnterActivates(run, reopened, trigger, arrows);
+}
+
+function checkMenuRadioGroups(run: PatternRun, popup: Element) {
+  const groups = new Map<Element, Element[]>();
+  for (const item of withRole(popup, ["menuitemradio"])) {
+    const owner = item.closest('[role="group"]');
+    const group = owner !== null && popup.contains(owner) ? owner : popup;
+    const list = groups.get(group);
+    if (list === undefined) groups.set(group, [item]);
+    else list.push(item);
+  }
+  for (const [group, radios] of groups) {
+    const checked = radios.filter((radio) => radio.getAttribute("aria-checked") === "true");
+    if (checked.length > 1) {
+      run.problem(group, `has ${checked.length} checked menuitemradio items; one is checked at most (APG menu).`);
+    }
+  }
+}
+
+async function checkMenuItemSpace(
+  run: PatternRun,
+  popup: Element,
+  trigger: Element,
+  arrows: Arrows,
+  item: Element,
+  verifyOpen: (before: string | null) => void,
+): Promise<boolean> {
+  const composite: Composite = { container: popup, items: () => menuItems(popup), noun: "item", source: "menu" };
+  await returnTo(run, composite, item, arrows);
+  if (currentItem(run, composite) !== item) return isShown(popup);
+  const before = item.getAttribute("aria-checked");
+  await run.press("Space");
+  if (!isShown(popup)) {
+    if (run.active !== trigger) {
+      run.problem(
+        trigger,
+        `focus should return here when Space closes the menu, but went to ${describe(run.active)} (APG menu button).`,
+      );
+    }
+    return false;
+  }
+  verifyOpen(before);
+  return true;
 }
 
 // Enter on a plain item runs it and closes the menu with focus back on the button.

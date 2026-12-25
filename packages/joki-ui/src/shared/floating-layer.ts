@@ -19,7 +19,7 @@ export function useFloatingLayer(options: {
     (element) => {
       if (element !== null && options.active()) promoteToTopLayer(element);
     },
-    { flush: "post" },
+    { immediate: true, flush: "post" },
   );
   function dismissOnEscape(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
