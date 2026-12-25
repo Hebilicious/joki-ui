@@ -553,7 +553,7 @@ describe("JokiDrawer, swipe gestures and sides", () => {
       createTimedPointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y + 25 }, flickStart + 8),
     );
     surface.dispatchEvent(
-      createTimedPointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 11, pointerType: "touch", clientX: x, clientY: y }, flickStart + 10),
+      createTimedPointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 11, pointerType: "touch", clientX: x, clientY: y + 55 }, flickStart + 10),
     );
     surface.dispatchEvent(
       createTimedPointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 10, pointerType: "mouse", button: 0, clientX: x, clientY: y + 55 }, flickStart + 16),
