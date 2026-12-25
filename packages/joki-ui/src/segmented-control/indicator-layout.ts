@@ -230,7 +230,7 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
   const resizeObserver = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(update);
   const observed = new Set<Element>();
 
-  const remeasure = () => {
+  const observeTargets = () => {
     if (disposed) return;
     const list = options.list();
     const targets = new Set<Element>(list !== null ? [list, ...list.querySelectorAll(options.itemSelector)] : []);
@@ -247,6 +247,11 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
       }
     }
     syncHoverListener();
+  };
+
+  const remeasure = () => {
+    if (disposed) return;
+    observeTargets();
     update();
   };
 
@@ -258,16 +263,21 @@ export function bindIndicator(options: BindIndicatorOptions): BoundIndicator {
           remeasure();
         });
 
-  const initialList = options.list();
-  if (initialList !== null) {
-    dirObserver?.observe(initialList.ownerDocument.documentElement, {
-      attributeFilter: ["dir"],
-      subtree: true,
-    });
-    listObserver?.observe(initialList, { childList: true, subtree: true });
-  }
+  const attachObservers = () => {
+    if (disposed) return;
+    const list = options.list();
+    if (list !== null) {
+      dirObserver?.observe(list.ownerDocument.documentElement, {
+        attributeFilter: ["dir"],
+        subtree: true,
+      });
+      listObserver?.observe(list, { childList: true, subtree: true });
+    }
+    observeTargets();
+    if (resizeObserver === undefined) update();
+  };
 
-  queueMicrotask(remeasure);
+  queueMicrotask(attachObservers);
 
   return {
     remeasure,

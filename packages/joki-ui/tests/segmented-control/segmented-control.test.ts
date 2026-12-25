@@ -1,6 +1,6 @@
 import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { JokiSegmentedControlIndicator, JokiSegmentedControlItem } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -162,6 +162,7 @@ describe("JokiSegmentedControl", () => {
   });
 
   test("with followHover, the indicator follows hovered enabled items and returns on pointer leave", async () => {
+    await userEvent.hover(document.body, { position: { x: 0, y: 0 } });
     const view = render(ViewSegmented, { props: { followHover: true } });
     await waitFor(() => expect(coversItem(view.container, "List")).toBe(true));
 
@@ -248,6 +249,19 @@ describe("JokiSegmentedControl on the server", () => {
       ["board", "false", null],
       ["calendar", "true", "0"],
     ]);
+  });
+
+  test("mounting attaches observers without forcing synchronous layout reads before ResizeObserver fires", async () => {
+    const rectSpy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
+    try {
+      const view = render(ViewSegmented);
+      await Promise.resolve();
+      expect(rectSpy).not.toHaveBeenCalled();
+      rectSpy.mockRestore();
+      await waitFor(() => expect(coversItem(view.container, "List")).toBe(true));
+    } finally {
+      rectSpy.mockRestore();
+    }
   });
 
   test("hydrates without mismatch, measures indicator post-mount, and responds to arrows", async () => {

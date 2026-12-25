@@ -23,6 +23,7 @@ const props = withDefaults(
     readonly orientation?: ToggleGroupOrientation;
     readonly loop?: boolean;
     readonly includeDisabledItem?: boolean;
+    readonly disableFirstItem?: boolean;
   }>(),
   {
     mode: "both",
@@ -44,6 +45,7 @@ const props = withDefaults(
     orientation: "horizontal",
     loop: true,
     includeDisabledItem: false,
+    disableFirstItem: false,
   },
 );
 
@@ -94,7 +96,7 @@ function onGroupUpdate(next: string[]): void {
         aria-label="Text alignment"
         @update:model-value="onGroupUpdate"
       >
-        <JokiToggle value="left" :as="props.as">Left</JokiToggle>
+        <JokiToggle value="left" :as="props.as" :disabled="props.disableFirstItem">Left</JokiToggle>
         <JokiToggle value="center" :as="props.as">Center</JokiToggle>
         <JokiToggle v-if="props.includeDisabledItem" value="strike" :as="props.as" disabled>
           Strikethrough

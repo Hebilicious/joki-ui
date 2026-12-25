@@ -304,6 +304,19 @@ describe("JokiToggle and JokiToggleGroup on the server", () => {
       ["Center", "true", "on", "0"],
       ["Right", "false", "off", "-1"],
     ]);
+
+    const disabledFirst = document.createElement("div");
+    disabledFirst.innerHTML = await renderToHtml("./fixtures/TogglePlayground.vue", {
+      mode: "group",
+      initialGroup: [],
+      disableFirstItem: true,
+    });
+    const disabledFirstToggles = [...disabledFirst.querySelectorAll<HTMLElement>("[aria-pressed]")];
+    expect(disabledFirstToggles.map((el) => [el.textContent?.trim(), el.getAttribute("tabindex")])).toEqual([
+      ["Left", "-1"],
+      ["Center", "0"],
+      ["Right", "-1"],
+    ]);
   });
 
   test("hydrates without mismatch and responds to clicks and roving arrows", async () => {

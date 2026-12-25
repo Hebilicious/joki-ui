@@ -17,12 +17,7 @@ function nextDirection(
   return ENABLED_SEGMENTS.indexOf(to) > ENABLED_SEGMENTS.indexOf(from) ? "right" : "left";
 }
 
-export interface SegmentedModelInput {
-  readonly readonly: boolean;
-}
-
 export interface SegmentedModelContext {
-  readonly readonly: boolean;
   readonly chosen: EnabledSegment | null;
   readonly focused: EnabledSegment | undefined;
   readonly direction: SegmentedControlDirection;
@@ -48,15 +43,11 @@ function applyChoice(
 
 function stepFocus(context: SegmentedModelContext, step: 1 | -1) {
   const next = stepSegment(context.focused!, step);
-  if (context.readonly) {
-    return { context: { ...context, focused: next } };
-  }
   return applyChoice(context, next, next);
 }
 
 export const segmentedModel = setup({
   schemas: {
-    input: types<SegmentedModelInput>(),
     context: types<SegmentedModelContext>(),
     events: {
       FOCUS_ITEM: types<{ value: EnabledSegment }>(),
@@ -74,8 +65,7 @@ export const segmentedModel = setup({
 }).createMachine({
   id: "jokiSegmentedControlWidget" as const,
   initial: "outside",
-  context: ({ input }) => ({
-    readonly: input.readonly,
+  context: () => ({
     chosen: null,
     focused: undefined,
     direction: "none",
@@ -87,9 +77,7 @@ export const segmentedModel = setup({
     }),
     CLICK_ITEM: ({ context, event }) => ({
       target: ".focused",
-      ...(context.readonly
-        ? { context: { ...context, focused: event.value } }
-        : applyChoice(context, event.value, event.value)),
+      ...applyChoice(context, event.value, event.value),
     }),
     MODEL_SET: ({ context, event }) => applyChoice(context, event.value),
     MODEL_CLEAR: ({ context }) => applyChoice(context, null),
@@ -102,8 +90,7 @@ export const segmentedModel = setup({
         ARROW_DOWN: ({ context }) => stepFocus(context, 1),
         ARROW_LEFT: ({ context }) => stepFocus(context, -1),
         ARROW_UP: ({ context }) => stepFocus(context, -1),
-        SPACE: ({ context }) =>
-          context.readonly ? { context } : applyChoice(context, context.focused!),
+        SPACE: ({ context }) => applyChoice(context, context.focused!),
         LEAVE: ({ context }) => ({
           target: "outside",
           context: { ...context, focused: undefined },

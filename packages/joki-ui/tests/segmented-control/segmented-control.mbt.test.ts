@@ -24,13 +24,12 @@ const NAMES: Readonly<Record<EnabledSegment, string>> = {
   calendar: "Calendar",
 };
 
-function createSegmentedSut(readonly: boolean) {
+function createSegmentedSut() {
   return createSut(segmentedModel, {
     create: () => {
       const model = shallowRef<string | null>(null);
       const view = render(
         withProps(ControlledSegmented, () => ({
-          readonly,
           modelValue: model.value,
           "onUpdate:modelValue": (next: string | null) => {
             model.value = next;
@@ -127,7 +126,6 @@ function createSegmentedSut(readonly: boolean) {
 describe("JokiSegmentedControl model-based tests", () => {
   test("covers selection, indicator visibility/direction, disabled skip, arrows, Space, leave, and v-model updates", async () => {
     const { coverage } = await testPaths(segmentedModel, {
-      input: { readonly: false },
       samples: 1,
       events: {
         FOCUS_ITEM: [{ case: "list", generate: fc.constant({ value: "list" as const }) }],
@@ -155,7 +153,7 @@ describe("JokiSegmentedControl model-based tests", () => {
           ],
         },
       },
-      sut: createSegmentedSut(false),
+      sut: createSegmentedSut(),
     });
 
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
@@ -163,7 +161,6 @@ describe("JokiSegmentedControl model-based tests", () => {
 
   test("random interleavings of focus, clicks, arrows, Space, leave and v-model match the model", async () => {
     const { coverage } = await propertyTest(segmentedModel, {
-      input: { readonly: false },
       seed: 2026,
       numRuns: 18,
       maxCommands: 10,
@@ -179,7 +176,7 @@ describe("JokiSegmentedControl model-based tests", () => {
         MODEL_SET: fc.record({ value: fc.constantFrom<EnabledSegment>("list", "grid", "calendar") }),
         MODEL_CLEAR: fc.constant({}),
       },
-      sut: createSegmentedSut(false),
+      sut: createSegmentedSut(),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });

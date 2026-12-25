@@ -8,10 +8,9 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    readonly readonly?: boolean;
     readonly orientation?: SegmentedControlOrientation;
   }>(),
-  { readonly: false, orientation: "horizontal" },
+  { orientation: "horizontal" },
 );
 
 const model = defineModel<string | null>({ default: null });
@@ -22,7 +21,6 @@ const model = defineModel<string | null>({ default: null });
     <button type="button">Outside</button>
     <JokiSegmentedControl
       v-model="model"
-      :readonly="props.readonly"
       :orientation="props.orientation"
       name="view"
       aria-label="View"

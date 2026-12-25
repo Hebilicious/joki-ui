@@ -70,7 +70,8 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
       preferred: isPressed(entry.key()),
     }));
     const index = tabStopIndex(candidates);
-    return index !== -1 ? all[index]?.rovingKey : all[0]?.rovingKey;
+    if (index !== -1) return all[index]?.rovingKey;
+    return mounted.value ? all[0]?.rovingKey : undefined;
   });
 
   function groupItems(): HTMLElement[] {
