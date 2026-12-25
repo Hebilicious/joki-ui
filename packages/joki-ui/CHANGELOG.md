@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.6.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.5.0...joki-ui@0.6.0) (2026-12-25)
+
+### Features
+
+- add JokiTextarea with auto-resize and submit shortcuts ([#82](https://github.com/Hebilicious/joki-ui/pull/82), [`9ef6721`](https://github.com/Hebilicious/joki-ui/commit/9ef6721ebcae441ab07cdf119b6addbcc561e4c0))
+- add JokiNumberInput family and spinbutton pattern ([#85](https://github.com/Hebilicious/joki-ui/pull/85), [`c796dcc`](https://github.com/Hebilicious/joki-ui/commit/c796dcccfcbd1f30a6d28c3b7b6286461b65fda6))
+- add JokiInput, JokiInputGroup, and JokiInputClear ([#84](https://github.com/Hebilicious/joki-ui/pull/84), [`555bb9f`](https://github.com/Hebilicious/joki-ui/commit/555bb9f7234bc1f767d147505972f6e17583facf))
+- add JokiSlider family, pattern check, and model-based tests ([#83](https://github.com/Hebilicious/joki-ui/pull/83), [`272b00b`](https://github.com/Hebilicious/joki-ui/commit/272b00b9b115222abf622b49e7fcd4f484e3d58b))
+- add JokiCheckbox, JokiCheckboxIndicator, and JokiCheckboxGroup ([#81](https://github.com/Hebilicious/joki-ui/pull/81), [`5f2dfb8`](https://github.com/Hebilicious/joki-ui/commit/5f2dfb884da8cb71aa1a097f6e26af62a4e866b1))
+- add JokiSegmentedControl, JokiToggle, and JokiToggleGroup ([#80](https://github.com/Hebilicious/joki-ui/pull/80), [`611b251`](https://github.com/Hebilicious/joki-ui/commit/611b251e8f07680161306a53e0accead8773c2b0))
+
 ## [0.5.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.4.0...joki-ui@0.5.0) (2026-12-25)
 
 ### Features
