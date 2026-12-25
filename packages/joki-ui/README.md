@@ -29,6 +29,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
+| `JokiAutocomplete` | `JokiAutocompleteInput`, `JokiAutocompleteTrigger`, `JokiAutocompleteClear`, `JokiAutocompleteContent`, `JokiAutocompleteList`, `JokiAutocompleteItem`, `JokiAutocompleteGroup`, `JokiAutocompleteGroupLabel`, `JokiAutocompleteEmpty`, `JokiAutocompleteStatus` | WAI-ARIA editable combobox for free-text suggestions |
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
@@ -458,6 +459,84 @@ as `options`.
 
 The default slot of every popup root, and of each trigger, receives `open`; `JokiCommand`'s receives `count`, `page`
 and `pages`, and `JokiTabs`'s receives `value`, the selected tab's value.
+
+### `JokiAutocomplete`
+
+A free-text input (`role="combobox"`) whose typed text is the value, paired with a top-layer popup listbox of
+suggestions. Unlike `JokiCombobox`, choosing a suggestion only fills its label into the text, and arbitrary typed text
+stays in the field and submits directly under the input's `name`. `JokiAutocomplete` is generic over its items,
+`Item extends JokiAutocompleteItemData` (`{ value, label, keywords?, disabled? }`).
+
+| Prop / event      | Type                                                             | Default      | Meaning                                                                                                        |
+| ----------------- | ---------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `v-model`         | `string`                                                         |              | Controlled text value (omit to run uncontrolled from `defaultValue`)                                           |
+| `defaultValue`    | `string`                                                         | `""`         | Initial text when uncontrolled, and the value restored on native form reset                                    |
+| `items`           | `readonly Item[]`                                                |              | Suggestions to filter and show in the popup                                                                    |
+| `emptyItems`      | `readonly Item[]`                                                |              | Suggestions shown while the input is empty (for example, recent searches with `openOnFocus`)                   |
+| `filter`          | `"contains" \| "startsWith" \| ((item, query) => boolean) \| false` | `"contains"` | How typing filters `items` (pass `false` for server-filtered results)                                          |
+| `inlineComplete`  | `boolean`                                                        | `false`      | Completes the first prefix match after the caret (`aria-autocomplete="both"`) and previews on arrow keys       |
+| `autoHighlight`   | `boolean`                                                        | `false`      | Highlights the first enabled match while typing so `Enter` picks it                                            |
+| `openOnFocus`     | `boolean`                                                        | `false`      | Opens suggestions when the input receives focus or is clicked while closed                                     |
+| `submitOnSelect`  | `boolean`                                                        | `false`      | Emits `submit` and submits the enclosing form when a suggestion is chosen                                      |
+| `status`          | `"idle" \| "loading" \| "error"`                                 | `"idle"`     | Sets `aria-busy="true"` on the listbox while `"loading"` and surfaces in `JokiAutocompleteStatus` / `Empty`    |
+| `loop`            | `boolean`                                                        | `true`       | Whether `ArrowDown` and `ArrowUp` wrap between the last and first enabled suggestions                          |
+| `disabled`        | `boolean`                                                        | `false`      | Disables the input (also inherited from `JokiField` and ancestor `<fieldset disabled>`)                        |
+| `readonly`        | `boolean`                                                        | `false`      | Keeps the input focusable and submittable while blocking edits and opening the popup                           |
+| `required`        | `boolean`                                                        | `false`      | Blocks form submission while empty using native constraint validation                                          |
+| `name` / `form`   | `string`                                                         |              | Form submission attributes placed directly on `JokiAutocompleteInput` (`name` also inherited from `JokiField`) |
+| `placement`       | `PlacementOptions`                                               | `{}`         | Where the popup sits beside the input                                                                          |
+| `@value-change`   | `(value: string, details)`                                       |              | Fires before the text changes; call `details.cancel()` to reject the change                                    |
+| `@query-change`   | `(query: string, details)`                                       |              | Fires when the filter query changes (separate from inline-completion or arrow-preview text)                    |
+| `@open-change`    | `(open: boolean, details)`                                       |              | Fires when the popup opens or closes with `details.reason`                                                     |
+| `@submit`         | `(value: string, details)`                                       |              | Fires on `Enter` with no highlight, or on pick with `submitOnSelect`; call `details.event?.preventDefault()`   |
+| `@load-more`      | `()`                                                             |              | Fires when the highlight reaches the last enabled item (once per page, retrying after `"error"`)               |
+
+- DOM focus stays on `JokiAutocompleteInput` while `ArrowDown` and `ArrowUp` move the highlight named by
+  `aria-activedescendant`. `Home` and `End` remain available for editing the input text.
+- With `inlineComplete`, typing at the end of the input selects the completion suffix after the caret, `ArrowDown` and
+  `ArrowUp` preview suggestions without narrowing the filtered list, `ArrowRight` or `End` accepts the completion, and
+  `Escape` reverts the unaccepted completion or preview and closes the popup.
+- `Enter` fills in the highlighted suggestion without submitting the form unless `submitOnSelect` is enabled; with
+  nothing highlighted, `Enter` closes the popup and submits the typed text.
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from "vue";
+import {
+  JokiAutocomplete,
+  JokiAutocompleteClear,
+  JokiAutocompleteContent,
+  JokiAutocompleteEmpty,
+  JokiAutocompleteInput,
+  JokiAutocompleteItem,
+  JokiAutocompleteList,
+  JokiAutocompleteTrigger,
+} from "joki-ui";
+
+const fruit = shallowRef("");
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "lemon", label: "Lemon" },
+  { value: "mango", label: "Mango" },
+];
+</script>
+
+<template>
+  <JokiAutocomplete v-model="fruit" :items="fruits" inline-complete name="fruit" v-slot="{ items }">
+    <JokiAutocompleteInput aria-label="Fruit" />
+    <JokiAutocompleteTrigger aria-label="Show fruits">▾</JokiAutocompleteTrigger>
+    <JokiAutocompleteClear aria-label="Clear">×</JokiAutocompleteClear>
+    <JokiAutocompleteContent>
+      <JokiAutocompleteList aria-label="Fruit">
+        <JokiAutocompleteItem v-for="(item, index) in items" :key="item.value" :index="index">
+          {{ item.label }}
+        </JokiAutocompleteItem>
+      </JokiAutocompleteList>
+      <JokiAutocompleteEmpty>No fruits found</JokiAutocompleteEmpty>
+    </JokiAutocompleteContent>
+  </JokiAutocomplete>
+</template>
+```
 
 ### `JokiCombobox`
 

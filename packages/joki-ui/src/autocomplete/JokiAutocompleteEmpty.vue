@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { computed } from "vue";
+import { useFamily } from "../shared/context.js";
+import { AUTOCOMPLETE } from "./autocomplete-context.js";
+
+const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const autocomplete = useFamily(AUTOCOMPLETE, "JokiAutocompleteEmpty", "JokiAutocomplete");
+
+const defaultMessage = computed(() => {
+  const current = autocomplete.status();
+  if (current === "loading") return "Loading";
+  if (current === "error") return "Failed to load";
+  return "No results";
+});
+</script>
+
+<template>
+  <component :is="props.as" v-if="autocomplete.count() === 0" :data-status="autocomplete.status()">
+    <slot
+      :status="autocomplete.status()"
+      :loading="autocomplete.status() === 'loading'"
+      :failed="autocomplete.status() === 'error'"
+      :query="autocomplete.query()"
+    >
+      {{ defaultMessage }}
+    </slot>
+  </component>
+</template>
