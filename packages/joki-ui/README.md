@@ -39,6 +39,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
+| `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
 
 A part that requires a root throws `<Part> must be used inside <Root>`.
 
@@ -442,6 +443,38 @@ Binary `role="switch"` control with a hidden native `<input type="checkbox">` re
 | `form`           | `string`  |          | External `<form>` id association                                       |
 
 Part: `JokiSwitchThumb`. Space toggles the switch; Enter submits the owning form and never toggles. Both parts carry `data-state` (`"checked"` or `"unchecked"`), `data-disabled`, `data-readonly`, and `data-required`.
+
+### `JokiTooltip`
+
+A short label or description that appears in the browser's top layer when the pointer rests on its trigger or keyboard focus reaches it, sharing a warm group across tooltips on the page.
+
+| Prop / event   | Type                       | Default                 | Meaning                                                                                               |
+| -------------- | -------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `v-model:open` | `boolean`                  | `false`                 | Controlled open state; opening on demand politely announces the tooltip text to screen readers        |
+| `type`         | `"label" \| "description"` | auto-detected           | `"label"` wires `aria-labelledby`, `"description"` wires `aria-describedby`; unnamed triggers infer `"label"` on mount |
+| `placement`    | `PlacementOptions`         | `{ side: "top", offset: 4 }` | Where the tooltip opens beside its trigger                                                       |
+| `openDelay`    | `number`                   | `600`                   | Milliseconds the pointer rests on the trigger before opening while the warm group is cold             |
+| `closeDelay`   | `number`                   | `0`                     | Milliseconds before closing once the pointer leaves the trigger and tooltip                           |
+| `focusDelay`   | `number`                   | `0`                     | Milliseconds before opening on keyboard focus                                                         |
+| `disabled`     | `boolean`                  | `false`                 | Stops the tooltip from opening while the trigger keeps working                                        |
+| `closeOnPress` | `boolean`                  | `true`                  | Closes the tooltip on trigger press; set `false` for controls such as a copy button showing `"Copied"` |
+| `warmGroup`    | `HoverWarmGroup \| null`   | `defaultHoverWarmGroup` | Warm group coordinating one open tooltip at a time and instant switching within 400 ms (`null` opts out) |
+
+Parts: `JokiTooltipTrigger` (`as="button"` by default, exposes `focus()`) and `JokiTooltipContent` (`as="div"` by default, `role="tooltip"`, `popover="manual"`, `data-state`, `data-instant`).
+
+```vue
+<JokiTooltip type="label">
+  <JokiTooltipTrigger class="icon-button">
+    <svg aria-hidden="true" />
+  </JokiTooltipTrigger>
+  <JokiTooltipContent class="tooltip">Bold</JokiTooltipContent>
+</JokiTooltip>
+```
+
+- `JokiTooltipContent` stays in the DOM while closed (hidden) so `aria-labelledby` and `aria-describedby` always resolve, including in server-rendered HTML.
+- Opening and closing never move focus. Pressing Escape closes an open tooltip without closing an enclosing popover or dialog.
+- Touch hover and taps are ignored so touch users press the trigger directly.
+- Avoid native `disabled` on `JokiTooltipTrigger`: keyboard users cannot focus a disabled button, so a dev warning is logged. Use `aria-disabled="true"` and ignore clicks instead.
 
 ## Before hydration: `joki-ui/early`
 

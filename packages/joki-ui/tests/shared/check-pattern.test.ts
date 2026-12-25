@@ -138,4 +138,26 @@ describe("checkPattern", () => {
     expect(failure).toContain('has no aria-modal="true"');
     expect(failure).toContain("opening an alert dialog moves focus into it");
   });
+
+  test("a tooltip without trigger reference or that ignores focus and Escape fails", async () => {
+    const unreferenced = render(markup('<div><button type="button">Copy</button><div role="tooltip">Copy link</div></div>'));
+    const unrefFailure = await checkPattern(unreferenced.container, "tooltip").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(unrefFailure).toContain("is not referenced by a trigger's aria-describedby or aria-labelledby");
+    unreferenced.unmount();
+
+    const staticTip = render(
+      markup(
+        '<div><button type="button" aria-describedby="tip-1">Copy</button><div id="tip-1" role="tooltip">Copy link<button type="button">Inside</button></div></div>',
+      ),
+    );
+    const staticFailure = await checkPattern(staticTip.container, "tooltip").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(staticFailure).toContain("has 1 tab stop");
+    expect(staticFailure).toContain("Escape should close it");
+  });
 });

@@ -13,6 +13,7 @@ import { alertdialog } from "./support/alertdialog-pattern.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { switchPattern } from "./support/switch-pattern.ts";
+import { tooltipPattern } from "./support/tooltip-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
@@ -29,6 +30,7 @@ export type Pattern =
   | "radiogroup"
   | "switch"
   | "tabs"
+  | "tooltip"
   | "tree";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
@@ -43,6 +45,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   radiogroup,
   switch: switchPattern,
   tabs,
+  tooltip: tooltipPattern,
   tree,
 };
 
