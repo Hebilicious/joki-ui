@@ -134,13 +134,13 @@ export function useAnchoredPlacement(
   });
 
   watch(
-    [() => toValue(active) && toValue(panel) !== null, () => toValue(anchor)],
-    async ([shown], [wasShown]) => {
-      if (!shown) {
+    () => (toValue(active) && toValue(panel) !== null ? toValue(anchor) : false),
+    async (anchorOrFalse, previous) => {
+      if (anchorOrFalse === false) {
         actor.send({ type: "CLOSE" });
         return;
       }
-      if (wasShown) {
+      if (previous !== false && previous !== undefined) {
         if (actor.getSnapshot().matches("following")) {
           await nextTick();
           if (toValue(active) && toValue(panel) !== null) actor.send({ type: "REPOSITION" });
