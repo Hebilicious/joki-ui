@@ -305,42 +305,88 @@ export interface HoverWarmGroupOptions {
   readonly now?: () => number;
 }
 
-type WarmGroupState =
-  | { readonly kind: "cold" }
-  | { readonly kind: "active"; readonly member: HoverWarmGroupMember }
-  | { readonly kind: "cooldown"; readonly closedAt: number };
+interface WarmGroupContext {
+  readonly member: HoverWarmGroupMember | null;
+  readonly closedAt: number | null;
+}
+
+const warmGroupMachine = setup({
+  schemas: {
+    context: types<WarmGroupContext>(),
+    events: {
+      ACTIVATE: types<{ readonly member: HoverWarmGroupMember }>(),
+      DEACTIVATE: types<{ readonly member: HoverWarmGroupMember; readonly at: number }>(),
+      REMOVE: types<{ readonly member: HoverWarmGroupMember }>(),
+      RESET: types<{}>(),
+    },
+  },
+}).createMachine({
+  id: "hoverWarmGroup" as const,
+  initial: "cold",
+  context: () => ({ member: null, closedAt: null }),
+  on: {
+    ACTIVATE: ({ event }) => ({
+      target: ".active",
+      context: { member: event.member, closedAt: null },
+    }),
+    RESET: () => ({
+      target: ".cold",
+      context: { member: null, closedAt: null },
+    }),
+    DEACTIVATE: () => ({}),
+    REMOVE: () => ({}),
+  },
+  states: {
+    cold: {},
+    active: {
+      on: {
+        DEACTIVATE: ({ context, event }) =>
+          context.member === event.member
+            ? { target: "cooldown", context: { member: null, closedAt: event.at } }
+            : {},
+        REMOVE: ({ context, event }) =>
+          context.member === event.member
+            ? { target: "cold", context: { member: null, closedAt: null } }
+            : {},
+      },
+    },
+    cooldown: {},
+  },
+});
 
 export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
   const windowMs = options?.windowMs ?? HOVER_WARM_WINDOW_MS;
   const now = options?.now ?? (() => performance.now());
-  let state: WarmGroupState = { kind: "cold" };
+  const actor = createActor(warmGroupMachine);
+  actor.start();
 
-  const isWarm = (): boolean =>
-    state.kind === "active" || (state.kind === "cooldown" && now() - state.closedAt < windowMs);
+  const isWarm = (): boolean => {
+    const snapshot = actor.getSnapshot();
+    if (snapshot.matches("active")) return true;
+    return snapshot.matches("cooldown") && snapshot.context.closedAt !== null && now() - snapshot.context.closedAt < windowMs;
+  };
 
   return {
     isWarm,
     resolveDelay: (delay: number): number => (isWarm() ? 0 : delay),
     activate(member: HoverWarmGroupMember): boolean {
       const warm = isWarm();
-      const previous = state.kind === "active" ? state.member : undefined;
-      state = { kind: "active", member };
-      if (previous !== undefined && previous !== member) {
+      const snapshot = actor.getSnapshot();
+      const previous = snapshot.matches("active") ? snapshot.context.member : null;
+      actor.send({ type: "ACTIVATE", member });
+      if (previous !== null && previous !== member) {
         previous.close();
       }
       return warm;
     },
     deactivate(member: HoverWarmGroupMember): void {
-      if (state.kind !== "active" || state.member !== member) return;
-      state = { kind: "cooldown", closedAt: now() };
+      actor.send({ type: "DEACTIVATE", member, at: now() });
     },
     remove(member: HoverWarmGroupMember): void {
-      if (state.kind === "active" && state.member === member) {
-        state = { kind: "cold" };
-      }
+      actor.send({ type: "REMOVE", member });
     },
     reset(): void {
-      state = { kind: "cold" };
+      actor.send({ type: "RESET" });
     },
   };
 }

@@ -14,6 +14,7 @@ import {
   submitImplicitly,
   watchFieldsetDisabled,
   watchFormReset,
+  type FormResetWatcher,
 } from "./form.js";
 import { isInputMethodKeydown } from "./input-method.js";
 
@@ -141,6 +142,8 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     "data-required": required.value ? "" : undefined,
   }));
 
+  let resetWatcher: FormResetWatcher | undefined;
+
   function formOwner(): HTMLFormElement | null {
     return options.input.value?.form ?? options.control.value?.closest("form") ?? null;
   }
@@ -151,6 +154,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
 
   function toggle(): boolean {
     if (disabled.value || readonly.value) return false;
+    resetWatcher?.invalidate();
     const next = (checked.value !== true) as T;
     localChecked.value = next;
     options.onUpdate(next);
@@ -167,8 +171,15 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     localChecked.value = target;
     if (checked.value !== target) options.onUpdate(target);
     syncInputElement(options.input.value, checked.value);
-    queueMicrotask(() => syncInputElement(options.input.value, checked.value));
   }
+
+  watch(
+    () => options.modelValue(),
+    () => {
+      resetWatcher?.invalidate();
+    },
+    { flush: "sync" },
+  );
 
   watch(
     checked,
@@ -197,7 +208,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     inputEl.defaultChecked = initial.value === true;
     syncInputElement(inputEl, checked.value);
 
-    const stopReset = watchFormReset(inputEl, () => inputEl.form, reset);
+    resetWatcher = watchFormReset(inputEl, () => inputEl.form, reset);
 
     const onInputFocus = () => focus();
     inputEl.addEventListener("focus", onInputFocus);
@@ -219,7 +230,8 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
       controlEl !== null && !isLabelable(controlEl) ? syncNonLabelableLabels(controlEl, inputEl) : undefined;
 
     cleanupInput = () => {
-      stopReset();
+      resetWatcher?.stop();
+      resetWatcher = undefined;
       inputEl.removeEventListener("focus", onInputFocus);
       inputEl.removeEventListener("click", onInputClick);
       stopFieldset();

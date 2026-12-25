@@ -204,9 +204,16 @@ describe("JokiRadioGroup", () => {
     expect(new FormData(form).get("plan")).toBe("free");
 
     form.reset();
-    await userEvent.click(radio("Enterprise"));
+    radio("Enterprise").click();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
     expect(new FormData(form).get("plan")).toBe("enterprise");
+
+    const stopOnly = (event: Event) => event.stopPropagation();
+    form.addEventListener("reset", stopOnly);
+    form.reset();
+    await waitFor(() => expect(radio("Free").getAttribute("aria-checked")).toBe("true"));
+    form.removeEventListener("reset", stopOnly);
   });
 
   test("updating a radio's value prop updates selection and submitted FormData", async () => {
@@ -242,7 +249,7 @@ describe("JokiRadioGroup", () => {
   });
 
   test("required validates via hidden native inputs without leaking a generated field name", async () => {
-    const view = render(PlanForm, { props: { required: true, name: null } });
+    const view = render(PlanForm, { props: { required: true, name: null, proValue: "pro" } });
     const form = view.container.querySelector("form")!;
     expect(form.checkValidity()).toBe(false);
 
@@ -253,6 +260,9 @@ describe("JokiRadioGroup", () => {
     await userEvent.click(radio("Pro"));
     expect(form.checkValidity()).toBe(true);
     expect([...new FormData(form).entries()]).toEqual([]);
+
+    await view.rerender({ required: true, name: null, proValue: "pro-plus" });
+    await waitFor(() => expect(form.checkValidity()).toBe(false));
   });
 
   test("JokiRadioIndicator mounts only when checked unless keepMounted is set", async () => {

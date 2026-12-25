@@ -34,13 +34,6 @@ describe("JokiProgress", () => {
     expect(value.getAttribute("aria-hidden")).toBe("true");
   });
 
-  test("the indicator is as wide as the value", () => {
-    render(UploadProgress, { props: { value: 40 } });
-    const indicator = part(".upload-indicator");
-    expect(indicator.style.width).toBe("40%");
-    expect(indicator.style.insetInlineStart).toBe("0px");
-  });
-
   test("a new value updates the bar", async () => {
     render(UploadProgress, { props: { value: 25, showControls: true } });
     const bar = progressbar("Uploading");

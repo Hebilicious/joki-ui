@@ -241,8 +241,10 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
         .filter((token) => token.length > 0 && !addedDescribed.has(token))
         .join(" ");
       const ownAriaLabel = el.getAttribute("aria-label") ?? undefined;
-      const consumerLabelledBy = el.hasAttribute("aria-labelledby") && !written.has("aria-labelledby");
-      const ownAriaLabelledBy = consumerLabelledBy ? (el.getAttribute("aria-labelledby") ?? undefined) : undefined;
+      const currentLabelledBy = el.getAttribute("aria-labelledby");
+      const consumerLabelledBy =
+        currentLabelledBy !== null && currentLabelledBy !== written.get("aria-labelledby");
+      const ownAriaLabelledBy = consumerLabelledBy ? currentLabelledBy : undefined;
       const attrs = controlAttrs({
         id: el.id || undefined,
         ariaLabel: ownAriaLabel,
@@ -250,8 +252,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
         ariaDescribedBy: currentDescribed || undefined,
       });
       const shouldSetDisabled = options.disabled() || (options.parentSetDisabled() && !domDisabled.value);
-      const entries: readonly [string, string | undefined][] = [
-        ["aria-labelledby", consumerLabelledBy ? undefined : attrs["aria-labelledby"]],
+      const entries: [string, string | undefined][] = [
         ["aria-describedby", attrs["aria-describedby"]],
         ["aria-invalid", attrs["aria-invalid"]],
         ["disabled", shouldSetDisabled ? "" : undefined],
@@ -261,6 +262,9 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
         ["data-invalid", attrs["data-invalid"]],
         ["data-valid", attrs["data-valid"]],
       ];
+      if (!consumerLabelledBy) {
+        entries.unshift(["aria-labelledby", attrs["aria-labelledby"]]);
+      }
       addedDescribed = new Set([...descriptions.value, ...errors.value]);
       const nextWritten = new Map<string, string>();
       for (const [attr, value] of entries) {
@@ -398,6 +402,11 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       return first?.form ?? root.closest("form");
     };
 
+    const resetWatcher = watchFormReset(root, formOf, () => {
+      revealed.value = false;
+      readValidity(root);
+    });
+
     const onFocusIn = () => {
       focused.value = true;
     };
@@ -406,9 +415,13 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       focused.value = false;
     };
     const onInputOrChange = (event: Event) => {
-      if (event.target instanceof Node && root.contains(event.target)) checkValidity();
+      if (event.target instanceof Node && root.contains(event.target)) {
+        resetWatcher.invalidate();
+        checkValidity();
+      }
     };
     const onInvalid = (event: Event) => {
+      resetWatcher.invalidate();
       const target = event.target;
       revealed.value = true;
       readValidity(root);
@@ -420,10 +433,6 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       event.preventDefault();
       if (target instanceof HTMLElement) claimInvalidFocus(target, form);
     };
-    const stopReset = watchFormReset(root, formOf, () => {
-      revealed.value = false;
-      checkValidity();
-    });
 
     const doc = root.ownerDocument;
     root.addEventListener("focusin", onFocusIn);
@@ -456,7 +465,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     cleanups = [
       stopUnregistered,
       stopFieldsets,
-      stopReset,
+      () => resetWatcher.stop(),
       () => validityObserver?.disconnect(),
       () => root.removeEventListener("focusin", onFocusIn),
       () => root.removeEventListener("focusout", onFocusOut),

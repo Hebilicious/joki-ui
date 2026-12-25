@@ -7,6 +7,7 @@
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 
 import { nextTick } from "vue";
+import { createActor, setup, types } from "xstate";
 
 export const HIDDEN_INPUT_STYLE =
   "position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none";
@@ -116,19 +117,96 @@ export function watchFieldsetDisabled(el: Element, onChange: (disabled: boolean)
   };
 }
 
+export interface FormResetWatcher {
+  invalidate(): void;
+  stop(): void;
+}
+
+interface FormResetContext {
+  readonly onReset: () => void;
+  readonly event: Event | null;
+}
+
+const formResetMachine = setup({
+  schemas: {
+    input: types<{ readonly onReset: () => void }>(),
+    context: types<FormResetContext>(),
+    events: {
+      SCHEDULE: types<{ readonly event: Event }>(),
+      INVALIDATE: types<{}>(),
+    },
+  },
+  actions: {
+    applyReset: ({ context }: { context: FormResetContext }) => {
+      if (context.event !== null && !context.event.defaultPrevented) {
+        context.onReset();
+      }
+    },
+  },
+}).createMachine({
+  id: "formReset" as const,
+  initial: "idle",
+  context: ({ input }) => ({ onReset: input.onReset, event: null }),
+  states: {
+    idle: {
+      on: {
+        SCHEDULE: ({ context, event }) => ({
+          target: "pending",
+          context: { ...context, event: event.event },
+        }),
+        INVALIDATE: () => ({}),
+      },
+    },
+    pending: {
+      after: {
+        0: (args, enq) => {
+          enq(args.actions.applyReset, args);
+          return {
+            target: "idle",
+            context: { ...args.context, event: null },
+          };
+        },
+      },
+      on: {
+        SCHEDULE: ({ context, event }) => ({
+          target: "pending",
+          reenter: true,
+          context: { ...context, event: event.event },
+        }),
+        INVALIDATE: ({ context }) => ({
+          target: "idle",
+          context: { ...context, event: null },
+        }),
+      },
+    },
+  },
+});
+
 export function watchFormReset(
   el: Element,
   getForm: () => HTMLFormElement | null,
   onReset: () => void,
-): () => void {
+): FormResetWatcher {
   const root = el.getRootNode();
+  const actor = createActor(formResetMachine, { input: { onReset } });
+  actor.start();
+  // Capture phase sees resets even if a form listener calls `stopPropagation()`, while the zero-delay
+  // transition runs after target/bubble listeners so `event.defaultPrevented` is finalized.
   const handleReset = (event: Event) => {
     const form = getForm();
-    if (form === null || event.target !== form || event.defaultPrevented) return;
-    onReset();
+    if (form === null || event.target !== form) return;
+    actor.send({ type: "SCHEDULE", event });
   };
-  root.addEventListener("reset", handleReset);
-  return () => root.removeEventListener("reset", handleReset);
+  root.addEventListener("reset", handleReset, true);
+  return {
+    invalidate() {
+      actor.send({ type: "INVALIDATE" });
+    },
+    stop() {
+      root.removeEventListener("reset", handleReset, true);
+      actor.stop();
+    },
+  };
 }
 
 export function dispatchNativeChange(

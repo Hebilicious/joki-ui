@@ -17,6 +17,7 @@ import {
   submitImplicitly,
   watchFieldsetDisabled,
   watchFormReset,
+  type FormResetWatcher,
 } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
@@ -71,13 +72,20 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   const internalValue = shallowRef<string | null>(initial.value);
   const formDisabled = shallowRef(false);
 
+  let resetWatcher: FormResetWatcher | undefined;
+
   watch(options.defaultValue, (next) => {
     if (next !== undefined) initial.value = next;
   });
 
-  watch(options.modelValue, (next) => {
-    internalValue.value = next ?? null;
-  });
+  watch(
+    options.modelValue,
+    (next) => {
+      resetWatcher?.invalidate();
+      internalValue.value = next ?? null;
+    },
+    { flush: "sync" },
+  );
 
   const value = computed<string | null>(() => {
     const controlled = options.modelValue();
@@ -90,6 +98,12 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   const hasRadio = (radioValue: string) => radios.value.some((entry) => entry.value() === radioValue);
   const findRadio = (radioValue: string) => radios.value.find((entry) => entry.value() === radioValue);
   const isItemDisabled = (entry: { readonly disabled: () => boolean }) => groupDisabled.value || entry.disabled();
+  const hasCheckedRadio = computed(() => {
+    const current = value.value;
+    if (current === null) return false;
+    if (beforeMount.value) return true;
+    return radios.value.some((entry) => !isItemDisabled(entry) && entry.value() === current);
+  });
 
   const tabStop = computed<string | undefined>(() => {
     if (groupDisabled.value) return undefined;
@@ -149,6 +163,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     if (groupDisabled.value || options.readonly()) return;
     const entry = findRadio(next);
     if (entry !== undefined && entry.disabled()) return;
+    resetWatcher?.invalidate();
     if (value.value === next) return;
     if (options.modelValue() === undefined) internalValue.value = next;
     options.onChange(next);
@@ -163,9 +178,6 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     if (options.modelValue() === undefined) internalValue.value = target;
     if (value.value !== target) options.onChange(target);
     syncInputs();
-    queueMicrotask(() => {
-      if (!disposed) syncInputs();
-    });
   }
 
   function focus(): void {
@@ -213,7 +225,11 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
           formDisabled.value = disabled;
         }),
       );
-      cleanups.push(watchFormReset(root, formElement, reset));
+      resetWatcher = watchFormReset(root, formElement, reset);
+      cleanups.push(() => {
+        resetWatcher?.stop();
+        resetWatcher = undefined;
+      });
     }
     onScopeDispose(() => {
       for (const cleanup of cleanups) cleanup();
@@ -301,7 +317,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
       const isInitial = initial.value === radioValue;
       const name = options.name();
       const unnamedRequired = name === undefined && options.required();
-      const required = options.required() && (name !== undefined || value.value === null);
+      const required = options.required() && (name !== undefined || !hasCheckedRadio.value);
       return {
         type: unnamedRequired ? "checkbox" : "radio",
         name,

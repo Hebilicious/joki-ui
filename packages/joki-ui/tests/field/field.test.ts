@@ -60,6 +60,11 @@ describe("JokiField labelling and description", () => {
     alias.focus();
     await waitFor(() => expect(alias.hasAttribute("data-focused")).toBe(true));
     expect(alias.getAttribute("aria-labelledby")).toBe("custom-alias-name");
+
+    display.setAttribute("aria-labelledby", "custom-alias-name");
+    display.focus();
+    await waitFor(() => expect(display.hasAttribute("data-focused")).toBe(true));
+    expect(display.getAttribute("aria-labelledby")).toBe("custom-alias-name");
   });
 
   test("a label wrapping a field names the control, checks it when clicked anywhere, and keeps its description", async () => {

@@ -730,32 +730,27 @@ describe("sync and lifecycle", () => {
     expect(intent.state).toBe("idle");
   });
 
-  test("dispose cleans up active bridge listeners", () => {
-    const trigger = placeBox("button", { left: 100, top: 100, width: 80, height: 30 });
-    const content = placeBox("div", { left: 60, top: 150, width: 160, height: 100 });
-    const addSpy = vi.spyOn(document, "addEventListener");
-    const removeSpy = vi.spyOn(document, "removeEventListener");
+  test("dispose cancels pending timers and detaches an active member from its warm group without closing or warming", () => {
+    const group = createHoverWarmGroup();
+    const onOpen = vi.fn();
+    const onClose = vi.fn();
 
-    try {
-      const intent = createHoverIntent({
-        preset: "tooltip",
-        trigger: () => trigger,
-        content: () => content,
-      });
+    const pending = createHoverIntent({ preset: "tooltip", warmGroup: group, onOpen });
+    pending.enterTrigger(pointerEvent("pointerenter"));
+    pending.dispose();
+    vi.advanceTimersByTime(1000);
+    expect(onOpen).not.toHaveBeenCalled();
 
-      intent.enterTrigger(pointerEvent("pointerenter"));
-      vi.advanceTimersByTime(600);
-      intent.leaveTrigger(pointerEvent("pointerleave", { clientX: 140, clientY: 132 }));
-      expect(intent.state).toBe("bridging");
+    const active = createHoverIntent({ preset: "hoverCard", warmGroup: group, onClose });
+    active.enterTrigger(pointerEvent("pointerenter"));
+    vi.advanceTimersByTime(600);
+    expect(group.isWarm()).toBe(true);
+    active.leaveTrigger(pointerEvent("pointerleave"));
+    expect(active.state).toBe("closing");
 
-      const added = addSpy.mock.calls.find(([type]) => type === "pointermove")?.[1];
-      expect(added).toBeDefined();
-
-      intent.dispose();
-      expect(removeSpy).toHaveBeenCalledWith("pointermove", added);
-    } finally {
-      addSpy.mockRestore();
-      removeSpy.mockRestore();
-    }
+    active.dispose();
+    vi.advanceTimersByTime(1000);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(group.isWarm()).toBe(false);
   });
 });

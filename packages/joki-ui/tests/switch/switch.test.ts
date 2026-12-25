@@ -183,21 +183,31 @@ describe("JokiSwitch", () => {
     expect(formDataString()).not.toContain("airplane=");
   });
 
-  test("a prevented form reset leaves switch state unchanged and a synchronous reset does not overwrite a follow-up toggle", async () => {
+  test("a prevented form reset leaves switch state unchanged, stopPropagation resets, and a same-task toggle wins over reset", async () => {
     render(SwitchForm);
     const form = document.querySelector("form")!;
     const prevent = (event: Event) => event.preventDefault();
-    form.addEventListener("reset", prevent);
+    window.addEventListener("reset", prevent);
+    try {
+      await userEvent.click(switchNamed("Wi-Fi"));
+      await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
+    } finally {
+      window.removeEventListener("reset", prevent);
+    }
 
-    await userEvent.click(switchNamed("Wi-Fi"));
-    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-    expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
-
-    form.removeEventListener("reset", prevent);
+    const stopOnly = (event: Event) => event.stopPropagation();
+    form.addEventListener("reset", stopOnly);
     form.reset();
-    await userEvent.click(switchNamed("Airplane mode"));
-    expect(switchNamed("Airplane mode").getAttribute("aria-checked")).toBe("true");
-    expect(formDataString()).toContain("airplane=on");
+    await waitFor(() => expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("true"));
+    form.removeEventListener("reset", stopOnly);
+
+    form.reset();
+    switchNamed("Wi-Fi").click();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
+    expect(formDataString()).not.toContain("wifi=");
   });
 
   test("a rejected controlled switch change does not dispatch native input/change events", async () => {
