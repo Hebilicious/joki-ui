@@ -59,6 +59,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
 | `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
+| `JokiStepper`     | `JokiStepperList`, `JokiStepperItem`, `JokiStepperTrigger`, `JokiStepperIndicator`, `JokiStepperSeparator`, `JokiStepperTitle`, `JokiStepperDescription`, `JokiStepperPanel`, `JokiStepperPrevious`, `JokiStepperNext` | Ordered multi-step flow with indicators, panels, and prev/next controls |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiButton`      |                                                                                                                                                | WAI-ARIA button with async pending announcement |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
@@ -1151,6 +1152,61 @@ Single-thumb or multi-thumb range slider with native `<input type="range">` thum
 | `@value-commit`         | `(value, details: SliderValueCommitDetails)`              |                | Fires once when a drag or key hold finishes and the value changed                   |
 
 Parts: `JokiSliderControl` (optional larger hit target), `JokiSliderTrack`, `JokiSliderRange` (`--joki-slider-range-start`, `--joki-slider-range-size`), `JokiSliderThumb` (`index`, `--joki-slider-thumb-position`), and `JokiSliderValue` (`<output>` showing the formatted value or `"min – max"`). Parts carry `data-orientation`, `data-disabled`, `data-readonly`, `data-required`, and `data-dragging`.
+
+### `JokiStepper`
+
+Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items) featuring step triggers with `aria-current="step"`, linear and non-linear progression, `complete`/`current`/`upcoming` status states, RTL-aware roving arrow-key navigation across all steps, step panels with optional `keepMounted`, previous/next controls, exposed imperative API, and SSR hydration.
+
+| `JokiStepper` prop / event / expose | Type                                                                    | Default        | Meaning                                                                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `v-model`                           | `string \| null`                                                        |                | Controlled current step value (`null` defaults to the first step)                                                |
+| `defaultValue`                      | `string \| null`                                                        | `null`         | Initial step value when uncontrolled (`null` picks the first step)                                               |
+| `orientation`                       | `"horizontal" \| "vertical"`                                            | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` swapped in RTL, or `ArrowUp`/`ArrowDown`)                               |
+| `linear`                            | `boolean`                                                               | `true`         | Allows moving back to any enabled step and forward only to the next step or past `completed` / `disabled` steps  |
+| `loop`                              | `boolean`                                                               | `true`         | Wraps arrow-key navigation from the last step to the first and back                                              |
+| `as`                                | `string`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
+| `@value-change`                     | `(value: string \| null, details: StepperChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
+| `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref                                                                       |
+
+Parts:
+
+- `JokiStepperList` (`as="ol"`, `role="list"`): ordered list of steps
+- `JokiStepperItem` (`as="li"`, `value`, `disabled`, `completed`): step container; carries `data-state="complete" | "current" | "upcoming"`, `data-disabled`, and `data-orientation`
+- `JokiStepperTrigger` (`as="button"`): step trigger with `aria-current="step"`, `aria-disabled` when disabled or out of reach, `aria-labelledby` (title), `aria-describedby` (description), single roving tab stop, and exposed `focus()`
+- `JokiStepperIndicator` (`as="span"`), `JokiStepperSeparator` (`as="div"`, `aria-hidden="true"`), `JokiStepperTitle` (`as="div"`), and `JokiStepperDescription` (`as="div"`): step subparts carrying `data-state`, `data-disabled`, and `data-orientation`
+- `JokiStepperPanel` (`as="div"`, `role="group"`, `value`, `keepMounted`): mounts only while current unless `keepMounted` keeps it in the DOM with `hidden`; named by its step's `JokiStepperTitle`
+- `JokiStepperPrevious` / `JokiStepperNext` (`as="button"`): move to the previous or next enabled step (skipping disabled steps) and set `aria-disabled="true"` and `data-disabled` at the ends
+
+```vue
+<JokiStepper aria-label="Checkout" default-value="address">
+  <JokiStepperList>
+    <JokiStepperItem value="address">
+      <JokiStepperTrigger>
+        <JokiStepperIndicator>1</JokiStepperIndicator>
+      </JokiStepperTrigger>
+      <JokiStepperTitle>Address</JokiStepperTitle>
+      <JokiStepperDescription>Where it ships</JokiStepperDescription>
+      <JokiStepperSeparator />
+    </JokiStepperItem>
+    <JokiStepperItem value="shipping">
+      <JokiStepperTrigger>
+        <JokiStepperIndicator>2</JokiStepperIndicator>
+      </JokiStepperTrigger>
+      <JokiStepperTitle>Shipping</JokiStepperTitle>
+      <JokiStepperDescription>How fast it comes</JokiStepperDescription>
+    </JokiStepperItem>
+  </JokiStepperList>
+  <JokiStepperPanel value="address">Address form</JokiStepperPanel>
+  <JokiStepperPanel value="shipping">Shipping form</JokiStepperPanel>
+  <JokiStepperPrevious>Back</JokiStepperPrevious>
+  <JokiStepperNext>Next</JokiStepperNext>
+</JokiStepper>
+```
+
+- Arrow keys, `Home`, and `End` move focus across every step trigger—including disabled or unreachable ones (`aria-disabled="true"`)—so keyboard users can read upcoming steps; pressing Enter, Space, or clicking an unreachable step does nothing.
+- Leaving the list returns the single roving tab stop to the current step; changing steps via `JokiStepperNext`, `JokiStepperPrevious`, `v-model`, or the exposed ref methods moves the tab stop with it.
+- Removing the active step falls back to the nearest preceding enabled step (or first enabled step): uncontrolled steppers emit `@value-change` with `reason: "item-removed"`, while controlled steppers (or a canceled `item-removed` change) display that fallback as a stand-in until the value changes or the removed step returns.
+- Server HTML renders each step's status, one tab stop on the active step, title `aria-labelledby` references, and only the active panel, and hydrates without mismatches; `aria-describedby` and root slot `hasNext`/`hasPrevious` reconcile on mount.
 
 ### `JokiButton`
 

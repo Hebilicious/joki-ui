@@ -21,6 +21,7 @@ import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { slider } from "./support/slider-pattern.ts";
 import { spinbutton } from "./support/spinbutton-pattern.ts";
+import { stepperPattern } from "./support/stepper-pattern.ts";
 import { switchPattern } from "./support/switch-pattern.ts";
 import { toggleGroupPattern, togglePattern } from "./support/toggle-pattern.ts";
 import { toolbarPattern } from "./support/toolbar-pattern.ts";
@@ -49,6 +50,7 @@ export type Pattern =
   | "radiogroup"
   | "slider"
   | "spinbutton"
+  | "stepper"
   | "switch"
   | "tabs"
   | "toggle"
@@ -77,6 +79,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   radiogroup,
   slider,
   spinbutton,
+  stepper: stepperPattern,
   switch: switchPattern,
   tabs,
   toggle: togglePattern,
