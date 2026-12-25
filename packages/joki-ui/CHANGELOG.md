@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.4.0...joki-ui@0.5.0) (2026-12-25)
+
+### Features
+
+- add JokiNavigationMenu disclosure navigation family ([#74](https://github.com/Hebilicious/joki-ui/pull/74), [`40e8801`](https://github.com/Hebilicious/joki-ui/commit/40e8801bc4967fcef2a27449d4677283114e4047))
+- add JokiDrawer modal sheet with swipe dismissal ([#73](https://github.com/Hebilicious/joki-ui/pull/73), [`b714653`](https://github.com/Hebilicious/joki-ui/commit/b714653f3c2f0757189f81e181ab0c2076f7261f))
+- add JokiToast family and imperative toast API ([#72](https://github.com/Hebilicious/joki-ui/pull/72), [`555b4f9`](https://github.com/Hebilicious/joki-ui/commit/555b4f94b71d4ada76d7769074d6554f2bb0aff2))
+- add JokiHoverCard on JokiPopover and hover intent ([#70](https://github.com/Hebilicious/joki-ui/pull/70), [`aff67e8`](https://github.com/Hebilicious/joki-ui/commit/aff67e81211e235ffc7377fde6096e56ced1c378))
+- add JokiTooltip with hover intent, warm group, and top-layer placement ([#71](https://github.com/Hebilicious/joki-ui/pull/71), [`6dfccbc`](https://github.com/Hebilicious/joki-ui/commit/6dfccbc58818a371b0381755b5cb9d61dbc6d7d8))
+- add JokiAlertDialog built on JokiDialog ([#69](https://github.com/Hebilicious/joki-ui/pull/69), [`52b68b3`](https://github.com/Hebilicious/joki-ui/commit/52b68b3c58ba98e31f43e8e6893c1fa2f55e2b09))
+- add JokiSwitch and shared toggle control ([#66](https://github.com/Hebilicious/joki-ui/pull/66), [`37dada9`](https://github.com/Hebilicious/joki-ui/commit/37dada9a3bb1842300c163f818c2b9b99c151e6e))
+- add JokiRadioGroup with roving focus and hidden native inputs ([#64](https://github.com/Hebilicious/joki-ui/pull/64), [`9b0d731`](https://github.com/Hebilicious/joki-ui/commit/9b0d731cf3ee4744a854803b2ce127a3f89cd6cc))
+- add JokiField, JokiFieldSet and field control wiring ([#65](https://github.com/Hebilicious/joki-ui/pull/65), [`796d67b`](https://github.com/Hebilicious/joki-ui/commit/796d67b37aef742df40e63285865344fee7a70bf))
+- keep closing elements rendered until exit animations finish ([#63](https://github.com/Hebilicious/joki-ui/pull/63), [`b18cd7a`](https://github.com/Hebilicious/joki-ui/commit/b18cd7ac87a06edc5357656e6e429895a74738a4))
+- add hover intent with warm groups and safe areas ([#61](https://github.com/Hebilicious/joki-ui/pull/61), [`7b96912`](https://github.com/Hebilicious/joki-ui/commit/7b96912ca632982de95ba6d31ceea9e3ccf5a91b))
+- add JokiProgress and shared gauge helper ([#60](https://github.com/Hebilicious/joki-ui/pull/60), [`1f5c6a6`](https://github.com/Hebilicious/joki-ui/commit/1f5c6a627c424efcfea1b109cfced801d5a1663a))
+
 ## [0.4.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.3.2...joki-ui@0.4.0) (2026-12-12)
 
 
