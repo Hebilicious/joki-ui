@@ -89,20 +89,14 @@ export const timelineModel = setup({
         REVERSE: ({ context }) => ({
           context: { ...context, order: [...context.order].reverse() },
         }),
-        FOCUS_ITEM: ({ context, event }) => {
-          if (!context.order.includes(event.item)) return {};
-          return {
-            target: "focused",
-            context: { ...context, focused: event.item, remembered: event.item },
-          };
-        },
-        PROGRAMMATIC_FOCUS: ({ context, event }) => {
-          if (!context.order.includes(event.item)) return {};
-          return {
-            target: "focused",
-            context: { ...context, focused: event.item, remembered: event.item },
-          };
-        },
+        FOCUS_ITEM: ({ context, event }) =>
+          context.order.includes(event.item)
+            ? { target: "focused", ...focusItem(context, event.item) }
+            : {},
+        PROGRAMMATIC_FOCUS: ({ context, event }) =>
+          context.order.includes(event.item)
+            ? { target: "focused", ...focusItem(context, event.item) }
+            : {},
       },
     },
     focused: {

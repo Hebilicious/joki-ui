@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, shallowRef, useAttrs, useId, useTemplateRef } from "vue";
+import {
+  computed,
+  mergeProps,
+  onMounted,
+  onScopeDispose,
+  shallowRef,
+  useAttrs,
+  useId,
+  useTemplateRef,
+} from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { TIMELINE, TIMELINE_ITEM, type TimelineStatus } from "./timeline-context.js";
@@ -34,14 +43,11 @@ const titleCount = shallowRef(0);
 const timeCount = shallowRef(0);
 const descriptionCount = shallowRef(0);
 
-function registerCounter(counter: { value: number }): () => void {
+function registerCounter(counter: { value: number }): void {
   counter.value += 1;
-  let active = true;
-  return () => {
-    if (!active) return;
-    active = false;
+  onScopeDispose(() => {
     counter.value -= 1;
-  };
+  });
 }
 
 onMounted(() => {
@@ -69,10 +75,6 @@ provideFamily(TIMELINE_ITEM, {
 const HANDLED_ATTRS = ["onKeydown"] as const;
 
 const labelledBy = computed<string | undefined>(() => {
-  const explicitLabelledBy = attrs["aria-labelledby"];
-  if (typeof explicitLabelledBy === "string" && explicitLabelledBy.length > 0) {
-    return explicitLabelledBy;
-  }
   const explicitLabel = attrs["aria-label"];
   if (typeof explicitLabel === "string" && explicitLabel.length > 0) return undefined;
   if (!mounted.value) return titleId;
@@ -88,19 +90,22 @@ const describedBy = computed<string | undefined>(() => {
 });
 
 const itemAttrs = computed<Record<string, unknown>>(() => {
-  const position = timeline.positionOf(key);
+  const index = timeline.indexOf(key);
+  const count = timeline.count();
+  const isFeed = timeline.feed();
   return {
-    role: timeline.feed() ? "article" : "listitem",
+    role: isFeed ? "article" : "listitem",
     tabindex: timeline.isTabStop(key) ? 0 : -1,
     "aria-current": props.status === "current" ? "step" : undefined,
     "aria-labelledby": labelledBy.value,
     "aria-describedby": describedBy.value,
-    "aria-posinset": position !== undefined ? String(position) : undefined,
-    "aria-setsize": position !== undefined ? String(timeline.size()) : undefined,
+    "aria-posinset": isFeed && index !== undefined ? String(index + 1) : undefined,
+    "aria-setsize": isFeed && index !== undefined ? String(count) : undefined,
     "data-state": props.status,
     "data-orientation": timeline.orientation(),
-    "data-first": timeline.isFirst(key) ? "" : undefined,
-    "data-last": timeline.isLast(key) ? "" : undefined,
+    "data-first": index === 0 ? "" : undefined,
+    "data-last": index !== undefined && index === count - 1 ? "" : undefined,
+    style: index !== undefined ? { "--joki-timeline-index": String(index) } : undefined,
     onFocus: () => {
       timeline.remember(key);
     },

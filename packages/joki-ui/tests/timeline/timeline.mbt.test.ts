@@ -21,14 +21,6 @@ interface TimelineObservation {
   readonly countVar: string;
 }
 
-const META: Readonly<Record<TimelineItemKey, { readonly title: string; readonly time: string }>> = {
-  confirmed: { title: "Payment confirmed", time: "Oct 31" },
-  placed: { title: "Order placed", time: "Nov 1" },
-  packed: { title: "Packed", time: "Nov 2" },
-  shipped: { title: "Shipped", time: "Nov 3" },
-  delivered: { title: "Delivered", time: "Nov 5" },
-};
-
 function buildEvents(
   order: readonly TimelineItemKey[],
   current: TimelineItemKey | null,
@@ -36,8 +28,6 @@ function buildEvents(
   const currentIdx = current === null ? -1 : order.indexOf(current);
   return order.map((value, index) => ({
     value,
-    title: META[value].title,
-    time: META[value].time,
     status:
       currentIdx === -1
         ? "complete"
@@ -67,7 +57,6 @@ function createTimelineSut() {
         withProps(ControlledTimeline, () => ({
           events: events.value,
           feed: feed.value,
-          loop: true,
           onReady: (api: { readonly focus: (value?: string) => void }) => {
             focusTimeline = api.focus;
           },

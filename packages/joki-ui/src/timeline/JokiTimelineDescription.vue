@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TIMELINE_ITEM } from "./timeline-context.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
 const item = useFamily(TIMELINE_ITEM, "JokiTimelineDescription", "JokiTimelineItem");
-onBeforeUnmount(item.registerDescription());
+item.registerDescription();
 </script>
 
 <template>

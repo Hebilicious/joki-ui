@@ -12,7 +12,7 @@ import {
   type TimelineStatus,
 } from "../../../src/index.js";
 
-export interface TimelineEventData {
+interface TimelineEventData {
   readonly value: string;
   readonly title: string;
   readonly dateTime: string;
@@ -73,7 +73,6 @@ const props = withDefaults(
     readonly loop?: boolean;
     readonly feed?: boolean;
     readonly busy?: boolean;
-    readonly initialEvents?: readonly TimelineEventData[] | undefined;
     readonly omitTitles?: boolean;
   }>(),
   {
@@ -81,12 +80,11 @@ const props = withDefaults(
     loop: true,
     feed: false,
     busy: false,
-    initialEvents: undefined,
     omitTitles: false,
   },
 );
 
-const events = ref<readonly TimelineEventData[]>([...(props.initialEvents ?? INITIAL_EVENTS)]);
+const events = ref<readonly TimelineEventData[]>([...INITIAL_EVENTS]);
 const timelineRef = useTemplateRef<InstanceType<typeof JokiTimeline>>("timeline");
 
 function addEvent(): void {
