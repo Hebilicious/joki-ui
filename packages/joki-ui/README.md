@@ -40,6 +40,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiMeter`          | `JokiMeterTrack`, `JokiMeterIndicator`, `JokiMeterLabel`, `JokiMeterValue`                                                                     | WAI-ARIA meter                                  |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiPagination`     | `JokiPaginationList`, `JokiPaginationItem`, `JokiPaginationLink`, `JokiPaginationPrevious`, `JokiPaginationNext`, `JokiPaginationFirst`, `JokiPaginationLast`, `JokiPaginationEllipsis` | Navigation landmark with page items and ellipsis |
+| `JokiPasswordInput`  | `JokiPasswordInputControl`, `JokiPasswordInputToggle`                                                                                           | Password field with visibility toggle button    |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiSeparator`      |                                                                                                                                                | WAI-ARIA separator                              |
 | `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
@@ -1072,6 +1073,55 @@ Parts:
   </JokiPaginationList>
 </JokiPagination>
 ```
+
+### `JokiPasswordInput`
+
+Password field (`JokiPasswordInputControl`) paired with a visibility toggle (`JokiPasswordInputToggle`) inside a
+`JokiPasswordInput` container. Toggles between `type="password"` and `type="text"` without blurring the field or losing
+the caret/selection, hides shown passwords on form submit, form reset, and `pagehide`, detects Caps Lock, forwards
+non-interactive container clicks to focus the input, and wires automatically into `JokiField` via `useFieldControl()`.
+
+| Prop / event      | Type                                                                       | Default              | Meaning                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `v-model`         | `string`                                                                   |                      | Controlled password value (supports `v-model.trim`)                                                        |
+| `defaultValue`    | `string`                                                                   |                      | Initial value when uncontrolled, and the value restored on form reset                                      |
+| `v-model:visible` | `boolean`                                                                  |                      | Controlled visibility state                                                                                |
+| `defaultVisible`  | `boolean`                                                                  | `false`              | Whether the password starts shown when uncontrolled                                                        |
+| `autoComplete`    | `"current-password" \| "new-password" \| "off" \| string`                  | `"current-password"` | Hint for browsers and password managers                                                                    |
+| `name` / `form`   | `string`                                                                   |                      | Submitted field name (falls back to `JokiField`'s `name`) and external `<form>` id                         |
+| `required`        | `boolean`                                                                  | `false`              | Marks the input and its `JokiFieldLabel` required for constraint validation                                |
+| `disabled`        | `boolean`                                                                  | `false`              | Disables both the input and toggle (also inherited from `JokiField` and `<fieldset disabled>`)             |
+| `readonly`        | `boolean`                                                                  | `false`              | Makes the input read-only while still allowing the toggle to show and hide it                              |
+| `as`              | `string`                                                                   | `"div"`              | Element rendered for the root (`JokiPasswordInputToggle` defaults to `"button"`)                           |
+| `@value-change`   | `(value: string, details: InputValueChangeDetails) => void`                |                      | Fires before value changes with `details.reason` and `details.cancel()`                                    |
+| `@visible-change` | `(visible: boolean, details: PasswordInputVisibleChangeDetails) => void`   |                      | Fires before visibility changes (`"toggle-press"`, `"form-submit"`, `"reset"`, `"page-hide"`, `"imperative"`) |
+
+```vue
+<JokiField name="password">
+  <JokiFieldLabel>Password</JokiFieldLabel>
+  <JokiPasswordInput v-slot="{ visible, capsLock }" v-model="password" required>
+    <JokiPasswordInputControl />
+    <JokiPasswordInputToggle aria-label="Show password">
+      {{ visible ? "Hide" : "Show" }}
+    </JokiPasswordInputToggle>
+    <span v-if="capsLock">Caps Lock is on</span>
+  </JokiPasswordInput>
+  <JokiFieldDescription>At least 8 characters.</JokiFieldDescription>
+  <JokiFieldError>Password is required.</JokiFieldError>
+</JokiField>
+```
+
+- All parts carry `data-state="visible" | "hidden"`, `data-capslock`, `data-filled`, `data-disabled`, `data-readonly`,
+  and `data-required`. Default slots of `JokiPasswordInput` and `JokiPasswordInputToggle` receive
+  `{ visible, capsLock, filled, disabled, readonly, required }`.
+- `JokiPasswordInputControl` sets `spellcheck="false"`, `autocorrect="off"`, and `autocapitalize="off"`, shares a
+  deterministic `id` with `JokiFieldLabel` and `JokiPasswordInputToggle`'s `aria-controls` from SSR on, and adopts
+  pre-hydration input on mount.
+- `JokiPasswordInputToggle` sets `type="button"` (or `role="button"`, `tabindex="0"`, and Space/Enter activation when
+  rendered with a non-button `as` tag) and `aria-pressed`. Pointer clicks keep focus and selection in the input (or
+  restore them if blurred), while Space, Enter, and synthetic clicks keep focus on the toggle.
+- Exposes `getValue()`, `setValue()`, `clear()`, `isVisible()`, `setVisible()`, `toggleVisible()`, and `focus()` on
+  `JokiPasswordInput`, and `focus()` on `JokiPasswordInputControl` and `JokiPasswordInputToggle`.
 
 ### `JokiProgress`
 
