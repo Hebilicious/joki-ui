@@ -16,6 +16,7 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly role?: "region" | "dialog";
     readonly textOnly?: boolean;
+    readonly disabledCardControl?: boolean;
     readonly animate?: boolean;
     readonly triggerAs?: string;
   }>(),
@@ -24,6 +25,7 @@ const props = withDefaults(
     disabled: false,
     role: "region",
     textOnly: false,
+    disabledCardControl: false,
     animate: false,
     triggerAs: "a",
   },
@@ -67,6 +69,7 @@ function onOpenChange(next: boolean, reason: HoverCardOpenChangeReason): void {
       >
         <p>Wrote the first program for the Analytical Engine.</p>
         <template v-if="!props.textOnly">
+          <button v-if="props.disabledCardControl" type="button" disabled tabindex="0">Unavailable</button>
           <a href="#ada-profile">View profile</a>
           <button type="button">Follow</button>
         </template>

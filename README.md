@@ -35,6 +35,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 💬 `JokiDialog` | A modal window, on the native `<dialog>` | Modal dialog |
 | ⚠️ `JokiAlertDialog` | An interrupting confirmation modal on `<dialog>` | Alert dialog |
 | 🎈 `JokiPopover` | A panel beside a button | Dialog or region |
+| 🪪 `JokiHoverCard` | A preview card on hover and keyboard focus | Hover card |
 | 📋 `JokiMenu` | A list of actions, or a context menu | Menu button |
 | 🔽 `JokiSelect` | A choice from a list, with an optional search | Combobox with a listbox |
 | ⌨️ `JokiCommand` | A command palette or a search list | Combobox with a listbox |

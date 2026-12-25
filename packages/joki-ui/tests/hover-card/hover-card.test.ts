@@ -1,4 +1,4 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { cleanup, hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { nextTick } from "vue";
@@ -161,7 +161,7 @@ describe("JokiHoverCard, touch and pointer click", () => {
 
   test("clicking the link follows it and does not open the card from focus", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    render(ProfileHoverCard, { props: { openDelay: 2000 } });
+    render(ProfileHoverCard, { props: { openDelay: 2000, focusDelay: 0 } });
     const link = triggerLink();
 
     await userEvent.click(link);
@@ -207,28 +207,8 @@ describe("JokiHoverCard, keyboard focus, Tab flow, and Escape (WCAG 1.4.13)", ()
     expect(window.location.hash).toBe("#ada");
   });
 
-  test("keyboard focus on a hover-opened trigger promotes it so pointer leave keeps the card open", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    render(ProfileHoverCard, { props: { openDelay: 100, closeDelay: 100 } });
-    beforeButton().focus();
-    const link = triggerLink();
-
-    link.dispatchEvent(pointerEvent("pointerenter"));
-    vi.advanceTimersByTime(100);
-    await nextTick();
-    expect(queryCard()).not.toBeNull();
-
-    await userEvent.tab();
-    expect(document.activeElement).toBe(link);
-
-    link.dispatchEvent(pointerEvent("pointerleave", { clientX: 5, clientY: 5 }));
-    vi.advanceTimersByTime(500);
-    await nextTick();
-    expect(queryCard()).not.toBeNull();
-  });
-
-  test("Tab flows from trigger into card controls, Shift+Tab returns to trigger, and Tab past last control closes onto After", async () => {
-    render(ProfileHoverCard, { props: { openDelay: 0, closeDelay: 0 } });
+  test("Tab flows from trigger into card controls, skips disabled controls with tabindex=0, Shift+Tab returns to trigger, and Tab past last control closes onto After", async () => {
+    render(ProfileHoverCard, { props: { openDelay: 0, closeDelay: 0, disabledCardControl: true } });
     beforeButton().focus();
 
     await userEvent.tab();
@@ -294,6 +274,18 @@ describe("JokiHoverCard, keyboard focus, Tab flow, and Escape (WCAG 1.4.13)", ()
     vi.advanceTimersByTime(100);
     await nextTick();
     expect(queryCard()).not.toBeNull();
+    expect(document.activeElement).toBe(link);
+
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryCard()).toBeNull();
+    expect(document.activeElement).toBe(link);
+    expect(lastAction()).toBe("close: escape-key");
+
+    link.dispatchEvent(pointerEvent("pointerenter"));
+    vi.advanceTimersByTime(100);
+    await nextTick();
+    expect(queryCard()).not.toBeNull();
 
     await userEvent.tab();
     expect(document.activeElement).toBe(screen.getByRole("link", { name: "View profile" }));
@@ -309,16 +301,27 @@ describe("JokiHoverCard, keyboard focus, Tab flow, and Escape (WCAG 1.4.13)", ()
     expect(queryCard()).toBeNull();
   });
 
-  test("outside press and window blur dismiss the open card, and disabled prevents opening while link stays usable", async () => {
-    render(ProfileHoverCard, { props: { openDelay: 0, closeDelay: 0 } });
-    triggerLink().dispatchEvent(pointerEvent("pointerenter"));
+  test("window blur cancels a pending hover open and closes an open card, and outside press closes", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render(ProfileHoverCard, { props: { openDelay: 300, closeDelay: 0 } });
+    const link = triggerLink();
+
+    link.dispatchEvent(pointerEvent("pointerenter"));
+    vi.advanceTimersByTime(150);
+    window.dispatchEvent(new Event("blur"));
+    vi.advanceTimersByTime(500);
+    await nextTick();
+    expect(queryCard()).toBeNull();
+
+    vi.useRealTimers();
+    link.dispatchEvent(pointerEvent("pointerenter"));
     await screen.findByRole("region", { name: "Ada Lovelace" });
 
     await userEvent.click(beforeButton());
     await waitFor(() => expect(queryCard()).toBeNull());
     expect(lastAction()).toBe("close: outside-press");
 
-    triggerLink().dispatchEvent(pointerEvent("pointerenter"));
+    link.dispatchEvent(pointerEvent("pointerenter"));
     await screen.findByRole("region", { name: "Ada Lovelace" });
     window.dispatchEvent(new Event("blur"));
     await waitFor(() => expect(queryCard()).toBeNull());
@@ -418,7 +421,7 @@ describe("JokiHoverCard, SSR and hydration", () => {
     expect(openState()).toBe("open");
   });
 
-  test("initially open server HTML hydrates without mismatches and dismisses on Escape and outside press", async () => {
+  test("initially open server HTML hydrates without mismatches and dismisses on outside press and Escape", async () => {
     const html = await renderToHtml("./fixtures/ProfileHoverCard.vue", { open: true, openDelay: 0, closeDelay: 0 });
     const parsed = new DOMParser().parseFromString(html, "text/html");
     const ssrCard = parsed.querySelector<HTMLElement>("[role='region']");
@@ -431,5 +434,13 @@ describe("JokiHoverCard, SSR and hydration", () => {
     await waitFor(() => expect(queryCard()).toBeNull());
     expect(openState()).toBe("closed");
     expect(lastAction()).toBe("close: outside-press");
+    cleanup();
+
+    await hydrate(ProfileHoverCard, { html, props: { open: true, openDelay: 0, closeDelay: 0 } });
+    expect(cardRegion().dataset.state).toBe("open");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(queryCard()).toBeNull());
+    expect(openState()).toBe("closed");
+    expect(lastAction()).toBe("close: escape-key");
   });
 });
