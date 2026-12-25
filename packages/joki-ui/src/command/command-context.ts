@@ -6,10 +6,20 @@ type Command = ReturnType<typeof useJokiCommand>;
 export interface JokiCommandItemData {
   readonly label: string;
   readonly disabled?: boolean;
+  /** Page opened when this command is chosen, instead of emitting `select`. */
+  readonly page?: string;
+}
+
+export interface CommandInputConnection {
+  readonly getQuery: () => string;
+  readonly setQuery: (query: string) => void;
 }
 
 export interface CommandFamily {
   readonly count: () => number;
+  readonly page: () => string | null;
+  readonly pages: () => readonly string[];
+  readonly connectInput: Command["connectInput"];
   readonly input: Command["input"];
   readonly list: Command["list"];
   item(index: number): ReturnType<Command["item"]>;
@@ -17,7 +27,6 @@ export interface CommandFamily {
 
 export const COMMAND: InjectionKey<CommandFamily> = Symbol("joki-command");
 
-/** A group of results: its label's id names it. */
 export interface CommandGroup {
   readonly labelId: string;
 }

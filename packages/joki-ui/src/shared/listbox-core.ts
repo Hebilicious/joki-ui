@@ -23,7 +23,7 @@ export interface ListboxCoreOptions {
   /** Makes an enabled option the active one. */
   readonly onMove: (index: number) => void;
   /** Chooses the active option. */
-  readonly onCommit: () => void;
+  readonly onCommit: (event?: Event) => void;
   /** Reports the enabled options after they change; `activeAfterOptionsChange` says where the active option goes. */
   readonly onOptionsChange?: (enabled: readonly number[]) => void;
   /** Whether the list is shown. Defaults to always. */
@@ -73,7 +73,7 @@ export function useListboxCore(options: ListboxCoreOptions) {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (!isInputMethodKeydown(event)) options.onCommit();
+      if (!isInputMethodKeydown(event)) options.onCommit(event);
       return true;
     }
     return false;
@@ -117,10 +117,10 @@ export function useListboxCore(options: ListboxCoreOptions) {
         onPointermove: () => {
           if (!option?.disabled && options.active() !== index) options.onMove(index);
         },
-        onClick: () => {
+        onClick: (event: MouseEvent) => {
           if (option?.disabled) return;
           options.onMove(index);
-          options.onCommit();
+          options.onCommit(event);
         },
       };
     },

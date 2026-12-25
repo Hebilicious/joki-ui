@@ -45,8 +45,13 @@ export { default as JokiCommandGroupLabel } from "./command/JokiCommandGroupLabe
 export { default as JokiCommandInput } from "./command/JokiCommandInput.vue";
 export { default as JokiCommandItem } from "./command/JokiCommandItem.vue";
 export { default as JokiCommandList } from "./command/JokiCommandList.vue";
+export { default as JokiCommandPage } from "./command/JokiCommandPage.vue";
 export { default as JokiCommandStatus } from "./command/JokiCommandStatus.vue";
 export type { JokiCommandItemData } from "./command/command-context.js";
+export type {
+  CommandPagesChangeDetails,
+  CommandPagesChangeReason,
+} from "./command/command-pages-machine.js";
 export { default as JokiDialog } from "./dialog/JokiDialog.vue";
 export { default as JokiDialogClose } from "./dialog/JokiDialogClose.vue";
 export { default as JokiDialogContent } from "./dialog/JokiDialogContent.vue";
