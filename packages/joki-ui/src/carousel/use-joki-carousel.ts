@@ -10,6 +10,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { onMounted, onScopeDispose, shallowRef, watch } from "vue";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { acquireModality, isKeyboardModality, TABBABLE_SELECTOR } from "../shared/modality.js";
 import { prefersReducedMotion } from "../shared/presence.js";
 import { isRightToLeft, moveIndex, rovingStep } from "../shared/roving-focus.js";
 import {
@@ -45,7 +46,6 @@ import {
   isCarouselPlaying,
   normalizeInterval,
   normalizePage,
-  readCarouselPlaybackState,
   type CarouselOrientation,
   type CarouselPageChangeDetails,
   type CarouselPageChangeReason,
@@ -88,82 +88,6 @@ const USER_REASONS = new Set<CarouselPageChangeReason>([
 
 const KEEPS_ARROWS_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="spinbutton"], [role="listbox"], [role="grid"], [role="tablist"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="tree"], [role="toolbar"]';
-
-const TABBABLE_SELECTOR = [
-  "a[href]",
-  "area[href]",
-  "button:not([disabled])",
-  'input:not([disabled]):not([type="hidden"])',
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  "summary",
-  '[tabindex]:not([tabindex="-1"])',
-  '[contenteditable]:not([contenteditable="false"])',
-].join(", ");
-
-const MODIFIER_KEYS = /^(Meta|Control|Alt|Shift)$/;
-
-interface ModalityTracker {
-  count: number;
-  keyboard: boolean;
-  readonly onKeydown: (event: KeyboardEvent) => void;
-  readonly onPointer: () => void;
-  readonly onWindowBlur: (event: Event) => void;
-}
-
-const modalityTrackers = new WeakMap<Document, ModalityTracker>();
-
-function acquireModality(doc: Document): () => void {
-  let tracker = modalityTrackers.get(doc);
-  if (tracker === undefined) {
-    const view = doc.defaultView;
-    const state: ModalityTracker = {
-      count: 0,
-      keyboard: false,
-      onKeydown(event: KeyboardEvent) {
-        const modifierOnly =
-          event.metaKey || event.ctrlKey || event.altKey || MODIFIER_KEYS.test(event.key);
-        if (event.key === "Tab" || !modifierOnly) {
-          state.keyboard = true;
-        }
-      },
-      onPointer() {
-        state.keyboard = false;
-      },
-      onWindowBlur(event: Event) {
-        if (event.target === view) {
-          state.keyboard = false;
-        }
-      },
-    };
-    doc.addEventListener("keydown", state.onKeydown, true);
-    doc.addEventListener("pointerdown", state.onPointer, true);
-    doc.addEventListener("touchstart", state.onPointer, { capture: true, passive: true });
-    view?.addEventListener("blur", state.onWindowBlur);
-    modalityTrackers.set(doc, state);
-    tracker = state;
-  }
-  tracker.count += 1;
-
-  let released = false;
-  return () => {
-    if (released) return;
-    released = true;
-    const current = modalityTrackers.get(doc);
-    if (current === undefined) return;
-    current.count -= 1;
-    if (current.count > 0) return;
-    doc.removeEventListener("keydown", current.onKeydown, true);
-    doc.removeEventListener("pointerdown", current.onPointer, true);
-    doc.removeEventListener("touchstart", current.onPointer, true);
-    doc.defaultView?.removeEventListener("blur", current.onWindowBlur);
-    modalityTrackers.delete(doc);
-  };
-}
-
-function isKeyboardModality(doc: Document): boolean {
-  return modalityTrackers.get(doc)?.keyboard === true;
-}
 
 function idPart(value: string): string {
   return value.replace(/[^A-Za-z0-9-]/g, (ch) => `_${ch.codePointAt(0)!.toString(16)}`);
@@ -257,7 +181,6 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
   const machinePage = useSelector(actor, (snapshot) => snapshot.context.page);
   const playingSelector = useSelector(actor, isCarouselPlaying);
   const pausedSelector = useSelector(actor, isCarouselPaused);
-  const playbackStateSelector = useSelector(actor, readCarouselPlaybackState);
   const draggingSelector = useSelector(actor, (snapshot) =>
     snapshot.matches({ interaction: "dragging" }),
   );
@@ -265,10 +188,8 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
   const currentPage = () => normalizePage(options.page() ?? machinePage.value);
   const currentPlaying = () => options.playing() ?? playingSelector.value;
   const currentPaused = () => currentPlaying() && pausedSelector.value;
-  const currentPlaybackState = () => {
-    if (options.playing() === false) return "idle";
-    return playbackStateSelector.value;
-  };
+  const currentPlaybackState = () =>
+    currentPaused() ? "paused" : currentPlaying() ? "playing" : "idle";
 
   function axis(): CarouselAxis {
     return { vertical: options.orientation() === "vertical", rtl: isRtl };
@@ -1046,10 +967,6 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
   const family: CarouselFamily = {
     id: options.id,
     contentId,
-    page: currentPage,
-    pageCount: () => pageCountRef.value,
-    playing: currentPlaying,
-    paused: currentPaused,
     playbackState: currentPlaybackState,
     orientation: options.orientation,
     align: options.align,

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from "vue";
-import { useFamily } from "../shared/context.js";
-import { CAROUSEL, readControllerFamily, type CarouselController } from "./carousel-context.js";
+import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,9 +17,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const injected =
-  props.controller === undefined ? useFamily(CAROUSEL, "JokiCarouselNext", "JokiCarousel") : null;
-const carousel = computed(() => readControllerFamily(props.controller) ?? injected);
+const carousel = useCarouselPart(() => props.controller, "JokiCarouselNext");
 
 const stepDisabled = computed(() => {
   const current = carousel.value;

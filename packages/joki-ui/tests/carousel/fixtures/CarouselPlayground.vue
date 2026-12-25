@@ -10,7 +10,6 @@ import {
   JokiCarouselPlayToggle,
   JokiCarouselPrevious,
   JokiCarouselViewport,
-  type CarouselAlign,
   type CarouselController,
   type CarouselOrientation,
   type CarouselPageChangeDetails,
@@ -26,26 +25,17 @@ const props = withDefaults(
     readonly defaultPlaying?: boolean;
     readonly interval?: number;
     readonly orientation?: CarouselOrientation;
-    readonly align?: CarouselAlign;
     readonly slidesPerPage?: CarouselSlidesPerPage;
     readonly loop?: boolean;
-    readonly skipSnaps?: boolean;
-    readonly dragFree?: boolean;
     readonly drag?: boolean;
     readonly disabled?: boolean;
     readonly controller?: CarouselController | undefined;
     readonly slidesCount?: number;
     readonly perView?: number;
     readonly showPlayToggle?: boolean;
-    readonly showIndicators?: boolean;
-    readonly showExternalControls?: boolean;
     readonly includeInputOnSlide?: number | undefined;
     readonly cancelPage?: number | undefined;
-    readonly onPageChange?: ((page: number, details: CarouselPageChangeDetails) => void) | undefined;
-    readonly onPageChangeComplete?: ((page: number) => void) | undefined;
-    readonly onPlayingChange?: ((playing: boolean, details: CarouselPlayingChangeDetails) => void) | undefined;
     readonly onUpdatePage?: ((page: number) => void) | undefined;
-    readonly onUpdatePlaying?: ((playing: boolean) => void) | undefined;
   }>(),
   {
     page: undefined,
@@ -54,19 +44,14 @@ const props = withDefaults(
     defaultPlaying: false,
     interval: 5000,
     orientation: "horizontal",
-    align: "start",
     slidesPerPage: 1,
     loop: false,
-    skipSnaps: false,
-    dragFree: false,
     drag: true,
     disabled: false,
     controller: undefined,
     slidesCount: 5,
     perView: 1,
     showPlayToggle: true,
-    showIndicators: true,
-    showExternalControls: false,
     includeInputOnSlide: undefined,
     cancelPage: undefined,
   },
@@ -112,17 +97,14 @@ function handlePageChange(nextPage: number, details: CarouselPageChangeDetails):
   }
   lastPage.value = String(nextPage);
   lastReason.value = details.reason;
-  props.onPageChange?.(nextPage, details);
 }
 
 function handlePageChangeComplete(settledPage: number): void {
   restedOn.value = String(settledPage);
-  props.onPageChangeComplete?.(settledPage);
 }
 
-function handlePlayingChange(nextPlaying: boolean, details: CarouselPlayingChangeDetails): void {
+function handlePlayingChange(_nextPlaying: boolean, details: CarouselPlayingChangeDetails): void {
   lastPlayingReason.value = details.reason;
-  props.onPlayingChange?.(nextPlaying, details);
 }
 </script>
 
@@ -140,11 +122,8 @@ function handlePlayingChange(nextPlaying: boolean, details: CarouselPlayingChang
       :default-playing="props.defaultPlaying"
       :interval="props.interval"
       :orientation="props.orientation"
-      :align="props.align"
       :slides-per-page="props.slidesPerPage"
       :loop="props.loop"
-      :skip-snaps="props.skipSnaps"
-      :drag-free="props.dragFree"
       :drag="props.drag"
       :disabled="props.disabled"
       :controller="props.controller"
@@ -152,7 +131,6 @@ function handlePlayingChange(nextPlaying: boolean, details: CarouselPlayingChang
       @page-change-complete="handlePageChangeComplete"
       @playing-change="handlePlayingChange"
       @update:page="(value) => props.onUpdatePage?.(value)"
-      @update:playing="(value) => props.onUpdatePlaying?.(value)"
     >
       <JokiCarouselPlayToggle
         v-if="props.showPlayToggle"
@@ -194,7 +172,6 @@ function handlePlayingChange(nextPlaying: boolean, details: CarouselPlayingChang
       </JokiCarouselNext>
 
       <JokiCarouselIndicatorGroup
-        v-if="props.showIndicators"
         class="carousel-indicators"
         aria-label="Choose a slide"
       >
@@ -209,7 +186,7 @@ function handlePlayingChange(nextPlaying: boolean, details: CarouselPlayingChang
       </JokiCarouselIndicatorGroup>
     </JokiCarousel>
 
-    <div v-if="props.showExternalControls && props.controller">
+    <div v-if="props.controller">
       <JokiCarouselNext :controller="props.controller" aria-label="Next from outside">
         External Next
       </JokiCarouselNext>

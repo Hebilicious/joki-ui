@@ -1,4 +1,5 @@
-import { shallowRef, type InjectionKey } from "vue";
+import { computed, shallowRef, type ComputedRef, type InjectionKey } from "vue";
+import { useFamily } from "../shared/context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
 import type {
   CarouselOrientation,
@@ -36,10 +37,6 @@ export interface CarouselPublicApi {
 export interface CarouselFamily extends CarouselPublicApi {
   readonly id: string;
   readonly contentId: string;
-  readonly page: () => number;
-  readonly pageCount: () => number | null;
-  readonly playing: () => boolean;
-  readonly paused: () => boolean;
   readonly playbackState: () => CarouselPlaybackState;
   readonly orientation: () => CarouselOrientation;
   readonly align: () => CarouselAlign;
@@ -95,6 +92,14 @@ export function attachCarouselController(
 
 export function readControllerFamily(controller: CarouselController | undefined): CarouselFamily | null {
   return controller === undefined ? null : controller[CONTROLLER_FAMILY].value;
+}
+
+export function useCarouselPart(
+  controller: () => CarouselController | undefined,
+  part: string,
+): ComputedRef<CarouselFamily | null> {
+  const injected = controller() === undefined ? useFamily(CAROUSEL, part, "JokiCarousel") : null;
+  return computed(() => readControllerFamily(controller()) ?? injected);
 }
 
 export function createCarouselController(): CarouselController {

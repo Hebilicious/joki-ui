@@ -10,8 +10,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { useFamily } from "../shared/context.js";
-import { CAROUSEL, readControllerFamily, type CarouselController } from "./carousel-context.js";
+import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -29,11 +28,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const injected =
-  props.controller === undefined
-    ? useFamily(CAROUSEL, "JokiCarouselIndicator", "JokiCarousel")
-    : null;
-const carousel = computed(() => readControllerFamily(props.controller) ?? injected);
+const carousel = useCarouselPart(() => props.controller, "JokiCarouselIndicator");
 const indicator = useTemplateRef<HTMLElement>("indicator");
 const key = useId();
 
@@ -78,7 +73,7 @@ onScopeDispose(() => {
 const resolvedPage = computed(() => carousel.value?.indicatorPage(key) ?? props.page ?? 0);
 const selected = computed(() => {
   const current = carousel.value;
-  return current !== null && resolvedPage.value > 0 && resolvedPage.value === current.page();
+  return current !== null && resolvedPage.value > 0 && resolvedPage.value === current.getPage();
 });
 
 const bindings = computed(() => {

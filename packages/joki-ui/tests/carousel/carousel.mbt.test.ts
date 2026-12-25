@@ -7,6 +7,7 @@ import { nextTick, shallowRef } from "vue";
 
 import { carouselModel, MODEL_SLIDE_COUNT } from "./carousel.model.ts";
 import CarouselPlayground from "./fixtures/CarouselPlayground.vue";
+import { mockReducedMotion } from "./fixtures/reduced-motion.ts";
 
 interface CarouselObservation {
   readonly disabled: boolean;
@@ -31,22 +32,7 @@ function createCarouselSut() {
   return createSut(carouselModel, {
     create: async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-      const originalMatchMedia = window.matchMedia.bind(window);
-      vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
-        if (query === "(prefers-reduced-motion: reduce)") {
-          return {
-            matches: true,
-            media: query,
-            onchange: null,
-            addListener: () => {},
-            removeListener: () => {},
-            addEventListener: () => {},
-            removeEventListener: () => {},
-            dispatchEvent: () => false,
-          } as MediaQueryList;
-        }
-        return originalMatchMedia(query);
-      });
+      mockReducedMotion();
 
       const loop = shallowRef(false);
       const disabled = shallowRef(false);

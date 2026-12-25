@@ -54,7 +54,6 @@ export interface CarouselMachineInput {
   readonly initialPage: number;
   readonly initialPlaying: boolean;
   readonly initialInterval: number;
-  readonly now?: () => number;
   readonly onTick?: () => void;
 }
 
@@ -74,10 +73,6 @@ export function normalizePage(page: number | undefined): number {
 
 export function normalizeInterval(interval: number | undefined): number {
   return typeof interval === "number" && Number.isFinite(interval) && interval > 0 ? interval : 5000;
-}
-
-function nowOf(context: CarouselMachineContext): number {
-  return context.input.now ? context.input.now() : performance.now();
 }
 
 function addPauseCause(
@@ -100,7 +95,7 @@ function clearTransientCauses(causes: readonly CarouselPauseCause[]): readonly C
 
 function remainingAfterElapsed(context: CarouselMachineContext): number {
   if (context.armedAt === null) return context.remainingMs;
-  return Math.max(0, context.remainingMs - Math.max(0, nowOf(context) - context.armedAt));
+  return Math.max(0, context.remainingMs - Math.max(0, Date.now() - context.armedAt));
 }
 
 function enterTicking<Target extends string>(
@@ -115,9 +110,23 @@ function enterTicking<Target extends string>(
     context: {
       ...context,
       remainingMs,
-      armedAt: nowOf(context),
+      armedAt: Date.now(),
     },
   };
+}
+
+function enterPlaying<PausedTarget extends string, TickingTarget extends string>(
+  context: CarouselMachineContext,
+  pausedTarget: PausedTarget,
+  tickingTarget: TickingTarget,
+) {
+  if (context.pauseCauses.length > 0) {
+    return {
+      target: pausedTarget,
+      context: { ...context, remainingMs: context.interval, armedAt: null },
+    };
+  }
+  return enterTicking(context, context.interval, tickingTarget);
 }
 
 export const carouselMachine = setup({
@@ -219,20 +228,11 @@ export const carouselMachine = setup({
                       context: { ...context, pauseCauses: clearTransientCauses(context.pauseCauses) },
                     };
                   }
-                  if (context.pauseCauses.length > 0) {
-                    return {
-                      target: "#jokiCarousel.playback.enabled.playing.paused",
-                      context: { ...context, remainingMs: context.interval, armedAt: null },
-                    };
-                  }
-                  return {
-                    target: "#jokiCarousel.playback.enabled.playing.ticking",
-                    context: {
-                      ...context,
-                      remainingMs: context.interval,
-                      armedAt: nowOf(context),
-                    },
-                  };
+                  return enterPlaying(
+                    context,
+                    "#jokiCarousel.playback.enabled.playing.paused",
+                    "#jokiCarousel.playback.enabled.playing.ticking",
+                  );
                 },
               },
             },
@@ -254,20 +254,11 @@ export const carouselMachine = setup({
                 SET_PLAYING: ({ event }) => (!event.playing ? { target: "stopped" } : {}),
                 SET_DISABLED: ({ context, event }) => {
                   if (event.disabled) return {};
-                  if (context.pauseCauses.length > 0) {
-                    return {
-                      target: "#jokiCarousel.playback.enabled.playing.paused",
-                      context: { ...context, remainingMs: context.interval, armedAt: null },
-                    };
-                  }
-                  return {
-                    target: "#jokiCarousel.playback.enabled.playing.ticking",
-                    context: {
-                      ...context,
-                      remainingMs: context.interval,
-                      armedAt: nowOf(context),
-                    },
-                  };
+                  return enterPlaying(
+                    context,
+                    "#jokiCarousel.playback.enabled.playing.paused",
+                    "#jokiCarousel.playback.enabled.playing.ticking",
+                  );
                 },
               },
             },
@@ -288,13 +279,7 @@ export const carouselMachine = setup({
                     : {},
                 SET_PLAYING: ({ context, event }) => {
                   if (!event.playing) return {};
-                  if (context.pauseCauses.length > 0) {
-                    return {
-                      target: "playing.paused",
-                      context: { ...context, remainingMs: context.interval, armedAt: null },
-                    };
-                  }
-                  return enterTicking(context, context.interval, "playing.ticking");
+                  return enterPlaying(context, "playing.paused", "playing.ticking");
                 },
               },
             },
@@ -454,10 +439,4 @@ export function isCarouselPlaying(snapshot: CarouselSnapshot): boolean {
 
 export function isCarouselPaused(snapshot: CarouselSnapshot): boolean {
   return snapshot.matches({ playback: { enabled: { playing: "paused" } } });
-}
-
-export function readCarouselPlaybackState(snapshot: CarouselSnapshot): CarouselPlaybackState {
-  if (isCarouselPaused(snapshot)) return "paused";
-  if (isCarouselPlaying(snapshot)) return "playing";
-  return "idle";
 }

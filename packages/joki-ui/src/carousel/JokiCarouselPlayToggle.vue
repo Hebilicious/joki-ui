@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from "vue";
-import { useFamily } from "../shared/context.js";
-import { CAROUSEL, readControllerFamily, type CarouselController } from "./carousel-context.js";
+import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,14 +17,10 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const injected =
-  props.controller === undefined
-    ? useFamily(CAROUSEL, "JokiCarouselPlayToggle", "JokiCarousel")
-    : null;
-const carousel = computed(() => readControllerFamily(props.controller) ?? injected);
+const carousel = useCarouselPart(() => props.controller, "JokiCarouselPlayToggle");
 
-const playing = computed(() => carousel.value?.playing() ?? false);
-const paused = computed(() => carousel.value?.paused() ?? false);
+const playing = computed(() => carousel.value?.isPlaying() ?? false);
+const paused = computed(() => carousel.value?.isPaused() ?? false);
 
 const bindings = computed(() => {
   const current = carousel.value;

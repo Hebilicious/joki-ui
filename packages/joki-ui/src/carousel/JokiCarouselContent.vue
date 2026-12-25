@@ -39,7 +39,7 @@ const bindings = computed(() =>
   mergeProps(
     {
       id: carousel.contentId,
-      "aria-live": carousel.disabled() ? undefined : carousel.playing() ? "off" : "polite",
+      "aria-live": carousel.disabled() ? undefined : carousel.isPlaying() ? "off" : "polite",
       "aria-atomic": carousel.disabled() ? undefined : "false",
       "data-orientation": carousel.orientation(),
       style: contentStyle.value,

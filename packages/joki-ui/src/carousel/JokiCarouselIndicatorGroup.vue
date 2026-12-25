@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from "vue";
-import { useFamily } from "../shared/context.js";
-import { CAROUSEL, readControllerFamily, type CarouselController } from "./carousel-context.js";
+import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,11 +17,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const injected =
-  props.controller === undefined
-    ? useFamily(CAROUSEL, "JokiCarouselIndicatorGroup", "JokiCarousel")
-    : null;
-const carousel = computed(() => readControllerFamily(props.controller) ?? injected);
+const carousel = useCarouselPart(() => props.controller, "JokiCarouselIndicatorGroup");
 
 const bindings = computed(() => {
   const current = carousel.value;
@@ -41,6 +36,6 @@ const bindings = computed(() => {
 
 <template>
   <component :is="props.as" v-bind="bindings">
-    <slot :page="carousel?.page() ?? 1" :page-count="carousel?.pageCount() ?? null" />
+    <slot :page="carousel?.getPage() ?? 1" :page-count="carousel?.getPageCount() ?? null" />
   </component>
 </template>

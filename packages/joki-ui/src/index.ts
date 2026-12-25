@@ -60,8 +60,6 @@ export type {
   CarouselOrientation,
   CarouselPageChangeDetails,
   CarouselPageChangeReason,
-  CarouselPauseCause,
-  CarouselPlaybackState,
   CarouselPlayingChangeDetails,
   CarouselPlayingChangeReason,
 } from "./carousel/carousel-machine.js";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
-import { CAROUSEL, type CarouselController, type CarouselPageOptions, type CarouselPlayingOptions } from "./carousel-context.js";
+import { CAROUSEL, type CarouselController } from "./carousel-context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
 import type {
   CarouselOrientation,
@@ -124,30 +124,29 @@ const bindings = computed(() =>
 );
 
 defineExpose({
-  getPage: () => carousel.getPage(),
-  getPageCount: () => carousel.getPageCount(),
-  setPage: (page: number, options?: CarouselPageOptions) => carousel.setPage(page, options),
-  next: (options?: CarouselPageOptions) => carousel.next(options),
-  previous: (options?: CarouselPageOptions) => carousel.previous(options),
-  canNext: () => carousel.canNext(),
-  canPrevious: () => carousel.canPrevious(),
-  getProgress: () => carousel.getProgress(),
-  isPlaying: () => carousel.isPlaying(),
-  isPaused: () => carousel.isPaused(),
-  setPlaying: (playing: boolean, options?: CarouselPlayingOptions) =>
-    carousel.setPlaying(playing, options),
-  play: (options?: CarouselPlayingOptions) => carousel.play(options),
-  pause: (options?: CarouselPlayingOptions) => carousel.pause(options),
+  getPage: carousel.getPage,
+  getPageCount: carousel.getPageCount,
+  setPage: carousel.setPage,
+  next: carousel.next,
+  previous: carousel.previous,
+  canNext: carousel.canNext,
+  canPrevious: carousel.canPrevious,
+  getProgress: carousel.getProgress,
+  isPlaying: carousel.isPlaying,
+  isPaused: carousel.isPaused,
+  setPlaying: carousel.setPlaying,
+  play: carousel.play,
+  pause: carousel.pause,
 });
 </script>
 
 <template>
   <component :is="props.as" ref="root" v-bind="bindings">
     <slot
-      :page="carousel.page()"
-      :page-count="carousel.pageCount()"
-      :playing="carousel.playing()"
-      :paused="carousel.paused()"
+      :page="carousel.getPage()"
+      :page-count="carousel.getPageCount()"
+      :playing="carousel.isPlaying()"
+      :paused="carousel.isPaused()"
       :orientation="carousel.orientation()"
       :can-previous="carousel.canPrevious()"
       :can-next="carousel.canNext()"

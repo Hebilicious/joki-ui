@@ -8,6 +8,8 @@
    Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
+import { layoutOrigin, layoutSize } from "../shared/layout.js";
+
 export type SegmentedControlOrientation = "horizontal" | "vertical";
 export type SegmentedControlDirection = "none" | "left" | "right" | "up" | "down";
 
@@ -18,86 +20,6 @@ export interface IndicatorBox {
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
-}
-
-function isTransformed(style: CSSStyleDeclaration): boolean {
-  return (
-    style.transform !== "none" ||
-    style.translate !== "none" ||
-    style.scale !== "none" ||
-    style.rotate !== "none"
-  );
-}
-
-function movesRects(node: HTMLElement, parent: HTMLElement): boolean {
-  for (let el: Element | null = node; el !== null && el !== parent; el = el.parentElement) {
-    const scrolled = el !== node && (el.scrollLeft !== 0 || el.scrollTop !== 0);
-    if (scrolled || isTransformed(getComputedStyle(el))) return true;
-  }
-  return false;
-}
-
-function layoutSize(el: HTMLElement): { readonly width: number; readonly height: number } {
-  const style = getComputedStyle(el);
-  const sum = (...names: string[]) =>
-    names.reduce((total, name) => total + (Number.parseFloat(style.getPropertyValue(name)) || 0), 0);
-  const contentBox = style.boxSizing !== "border-box";
-  const width =
-    Number.parseFloat(style.width) +
-    (contentBox ? sum("padding-left", "padding-right", "border-left-width", "border-right-width") : 0);
-  const height =
-    Number.parseFloat(style.height) +
-    (contentBox ? sum("padding-top", "padding-bottom", "border-top-width", "border-bottom-width") : 0);
-  return {
-    width: Number.isFinite(width) ? width : el.offsetWidth,
-    height: Number.isFinite(height) ? height : el.offsetHeight,
-  };
-}
-
-function offsetIn(node: HTMLElement, parent: HTMLElement): { readonly x: number; readonly y: number } {
-  const offset = {
-    x: node.offsetLeft + parent.clientLeft,
-    y: node.offsetTop + parent.clientTop,
-  };
-  if (parent === node.ownerDocument.body || movesRects(node, parent)) return offset;
-
-  const rect = node.getBoundingClientRect();
-  const parentRect = parent.getBoundingClientRect();
-  const size = layoutSize(parent);
-  const x =
-    parentRect.width === 0
-      ? offset.x
-      : ((rect.left - parentRect.left) * size.width) / parentRect.width + parent.scrollLeft;
-  const y =
-    parentRect.height === 0
-      ? offset.y
-      : ((rect.top - parentRect.top) * size.height) / parentRect.height + parent.scrollTop;
-  return {
-    x: Math.abs(x - offset.x) < 1 ? x : offset.x,
-    y: Math.abs(y - offset.y) < 1 ? y : offset.y,
-  };
-}
-
-function offsetParentOf(node: HTMLElement): HTMLElement | null {
-  const parent = node.offsetParent;
-  return parent instanceof HTMLElement ? parent : null;
-}
-
-function layoutOrigin(el: HTMLElement): { readonly x: number; readonly y: number } {
-  let x = 0;
-  let y = 0;
-  for (let node: HTMLElement | null = el; node !== null; node = offsetParentOf(node)) {
-    const parent = offsetParentOf(node);
-    if (parent === null) {
-      x += node.offsetLeft;
-      y += node.offsetTop;
-      continue;
-    }
-    const offset = offsetIn(node, parent);
-    x += offset.x;
-    y += offset.y;
-  }
-  return { x, y };
 }
 
 function scrollArea(container: HTMLElement): { readonly width: number; readonly height: number } {

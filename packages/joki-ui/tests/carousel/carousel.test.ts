@@ -16,6 +16,7 @@ import {
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import CarouselPlayground from "./fixtures/CarouselPlayground.vue";
+import { mockReducedMotion } from "./fixtures/reduced-motion.ts";
 
 const region = () => screen.getByRole("region", { name: "Featured products" });
 const previousButton = () => screen.getByRole("button", { name: "Previous slide" });
@@ -298,7 +299,6 @@ describe("JokiCarousel: navigation, indicators, pages, and controller", () => {
       withProps(CarouselPlayground, () => ({
         page: controlledPage.value,
         controller,
-        showExternalControls: true,
         cancelPage: 2,
         onUpdatePage: (value: number) => {
           controlledPage.value = value;
@@ -645,7 +645,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     region().dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
     await nextTick();
     expect(region().getAttribute("data-state")).toBe("playing");
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(600);
     await expectShown(2);
 
     await vi.advanceTimersByTimeAsync(1000);
@@ -672,23 +672,8 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("uncontrolled defaultPlaying respects prefers-reduced-motion: reduce while PlayToggle still starts it", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const originalMatchMedia = window.matchMedia.bind(window);
-    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
-      if (query === "(prefers-reduced-motion: reduce)") {
-        return {
-          matches: true,
-          media: query,
-          onchange: null,
-          addListener: () => {},
-          removeListener: () => {},
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          dispatchEvent: () => false,
-        } as MediaQueryList;
-      }
-      return originalMatchMedia(query);
-    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockReducedMotion();
 
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 500 } });
     await nextTick();
@@ -711,23 +696,8 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("disabling while touch-held clears transient pause and resumes rotation when re-enabled", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const originalMatchMedia = window.matchMedia.bind(window);
-    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
-      if (query === "(prefers-reduced-motion: reduce)") {
-        return {
-          matches: true,
-          media: query,
-          onchange: null,
-          addListener: () => {},
-          removeListener: () => {},
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          dispatchEvent: () => false,
-        } as MediaQueryList;
-      }
-      return originalMatchMedia(query);
-    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockReducedMotion();
 
     const disabled = shallowRef(false);
     render(
@@ -763,23 +733,8 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("a canceled or no-op navigation while playing keeps rotation active", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const originalMatchMedia = window.matchMedia.bind(window);
-    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
-      if (query === "(prefers-reduced-motion: reduce)") {
-        return {
-          matches: true,
-          media: query,
-          onchange: null,
-          addListener: () => {},
-          removeListener: () => {},
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          dispatchEvent: () => false,
-        } as MediaQueryList;
-      }
-      return originalMatchMedia(query);
-    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockReducedMotion();
 
     render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });
     await nextTick();
