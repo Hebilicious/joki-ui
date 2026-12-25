@@ -27,6 +27,7 @@ export interface CheckboxGroupContext {
   readonly parentChecked: ComputedRef<CheckedState>;
   readonly initialParentChecked: ComputedRef<CheckedState>;
   readonly childIds: ComputedRef<string | undefined>;
+  readonly resetCount: ComputedRef<number>;
   readonly isChecked: (value: string) => boolean;
   readonly allEnabledChecked: () => boolean;
   readonly setChild: (value: string, checked: boolean) => ToggleCommitResult<CheckedState>;

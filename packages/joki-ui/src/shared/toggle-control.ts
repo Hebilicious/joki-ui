@@ -105,6 +105,7 @@ export interface ToggleControl<T extends CheckedState> {
   readonly input: ComputedRef<Record<string, unknown>>;
   readonly focus: () => void;
   readonly toggle: () => boolean;
+  readonly syncInput: () => void;
 }
 
 export function useToggleControl<T extends CheckedState>(options: ToggleControlOptions<T>): ToggleControl<T> {
@@ -143,26 +144,28 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     options.control.value?.focus();
   }
 
+  function syncInput(): void {
+    syncInputElement(options.input.value, checked.value);
+  }
+
   function toggle(): boolean {
     if (disabled.value || readonly.value) return false;
     resetWatcher?.invalidate();
     const proposed = (checked.value !== true) as T;
+    let next: T;
     if (options.onToggle !== undefined) {
       const result = options.onToggle(proposed);
       if (!result.accepted) return false;
-      syncInputElement(options.input.value, checked.value);
-      dispatchNativeChange(
-        () => options.input.value,
-        () => checked.value === result.next,
-      );
-      return true;
+      next = result.next;
+    } else {
+      localChecked.value = proposed;
+      options.onUpdate(proposed);
+      next = proposed;
     }
-    localChecked.value = proposed;
-    options.onUpdate(proposed);
-    syncInputElement(options.input.value, checked.value);
+    syncInput();
     dispatchNativeChange(
       () => options.input.value,
-      () => checked.value === proposed,
+      () => checked.value === next,
     );
     return true;
   }
@@ -306,5 +309,6 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     input,
     focus,
     toggle,
+    syncInput,
   };
 }

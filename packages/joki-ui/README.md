@@ -42,6 +42,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
+| `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
@@ -573,6 +574,36 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `loop`                         | `boolean`                    | `true`         | Wraps arrow navigation at both ends                                        |
 
 Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle.
+
+### `JokiCheckbox` and `JokiCheckboxGroup`
+
+Tri-state `role="checkbox"` control (`true`, `false`, or `"indeterminate"`) and a `role="group"` container with an
+optional `parent` checkbox that reflects and toggles its children. Hidden native `<input type="checkbox">` elements
+render in server HTML so form submission, constraint validation, and reset work before hydration.
+
+| `JokiCheckbox` prop / event | Type                         | Default      | Meaning                                                                             |
+| --------------------------- | ---------------------------- | ------------ | ----------------------------------------------------------------------------------- |
+| `v-model`                   | `boolean \| "indeterminate"` |              | Controlled checked state (ignored inside `JokiCheckboxGroup`)                       |
+| `defaultChecked`            | `boolean \| "indeterminate"` |              | Initial state when uncontrolled, restored on form reset (ignored inside a group)    |
+| `disabled`                  | `boolean`                    | `false`      | Prevents focus and toggles, and excludes the checkbox from submission               |
+| `readonly`                  | `boolean`                    | `false`      | Keeps focus and form submission while ignoring user toggles                         |
+| `required`                  | `boolean`                    | `false`      | Blocks form submission until checked                                                |
+| `name` / `value`            | `string`                     | `value="on"` | Field name and submitted value; `parent` checkboxes omit `name` and submit nothing  |
+| `form`                      | `string`                     |              | External `<form>` id association (inherited from `JokiCheckboxGroup` when grouped)  |
+| `parent`                    | `boolean`                    | `false`      | Reflects and toggles all enabled children in the enclosing `JokiCheckboxGroup`      |
+
+| `JokiCheckboxGroup` prop / event | Type                | Default | Meaning                                                                             |
+| -------------------------------- | ------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `v-model`                        | `readonly string[]` |         | Controlled checked values in document order                                         |
+| `defaultValue`                   | `readonly string[]` |         | Initial checked values when uncontrolled, restored on form reset                    |
+| `allValues`                      | `readonly string[]` |         | Full list of values for `parent` state before children mount (for SSR)              |
+| `disabled` / `readonly`          | `boolean`           | `false` | Cascades disabled or read-only behavior to every checkbox in the group              |
+| `required`                       | `boolean`           | `false` | Blocks form submission until at least one enabled child is checked                  |
+| `name` / `form`                  | `string`            |         | Shared field name and external `<form>` id for grouped checkboxes                   |
+
+Parts: `JokiCheckboxIndicator` (`keepMounted`, `aria-hidden="true"`, waits for CSS exit animations keyed on
+`[data-state="unchecked"]` before unmounting). Space toggles a checkbox; Enter submits the owning form and never
+toggles. Both `JokiCheckbox` and `JokiCheckboxGroup` integrate automatically with `JokiField` via `useFieldControl()`.
 
 ### `JokiSwitch`
 

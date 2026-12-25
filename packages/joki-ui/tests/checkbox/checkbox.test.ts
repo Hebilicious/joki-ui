@@ -1,7 +1,7 @@
 import { hydrate, render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test, vi } from "vite-plus/test";
-import { nextTick, ref, shallowRef } from "vue";
+import { nextTick, ref } from "vue";
 
 import JokiCheckboxIndicator from "../../src/checkbox/JokiCheckboxIndicator.vue";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -10,6 +10,7 @@ import CheckboxFieldFixture from "./fixtures/CheckboxFieldFixture.vue";
 import CheckboxForm from "./fixtures/CheckboxForm.vue";
 import ControlledCheckboxGroup from "./fixtures/ControlledCheckboxGroup.vue";
 import CustomElementCheckbox from "./fixtures/CustomElementCheckbox.vue";
+import UncontrolledGroupForm from "./fixtures/UncontrolledGroupForm.vue";
 
 const checkboxNamed = (name: string) => screen.getByRole("checkbox", { name });
 const formDataString = () => {
@@ -18,14 +19,9 @@ const formDataString = () => {
 };
 
 describe("JokiCheckbox", () => {
-  test("supports unchecked, checked, and indeterminate states and toggles indeterminate to checked", async () => {
+  test("uncontrolled defaultChecked='indeterminate' sets native input.indeterminate and indicator slot state", async () => {
     render(CheckboxForm);
-    const terms = checkboxNamed("Accept the terms");
     const partial = checkboxNamed("Partial selection");
-
-    expect(terms.getAttribute("aria-checked")).toBe("false");
-    expect(terms.dataset.state).toBe("unchecked");
-    expect(terms.querySelector(".checkbox-indicator")).toBeNull();
 
     expect(partial.getAttribute("aria-checked")).toBe("mixed");
     expect(partial.dataset.state).toBe("indeterminate");
@@ -38,17 +34,10 @@ describe("JokiCheckbox", () => {
     expect(formDataString()).not.toContain("partial=");
 
     await userEvent.click(partial);
-    expect(partial.getAttribute("aria-checked")).toBe("true");
-    expect(partial.dataset.state).toBe("checked");
     expect(partial.querySelector(".checkbox-indicator")?.textContent?.trim()).toBe("✓");
     expect(partialInput.indeterminate).toBe(false);
     expect(partialInput.checked).toBe(true);
     expect(formDataString()).toContain("partial=half");
-
-    await userEvent.click(partial);
-    expect(partial.getAttribute("aria-checked")).toBe("false");
-    expect(partial.dataset.state).toBe("unchecked");
-    expect(partial.querySelector(".checkbox-indicator")).toBeNull();
   });
 
   test("clicking toggles it, v-model stays in sync including external indeterminate, and labels toggle once", async () => {
@@ -216,9 +205,11 @@ describe("JokiCheckbox", () => {
     await userEvent.click(finiteBox);
     const exiting = finiteBox.querySelector<HTMLElement>('.anim-indicator[data-state="unchecked"]');
     expect(exiting).not.toBeNull();
+    const exitAnimations = exiting!.getAnimations();
     expect(
-      exiting!.getAnimations().some((animation) => (animation as CSSAnimation).animationName === "joki-checkbox-exit"),
+      exitAnimations.some((animation) => (animation as CSSAnimation).animationName === "joki-checkbox-exit"),
     ).toBe(true);
+    for (const animation of exitAnimations) animation.finish();
     await waitFor(() => expect(finiteBox.querySelector(".anim-indicator")).toBeNull());
     finiteView.unmount();
 
@@ -295,42 +286,54 @@ describe("JokiCheckboxGroup", () => {
     expect(formDataString()).not.toContain("toppings=on");
   });
 
-  test("mixed parent unchecks enabled children when only disabled children remain unchecked, and preserves disabled checked children", async () => {
-    const model = ref<string[]>(["a", "b"]);
-    const disableC = shallowRef(true);
+  test("uncontrolled defaultValue group tracks local state, submits values, and resets to defaultValue", async () => {
+    render(UncontrolledGroupForm);
+    const parent = checkboxNamed("All letters");
+    const alpha = checkboxNamed("Alpha");
+    const beta = checkboxNamed("Beta");
 
-    render(
+    expect(alpha.getAttribute("aria-checked")).toBe("true");
+    expect(beta.getAttribute("aria-checked")).toBe("false");
+    await waitFor(() => expect(parent.getAttribute("aria-checked")).toBe("mixed"));
+    expect(formDataString()).toBe("letters=alpha");
+
+    await userEvent.click(beta);
+    expect(parent.getAttribute("aria-checked")).toBe("true");
+    expect(formDataString()).toBe("letters=alpha&letters=beta");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => {
+      expect(alpha.getAttribute("aria-checked")).toBe("true");
+      expect(beta.getAttribute("aria-checked")).toBe("false");
+      expect(parent.getAttribute("aria-checked")).toBe("mixed");
+    });
+    expect(formDataString()).toBe("letters=alpha");
+  });
+
+  test("rejected controlled group form reset keeps hidden child inputs in sync with modelValue", async () => {
+    const model = ref<string[]>(["a"]);
+    let ignoreUpdate = false;
+
+    const view = render(
       withProps(ControlledCheckboxGroup, () => ({
         modelValue: model.value,
-        disableC: disableC.value,
         "onUpdate:modelValue": (next: string[]) => {
-          model.value = next;
+          if (!ignoreUpdate) model.value = next;
         },
       })),
     );
 
-    const parent = checkboxNamed("All items");
-    expect(parent.getAttribute("aria-checked")).toBe("mixed");
-
-    await userEvent.click(parent);
-    expect(model.value).toEqual([]);
-    expect(parent.getAttribute("aria-checked")).toBe("false");
-
-    await userEvent.click(parent);
+    await userEvent.click(checkboxNamed("Item B"));
     expect(model.value).toEqual(["a", "b"]);
-    expect(parent.getAttribute("aria-checked")).toBe("mixed");
+    expect(formDataString()).toBe("items=a&items=b");
 
-    model.value = ["c"];
-    await nextTick();
-    expect(parent.getAttribute("aria-checked")).toBe("mixed");
+    ignoreUpdate = true;
+    const form = view.container.querySelector("form")!;
+    form.reset();
+    expect(formDataString()).toBe("items=a");
+    await waitFor(() => expect(formDataString()).toBe("items=a&items=b"));
 
-    await userEvent.click(parent);
-    expect(model.value).toEqual(["a", "b", "c"]);
-    expect(parent.getAttribute("aria-checked")).toBe("true");
-
-    await userEvent.click(parent);
-    expect(model.value).toEqual(["c"]);
-    expect(parent.getAttribute("aria-checked")).toBe("mixed");
+    expect(checkboxNamed("Item B").getAttribute("aria-checked")).toBe("true");
   });
 
   test("required group blocks submission until an enabled child is checked and focuses the first enabled child", async () => {

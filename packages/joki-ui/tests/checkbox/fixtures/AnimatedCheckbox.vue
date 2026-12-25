@@ -30,10 +30,10 @@ const checked = shallowRef<CheckedState>(true);
 }
 
 .anim-indicator--finite[data-state="unchecked"] {
-  animation: joki-checkbox-exit 120ms linear forwards;
+  animation: joki-checkbox-exit 3s linear forwards;
 }
 
 .anim-indicator--infinite[data-state="unchecked"] {
-  animation: joki-checkbox-exit 60ms linear infinite;
+  animation: joki-checkbox-exit 40ms linear infinite;
 }
 </style>

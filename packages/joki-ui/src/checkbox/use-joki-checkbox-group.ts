@@ -3,8 +3,8 @@
    unnamed hidden native checkbox input for group-level `required` validation, fieldset disabled
    tracking, and form reset.
 
-   The design follows ui-sdk's checkbox group (https://github.com/vercel-labs/ui,
-   packages/core/src/components/checkbox/checkbox-group.ts, at commit
+   The design follows ui-sdk's checkbox and checkbox group (https://github.com/vercel-labs/ui,
+   packages/core/src/components/checkbox/checkbox.ts and checkbox-group.ts, at commit
    c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the
    Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is
    its own, written for Vue Vapor. */
@@ -76,6 +76,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
   const entries = shallowRef<readonly RegisteredCheckbox[]>([]);
   const mounted = shallowRef(false);
   const formDisabled = shallowRef(false);
+  const resetCount = shallowRef(0);
 
   let resetWatcher: FormResetWatcher | undefined;
 
@@ -102,16 +103,18 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
   const form = computed(() => options.form());
 
   const orderedChildren = computed<readonly RegisteredCheckbox[]>(() => {
+    const isMounted = mounted.value;
     const connected = entries.value.filter(
       (entry): entry is RegisteredCheckbox =>
-        entry.control.value !== null && entry.control.value.isConnected,
+        entry.control.value !== null && (!isMounted || entry.control.value.isConnected),
     );
     return [...connected].sort((a, b) => compareDocumentOrder(a.control.value!, b.control.value!));
   });
 
-  const childValues = computed<readonly string[]>(() => [
-    ...new Set(orderedChildren.value.map((entry) => entry.value())),
-  ]);
+  const childValues = computed<readonly string[]>(() => {
+    const source = orderedChildren.value.length > 0 ? orderedChildren.value : entries.value;
+    return [...new Set(source.map((entry) => entry.value()))];
+  });
 
   const allValues = computed<readonly string[]>(() => options.allValues() ?? childValues.value);
 
@@ -192,6 +195,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
     localValue.value = target;
     if (!sameArray(value.value, target)) options.onUpdate(target);
     syncGroupInput();
+    resetCount.value += 1;
   }
 
   function focus(): void {
@@ -289,6 +293,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
       parentChecked,
       initialParentChecked,
       childIds,
+      resetCount: computed(() => resetCount.value),
       isChecked,
       allEnabledChecked,
       setChild,

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// The checkbox and parent-checkbox toggle design follows ui-sdk (https://github.com/vercel-labs/ui,
+// packages/core/src/components/checkbox/checkbox.ts and packages/vue/src/checkbox.ts, at commit
+// c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the Apache
+// License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own.
 import { computed, inject, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { FIELD, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
@@ -87,19 +91,28 @@ const checkbox = useToggleControl<CheckedState>({
   required: () => props.required,
   name: () => (props.parent ? undefined : (props.name ?? group?.name.value ?? field?.name())),
   value: () => props.value,
-  form: () => props.form ?? group?.form.value,
+  form: () => (group !== null ? group.form.value : props.form),
   as: () => props.as,
   control,
   input,
 });
 
-if (group !== null && !props.parent) {
-  const unregister = group.register({
-    value: () => props.value,
-    disabled: () => checkbox.disabled.value,
-    control,
-  });
-  onBeforeUnmount(unregister);
+if (group !== null) {
+  watch(
+    group.resetCount,
+    () => {
+      checkbox.syncInput();
+    },
+    { flush: "sync" },
+  );
+  if (!props.parent) {
+    const unregister = group.register({
+      value: () => props.value,
+      disabled: () => checkbox.disabled.value,
+      control,
+    });
+    onBeforeUnmount(unregister);
+  }
 }
 
 if (field !== null) {
