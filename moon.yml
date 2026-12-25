@@ -11,7 +11,7 @@ toolchains:
 tasks:
   lint:
     description: "Lint every package with Vite+ (oxlint) and fail on warnings."
-    command: "vp"
+    command: "packages/joki-ui/node_modules/.bin/vp"
     args: ["lint", "--deny-warnings"]
     inputs:
       - "packages/*/src/**/*"
