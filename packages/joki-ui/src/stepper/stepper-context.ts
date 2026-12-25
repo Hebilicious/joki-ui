@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
+import type { InjectionKey, ShallowRef } from "vue";
 
 export type StepperOrientation = "horizontal" | "vertical";
 export type StepperStatus = "complete" | "current" | "upcoming";
@@ -89,35 +89,3 @@ export interface StepperItemContext {
 
 export const STEPPER: InjectionKey<StepperFamily> = Symbol("joki-stepper");
 export const STEPPER_ITEM: InjectionKey<StepperItemContext> = Symbol("joki-stepper-item");
-
-const CONTROLLER_FAMILY = Symbol("joki-stepper-controller-family");
-
-export interface StepperController extends StepperPublicApi {
-  readonly [CONTROLLER_FAMILY]: { value: StepperFamily | null };
-}
-
-export function attachStepperController(
-  controller: StepperController,
-  family: StepperFamily,
-): () => void {
-  controller[CONTROLLER_FAMILY].value = family;
-  return () => {
-    if (controller[CONTROLLER_FAMILY].value === family) {
-      controller[CONTROLLER_FAMILY].value = null;
-    }
-  };
-}
-
-export function createStepperController(): StepperController {
-  const family = shallowRef<StepperFamily | null>(null);
-  return {
-    [CONTROLLER_FAMILY]: family,
-    getValue: () => family.value?.getValue() ?? null,
-    setValue: (value, options) => family.value?.setValue(value, options) ?? false,
-    next: (options) => family.value?.next(options) ?? false,
-    previous: (options) => family.value?.previous(options) ?? false,
-    focus: () => {
-      family.value?.focus();
-    },
-  };
-}

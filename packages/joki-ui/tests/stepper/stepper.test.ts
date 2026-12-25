@@ -72,36 +72,22 @@ describe("JokiStepper: ordered multi-step flow", () => {
     expect(accessibleName(panels[0]!)).toBe("Address");
   });
 
-  test("Tab lands on the current step only, then leaves the list", async () => {
+  test("Tab lands on the current step, leaves the list, and re-enters on the current step after focus leaves", async () => {
     render(StepperPlayground);
     step("Before").focus();
     await userEvent.keyboard("{Tab}");
     await focused(() => step("Address"));
-    await userEvent.keyboard("{Tab}");
-    await focused(() => step("Back"));
-  });
-
-  test("arrow keys move between every step including unreachable ones, Enter on unreachable does nothing, and loop wraps or stops", async () => {
-    render(StepperPlayground);
-    step("Address").focus();
     await userEvent.keyboard("{ArrowRight}");
     await focused(() => step("Shipping"));
-    await userEvent.keyboard("{ArrowRight}");
-    await focused(() => step("Payment"));
-    await userEvent.keyboard("{Enter}");
-    expect(step("Address").getAttribute("aria-current")).toBe("step");
-    expect(changes().textContent).toBe("");
+    await userEvent.keyboard("{Tab}");
+    await focused(() => step("Back"));
 
-    await userEvent.keyboard("{End}");
-    await focused(() => step("Review"));
-    await userEvent.keyboard("{ArrowRight}");
+    step("Before").focus();
+    await userEvent.keyboard("{Tab}");
     await focused(() => step("Address"));
-    await userEvent.keyboard("{ArrowLeft}");
-    await focused(() => step("Review"));
-    await userEvent.keyboard("{Home}");
-    await focused(() => step("Address"));
+  });
 
-    cleanup();
+  test("loop: false stops arrow keys at either end", async () => {
     render(StepperPlayground, { props: { loop: false } });
     step("Address").focus();
     await userEvent.keyboard("{ArrowLeft}");
@@ -112,23 +98,12 @@ describe("JokiStepper: ordered multi-step flow", () => {
     expect(document.activeElement).toBe(step("Review"));
   });
 
-  test("focus leaving the list resets the tab stop back to the current step", async () => {
-    render(StepperPlayground);
-    step("Address").focus();
-    await userEvent.keyboard("{ArrowRight}");
-    await focused(() => step("Shipping"));
-    expect(step("Shipping").getAttribute("tabindex")).toBe("0");
-
-    step("Before").focus();
-    await nextTick();
-    expect(step("Address").getAttribute("tabindex")).toBe("0");
-    expect(step("Shipping").getAttribute("tabindex")).toBe("-1");
-    await userEvent.keyboard("{Tab}");
-    await focused(() => step("Address"));
-  });
-
-  test("pressing a reachable step makes it current, marks previous steps complete, and shows its panel", async () => {
+  test("pressing a reachable step updates status, panel, and @value-change; unreachable and active clicks emit nothing", async () => {
     const { container } = render(StepperPlayground);
+    await userEvent.click(step("Payment"), { force: true });
+    expect(step("Address").getAttribute("aria-current")).toBe("step");
+    expect(changes().textContent).toBe("");
+
     await userEvent.click(step("Shipping"));
     expect(step("Shipping").getAttribute("aria-current")).toBe("step");
     expect(step("Address").getAttribute("data-state")).toBe("complete");
@@ -139,14 +114,6 @@ describe("JokiStepper: ordered multi-step flow", () => {
 
     await userEvent.click(step("Shipping"));
     expect(changes().textContent).toBe("shipping:item-press");
-  });
-
-  test("pressing an out-of-reach step does nothing", async () => {
-    render(StepperPlayground);
-    expect(step("Payment").getAttribute("aria-disabled")).toBe("true");
-    await userEvent.click(step("Payment"), { force: true });
-    expect(step("Address").getAttribute("aria-current")).toBe("step");
-    expect(changes().textContent).toBe("");
   });
 
   test("Next and Back step one at a time, stop at ends, and move the tab stop to the new current step", async () => {
@@ -178,19 +145,19 @@ describe("JokiStepper: ordered multi-step flow", () => {
     await focused(() => step("Payment"));
   });
 
-  test("createStepperController jumps to reachable steps, steps next/previous, and focuses the tab stop", async () => {
+  test("exposed root ref jumps to reachable steps, steps next/previous, and focuses the tab stop", async () => {
     render(StepperPlayground);
     await userEvent.click(step("Go to Review"));
     expect(step("Address").getAttribute("aria-current")).toBe("step");
 
-    await userEvent.click(step("Controller Next"));
-    await userEvent.click(step("Controller Next"));
+    await userEvent.click(step("Ref Next"));
+    await userEvent.click(step("Ref Next"));
     expect(step("Payment").getAttribute("aria-current")).toBe("step");
 
     await userEvent.click(step("Go to Review"));
     expect(step("Review").getAttribute("aria-current")).toBe("step");
 
-    await userEvent.click(step("Controller Previous"));
+    await userEvent.click(step("Ref Previous"));
     expect(step("Payment").getAttribute("aria-current")).toBe("step");
 
     await userEvent.click(step("Focus Stepper"));

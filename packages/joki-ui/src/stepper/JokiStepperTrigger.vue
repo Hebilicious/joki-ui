@@ -28,13 +28,6 @@ const bindings = computed(() => {
   const status = item.status();
   const disabled = item.disabled();
   const mounted = stepper.mounted();
-  const explicitDescribedBy = attrs["aria-describedby"];
-  const describedBy =
-    typeof explicitDescribedBy === "string" && explicitDescribedBy.trim().length > 0
-      ? undefined
-      : mounted && stepper.hasDescription(item.value)
-        ? item.descriptionId
-        : undefined;
 
   return buildStepperButtonBindings({
     tag: props.as,
@@ -51,7 +44,7 @@ const bindings = computed(() => {
         stepper.hasTitle(item.value),
         item.titleId,
       ),
-      "aria-describedby": describedBy,
+      "aria-describedby": mounted && stepper.hasDescription(item.value) ? item.descriptionId : undefined,
       "data-state": status,
       "data-orientation": item.orientation(),
       onFocus: () => stepper.onTriggerFocus(item.value),

@@ -291,17 +291,15 @@ export { default as JokiStepperPrevious } from "./stepper/JokiStepperPrevious.vu
 export { default as JokiStepperSeparator } from "./stepper/JokiStepperSeparator.vue";
 export { default as JokiStepperTitle } from "./stepper/JokiStepperTitle.vue";
 export { default as JokiStepperTrigger } from "./stepper/JokiStepperTrigger.vue";
-export {
-  createStepperController,
-  type StepperChangeDetails,
-  type StepperChangeOptions,
-  type StepperController,
-  type StepperOrientation,
-  type StepperPublicApi,
-  type StepperState,
-  type StepperStatus,
-  type StepperStepState,
-  type StepperValueChangeReason,
+export type {
+  StepperChangeDetails,
+  StepperChangeOptions,
+  StepperOrientation,
+  StepperPublicApi,
+  StepperState,
+  StepperStatus,
+  StepperStepState,
+  StepperValueChangeReason,
 } from "./stepper/stepper-context.js";
 export { default as JokiSwitch } from "./switch/JokiSwitch.vue";
 export { default as JokiSwitchThumb } from "./switch/JokiSwitchThumb.vue";

@@ -17,7 +17,6 @@ export const stepperMachine = setup({
     events: {
       MOUNT: types<{}>(),
       SELECT: types<{ readonly value: string | null }>(),
-      SYNC_VALUE: types<{ readonly value: string | null }>(),
       SET_STAND_IN: types<{ readonly value: string | null }>(),
       FOCUS: types<{ readonly value: string }>(),
       LEAVE: types<{}>(),
@@ -33,13 +32,6 @@ export const stepperMachine = setup({
   }),
   on: {
     SELECT: ({ context, event }) => ({
-      context: {
-        chosen: event.value,
-        standIn: null,
-        focused: context.focused === event.value ? context.focused : null,
-      },
-    }),
-    SYNC_VALUE: ({ context, event }) => ({
       context: {
         chosen: event.value,
         standIn: null,

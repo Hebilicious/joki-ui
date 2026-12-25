@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, useTemplateRef } from "vue";
 import {
-  createStepperController,
   JokiStepper,
   JokiStepperDescription,
   JokiStepperIndicator,
@@ -12,7 +11,7 @@ import {
   JokiStepperPrevious,
   JokiStepperTitle,
   JokiStepperTrigger,
-  type StepperController,
+  type StepperPublicApi,
 } from "../../../src/index.js";
 
 export interface MbtStepConfig {
@@ -25,20 +24,20 @@ export interface MbtStepConfig {
 const props = defineProps<{
   readonly steps: readonly MbtStepConfig[];
   readonly linear: boolean;
-  readonly onReady?: (controller: StepperController) => void;
+  readonly onReady?: (api: StepperPublicApi) => void;
 }>();
 
-const controller = createStepperController();
+const stepperRef = useTemplateRef<StepperPublicApi>("stepper");
 
 onMounted(() => {
-  props.onReady?.(controller);
+  if (stepperRef.value !== null) props.onReady?.(stepperRef.value);
 });
 </script>
 
 <template>
   <div>
     <button type="button">Outside</button>
-    <JokiStepper aria-label="Checkout" :linear="props.linear" :controller="controller">
+    <JokiStepper ref="stepper" aria-label="Checkout" :linear="props.linear">
       <JokiStepperList>
         <JokiStepperItem
           v-for="(step, index) in props.steps"

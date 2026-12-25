@@ -1,5 +1,13 @@
-import { describe, isDisabled, isGone, isRtl, isUnreachable, roleOf, tabStops, withRole } from "./pattern-dom.ts";
-import { arrowsFor, currentItem, findWidget, type Composite, type PatternRun } from "./pattern-run.ts";
+import { isDisabled, isGone, isRtl, isUnreachable, roleOf, withRole } from "./pattern-dom.ts";
+import {
+  arrowsFor,
+  checkNavigation,
+  checkTabStop,
+  enter,
+  findWidget,
+  type Composite,
+  type PatternRun,
+} from "./pattern-run.ts";
 
 function stepItems(list: Element): Element[] {
   return [...list.querySelectorAll('li, [role="listitem"]')].filter(
@@ -59,14 +67,6 @@ export async function stepperPattern(run: PatternRun): Promise<void> {
     );
   }
 
-  const stops = tabStops(list);
-  if (stops.length !== 1) {
-    run.problem(
-      list,
-      `has ${stops.length} tab stops (${stops.map(describe).join(", ")}); stepper triggers share one tab stop.`,
-    );
-  }
-
   const panels = [...root.querySelectorAll<HTMLElement>('[role="group"]')].filter(
     (el) => el !== root && !isGone(el) && !isUnreachable(el),
   );
@@ -76,56 +76,29 @@ export async function stepperPattern(run: PatternRun): Promise<void> {
     run.requireName(panels[0]!, "stepper");
   }
 
-  if (triggers.length < 2) return;
-
-  const orientation =
-    root.getAttribute("data-orientation") === "vertical" ? "vertical" : "horizontal";
-  const arrows = arrowsFor(orientation, isRtl(list));
   const composite: Composite = {
     container: list,
     items: () => stepTriggers(list),
     noun: "step",
     source: "stepper",
   };
+  checkTabStop(run, composite, true);
+  if (triggers.length < 2) return;
 
-  const firstStop = stops[0] ?? triggers[0]!;
-  await run.focus(firstStop);
+  const orientation =
+    root.getAttribute("data-orientation") === "vertical" ? "vertical" : "horizontal";
+  const arrows = arrowsFor(orientation, isRtl(list));
+  await enter(run, composite);
+  await checkNavigation(run, composite, arrows, true);
 
-  const checkIndex = (actual: Element | undefined, expected: Element, key: string) => {
-    if (actual !== expected) {
-      run.problem(
-        actual ?? list,
-        `${key} should move focus to ${describe(expected)}, got ${describe(actual)}.`,
-      );
-    }
-  };
-
-  const start = currentItem(run, composite);
-  const startIndex = start ? triggers.indexOf(start as HTMLElement) : 0;
-
-  await run.press(arrows.next);
-  checkIndex(
-    currentItem(run, composite),
-    triggers[(startIndex + 1) % triggers.length]!,
-    arrows.next,
-  );
-
-  await run.press(arrows.previous);
-  checkIndex(currentItem(run, composite), triggers[startIndex]!, arrows.previous);
-
-  await run.press("End");
-  checkIndex(currentItem(run, composite), triggers[triggers.length - 1]!, "End");
-
-  const lastTrigger = triggers[triggers.length - 1]!;
-  if (isDisabled(lastTrigger)) {
+  const disabledTrigger = triggers.find((trigger) => isDisabled(trigger));
+  if (disabledTrigger !== undefined) {
+    await run.focus(disabledTrigger);
     const beforeCurrent = triggers.find((trigger) => trigger.getAttribute("aria-current") === "step");
     await run.press("Enter");
     const afterCurrent = triggers.find((trigger) => trigger.getAttribute("aria-current") === "step");
     if (afterCurrent !== beforeCurrent) {
-      run.problem(lastTrigger, "Enter activated a disabled/unreachable step trigger.");
+      run.problem(disabledTrigger, "Enter activated a disabled/unreachable step trigger.");
     }
   }
-
-  await run.press("Home");
-  checkIndex(currentItem(run, composite), triggers[0]!, "Home");
 }

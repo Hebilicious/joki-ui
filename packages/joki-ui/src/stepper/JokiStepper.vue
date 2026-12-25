@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   STEPPER,
   type StepperChangeDetails,
-  type StepperController,
   type StepperOrientation,
   type StepperState,
 } from "./stepper-context.js";
@@ -23,7 +22,6 @@ const props = withDefaults(
     readonly orientation?: StepperOrientation;
     readonly linear?: boolean;
     readonly loop?: boolean;
-    readonly controller?: StepperController | undefined;
     readonly as?: string;
   }>(),
   {
@@ -32,7 +30,6 @@ const props = withDefaults(
     orientation: "horizontal",
     linear: true,
     loop: true,
-    controller: undefined,
     as: "div",
   },
 );
@@ -43,17 +40,14 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
 
 const stepper = useJokiStepper({
   id: `joki-stepper-${useId()}`,
-  root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   orientation: () => props.orientation,
   linear: () => props.linear,
   loop: () => props.loop,
-  controller: () => props.controller,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
 });
@@ -80,7 +74,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-bind="bindings">
     <slot
       :value="stepper.current()"
       :orientation="stepper.orientation()"

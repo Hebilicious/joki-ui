@@ -5,7 +5,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
-import type { StepperController, StepperStatus } from "../../src/index.js";
+import type { StepperPublicApi, StepperStatus } from "../../src/index.js";
 import ControlledStepper, { type MbtStepConfig } from "./fixtures/ControlledStepper.vue";
 import {
   currentOfModel,
@@ -52,14 +52,14 @@ function createStepperSut() {
       const linear = shallowRef(true);
       const disabled = shallowRef<readonly StepKey[]>([]);
       const completed = shallowRef<readonly StepKey[]>([]);
-      let controller: StepperController | undefined;
+      let api: StepperPublicApi | undefined;
 
       const view = render(
         withProps(ControlledStepper, () => ({
           steps: buildSteps(disabled.value, completed.value),
           linear: linear.value,
-          onReady: (api: StepperController) => {
-            controller = api;
+          onReady: (exposed: StepperPublicApi) => {
+            api = exposed;
           },
         })),
       );
@@ -114,8 +114,8 @@ function createStepperSut() {
           TOGGLE_DISABLED_PAYMENT: async () => {
             disabled.value = disabled.value.includes("payment") ? [] : ["payment"];
           },
-          CONTROLLER_SET: async ({ step }) => {
-            controller?.setValue(step);
+          IMPERATIVE_SET: async ({ step }) => {
+            api?.setValue(step);
           },
         },
         settle: async () => {
@@ -154,20 +154,20 @@ function createStepperSut() {
     projectModel: (snapshot): StepperObservation => {
       const ctx = snapshot.context;
       const current = currentOfModel(ctx);
-      const now = current === null ? -1 : ctx.order.indexOf(current);
-      const statuses: StepperStatus[] = ctx.order.map((key, index) => {
+      const now = STEP_KEYS.indexOf(current);
+      const statuses: StepperStatus[] = STEP_KEYS.map((key, index) => {
         if (key === current) return "current";
         if (ctx.completed.includes(key)) return "complete";
-        return now !== -1 && index < now ? "complete" : "upcoming";
+        return index < now ? "complete" : "upcoming";
       });
       const stop = ctx.stop ?? current;
       return {
         current,
         statuses,
-        disabledTriggers: ctx.order.filter((key) => !isReachableInModel(ctx, key)),
-        tabStops: stop !== null ? [stop] : [],
+        disabledTriggers: STEP_KEYS.filter((key) => !isReachableInModel(ctx, key)),
+        tabStops: [stop],
         focusedTrigger: snapshot.matches("focused") ? ctx.focused : null,
-        visiblePanels: current !== null ? [current] : [],
+        visiblePanels: [current],
         hasPrevious: stepFromModel(ctx, -1) !== null,
         hasNext: stepFromModel(ctx, 1) !== null,
       };
@@ -176,7 +176,7 @@ function createStepperSut() {
 }
 
 describe("JokiStepper model-based tests", () => {
-  test("covers linear/non-linear transitions, completed/disabled overrides, roving keys, prev/next, and controller", async () => {
+  test("covers linear/non-linear transitions, completed/disabled overrides, roving keys, prev/next, and imperative ref", async () => {
     const { coverage } = await testPaths(stepperModel, {
       samples: 1,
       events: {
@@ -189,7 +189,7 @@ describe("JokiStepper model-based tests", () => {
           { case: "address", generate: fc.constant({ step: "address" as const }) },
           { case: "shipping", generate: fc.constant({ step: "shipping" as const }) },
         ],
-        CONTROLLER_SET: [
+        IMPERATIVE_SET: [
           { case: "review", generate: fc.constant({ step: "review" as const }) },
           { case: "address", generate: fc.constant({ step: "address" as const }) },
         ],
@@ -200,7 +200,7 @@ describe("JokiStepper model-based tests", () => {
       },
       cover: {
         requirements: {
-          "roving arrows, Home/End, Enter on reachable vs unreachable, completed jump, disabled skip, prev/next, and controller": [
+          "roving arrows, Home/End, Enter on reachable vs unreachable, completed jump, disabled skip, prev/next, and imperative ref": [
             ({ event }) => event.type === "FOCUS_STEP" && event.step === "address",
             ({ event }) => event.type === "ARROW_RIGHT",
             ({ event }) => event.type === "ARROW_RIGHT",
@@ -217,7 +217,7 @@ describe("JokiStepper model-based tests", () => {
             ({ event }) => event.type === "CLICK_STEP" && event.step === "payment",
             ({ event }) => event.type === "SET_LINEAR" && event.linear === false,
             ({ event }) => event.type === "TOGGLE_DISABLED_PAYMENT",
-            ({ event }) => event.type === "CONTROLLER_SET" && event.step === "review",
+            ({ event }) => event.type === "IMPERATIVE_SET" && event.step === "review",
             ({ event }) => event.type === "CLICK_PREVIOUS",
             ({ event }) => event.type === "SET_LINEAR" && event.linear === true,
           ],
@@ -229,7 +229,7 @@ describe("JokiStepper model-based tests", () => {
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random keyboard, click, mode, and controller interleavings preserve stepper invariants", async () => {
+  test("random keyboard, click, mode, and imperative interleavings preserve stepper invariants", async () => {
     const { coverage } = await propertyTest(stepperModel, {
       seed: 2097,
       numRuns: 14,
@@ -251,7 +251,7 @@ describe("JokiStepper model-based tests", () => {
         SET_LINEAR: fc.record({ linear: fc.boolean() }),
         TOGGLE_COMPLETED_SHIPPING: fc.constant({}),
         TOGGLE_DISABLED_PAYMENT: fc.constant({}),
-        CONTROLLER_SET: fc.record({ step: fc.constantFrom<StepKey>(...STEP_KEYS) }),
+        IMPERATIVE_SET: fc.record({ step: fc.constantFrom<StepKey>(...STEP_KEYS) }),
       },
       sut: createStepperSut(),
     });

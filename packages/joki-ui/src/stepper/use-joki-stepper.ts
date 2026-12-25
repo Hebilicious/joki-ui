@@ -21,28 +21,24 @@ import {
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
-import {
-  attachStepperController,
-  type RegisteredStepperItem,
-  type StepperChangeDetails,
-  type StepperChangeOptions,
-  type StepperController,
-  type StepperFamily,
-  type StepperOrientation,
-  type StepperStatus,
-  type StepperValueChangeReason,
+import type {
+  RegisteredStepperItem,
+  StepperChangeDetails,
+  StepperChangeOptions,
+  StepperFamily,
+  StepperOrientation,
+  StepperStatus,
+  StepperValueChangeReason,
 } from "./stepper-context.js";
 import { stepperMachine } from "./stepper-machine.js";
 
 export interface UseJokiStepperOptions {
   readonly id: string;
-  readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly modelValue: () => string | null | undefined;
   readonly defaultValue: () => string | null;
   readonly orientation: () => StepperOrientation;
   readonly linear: () => boolean;
   readonly loop: () => boolean;
-  readonly controller: () => StepperController | undefined;
   readonly onUpdateModelValue: (value: string | null) => void;
   readonly onValueChange: (value: string | null, details: StepperChangeDetails) => void;
 }
@@ -168,7 +164,6 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
   const titleCounts = new Map<string, number>();
   const descriptionCounts = new Map<string, number>();
   const partsVersion = shallowRef(0);
-  const domOrderVersion = shallowRef(0);
 
   let disposed = false;
   let previousKeys: readonly string[] = [];
@@ -181,7 +176,7 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
     options.modelValue,
     (value) => {
       if (value !== undefined) {
-        actor.send({ type: "SYNC_VALUE", value });
+        actor.send({ type: "SELECT", value });
       }
     },
     { flush: "sync" },
@@ -191,7 +186,6 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
     options.orientation() === "vertical" ? "vertical" : "horizontal";
 
   const orderedItems = computed<readonly RegisteredStepperItem[]>(() => {
-    void domOrderVersion.value;
     const all = items.value;
     if (!mounted.value || all.length <= 1) return all;
     return [...all].sort(compareByDocumentOrder);
@@ -458,31 +452,6 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
         }
       }
     }
-
-    const rootEl = options.root.value;
-    if (rootEl === null || typeof MutationObserver === "undefined") return;
-    const observer = new MutationObserver((records) => {
-      const elements = new Set<Element>();
-      for (const entry of items.value) {
-        if (entry.element.value !== null) elements.add(entry.element.value);
-      }
-      if (elements.size === 0) return;
-      const matches = (nodes: NodeList) => {
-        for (const node of nodes) {
-          if (!(node instanceof Element)) continue;
-          if (elements.has(node)) return true;
-          for (const el of elements) {
-            if (node.contains(el)) return true;
-          }
-        }
-        return false;
-      };
-      if (records.some((record) => matches(record.addedNodes) || matches(record.removedNodes))) {
-        domOrderVersion.value += 1;
-      }
-    });
-    observer.observe(rootEl, { childList: true, subtree: true });
-    onScopeDispose(() => observer.disconnect());
   });
 
   const triggerId = (value: string) => `${options.id}-trigger-${idPart(value)}`;
@@ -493,7 +462,7 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
   const hasNext = () => stepFrom(1) !== null;
   const hasPrevious = () => stepFrom(-1) !== null;
 
-  const family: StepperFamily = {
+  return {
     id: options.id,
     mounted: () => mounted.value,
     orientation,
@@ -534,21 +503,5 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
     next: (changeOptions) => step(1, changeOptions),
     previous: (changeOptions) => step(-1, changeOptions),
     focus,
-  };
-
-  let detachController: (() => void) | undefined;
-  watch(
-    options.controller,
-    (controller) => {
-      detachController?.();
-      detachController = controller ? attachStepperController(controller, family) : undefined;
-    },
-    { immediate: true, flush: "sync" },
-  );
-  onScopeDispose(() => {
-    detachController?.();
-    detachController = undefined;
-  });
-
-  return family;
+  } satisfies StepperFamily;
 }

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, useTemplateRef } from "vue";
 import {
-  createStepperController,
   JokiStepper,
   JokiStepperDescription,
   JokiStepperIndicator,
@@ -15,6 +14,7 @@ import {
   JokiStepperTrigger,
   type StepperChangeDetails,
   type StepperOrientation,
+  type StepperPublicApi,
 } from "../../../src/index.js";
 
 export interface StepConfig {
@@ -77,7 +77,7 @@ const props = withDefaults(
 const steps = ref<StepConfig[]>([...DEFAULT_STEPS]);
 const controlledValue = shallowRef<string | null>(props.value ?? props.defaultValue ?? null);
 const changes = ref<string[]>([]);
-const controller = createStepperController();
+const stepperRef = useTemplateRef<StepperPublicApi>("stepper");
 
 const boundModelValue = computed(() => {
   if (props.controlled) return controlledValue.value;
@@ -118,13 +118,13 @@ function prependIntro() {
   <div>
     <button type="button">Before</button>
     <JokiStepper
+      ref="stepper"
       aria-label="Checkout"
       :model-value="boundModelValue"
       :default-value="props.defaultValue"
       :orientation="props.orientation"
       :linear="props.linear"
       :loop="props.loop"
-      :controller="controller"
       @update:model-value="handleUpdateModelValue"
       @value-change="handleValueChange"
     >
@@ -173,14 +173,13 @@ function prependIntro() {
       </template>
     </JokiStepper>
 
-    <button type="button" @click="controller.setValue('review')">Go to Review</button>
-    <button type="button" @click="controller.next()">Controller Next</button>
-    <button type="button" @click="controller.previous()">Controller Previous</button>
-    <button type="button" @click="controller.focus()">Focus Stepper</button>
+    <button type="button" @click="stepperRef?.setValue('review')">Go to Review</button>
+    <button type="button" @click="stepperRef?.next()">Ref Next</button>
+    <button type="button" @click="stepperRef?.previous()">Ref Previous</button>
+    <button type="button" @click="stepperRef?.focus()">Focus Stepper</button>
     <button type="button" @click="removeStep('payment')">Remove Payment</button>
     <button type="button" @click="removeStep('address')">Remove Address</button>
     <button type="button" @click="prependIntro">Prepend Intro</button>
-    <button type="button">After</button>
     <output data-testid="changes">{{ changes.join(" ") }}</output>
   </div>
 </template>

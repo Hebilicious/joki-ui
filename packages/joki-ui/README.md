@@ -1155,7 +1155,7 @@ Parts: `JokiSliderControl` (optional larger hit target), `JokiSliderTrack`, `Jok
 
 ### `JokiStepper`
 
-Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items) featuring step triggers with `aria-current="step"`, linear and non-linear progression, `complete`/`current`/`upcoming` status states, RTL-aware roving arrow-key navigation across all steps, step panels with optional `keepMounted`, previous/next controls, external `createStepperController()`, and SSR hydration.
+Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items) featuring step triggers with `aria-current="step"`, linear and non-linear progression, `complete`/`current`/`upcoming` status states, RTL-aware roving arrow-key navigation across all steps, step panels with optional `keepMounted`, previous/next controls, exposed imperative API, and SSR hydration.
 
 | `JokiStepper` prop / event / expose | Type                                                                    | Default        | Meaning                                                                                                          |
 | ----------------------------------- | ----------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -1164,7 +1164,6 @@ Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items
 | `orientation`                       | `"horizontal" \| "vertical"`                                            | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` swapped in RTL, or `ArrowUp`/`ArrowDown`)                               |
 | `linear`                            | `boolean`                                                               | `true`         | Allows moving back to any enabled step and forward only to the next step or past `completed` / `disabled` steps  |
 | `loop`                              | `boolean`                                                               | `true`         | Wraps arrow-key navigation from the last step to the first and back                                              |
-| `controller`                        | `StepperController`                                                     |                | External controller from `createStepperController()` (`getValue`, `setValue`, `next`, `previous`, `focus`)       |
 | `as`                                | `string`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
 | `@value-change`                     | `(value: string \| null, details: StepperChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
 | `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref                                                                       |
@@ -1205,7 +1204,7 @@ Parts:
 ```
 
 - Arrow keys, `Home`, and `End` move focus across every step trigger—including disabled or unreachable ones (`aria-disabled="true"`)—so keyboard users can read upcoming steps; pressing Enter, Space, or clicking an unreachable step does nothing.
-- Leaving the list returns the single roving tab stop to the current step; changing steps via `JokiStepperNext`, `JokiStepperPrevious`, `v-model`, or `controller` moves the tab stop with it.
+- Leaving the list returns the single roving tab stop to the current step; changing steps via `JokiStepperNext`, `JokiStepperPrevious`, `v-model`, or the exposed ref methods moves the tab stop with it.
 - Removing the active step falls back to the nearest preceding enabled step (or first enabled step): uncontrolled steppers emit `@value-change` with `reason: "item-removed"`, while controlled steppers (or a canceled `item-removed` change) display that fallback as a stand-in until the value changes or the removed step returns.
 - Server HTML renders each step's status, one tab stop on the active step, title `aria-labelledby` references, and only the active panel, and hydrates without mismatches; `aria-describedby` and root slot `hasNext`/`hasPrevious` reconcile on mount.
 
