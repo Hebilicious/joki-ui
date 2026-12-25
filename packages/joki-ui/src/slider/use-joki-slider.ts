@@ -121,7 +121,15 @@ export function useJokiSlider(options: JokiSliderOptions) {
   const pageLocale = shallowRef<string | null>(null);
 
   function readPreHydrationValue(): SliderValue | undefined {
-    if (typeof document === "undefined" || options.modelValue() !== undefined) return undefined;
+    if (
+      typeof document === "undefined" ||
+      options.modelValue() !== undefined ||
+      options.disabled() ||
+      options.readonly() ||
+      (options.field?.disabled() ?? false)
+    ) {
+      return undefined;
+    }
     const base = internalValue.value;
     const current = valuesOf(base);
     const rangeNow = range.value;
@@ -133,10 +141,16 @@ export function useJokiSlider(options: JokiSliderOptions) {
       if (
         el instanceof HTMLInputElement &&
         el.type === "range" &&
+        !el.matches(":disabled") &&
         el.defaultValue !== "" &&
         el.value !== el.defaultValue &&
         Number.isFinite(el.valueAsNumber)
       ) {
+        const defaultNum = Number(el.defaultValue);
+        const browserCorrected = Number.isFinite(defaultNum)
+          ? moveThumb(current, index, defaultNum, rangeNow)[index]
+          : undefined;
+        if (el.valueAsNumber === browserCorrected) continue;
         const moved = moveThumb(next, index, el.valueAsNumber, rangeNow);
         if (!sameSliderValue(moved, next)) {
           next = moved;

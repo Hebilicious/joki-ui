@@ -522,6 +522,28 @@ describe("JokiSlider", () => {
     await waitFor(() => expect(sliderNamed("Volume").getAttribute("aria-valuenow")).toBe("65"));
     expect(sliderNamed("Volume").value).toBe("65");
     adoptedView.unmount();
+
+    const offGridHtml = await renderToHtml("./fixtures/SliderShowcase.vue", { defaultValue: 45, step: 10 });
+    const offGridView = await hydrate(SliderShowcase, {
+      html: offGridHtml,
+      props: { defaultValue: 45, step: 10 },
+    });
+    expect(sliderNamed("Volume").getAttribute("aria-valuenow")).toBe("45");
+    expect(screen.getByTestId("model").textContent).toBe("45");
+    offGridView.unmount();
+
+    const roHtml = await renderToHtml("./fixtures/SliderShowcase.vue", { defaultValue: 40, readonly: true });
+    const roHydrated = await hydrate(SliderShowcase, {
+      html: roHtml,
+      props: { defaultValue: 40, readonly: true },
+      beforeHydrate: (container) => {
+        const rangeInput = container.querySelector<HTMLInputElement>('input[type="range"]')!;
+        rangeInput.value = "70";
+      },
+    });
+    expect(sliderNamed("Volume").getAttribute("aria-valuenow")).toBe("40");
+    expect(sliderNamed("Volume").value).toBe("40");
+    roHydrated.unmount();
   });
 
   test("out-of-root usage throws descriptive errors for every part", () => {
