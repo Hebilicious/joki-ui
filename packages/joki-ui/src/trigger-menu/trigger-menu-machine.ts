@@ -15,29 +15,26 @@ export type TriggerMenuOpenChangeReason =
 
 export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative";
 
-export interface TriggerMenuItemLike {
+export interface JokiTriggerMenuItemData {
   readonly value: string;
   readonly label: string;
   readonly keywords?: readonly string[];
   readonly disabled?: boolean;
 }
 
-export type TriggerItemsLoader<Item extends TriggerMenuItemLike = TriggerMenuItemLike> = (
+export type TriggerItemsLoader<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> = (
   query: string,
   context: { readonly signal: AbortSignal },
 ) => Promise<readonly Item[]> | readonly Item[];
 
-export interface LoadOptionsActorInput {
-  readonly loader: TriggerItemsLoader<TriggerMenuItemLike>;
+interface LoadOptionsActorInput {
+  readonly loader: TriggerItemsLoader<JokiTriggerMenuItemData>;
   readonly query: string;
-  readonly debounce: number;
 }
 
 const loadOptionsActor = createCallbackLogic<{ type: never }, LoadOptionsActorInput>(({ input, sendBack }) => {
   const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const run = async (): Promise<void> => {
+  void (async () => {
     try {
       const items = await input.loader(input.query, { signal: controller.signal });
       if (!controller.signal.aborted) {
@@ -48,34 +45,18 @@ const loadOptionsActor = createCallbackLogic<{ type: never }, LoadOptionsActorIn
         sendBack({ type: "LOAD_ERROR", query: input.query });
       }
     }
-  };
-
-  if (input.debounce > 0) {
-    timer = setTimeout(() => {
-      timer = undefined;
-      void run();
-    }, input.debounce);
-  } else {
-    void run();
-  }
-
-  return () => {
-    if (timer !== undefined) clearTimeout(timer);
-    controller.abort();
-  };
+  })();
+  return () => controller.abort();
 });
 
 export interface TriggerMenuMachineInput {
   readonly hasEmpty: () => boolean;
-  readonly autoHighlight: () => boolean;
-  readonly getLoader: (
-    ruleIndex: number,
-  ) => { readonly loader: TriggerItemsLoader<TriggerMenuItemLike>; readonly debounce: number } | null;
+  readonly getLoader: (ruleIndex: number) => TriggerItemsLoader<JokiTriggerMenuItemData> | null;
   readonly onCommit: (
-    item: TriggerMenuItemLike,
+    item: JokiTriggerMenuItemData,
     match: TriggerMatch,
     ruleIndex: number,
-    options: { readonly tab: boolean; readonly event?: Event | undefined },
+    event?: Event,
   ) => void;
 }
 
@@ -85,53 +66,44 @@ export interface TriggerMenuMachineContext {
   readonly ruleIndex: number;
   readonly activeIndex: number;
   readonly navigated: boolean;
-  readonly items: readonly TriggerMenuItemLike[];
+  readonly items: readonly JokiTriggerMenuItemData[];
   readonly isAsync: boolean;
   readonly dismissed: readonly DismissedMatch[];
   readonly lastReason: TriggerMenuOpenChangeReason | null;
 }
 
+type MatchEvent = {
+  readonly type: "MATCH";
+  readonly match: TriggerMatch;
+  readonly ruleIndex: number;
+  readonly items: readonly JokiTriggerMenuItemData[];
+  readonly isAsync: boolean;
+  readonly reason: TriggerMenuOpenChangeReason;
+  readonly forceReopen?: boolean;
+};
+
 type TriggerMenuMachineEvent =
   | { readonly type: "EDIT_TRACKED"; readonly range: TextRange; readonly inserted: number }
-  | {
-      readonly type: "MATCH";
-      readonly match: TriggerMatch;
-      readonly ruleIndex: number;
-      readonly items: readonly TriggerMenuItemLike[];
-      readonly isAsync: boolean;
-      readonly reason: TriggerMenuOpenChangeReason;
-      readonly forceReopen?: boolean;
-    }
+  | MatchEvent
   | { readonly type: "SETTLED" }
   | { readonly type: "MOVE"; readonly index: number; readonly navigated?: boolean }
-  | { readonly type: "ITEMS_CHANGED"; readonly items: readonly TriggerMenuItemLike[] }
-  | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly TriggerMenuItemLike[] }
+  | { readonly type: "ITEMS_CHANGED"; readonly items: readonly JokiTriggerMenuItemData[] }
+  | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly JokiTriggerMenuItemData[] }
   | { readonly type: "LOAD_ERROR"; readonly query: string }
-  | { readonly type: "COMMIT"; readonly tab: boolean; readonly event?: Event | undefined }
-  | { readonly type: "DISMISS"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean }
-  | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason };
+  | { readonly type: "COMMIT"; readonly event?: Event | undefined }
+  | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean };
 
 type Payload<Type extends TriggerMenuMachineEvent["type"]> = Omit<
   Extract<TriggerMenuMachineEvent, { type: Type }>,
   "type"
 >;
 
-export function pickInitialActive(items: readonly TriggerMenuItemLike[], autoHighlight: boolean): number {
-  if (!autoHighlight || items.length === 0) return -1;
+function firstEnabledIndex(items: readonly JokiTriggerMenuItemData[]): number {
   return items.findIndex((item) => !item.disabled);
 }
 
 function isDismissedMatch(dismissed: readonly DismissedMatch[], match: TriggerMatch): boolean {
   return dismissed.some((entry) => entry.start === match.start && entry.trigger === match.trigger);
-}
-
-function shiftDismissed(
-  dismissed: readonly DismissedMatch[],
-  range: TextRange,
-  inserted: number,
-): readonly DismissedMatch[] {
-  if (dismissed.length === 0) return dismissed;
-  return dismissed.flatMap((entry) => mapDismissed(entry, range, inserted) ?? []);
 }
 
 function closedContext(
@@ -152,31 +124,86 @@ function closedContext(
   };
 }
 
-function nextActiveForSync(
-  context: TriggerMenuMachineContext,
-  items: readonly TriggerMenuItemLike[],
-  keepNavigated: boolean,
-): { readonly activeIndex: number; readonly navigated: boolean } {
-  if (keepNavigated && context.navigated && context.activeIndex >= 0 && context.activeIndex < items.length) {
-    const current = items[context.activeIndex];
-    if (current !== undefined && !current.disabled) {
-      return { activeIndex: context.activeIndex, navigated: true };
-    }
-  }
-  return {
-    activeIndex: pickInitialActive(items, context.input.autoHighlight()),
-    navigated: false,
-  };
-}
-
-function targetForEmpty(hasEmpty: boolean, needsSettle: boolean): string {
-  if (hasEmpty) return "#jokiTriggerMenu.active.open";
-  return needsSettle ? "#jokiTriggerMenu.active.settling" : "#jokiTriggerMenu.active.emptyHidden";
-}
-
 function canCommit(context: TriggerMenuMachineContext): boolean {
   const item = context.items[context.activeIndex];
   return item !== undefined && !item.disabled && context.match !== null;
+}
+
+function handleMatch(
+  context: TriggerMenuMachineContext,
+  event: MatchEvent,
+  mode: "closed" | "active" | "error",
+) {
+  if (!event.forceReopen && isDismissedMatch(context.dismissed, event.match)) {
+    return mode === "closed"
+      ? {}
+      : { target: "#jokiTriggerMenu.closed", context: closedContext(context, event.reason) };
+  }
+
+  const dismissed = event.forceReopen
+    ? context.dismissed.filter((entry) => !(entry.start === event.match.start && entry.trigger === event.match.trigger))
+    : context.dismissed;
+  const sameOrigin =
+    mode !== "closed" &&
+    context.match !== null &&
+    context.match.start === event.match.start &&
+    context.match.trigger === event.match.trigger &&
+    context.ruleIndex === event.ruleIndex;
+
+  if (event.isAsync) {
+    if (
+      mode === "active" &&
+      sameOrigin &&
+      context.match?.query === event.match.query &&
+      context.isAsync &&
+      !event.forceReopen
+    ) {
+      return { context: { ...context, match: event.match, dismissed } };
+    }
+    return {
+      target: "#jokiTriggerMenu.active.loading",
+      reenter: true,
+      context: {
+        ...context,
+        match: event.match,
+        ruleIndex: event.ruleIndex,
+        activeIndex: mode === "active" && sameOrigin ? context.activeIndex : -1,
+        navigated: false,
+        items: mode === "active" && sameOrigin ? context.items : [],
+        isAsync: true,
+        dismissed,
+        lastReason: event.reason,
+      },
+    };
+  }
+
+  const sameQuery = mode === "active" && sameOrigin && context.match?.query === event.match.query && !context.isAsync;
+  const current = sameQuery && context.navigated ? event.items[context.activeIndex] : undefined;
+  const keepNavigated = current !== undefined && !current.disabled;
+  const activeIndex = keepNavigated ? context.activeIndex : firstEnabledIndex(event.items);
+  const target =
+    event.items.length > 0
+      ? "#jokiTriggerMenu.active.open"
+      : context.input.hasEmpty()
+        ? "#jokiTriggerMenu.active.open"
+        : mode === "closed"
+          ? "#jokiTriggerMenu.active.settling"
+          : "#jokiTriggerMenu.active.emptyHidden";
+
+  return {
+    target,
+    context: {
+      ...context,
+      match: event.match,
+      ruleIndex: event.ruleIndex,
+      activeIndex,
+      navigated: keepNavigated,
+      items: event.items,
+      isAsync: false,
+      dismissed,
+      lastReason: event.reason,
+    },
+  };
 }
 
 export const triggerMenuMachine = setup({
@@ -192,7 +219,6 @@ export const triggerMenuMachine = setup({
       LOAD_SUCCESS: types<Payload<"LOAD_SUCCESS">>(),
       LOAD_ERROR: types<Payload<"LOAD_ERROR">>(),
       COMMIT: types<Payload<"COMMIT">>(),
-      DISMISS: types<Payload<"DISMISS">>(),
       CLOSE: types<Payload<"CLOSE">>(),
     },
   },
@@ -210,7 +236,7 @@ export const triggerMenuMachine = setup({
       if (context.match === null) return;
       const item = context.items[context.activeIndex];
       if (item === undefined || item.disabled) return;
-      context.input.onCommit(item, context.match, context.ruleIndex, { tab: event.tab, event: event.event });
+      context.input.onCommit(item, context.match, context.ruleIndex, event.event);
     },
   },
 }).createMachine({
@@ -231,144 +257,31 @@ export const triggerMenuMachine = setup({
     EDIT_TRACKED: ({ context, event }) => ({
       context: {
         ...context,
-        dismissed: shiftDismissed(context.dismissed, event.range, event.inserted),
+        dismissed:
+          context.dismissed.length === 0
+            ? context.dismissed
+            : context.dismissed.flatMap((entry) => mapDismissed(entry, event.range, event.inserted) ?? []),
       },
     }),
   },
   states: {
     closed: {
       on: {
-        MATCH: ({ context, event }) => {
-          if (!event.forceReopen && isDismissedMatch(context.dismissed, event.match)) {
-            return {};
-          }
-          const dismissed = event.forceReopen
-            ? context.dismissed.filter(
-                (entry) => !(entry.start === event.match.start && entry.trigger === event.match.trigger),
-              )
-            : context.dismissed;
-
-          if (event.isAsync) {
-            return {
-              target: "#jokiTriggerMenu.active.loading",
-              reenter: true,
-              context: {
-                ...context,
-                match: event.match,
-                ruleIndex: event.ruleIndex,
-                activeIndex: -1,
-                navigated: false,
-                items: [],
-                isAsync: true,
-                dismissed,
-                lastReason: event.reason,
-              },
-            };
-          }
-
-          const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
-          const target =
-            event.items.length > 0 ? "#jokiTriggerMenu.active.open" : targetForEmpty(context.input.hasEmpty(), true);
-
-          return {
-            target,
-            context: {
-              ...context,
-              match: event.match,
-              ruleIndex: event.ruleIndex,
-              activeIndex,
-              navigated: false,
-              items: event.items,
-              isAsync: false,
-              dismissed,
-              lastReason: event.reason,
-            },
-          };
-        },
+        MATCH: ({ context, event }) => handleMatch(context, event, "closed"),
       },
     },
     active: {
       initial: "open",
       on: {
-        MATCH: ({ context, event }) => {
-          if (!event.forceReopen && isDismissedMatch(context.dismissed, event.match)) {
-            return {
-              target: "#jokiTriggerMenu.closed",
-              context: closedContext(context, event.reason),
-            };
-          }
-          const dismissed = event.forceReopen
-            ? context.dismissed.filter(
-                (entry) => !(entry.start === event.match.start && entry.trigger === event.match.trigger),
-              )
-            : context.dismissed;
-          const sameOrigin =
-            context.match !== null &&
-            context.match.start === event.match.start &&
-            context.match.trigger === event.match.trigger &&
-            context.ruleIndex === event.ruleIndex;
-
-          if (event.isAsync) {
-            const sameQuery =
-              sameOrigin && context.match?.query === event.match.query && context.isAsync && !event.forceReopen;
-            if (sameQuery) {
-              return {
-                context: {
-                  ...context,
-                  match: event.match,
-                  dismissed,
-                },
-              };
-            }
-            return {
-              target: "#jokiTriggerMenu.active.loading",
-              reenter: true,
-              context: {
-                ...context,
-                match: event.match,
-                ruleIndex: event.ruleIndex,
-                activeIndex: sameOrigin ? context.activeIndex : -1,
-                navigated: false,
-                items: sameOrigin ? context.items : [],
-                isAsync: true,
-                dismissed,
-                lastReason: event.reason,
-              },
-            };
-          }
-
-          const sameQuery = sameOrigin && context.match?.query === event.match.query && !context.isAsync;
-          const { activeIndex, navigated } = nextActiveForSync(context, event.items, sameQuery);
-          const target =
-            event.items.length > 0 ? "#jokiTriggerMenu.active.open" : targetForEmpty(context.input.hasEmpty(), false);
-
-          return {
-            target,
-            context: {
-              ...context,
-              match: event.match,
-              ruleIndex: event.ruleIndex,
-              activeIndex,
-              navigated,
-              items: event.items,
-              isAsync: false,
-              dismissed,
-              lastReason: event.reason,
-            },
-          };
-        },
-        DISMISS: ({ context, event }) => {
+        MATCH: ({ context, event }) => handleMatch(context, event, "active"),
+        CLOSE: ({ context, event }) => {
           const dismissed =
             event.remember && context.match !== null
               ? [
                   ...context.dismissed.filter(
                     (entry) => !(entry.start === context.match!.start && entry.trigger === context.match!.trigger),
                   ),
-                  {
-                    trigger: context.match.trigger,
-                    start: context.match.start,
-                    end: context.match.end,
-                  },
+                  { trigger: context.match.trigger, start: context.match.start, end: context.match.end },
                 ]
               : context.dismissed;
           return {
@@ -376,10 +289,6 @@ export const triggerMenuMachine = setup({
             context: closedContext(context, event.reason, dismissed),
           };
         },
-        CLOSE: ({ context, event }) => ({
-          target: "#jokiTriggerMenu.closed",
-          context: closedContext(context, event.reason),
-        }),
       },
       states: {
         settling: {
@@ -391,47 +300,37 @@ export const triggerMenuMachine = setup({
                   context: {
                     ...context,
                     items: event.items,
-                    activeIndex: pickInitialActive(event.items, context.input.autoHighlight()),
+                    activeIndex: firstEnabledIndex(event.items),
                     navigated: false,
                   },
                 };
               }
               return { context: { ...context, items: event.items } };
             },
-            SETTLED: ({ context }) => {
-              if (context.items.length > 0 || context.input.hasEmpty()) {
-                return {
-                  target: "#jokiTriggerMenu.active.open",
-                  context: {
-                    ...context,
-                    activeIndex: pickInitialActive(context.items, context.input.autoHighlight()),
-                    navigated: false,
-                  },
-                };
-              }
-              return { target: "#jokiTriggerMenu.active.emptyHidden" };
-            },
+            SETTLED: ({ context }) =>
+              context.items.length > 0 || context.input.hasEmpty()
+                ? {
+                    target: "#jokiTriggerMenu.active.open",
+                    context: {
+                      ...context,
+                      activeIndex: firstEnabledIndex(context.items),
+                      navigated: false,
+                    },
+                  }
+                : { target: "#jokiTriggerMenu.active.emptyHidden" },
           },
         },
         loading: {
           invoke: {
             src: "loadOptions",
-            input: ({ context }) => {
-              const entry = context.input.getLoader(context.ruleIndex);
-              return {
-                loader: entry?.loader ?? (() => []),
-                query: context.match?.query ?? "",
-                debounce: entry?.debounce ?? 0,
-              };
-            },
+            input: ({ context }) => ({
+              loader: context.input.getLoader(context.ruleIndex) ?? (() => []),
+              query: context.match?.query ?? "",
+            }),
           },
           on: {
             MOVE: ({ context, event }) => ({
-              context: {
-                ...context,
-                activeIndex: event.index,
-                navigated: event.navigated ?? context.navigated,
-              },
+              context: { ...context, activeIndex: event.index, navigated: event.navigated ?? context.navigated },
             }),
             COMMIT: (args, enq) => {
               if (!canCommit(args.context)) return {};
@@ -440,17 +339,15 @@ export const triggerMenuMachine = setup({
             },
             LOAD_SUCCESS: ({ context, event }) => {
               if (context.match === null || context.match.query !== event.query) return {};
-              const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
-              const target =
-                event.items.length > 0
-                  ? "#jokiTriggerMenu.active.open"
-                  : targetForEmpty(context.input.hasEmpty(), false);
               return {
-                target,
+                target:
+                  event.items.length > 0 || context.input.hasEmpty()
+                    ? "#jokiTriggerMenu.active.open"
+                    : "#jokiTriggerMenu.active.emptyHidden",
                 context: {
                   ...context,
                   items: event.items,
-                  activeIndex,
+                  activeIndex: firstEnabledIndex(event.items),
                   navigated: false,
                 },
               };
@@ -461,12 +358,7 @@ export const triggerMenuMachine = setup({
                 target: context.input.hasEmpty()
                   ? "#jokiTriggerMenu.active.error.shown"
                   : "#jokiTriggerMenu.active.error.settling",
-                context: {
-                  ...context,
-                  items: [],
-                  activeIndex: -1,
-                  navigated: false,
-                },
+                context: { ...context, items: [], activeIndex: -1, navigated: false },
               };
             },
           },
@@ -474,25 +366,20 @@ export const triggerMenuMachine = setup({
         open: {
           on: {
             MOVE: ({ context, event }) => ({
-              context: {
-                ...context,
-                activeIndex: event.index,
-                navigated: event.navigated ?? context.navigated,
-              },
+              context: { ...context, activeIndex: event.index, navigated: event.navigated ?? context.navigated },
             }),
             ITEMS_CHANGED: ({ context, event }) => {
-              const { activeIndex, navigated } = nextActiveForSync(context, event.items, true);
+              const current = context.navigated ? event.items[context.activeIndex] : undefined;
+              const keepNavigated = current !== undefined && !current.disabled;
               const target =
-                event.items.length > 0 || context.input.hasEmpty()
-                  ? undefined
-                  : "#jokiTriggerMenu.active.emptyHidden";
+                event.items.length > 0 || context.input.hasEmpty() ? undefined : "#jokiTriggerMenu.active.emptyHidden";
               return {
                 ...(target === undefined ? {} : { target }),
                 context: {
                   ...context,
                   items: event.items,
-                  activeIndex,
-                  navigated,
+                  activeIndex: keepNavigated ? context.activeIndex : firstEnabledIndex(event.items),
+                  navigated: keepNavigated,
                 },
               };
             },
@@ -506,23 +393,7 @@ export const triggerMenuMachine = setup({
         error: {
           initial: "settling",
           on: {
-            MATCH: ({ context, event }) => {
-              if (!event.isAsync) return undefined;
-              return {
-                target: "#jokiTriggerMenu.active.loading",
-                reenter: true,
-                context: {
-                  ...context,
-                  match: event.match,
-                  ruleIndex: event.ruleIndex,
-                  activeIndex: -1,
-                  navigated: false,
-                  items: [],
-                  isAsync: true,
-                  lastReason: event.reason,
-                },
-              };
-            },
+            MATCH: ({ context, event }) => handleMatch(context, event, "error"),
           },
           states: {
             settling: {
@@ -544,13 +415,12 @@ export const triggerMenuMachine = setup({
               if (event.items.length === 0 && !context.input.hasEmpty()) {
                 return { context: { ...context, items: event.items, activeIndex: -1 } };
               }
-              const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
               return {
                 target: "#jokiTriggerMenu.active.open",
                 context: {
                   ...context,
                   items: event.items,
-                  activeIndex,
+                  activeIndex: firstEnabledIndex(event.items),
                   navigated: false,
                 },
               };

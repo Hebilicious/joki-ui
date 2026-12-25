@@ -38,6 +38,19 @@ function stepActive(items: readonly DemoItem[], activeIndex: number, step: 1 | -
   return enabled[(pos + step + enabled.length) % enabled.length]!;
 }
 
+function closed(value: string, dismissedAt: number | null = null, query = ""): TriggerMenuModelContext {
+  return { value, query, triggerStart: -1, activeIndex: -1, navigated: false, dismissedAt };
+}
+
+function commitHighlighted(context: TriggerMenuModelContext) {
+  const picked = matchingPeople(context.query)[context.activeIndex];
+  if (picked === undefined || picked.disabled) return undefined;
+  return {
+    target: "closed" as const,
+    context: closed(`${context.value.slice(0, context.triggerStart)}@${picked.label} `),
+  };
+}
+
 export const triggerMenuModel = setup({
   schemas: {
     context: types<TriggerMenuModelContext>(),
@@ -57,29 +70,20 @@ export const triggerMenuModel = setup({
 }).createMachine({
   id: "jokiTriggerMenuWidget" as const,
   initial: "closed",
-  context: {
-    value: "",
-    query: "",
-    triggerStart: -1,
-    activeIndex: -1,
-    navigated: false,
-    dismissedAt: null,
-  },
+  context: closed(""),
   states: {
     closed: {
       on: {
         TYPE_TRIGGER: ({ context }) => {
           const prefix = context.value === "" || context.value.endsWith(" ") ? "" : " ";
           const triggerStart = context.value.length + prefix.length;
-          const value = `${context.value}${prefix}@`;
-          const items = matchingPeople("");
           return {
             target: "open",
             context: {
-              value,
+              value: `${context.value}${prefix}@`,
               query: "",
               triggerStart,
-              activeIndex: firstEnabledIndex(items),
+              activeIndex: firstEnabledIndex(matchingPeople("")),
               navigated: false,
               dismissedAt: context.dismissedAt,
             },
@@ -88,13 +92,7 @@ export const triggerMenuModel = setup({
         TYPE_CHAR: ({ context, event }) => {
           if (context.dismissedAt === null) return undefined;
           const value = `${context.value}${event.char}`;
-          return {
-            context: {
-              ...context,
-              value,
-              query: value.slice(context.dismissedAt + 1),
-            },
-          };
+          return { context: { ...context, value, query: value.slice(context.dismissedAt + 1) } };
         },
         REOPEN_SHORTCUT: ({ context }) => {
           if (context.dismissedAt === null) return undefined;
@@ -123,122 +121,34 @@ export const triggerMenuModel = setup({
           const value = `${context.value}${event.char}`;
           const items = matchingPeople(query);
           if (items.length === 0) {
-            return {
-              target: "emptyHidden",
-              context: {
-                ...context,
-                value,
-                query,
-                activeIndex: -1,
-                navigated: false,
-              },
-            };
+            return { target: "emptyHidden", context: { ...context, value, query, activeIndex: -1, navigated: false } };
           }
-          return {
-            context: {
-              ...context,
-              value,
-              query,
-              activeIndex: firstEnabledIndex(items),
-              navigated: false,
-            },
-          };
+          return { context: { ...context, value, query, activeIndex: firstEnabledIndex(items), navigated: false } };
         },
         BACKSPACE: ({ context }) => {
           const value = context.value.slice(0, -1);
-          if (context.query.length === 0) {
-            return {
-              target: "closed",
-              context: {
-                value,
-                query: "",
-                triggerStart: -1,
-                activeIndex: -1,
-                navigated: false,
-                dismissedAt: null,
-              },
-            };
-          }
+          if (context.query.length === 0) return { target: "closed", context: closed(value) };
           const query = context.query.slice(0, -1);
-          const items = matchingPeople(query);
           return {
             context: {
               ...context,
               value,
               query,
-              activeIndex: firstEnabledIndex(items),
+              activeIndex: firstEnabledIndex(matchingPeople(query)),
               navigated: false,
             },
           };
         },
-        TYPE_SPACE: ({ context }) => ({
-          target: "closed",
-          context: {
-            value: `${context.value} `,
-            query: "",
-            triggerStart: -1,
-            activeIndex: -1,
-            navigated: false,
-            dismissedAt: null,
-          },
-        }),
+        TYPE_SPACE: ({ context }) => ({ target: "closed", context: closed(`${context.value} `) }),
         ARROW_DOWN: ({ context }) => ({
-          context: {
-            ...context,
-            activeIndex: stepActive(matchingPeople(context.query), context.activeIndex, 1),
-            navigated: true,
-          },
+          context: { ...context, activeIndex: stepActive(matchingPeople(context.query), context.activeIndex, 1), navigated: true },
         }),
         ARROW_UP: ({ context }) => ({
-          context: {
-            ...context,
-            activeIndex: stepActive(matchingPeople(context.query), context.activeIndex, -1),
-            navigated: true,
-          },
+          context: { ...context, activeIndex: stepActive(matchingPeople(context.query), context.activeIndex, -1), navigated: true },
         }),
-        COMMIT_ENTER: ({ context }) => {
-          const picked = matchingPeople(context.query)[context.activeIndex];
-          if (picked === undefined || picked.disabled) return undefined;
-          const value = `${context.value.slice(0, context.triggerStart)}@${picked.label} `;
-          return {
-            target: "closed",
-            context: {
-              value,
-              query: "",
-              triggerStart: -1,
-              activeIndex: -1,
-              navigated: false,
-              dismissedAt: null,
-            },
-          };
-        },
-        COMMIT_TAB: ({ context }) => {
-          const picked = matchingPeople(context.query)[context.activeIndex];
-          if (picked === undefined || picked.disabled) return undefined;
-          const value = `${context.value.slice(0, context.triggerStart)}@${picked.label} `;
-          return {
-            target: "closed",
-            context: {
-              value,
-              query: "",
-              triggerStart: -1,
-              activeIndex: -1,
-              navigated: false,
-              dismissedAt: null,
-            },
-          };
-        },
-        ESCAPE: ({ context }) => ({
-          target: "closed",
-          context: {
-            value: context.value,
-            query: context.query,
-            triggerStart: -1,
-            activeIndex: -1,
-            navigated: false,
-            dismissedAt: context.triggerStart,
-          },
-        }),
+        COMMIT_ENTER: ({ context }) => commitHighlighted(context),
+        COMMIT_TAB: ({ context }) => commitHighlighted(context),
+        ESCAPE: ({ context }) => ({ target: "closed", context: closed(context.value, context.triggerStart, context.query) }),
       },
     },
     emptyHidden: {
@@ -247,37 +157,13 @@ export const triggerMenuModel = setup({
           const value = context.value.slice(0, -1);
           const query = context.query.slice(0, -1);
           const items = matchingPeople(query);
-          if (items.length === 0) {
-            return {
-              context: {
-                ...context,
-                value,
-                query,
-              },
-            };
-          }
+          if (items.length === 0) return { context: { ...context, value, query } };
           return {
             target: "open",
-            context: {
-              ...context,
-              value,
-              query,
-              activeIndex: firstEnabledIndex(items),
-              navigated: false,
-            },
+            context: { ...context, value, query, activeIndex: firstEnabledIndex(items), navigated: false },
           };
         },
-        TYPE_SPACE: ({ context }) => ({
-          target: "closed",
-          context: {
-            value: `${context.value} `,
-            query: "",
-            triggerStart: -1,
-            activeIndex: -1,
-            navigated: false,
-            dismissedAt: null,
-          },
-        }),
+        TYPE_SPACE: ({ context }) => ({ target: "closed", context: closed(`${context.value} `) }),
       },
     },
   },

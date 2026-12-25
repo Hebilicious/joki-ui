@@ -79,22 +79,6 @@ function measureInMirror(field: TextField, offset: number): MirrorMeasurement {
   return result;
 }
 
-interface ValueRangeField extends HTMLInputElement {
-  createValueRange?: (start: number, end: number) => { getBoundingClientRect: () => DOMRect };
-}
-
-function nativeRect(field: TextField, offset: number): DOMRect | null {
-  const candidate = field as unknown as ValueRangeField;
-  if (typeof candidate.createValueRange !== "function") return null;
-  try {
-    const rect = candidate.createValueRange(offset, offset).getBoundingClientRect();
-    if (rect.height === 0 && rect.width === 0 && rect.x === 0 && rect.y === 0) return null;
-    return new DOMRect(rect.x, rect.y, 0, rect.height);
-  } catch {
-    return null;
-  }
-}
-
 export function createCaretRects(field: TextField): (offset: number) => DOMRect | null {
   let cache: {
     readonly value: string;
@@ -105,8 +89,6 @@ export function createCaretRects(field: TextField): (offset: number) => DOMRect 
 
   return (offset: number): DOMRect | null => {
     if (!field.isConnected) return null;
-    const native = nativeRect(field, offset);
-    if (native !== null) return native;
     const width = field.clientWidth;
     if (cache === null || cache.value !== field.value || cache.offset !== offset || cache.width !== width) {
       cache = {
@@ -142,7 +124,7 @@ export function textDiff(before: string, after: string): { readonly range: TextR
   };
 }
 
-// Uses execCommand so browser Undo (Ctrl+Z / Cmd+Z) restores the typed trigger and query.
+/** Uses `execCommand` so native browser Undo (Ctrl+Z / Cmd+Z) restores the replaced trigger and query. */
 export function insertText(field: TextField, range: TextRange, text: string): void {
   if (field.ownerDocument.activeElement !== field) {
     field.focus({ preventScroll: true });

@@ -229,7 +229,6 @@ export type {
   TriggerMenuSelectDetails,
 } from "./trigger-menu/trigger-context.js";
 export type {
-  TextRange,
   TriggerBoundary,
   TriggerFilter,
   TriggerMatch,

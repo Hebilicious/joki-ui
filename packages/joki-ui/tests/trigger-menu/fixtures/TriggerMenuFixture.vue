@@ -24,10 +24,7 @@ const props = withDefaults(
     readonly initialValue?: string;
     readonly showEmpty?: boolean;
     readonly useListWrapper?: boolean;
-    readonly loop?: boolean;
-    readonly autoHighlight?: boolean;
     readonly issueLoader?: TriggerItemsLoader<DemoItem> | undefined;
-    readonly customInsert?: ((item: DemoItem) => string) | undefined;
     readonly onSelectHook?: ((item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => void) | undefined;
   }>(),
   {
@@ -37,10 +34,7 @@ const props = withDefaults(
     initialValue: "",
     showEmpty: false,
     useListWrapper: false,
-    loop: true,
-    autoHighlight: true,
     issueLoader: undefined,
-    customInsert: undefined,
     onSelectHook: undefined,
   },
 );
@@ -51,19 +45,9 @@ const queryLog = ref("");
 const lastSelect = ref("");
 
 const triggers = computed<readonly TriggerDefinition<DemoItem>[]>(() => [
-  {
-    char: "@",
-    items: PEOPLE,
-    ...(props.customInsert ? { insert: (item) => props.customInsert!(item) } : {}),
-  },
-  {
-    char: "/",
-    boundary: "start",
-    items: COMMANDS,
-  },
-  props.issueLoader !== undefined
-    ? { char: "#", items: props.issueLoader }
-    : { char: "#", items: ISSUES },
+  { char: "@", items: PEOPLE },
+  { char: "/", boundary: "start", items: COMMANDS },
+  props.issueLoader !== undefined ? { char: "#", items: props.issueLoader } : { char: "#", items: ISSUES },
 ]);
 
 function handleOpenChange(open: boolean, details: TriggerMenuOpenChangeDetails): void {
@@ -85,13 +69,11 @@ function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem
     <JokiTriggerMenu
       :triggers="triggers"
       :open="props.controlledOpen"
-      :loop="props.loop"
-      :auto-highlight="props.autoHighlight"
       @open-change="handleOpenChange"
       @query-change="handleQueryChange"
       @select="handleSelect"
     >
-      <template #default="{ items, loading, status }">
+      <template #default="{ items, status }">
         <JokiTriggerMenuInput
           v-if="props.controlled"
           v-model="text"
@@ -122,11 +104,10 @@ function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem
               {{ item.label }}
             </JokiTriggerMenuItem>
           </template>
-          <div v-if="loading" data-testid="loading-indicator">Loading...</div>
           <JokiTriggerMenuEmpty v-if="props.showEmpty">No matches</JokiTriggerMenuEmpty>
         </JokiTriggerMenuContent>
 
-        <JokiTriggerMenuStatus data-testid="live-status" />
+        <JokiTriggerMenuStatus />
         <output data-testid="async-status">{{ status }}</output>
       </template>
     </JokiTriggerMenu>

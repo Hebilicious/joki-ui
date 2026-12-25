@@ -107,17 +107,6 @@ describe("JokiTriggerMenu opening and filtering", () => {
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["model"]));
   });
 
-  test("typing a space after a query closes the list", async () => {
-    render(TriggerMenuFixture);
-    const field = textbox();
-    field.focus();
-    await userEvent.keyboard("@al");
-    await waitFor(() => expect(queryListbox()).not.toBeNull());
-
-    await userEvent.keyboard(" ");
-    await waitFor(() => expect(queryListbox()).toBeNull());
-  });
-
   test("the listbox opens at the trigger caret position and stays there as the query grows", async () => {
     render(TriggerMenuFixture);
     const field = textbox();
@@ -163,23 +152,13 @@ describe("JokiTriggerMenu opening and filtering", () => {
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
   });
 
-  test("a non-matching query closes the list and Backspace reopens it, while JokiTriggerMenuEmpty keeps it open", async () => {
-    const view = render(TriggerMenuFixture);
+  test("JokiTriggerMenuEmpty keeps the menu open even on a cold paste with zero matches", async () => {
+    render(TriggerMenuFixture, { props: { showEmpty: true } });
     const field = textbox();
     field.focus();
-    await userEvent.keyboard("@alicex");
-    await waitFor(() => expect(queryListbox()).toBeNull());
-
-    await userEvent.keyboard("{Backspace}");
-    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
-    view.unmount();
-
-    render(TriggerMenuFixture, { props: { showEmpty: true } });
-    const field2 = textbox();
-    field2.focus();
-    field2.value = "@zz";
-    field2.setSelectionRange(3, 3);
-    fireEvent.input(field2, { inputType: "insertFromPaste", data: "@zz" });
+    field.value = "@zz";
+    field.setSelectionRange(3, 3);
+    fireEvent.input(field, { inputType: "insertFromPaste", data: "@zz" });
     await waitFor(() => expect(screen.getByText("No matches", { selector: "[data-empty]" })).toBeTruthy());
   });
 

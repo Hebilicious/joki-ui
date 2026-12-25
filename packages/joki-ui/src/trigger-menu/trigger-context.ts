@@ -3,19 +3,14 @@ import type { PartElements } from "../shared/context.js";
 import type { TextField } from "./caret.js";
 import type { TriggerFilter, TriggerMatch, TriggerRule } from "./trigger-match.js";
 import type {
+  JokiTriggerMenuItemData,
   TriggerItemsLoader,
   TriggerMenuAsyncStatus,
-  TriggerMenuItemLike,
   TriggerMenuOpenChangeReason,
   TriggerMenuQueryChangeReason,
 } from "./trigger-menu-machine.js";
 
-export interface JokiTriggerMenuItemData extends TriggerMenuItemLike {
-  readonly value: string;
-  readonly label: string;
-  readonly keywords?: readonly string[];
-  readonly disabled?: boolean;
-}
+export type { JokiTriggerMenuItemData };
 
 export interface TriggerDefinitionBase<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
   extends TriggerRule {
@@ -28,14 +23,11 @@ export interface StaticTriggerDefinition<Item extends JokiTriggerMenuItemData = 
   readonly items: readonly Item[];
   /** How typing filters `items`. Defaults to `"contains"`. */
   readonly filter?: TriggerFilter<Item>;
-  readonly debounce?: never;
 }
 
 export interface AsyncTriggerDefinition<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
   extends TriggerDefinitionBase<Item> {
   readonly items: TriggerItemsLoader<Item>;
-  /** Milliseconds to debounce loader calls. Defaults to `0`. */
-  readonly debounce?: number;
   readonly filter?: never;
 }
 
@@ -69,22 +61,16 @@ export interface TriggerMenuFamily {
   readonly elements: PartElements;
   readonly isOpen: () => boolean;
   readonly isMounted: () => boolean;
-  readonly isSettling: () => boolean;
   readonly isEmpty: () => boolean;
   readonly isLoading: () => boolean;
   readonly status: () => TriggerMenuAsyncStatus;
   readonly trigger: () => string | null;
   readonly query: () => string;
   readonly count: () => number;
-  readonly match: () => TriggerMatch | null;
-  readonly listed: () => boolean;
-  readonly panelId: string;
-  readonly listId: string;
   registerField(element: TextField | null): void;
   registerList(): () => void;
   registerEmpty(): () => void;
   syncExternalValue(value: string): void;
-  close(reason?: TriggerMenuOpenChangeReason): void;
   dismiss(reason?: TriggerMenuOpenChangeReason): void;
   inputBindings(kind: "input" | "textarea"): Record<string, unknown>;
   contentBindings(): Record<string, unknown>;

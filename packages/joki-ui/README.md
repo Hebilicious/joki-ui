@@ -1023,19 +1023,15 @@ Typing a trigger character (such as `@`, `#`, or `/`) inside a `<textarea>` or `
 
 `JokiTriggerMenu` is generic over its items, `Item extends JokiTriggerMenuItemData` (`{ value, label, keywords?, disabled? }`).
 
-| Prop / event        | Type                                                            | Default           | Meaning                                                                                        |
-| ------------------- | --------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `triggers`          | `readonly TriggerDefinition<Item>[]`                            |                   | Trigger characters (`char`), boundaries (`"word"` \| `"start"` \| `"line"` \| `"anywhere"`), `spaces`, `pattern`, `maxLength`, static or async `items`, `filter`, `debounce`, and `insert` |
-| `v-model:open`      | `boolean`                                                       |                   | Controlled open state                                                                          |
-| `autoHighlight`     | `boolean`                                                       | `true`            | Highlights the first match automatically so `Enter` and `Tab` insert it                        |
-| `loop`              | `boolean`                                                       | `true`            | Wraps `ArrowDown` and `ArrowUp` from the last option to the first                              |
-| `placement`         | `PlacementOptions`                                              | `{ side: "bottom", align: "start", offset: 4, padding: 8 }` | Where the listbox sits relative to the trigger character |
-| `shortcut`          | `string \| false`                                               | `"ctrl+space"`    | Reopens a match dismissed with `Escape` while the caret is inside it                           |
-| `status`            | `"idle" \| "loading" \| "error"`                                |                   | External async status when options are loaded outside a trigger loader                         |
-| `keepOpenWhenEmpty` | `boolean`                                                       | `false`           | Keeps the popup open when no items match even before `JokiTriggerMenuEmpty` mounts             |
-| `@open-change`      | `(open: boolean, details: TriggerMenuOpenChangeDetails)`        |                   | Fires when the menu opens or closes, with `details.reason` and `details.trigger`               |
-| `@query-change`     | `(query: string, details: TriggerMenuQueryChangeDetails)`       |                   | Fires as the text after the trigger changes                                                    |
-| `@select`           | `(item: Item, details: TriggerMenuSelectDetails<Item>)`         |                   | Fires when an item is chosen; call `details.insert(...)` or `details.preventDefault()` to customize insertion |
+| Prop / event    | Type                                                      | Default                                                     | Meaning                                                                                        |
+| --------------- | --------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `triggers`      | `readonly TriggerDefinition<Item>[]`                      |                                                             | Trigger characters (`char`), boundaries (`"word"` \| `"start"` \| `"line"` \| `"anywhere"`), `spaces`, `pattern`, `maxLength`, static or async `items`, `filter`, and `insert` |
+| `v-model:open`  | `boolean`                                                 |                                                             | Controlled open state                                                                          |
+| `loop`          | `boolean`                                                 | `true`                                                      | Wraps `ArrowDown` and `ArrowUp` from the last option to the first                              |
+| `placement`     | `PlacementOptions`                                        | `{ side: "bottom", align: "start", offset: 4, padding: 8 }` | Where the listbox sits relative to the trigger character                                       |
+| `@open-change`  | `(open: boolean, details: TriggerMenuOpenChangeDetails)`  |                                                             | Fires when the menu opens or closes, with `details.reason` and `details.trigger`               |
+| `@query-change` | `(query: string, details: TriggerMenuQueryChangeDetails)` |                                                             | Fires as the text after the trigger changes                                                    |
+| `@select`       | `(item: Item, details: TriggerMenuSelectDetails<Item>)`   |                                                             | Fires when an item is chosen; call `details.insert(...)` or `details.preventDefault()` to customize insertion |
 
 Parts:
 
