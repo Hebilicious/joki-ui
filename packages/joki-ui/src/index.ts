@@ -8,6 +8,27 @@ export { default as JokiAlertDialogContent } from "./alert-dialog/JokiAlertDialo
 export { default as JokiAlertDialogDescription } from "./alert-dialog/JokiAlertDialogDescription.vue";
 export { default as JokiAlertDialogTitle } from "./alert-dialog/JokiAlertDialogTitle.vue";
 export { default as JokiAlertDialogTrigger } from "./alert-dialog/JokiAlertDialogTrigger.vue";
+export { default as JokiAutocomplete } from "./autocomplete/JokiAutocomplete.vue";
+export { default as JokiAutocompleteClear } from "./autocomplete/JokiAutocompleteClear.vue";
+export { default as JokiAutocompleteContent } from "./autocomplete/JokiAutocompleteContent.vue";
+export { default as JokiAutocompleteEmpty } from "./autocomplete/JokiAutocompleteEmpty.vue";
+export { default as JokiAutocompleteGroup } from "./autocomplete/JokiAutocompleteGroup.vue";
+export { default as JokiAutocompleteGroupLabel } from "./autocomplete/JokiAutocompleteGroupLabel.vue";
+export { default as JokiAutocompleteInput } from "./autocomplete/JokiAutocompleteInput.vue";
+export { default as JokiAutocompleteItem } from "./autocomplete/JokiAutocompleteItem.vue";
+export { default as JokiAutocompleteList } from "./autocomplete/JokiAutocompleteList.vue";
+export { default as JokiAutocompleteStatus } from "./autocomplete/JokiAutocompleteStatus.vue";
+export { default as JokiAutocompleteTrigger } from "./autocomplete/JokiAutocompleteTrigger.vue";
+export type {
+  AutocompleteFilter,
+  AutocompleteQueryChangeDetails,
+  AutocompleteQueryChangeReason,
+  AutocompleteStatus,
+  AutocompleteSubmitDetails,
+  AutocompleteValueChangeDetails,
+  AutocompleteValueChangeReason,
+  JokiAutocompleteItemData,
+} from "./autocomplete/autocomplete-context.js";
 export { default as JokiAvatar } from "./avatar/JokiAvatar.vue";
 export { default as JokiAvatarFallback } from "./avatar/JokiAvatarFallback.vue";
 export { default as JokiAvatarImage } from "./avatar/JokiAvatarImage.vue";
