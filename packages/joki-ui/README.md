@@ -36,6 +36,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiMenubar`        | `JokiMenu` instances                                                                                                                           | WAI-ARIA menubar                                |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
+| `JokiSeparator`      |                                                                                                                                                | WAI-ARIA separator                              |
 | `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandPage`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
@@ -837,6 +838,23 @@ render in server HTML so form submission, constraint validation, and reset work 
 Parts: `JokiCheckboxIndicator` (`keepMounted`, `aria-hidden="true"`, waits for CSS exit animations keyed on
 `[data-state="unchecked"]` before unmounting). Space toggles a checkbox; Enter submits the owning form and never
 toggles. Both `JokiCheckbox` and `JokiCheckboxGroup` integrate automatically with `JokiField` via `useFieldControl()`.
+
+### `JokiSeparator`
+
+A non-focusable visual or semantic divider between groups of content.
+
+| Prop          | Type                         | Default        | Meaning                                                                                |
+| ------------- | ---------------------------- | -------------- | -------------------------------------------------------------------------------------- |
+| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Direction the divider runs; reflected in `aria-orientation` and `data-orientation`     |
+| `decorative`  | `boolean`                    | `false`        | Sets `role="none"` and omits `aria-orientation` for dividers hidden from screen readers |
+| `as`          | `string`                     | `"div"`        | Element rendered for the separator (such as `"div"` or `"hr"`)                         |
+
+```vue
+<JokiSeparator orientation="vertical" class="divider" />
+<JokiSeparator decorative class="hairline" />
+```
+
+Non-void elements expose `{ orientation }` on the default slot; `as="hr"` renders a void `<hr>` with no children.
 
 ### `JokiSwitch`
 

@@ -149,6 +149,8 @@ export { default as JokiSelectList } from "./select/JokiSelectList.vue";
 export { default as JokiSelectOption } from "./select/JokiSelectOption.vue";
 export { default as JokiSelectSearch } from "./select/JokiSelectSearch.vue";
 export { default as JokiSelectTrigger } from "./select/JokiSelectTrigger.vue";
+export { default as JokiSeparator } from "./separator/JokiSeparator.vue";
+export type { SeparatorOrientation } from "./separator/separator.js";
 export { default as JokiSlider } from "./slider/JokiSlider.vue";
 export { default as JokiSliderControl } from "./slider/JokiSliderControl.vue";
 export { default as JokiSliderRange } from "./slider/JokiSliderRange.vue";
