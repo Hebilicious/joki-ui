@@ -854,6 +854,8 @@ A non-focusable visual or semantic divider between groups of content.
 <JokiSeparator decorative class="hairline" />
 ```
 
+Non-void elements expose `{ orientation }` on the default slot; `as="hr"` renders a void `<hr>` with no children.
+
 ### `JokiSwitch`
 
 Binary `role="switch"` control with a hidden native `<input type="checkbox">` rendered in server HTML so forms submit, validate, and reset before hydration.
