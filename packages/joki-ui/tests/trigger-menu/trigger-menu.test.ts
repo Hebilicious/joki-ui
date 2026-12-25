@@ -177,8 +177,23 @@ describe("JokiTriggerMenu opening and filtering", () => {
     render(TriggerMenuFixture, { props: { showEmpty: true } });
     const field2 = textbox();
     field2.focus();
-    await userEvent.keyboard("@zz");
+    field2.value = "@zz";
+    field2.setSelectionRange(3, 3);
+    fireEvent.input(field2, { inputType: "insertFromPaste", data: "@zz" });
     await waitFor(() => expect(screen.getByText("No matches", { selector: "[data-empty]" })).toBeTruthy());
+  });
+
+  test("controlled open=false keeps the menu closed when typing a trigger", async () => {
+    const view = render(TriggerMenuFixture, { props: { controlledOpen: false } });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@al");
+    await nextTick();
+    expect(queryListbox()).toBeNull();
+    expect(openOutput().textContent).toBe("true:input-change");
+
+    await view.rerender({ controlledOpen: true });
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
   });
 });
 
@@ -227,10 +242,13 @@ describe("JokiTriggerMenu choosing and undo", () => {
 
     await userEvent.keyboard("dan");
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Dan Brown"]));
+    expect(highlightedText()).toBeNull();
     await userEvent.keyboard("{Enter}");
     await nextTick();
     expect(field.value).toBe("@dan");
     expect(queryListbox()).not.toBeNull();
+    await userEvent.keyboard("{Tab}");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" })));
   });
 
   test("clicking an item inserts it and keeps focus and caret in the field", async () => {
@@ -318,6 +336,7 @@ describe("JokiTriggerMenu dismissing and reopening", () => {
     await userEvent.keyboard("{Control>} {/Control}");
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
     expect(openOutput().textContent).toBe("true:shortcut");
+    expect(screen.getByLabelText("Query").textContent).toBe("alic:shortcut");
   });
 
   test("a new trigger after a dismissed one opens, and deleting and retyping the trigger opens it again", async () => {
@@ -411,6 +430,15 @@ describe("JokiTriggerMenu async options", () => {
     captured!.resolve(ISSUES);
     await nextTick();
     expect(queryListbox()).toBeNull();
+  });
+
+  test("loader rejection enters error status cleanly", async () => {
+    const loader = () => Promise.reject(new Error("network"));
+    render(TriggerMenuFixture, { props: { issueLoader: loader, showEmpty: true } });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("#err");
+    await waitFor(() => expect(screen.getByTestId("async-status").textContent).toBe("error"));
   });
 });
 

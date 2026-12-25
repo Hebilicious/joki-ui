@@ -68,6 +68,8 @@ export interface TriggerMenuSelectDetails<Item extends JokiTriggerMenuItemData =
 export interface TriggerMenuFamily {
   readonly elements: PartElements;
   readonly isOpen: () => boolean;
+  readonly isMounted: () => boolean;
+  readonly isSettling: () => boolean;
   readonly isEmpty: () => boolean;
   readonly isLoading: () => boolean;
   readonly status: () => TriggerMenuAsyncStatus;
@@ -78,7 +80,7 @@ export interface TriggerMenuFamily {
   readonly listed: () => boolean;
   readonly panelId: string;
   readonly listId: string;
-  registerField(element: TextField | null, kind: "input" | "textarea"): void;
+  registerField(element: TextField | null): void;
   registerList(): () => void;
   registerEmpty(): () => void;
   syncExternalValue(value: string): void;

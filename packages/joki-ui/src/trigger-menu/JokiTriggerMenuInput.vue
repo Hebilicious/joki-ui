@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import type { TextField } from "./caret.js";
@@ -44,22 +44,21 @@ function onInput(event: Event): void {
   }
 }
 
-watch(
-  controlEl,
-  (el) => {
-    if (el !== null) {
-      if (props.modelValue !== undefined && el.value !== props.modelValue) {
-        el.value = props.modelValue;
-      } else if (props.modelValue === undefined && initialText !== "" && el.value === "") {
-        el.defaultValue = initialText;
-        el.value = initialText;
-      }
+function syncField(el: TextField | null): void {
+  if (el !== null) {
+    if (props.modelValue !== undefined && el.value !== props.modelValue) {
+      el.value = props.modelValue;
+    } else if (props.modelValue === undefined && initialText !== "" && el.value === "") {
+      el.defaultValue = initialText;
+      el.value = initialText;
     }
-    menu.registerField(el, props.as);
-    field?.register(el);
-  },
-  { flush: "post" },
-);
+  }
+  menu.registerField(el);
+  field?.register(el);
+}
+
+onMounted(() => syncField(controlEl.value));
+watch(controlEl, syncField, { flush: "post" });
 
 watch(
   () => props.modelValue,
@@ -74,7 +73,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
-  menu.registerField(null, props.as);
+  menu.registerField(null);
   field?.register(null);
 });
 

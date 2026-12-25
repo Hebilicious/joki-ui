@@ -16,7 +16,7 @@ const layer = useFloatingLayer({
 </script>
 
 <template>
-  <component :is="props.as" v-if="menu.isOpen()" v-bind="layer.bindings()">
+  <component :is="props.as" v-if="menu.isMounted()" v-bind="layer.bindings()">
     <slot />
   </component>
 </template>

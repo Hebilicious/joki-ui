@@ -13,7 +13,7 @@ export type TriggerMenuOpenChangeReason =
   | "imperative"
   | "shortcut";
 
-export type TriggerMenuQueryChangeReason = "input-change" | "imperative";
+export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative";
 
 export interface TriggerMenuItemLike {
   readonly value: string;
@@ -68,7 +68,9 @@ const loadOptionsActor = createCallbackLogic<{ type: never }, LoadOptionsActorIn
 export interface TriggerMenuMachineInput {
   readonly hasEmpty: () => boolean;
   readonly autoHighlight: () => boolean;
-  readonly getLoader: (ruleIndex: number) => { readonly loader: TriggerItemsLoader<TriggerMenuItemLike>; readonly debounce: number } | null;
+  readonly getLoader: (
+    ruleIndex: number,
+  ) => { readonly loader: TriggerItemsLoader<TriggerMenuItemLike>; readonly debounce: number } | null;
   readonly onCommit: (
     item: TriggerMenuItemLike,
     match: TriggerMatch,
@@ -85,7 +87,6 @@ export interface TriggerMenuMachineContext {
   readonly navigated: boolean;
   readonly items: readonly TriggerMenuItemLike[];
   readonly isAsync: boolean;
-  readonly loadStatus: TriggerMenuAsyncStatus;
   readonly dismissed: readonly DismissedMatch[];
   readonly lastReason: TriggerMenuOpenChangeReason | null;
 }
@@ -101,6 +102,7 @@ type TriggerMenuMachineEvent =
       readonly reason: TriggerMenuOpenChangeReason;
       readonly forceReopen?: boolean;
     }
+  | { readonly type: "SETTLED" }
   | { readonly type: "MOVE"; readonly index: number; readonly navigated?: boolean }
   | { readonly type: "ITEMS_CHANGED"; readonly items: readonly TriggerMenuItemLike[] }
   | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly TriggerMenuItemLike[] }
@@ -116,8 +118,7 @@ type Payload<Type extends TriggerMenuMachineEvent["type"]> = Omit<
 
 export function pickInitialActive(items: readonly TriggerMenuItemLike[], autoHighlight: boolean): number {
   if (!autoHighlight || items.length === 0) return -1;
-  const firstEnabled = items.findIndex((item) => !item.disabled);
-  return firstEnabled >= 0 ? firstEnabled : 0;
+  return items.findIndex((item) => !item.disabled);
 }
 
 function isDismissedMatch(dismissed: readonly DismissedMatch[], match: TriggerMatch): boolean {
@@ -146,7 +147,6 @@ function closedContext(
     navigated: false,
     items: [],
     isAsync: false,
-    loadStatus: "idle",
     dismissed,
     lastReason: reason,
   };
@@ -158,11 +158,36 @@ function nextActiveForSync(
   keepNavigated: boolean,
 ): { readonly activeIndex: number; readonly navigated: boolean } {
   if (keepNavigated && context.navigated && context.activeIndex >= 0 && context.activeIndex < items.length) {
-    return { activeIndex: context.activeIndex, navigated: true };
+    const current = items[context.activeIndex];
+    if (current !== undefined && !current.disabled) {
+      return { activeIndex: context.activeIndex, navigated: true };
+    }
   }
   return {
     activeIndex: pickInitialActive(items, context.input.autoHighlight()),
     navigated: false,
+  };
+}
+
+function targetForEmpty(hasEmpty: boolean, needsSettle: boolean): string {
+  if (hasEmpty) return "#jokiTriggerMenu.active.open";
+  return needsSettle ? "#jokiTriggerMenu.active.settling" : "#jokiTriggerMenu.active.emptyHidden";
+}
+
+function commitSelection(
+  args: {
+    readonly context: TriggerMenuMachineContext;
+    readonly event: Extract<TriggerMenuMachineEvent, { type: "COMMIT" }>;
+    readonly actions: { readonly commitSelection: unknown };
+  },
+  enq: (action: unknown, params: unknown) => void,
+) {
+  const item = args.context.items[args.context.activeIndex];
+  if (item === undefined || item.disabled || args.context.match === null) return {};
+  enq(args.actions.commitSelection, args);
+  return {
+    target: "#jokiTriggerMenu.closed",
+    context: closedContext(args.context, "item-press"),
   };
 }
 
@@ -173,6 +198,7 @@ export const triggerMenuMachine = setup({
     events: {
       EDIT_TRACKED: types<Payload<"EDIT_TRACKED">>(),
       MATCH: types<Payload<"MATCH">>(),
+      SETTLED: types<Payload<"SETTLED">>(),
       MOVE: types<Payload<"MOVE">>(),
       ITEMS_CHANGED: types<Payload<"ITEMS_CHANGED">>(),
       LOAD_SUCCESS: types<Payload<"LOAD_SUCCESS">>(),
@@ -210,7 +236,6 @@ export const triggerMenuMachine = setup({
     navigated: false,
     items: [],
     isAsync: false,
-    loadStatus: "idle",
     dismissed: [],
     lastReason: null,
   }),
@@ -247,17 +272,15 @@ export const triggerMenuMachine = setup({
                 navigated: false,
                 items: [],
                 isAsync: true,
-                loadStatus: "loading" as const,
                 dismissed,
                 lastReason: event.reason,
               },
             };
           }
 
-          const hasEmpty = context.input.hasEmpty();
           const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
           const target =
-            event.items.length > 0 || hasEmpty ? "#jokiTriggerMenu.active.open" : "#jokiTriggerMenu.active.emptyHidden";
+            event.items.length > 0 ? "#jokiTriggerMenu.active.open" : targetForEmpty(context.input.hasEmpty(), true);
 
           return {
             target,
@@ -269,7 +292,6 @@ export const triggerMenuMachine = setup({
               navigated: false,
               items: event.items,
               isAsync: false,
-              loadStatus: "idle" as const,
               dismissed,
               lastReason: event.reason,
             },
@@ -300,7 +322,7 @@ export const triggerMenuMachine = setup({
 
           if (event.isAsync) {
             const sameQuery = sameOrigin && context.match?.query === event.match.query && context.isAsync;
-            if (sameQuery && context.loadStatus !== "error") {
+            if (sameQuery) {
               return {
                 context: {
                   ...context,
@@ -320,7 +342,6 @@ export const triggerMenuMachine = setup({
                 navigated: false,
                 items: sameOrigin ? context.items : [],
                 isAsync: true,
-                loadStatus: "loading" as const,
                 dismissed,
                 lastReason: event.reason,
               },
@@ -329,9 +350,8 @@ export const triggerMenuMachine = setup({
 
           const sameQuery = sameOrigin && context.match?.query === event.match.query && !context.isAsync;
           const { activeIndex, navigated } = nextActiveForSync(context, event.items, sameQuery);
-          const hasEmpty = context.input.hasEmpty();
           const target =
-            event.items.length > 0 || hasEmpty ? "#jokiTriggerMenu.active.open" : "#jokiTriggerMenu.active.emptyHidden";
+            event.items.length > 0 ? "#jokiTriggerMenu.active.open" : targetForEmpty(context.input.hasEmpty(), false);
 
           return {
             target,
@@ -343,7 +363,6 @@ export const triggerMenuMachine = setup({
               navigated,
               items: event.items,
               isAsync: false,
-              loadStatus: "idle" as const,
               dismissed,
               lastReason: event.reason,
             },
@@ -374,6 +393,16 @@ export const triggerMenuMachine = setup({
         }),
       },
       states: {
+        settling: {
+          on: {
+            ITEMS_CHANGED: ({ context, event }) => ({
+              context: { ...context, items: event.items },
+            }),
+            SETTLED: ({ context }) => ({
+              target: context.input.hasEmpty() ? "#jokiTriggerMenu.active.open" : "#jokiTriggerMenu.active.emptyHidden",
+            }),
+          },
+        },
         loading: {
           invoke: {
             src: "loadOptions",
@@ -394,22 +423,14 @@ export const triggerMenuMachine = setup({
                 navigated: event.navigated ?? context.navigated,
               },
             }),
-            COMMIT: (args, enq) => {
-              const item = args.context.items[args.context.activeIndex];
-              if (item === undefined || item.disabled || args.context.match === null) return {};
-              enq(args.actions.commitSelection, args);
-              return {
-                target: "#jokiTriggerMenu.closed",
-                context: closedContext(args.context, "item-press"),
-              };
-            },
+            COMMIT: (args, enq) => commitSelection(args, enq as (action: unknown, params: unknown) => void),
             LOAD_SUCCESS: ({ context, event }) => {
-              if (context.match === null || context.match.query !== event.query) return undefined;
+              if (context.match === null || context.match.query !== event.query) return {};
               const activeIndex = pickInitialActive(event.items, context.input.autoHighlight());
               const target =
-                event.items.length > 0 || context.input.hasEmpty()
+                event.items.length > 0
                   ? "#jokiTriggerMenu.active.open"
-                  : "#jokiTriggerMenu.active.emptyHidden";
+                  : targetForEmpty(context.input.hasEmpty(), false);
               return {
                 target,
                 context: {
@@ -417,23 +438,18 @@ export const triggerMenuMachine = setup({
                   items: event.items,
                   activeIndex,
                   navigated: false,
-                  loadStatus: "idle" as const,
                 },
               };
             },
             LOAD_ERROR: ({ context, event }) => {
-              if (context.match === null || context.match.query !== event.query) return undefined;
-              const target = context.input.hasEmpty()
-                ? "#jokiTriggerMenu.active.open"
-                : "#jokiTriggerMenu.active.emptyHidden";
+              if (context.match === null || context.match.query !== event.query) return {};
               return {
-                target,
+                target: "#jokiTriggerMenu.active.error",
                 context: {
                   ...context,
                   items: [],
                   activeIndex: -1,
                   navigated: false,
-                  loadStatus: "error" as const,
                 },
               };
             },
@@ -464,17 +480,10 @@ export const triggerMenuMachine = setup({
                 },
               };
             },
-            COMMIT: (args, enq) => {
-              const item = args.context.items[args.context.activeIndex];
-              if (item === undefined || item.disabled || args.context.match === null) return {};
-              enq(args.actions.commitSelection, args);
-              return {
-                target: "#jokiTriggerMenu.closed",
-                context: closedContext(args.context, "item-press"),
-              };
-            },
+            COMMIT: (args, enq) => commitSelection(args, enq as (action: unknown, params: unknown) => void),
           },
         },
+        error: {},
         emptyHidden: {
           on: {
             ITEMS_CHANGED: ({ context, event }) => {

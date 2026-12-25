@@ -1,7 +1,4 @@
 import { setup, types } from "xstate";
-import { rovingTarget } from "../../src/shared/roving-focus.js";
-import { filterTriggerItems } from "../../src/trigger-menu/trigger-match.js";
-import { pickInitialActive } from "../../src/trigger-menu/trigger-menu-machine.js";
 import { PEOPLE, type DemoItem } from "./fixtures/demo-data.js";
 
 export type QueryChar = "a" | "l" | "z";
@@ -15,14 +12,30 @@ export interface TriggerMenuModelContext {
   readonly dismissedAt: number | null;
 }
 
+function fold(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 export function matchingPeople(query: string): readonly DemoItem[] {
-  return filterTriggerItems(PEOPLE, query, "contains");
+  if (query === "") return PEOPLE;
+  const needle = fold(query);
+  return PEOPLE.filter(
+    (item) =>
+      fold(item.label).includes(needle) ||
+      (item.keywords?.some((keyword) => fold(keyword).includes(needle)) ?? false),
+  );
+}
+
+function firstEnabledIndex(items: readonly DemoItem[]): number {
+  return items.findIndex((item) => !item.disabled);
 }
 
 function stepActive(items: readonly DemoItem[], activeIndex: number, step: 1 | -1): number {
   const enabled = items.flatMap((item, index) => (item.disabled ? [] : [index]));
-  if (enabled.length === 0) return items.length > 0 ? 0 : -1;
-  return rovingTarget(enabled, activeIndex, step, true) ?? activeIndex;
+  if (enabled.length === 0) return -1;
+  const pos = enabled.indexOf(activeIndex);
+  if (pos < 0) return step > 0 ? enabled[0]! : enabled[enabled.length - 1]!;
+  return enabled[(pos + step + enabled.length) % enabled.length]!;
 }
 
 export const triggerMenuModel = setup({
@@ -66,7 +79,7 @@ export const triggerMenuModel = setup({
               value,
               query: "",
               triggerStart,
-              activeIndex: pickInitialActive(items, true),
+              activeIndex: firstEnabledIndex(items),
               navigated: false,
               dismissedAt: context.dismissedAt,
             },
@@ -94,7 +107,7 @@ export const triggerMenuModel = setup({
               value: context.value,
               query,
               triggerStart: context.dismissedAt,
-              activeIndex: pickInitialActive(items, true),
+              activeIndex: firstEnabledIndex(items),
               navigated: false,
               dismissedAt: null,
             },
@@ -126,7 +139,7 @@ export const triggerMenuModel = setup({
               ...context,
               value,
               query,
-              activeIndex: pickInitialActive(items, true),
+              activeIndex: firstEnabledIndex(items),
               navigated: false,
             },
           };
@@ -153,7 +166,7 @@ export const triggerMenuModel = setup({
               ...context,
               value,
               query,
-              activeIndex: pickInitialActive(items, true),
+              activeIndex: firstEnabledIndex(items),
               navigated: false,
             },
           };
@@ -249,7 +262,7 @@ export const triggerMenuModel = setup({
               ...context,
               value,
               query,
-              activeIndex: pickInitialActive(items, true),
+              activeIndex: firstEnabledIndex(items),
               navigated: false,
             },
           };

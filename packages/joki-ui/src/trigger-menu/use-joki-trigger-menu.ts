@@ -29,6 +29,7 @@ import {
   type TriggerItemsLoader,
   type TriggerMenuAsyncStatus,
   type TriggerMenuOpenChangeReason,
+  type TriggerMenuQueryChangeReason,
 } from "./trigger-menu-machine.js";
 
 const DEFAULT_PLACEMENT: PlacementOptions = {
@@ -92,6 +93,12 @@ function keepFocusInPlace(event: PointerEvent): void {
   event.preventDefault();
 }
 
+function queryChangeReason(reason: TriggerMenuOpenChangeReason | null): TriggerMenuQueryChangeReason {
+  if (reason === "imperative") return "imperative";
+  if (reason === "shortcut") return "shortcut";
+  return "input-change";
+}
+
 export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>(
   options: UseJokiTriggerMenuOptions<Item>,
 ) {
@@ -120,6 +127,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   const autoHighlight = () => toValue(options.autoHighlight) ?? true;
   const loop = () => toValue(options.loop) ?? true;
   const externalStatus = () => toValue(options.status);
+  const controlledOpen = () => toValue(options.open);
   const hasEmpty = () =>
     emptyCount.value > 0 || toValue(options.keepOpenWhenEmpty) === true || externalStatus() === "loading";
 
@@ -191,19 +199,36 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     },
   });
 
-  const isOpen = useSelector(
+  const machineOpen = useSelector(
     actor,
-    (snapshot) => snapshot.matches({ active: "open" }) || snapshot.matches({ active: "loading" }),
+    (snapshot) =>
+      snapshot.matches({ active: "open" }) ||
+      snapshot.matches({ active: "loading" }) ||
+      (snapshot.matches({ active: "error" }) && hasEmpty()),
   );
+  const isSettling = useSelector(actor, (snapshot) => snapshot.matches({ active: "settling" }));
   const isActive = useSelector(actor, (snapshot) => snapshot.matches("active"));
   const match = useSelector(actor, (snapshot) => snapshot.context.match);
   const ruleIndex = useSelector(actor, (snapshot) => snapshot.context.ruleIndex);
   const activeIndex = useSelector(actor, (snapshot) => snapshot.context.activeIndex);
   const navigated = useSelector(actor, (snapshot) => snapshot.context.navigated);
   const items = useSelector(actor, (snapshot) => snapshot.context.items as readonly Item[]);
-  const loadStatus = useSelector(actor, (snapshot) => snapshot.context.loadStatus);
+  const loadStatus = useSelector<typeof actor, TriggerMenuAsyncStatus>(actor, (snapshot) =>
+    snapshot.matches({ active: "loading" })
+      ? "loading"
+      : snapshot.matches({ active: "error" })
+        ? "error"
+        : "idle",
+  );
   const isAsyncActive = useSelector(actor, (snapshot) => snapshot.context.isAsync);
   const lastReason = useSelector(actor, (snapshot) => snapshot.context.lastReason);
+
+  const isOpen = computed(() => {
+    const controlled = controlledOpen();
+    if (controlled === false) return false;
+    return machineOpen.value;
+  });
+  const isMounted = computed(() => isOpen.value || (controlledOpen() !== false && isSettling.value));
 
   const status = computed<TriggerMenuAsyncStatus>(() => externalStatus() ?? loadStatus.value);
   const isLoading = computed(() => status.value === "loading");
@@ -321,8 +346,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     const inputEvent = event as InputEvent;
     if (inputEvent.isComposing === false) composing = false;
     if (composing) return;
-    const user = !programmatic;
-    processInput(user);
+    processInput(!programmatic);
     noteSelection();
   }
 
@@ -410,6 +434,9 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     fieldEl.value = element;
     if (element !== null) {
       detachFieldListeners = attachField(element);
+      if (controlledOpen() === true) {
+        reopenAtCaret("imperative");
+      }
     }
   }
 
@@ -418,13 +445,8 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   }
 
   function moveBy(step: 1 | -1 | "first" | "last"): void {
-    const currentItems = items.value;
-    if (currentItems.length === 0) return;
     const enabled = enabledIndexes();
-    if (enabled.length === 0) {
-      actor.send({ type: "MOVE", index: 0, navigated: true });
-      return;
-    }
+    if (enabled.length === 0) return;
     const next = rovingTarget(enabled, activeIndex.value, step, loop());
     if (next !== undefined) {
       actor.send({ type: "MOVE", index: next, navigated: true });
@@ -433,10 +455,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
 
   function movePage(direction: 1 | -1): void {
     const enabled = enabledIndexes();
-    if (enabled.length === 0) {
-      if (items.value.length > 0) actor.send({ type: "MOVE", index: 0, navigated: true });
-      return;
-    }
+    if (enabled.length === 0) return;
     const pos = enabled.indexOf(activeIndex.value);
     const start = pos >= 0 ? pos : direction > 0 ? 0 : enabled.length - 1;
     const nextPos = Math.max(0, Math.min(enabled.length - 1, start + direction * PAGE_STEP));
@@ -488,7 +507,8 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
 
     if (event.key === "Tab") {
       if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (activeIndex.value >= 0) {
+      const activeItem = items.value[activeIndex.value];
+      if (activeItem !== undefined && !activeItem.disabled) {
         event.preventDefault();
         actor.send({ type: "COMMIT", tab: true, event });
       }
@@ -509,11 +529,20 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     actor.send({ type: "CLOSE", reason: "outside-press" });
   }
 
-  watch(isOpen, (open, wasOpen) => {
+  watch(isSettling, async (settling) => {
+    if (!settling) return;
+    await nextTick();
+    if (isSettling.value) actor.send({ type: "SETTLED" });
+  });
+
+  watch(isOpen, (open) => {
     if (typeof document !== "undefined") {
       if (open) document.addEventListener("pointerdown", dismissFromOutside, true);
       else document.removeEventListener("pointerdown", dismissFromOutside, true);
     }
+  });
+
+  watch(machineOpen, (open, wasOpen) => {
     if (wasOpen !== undefined && open !== wasOpen) {
       const reason = lastReason.value ?? "imperative";
       options.onUpdateOpen?.(open);
@@ -526,21 +555,24 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     ([active, nextQuery, nextTrigger], prev) => {
       if (!active || nextTrigger === null) return;
       if (prev !== undefined && prev[0] && prev[1] === nextQuery && prev[2] === nextTrigger) return;
-      const reason = lastReason.value === "imperative" ? "imperative" : "input-change";
-      options.onQueryChange?.(nextQuery, { reason, trigger: nextTrigger });
+      options.onQueryChange?.(nextQuery, {
+        reason: queryChangeReason(lastReason.value),
+        trigger: nextTrigger,
+      });
     },
   );
 
   watch(
-    () => toValue(options.open),
-    (controlledOpen) => {
-      if (controlledOpen === undefined) return;
-      if (!controlledOpen && isActive.value) {
+    controlledOpen,
+    (next) => {
+      if (next === undefined) return;
+      if (!next && isActive.value) {
         actor.send({ type: "CLOSE", reason: "imperative" });
-      } else if (controlledOpen && !isOpen.value) {
+      } else if (next && !machineOpen.value) {
         reopenAtCaret("imperative");
       }
     },
+    { immediate: true },
   );
 
   watch(
@@ -619,7 +651,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       "aria-controls": open ? activeListId.value : undefined,
       "aria-activedescendant": activeDesc,
       "data-state": open ? "open" : "closed",
-      "data-trigger": trigger.value ?? undefined,
+      "data-trigger": open ? (trigger.value ?? undefined) : undefined,
       onKeydown: handleKeydown,
     };
   }
@@ -630,6 +662,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       id: elements.panelId,
       role: useOwnListbox ? "listbox" : "presentation",
       tabindex: -1,
+      hidden: isSettling.value ? "" : undefined,
       "data-state": isOpen.value ? "open" : "closed",
       "data-trigger": trigger.value ?? undefined,
       "aria-busy": useOwnListbox && isLoading.value ? "true" : undefined,
@@ -680,6 +713,8 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     panelId: elements.panelId,
     listId,
     isOpen: () => isOpen.value,
+    isMounted: () => isMounted.value,
+    isSettling: () => isSettling.value,
     isEmpty: () => isEmpty.value,
     isLoading: () => isLoading.value,
     status: () => status.value,
@@ -689,7 +724,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     count: () => items.value.length,
     match: () => match.value,
     listed: () => listed.value,
-    registerField: (element: TextField | null) => registerField(element),
+    registerField,
     registerList: () => {
       listCount.value += 1;
       return () => {

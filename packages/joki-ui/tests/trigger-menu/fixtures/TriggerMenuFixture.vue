@@ -11,6 +11,7 @@ import {
   type TriggerDefinition,
   type TriggerItemsLoader,
   type TriggerMenuOpenChangeDetails,
+  type TriggerMenuQueryChangeDetails,
   type TriggerMenuSelectDetails,
 } from "../../../src/index.js";
 import { COMMANDS, ISSUES, PEOPLE, type DemoItem } from "./demo-data.js";
@@ -19,6 +20,7 @@ const props = withDefaults(
   defineProps<{
     readonly as?: "textarea" | "input";
     readonly controlled?: boolean;
+    readonly controlledOpen?: boolean | undefined;
     readonly initialValue?: string;
     readonly showEmpty?: boolean;
     readonly useListWrapper?: boolean;
@@ -31,6 +33,7 @@ const props = withDefaults(
   {
     as: "textarea",
     controlled: false,
+    controlledOpen: undefined,
     initialValue: "",
     showEmpty: false,
     useListWrapper: false,
@@ -44,6 +47,7 @@ const props = withDefaults(
 
 const text = ref(props.initialValue);
 const openLog = ref("");
+const queryLog = ref("");
 const lastSelect = ref("");
 
 const triggers = computed<readonly TriggerDefinition<DemoItem>[]>(() => [
@@ -66,6 +70,10 @@ function handleOpenChange(open: boolean, details: TriggerMenuOpenChangeDetails):
   openLog.value = `${open}:${details.reason}`;
 }
 
+function handleQueryChange(query: string, details: TriggerMenuQueryChangeDetails): void {
+  queryLog.value = `${query}:${details.reason}`;
+}
+
 function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>): void {
   lastSelect.value = `${details.trigger}:${item.value}`;
   props.onSelectHook?.(item, details);
@@ -76,12 +84,14 @@ function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem
   <div style="padding: 24px">
     <JokiTriggerMenu
       :triggers="triggers"
+      :open="props.controlledOpen"
       :loop="props.loop"
       :auto-highlight="props.autoHighlight"
       @open-change="handleOpenChange"
+      @query-change="handleQueryChange"
       @select="handleSelect"
     >
-      <template #default="{ items, loading }">
+      <template #default="{ items, loading, status }">
         <JokiTriggerMenuInput
           v-if="props.controlled"
           v-model="text"
@@ -117,11 +127,13 @@ function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem
         </JokiTriggerMenuContent>
 
         <JokiTriggerMenuStatus data-testid="live-status" />
+        <output data-testid="async-status">{{ status }}</output>
       </template>
     </JokiTriggerMenu>
 
     <button type="button">After</button>
     <output aria-label="Open">{{ openLog }}</output>
+    <output aria-label="Query">{{ queryLog }}</output>
     <output aria-label="Selected">{{ lastSelect }}</output>
     <output data-testid="model-value">{{ text }}</output>
   </div>

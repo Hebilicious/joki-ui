@@ -64,6 +64,8 @@ const menu = useJokiTriggerMenu<Item>({
 provideFamily(TRIGGER_MENU, {
   elements: menu.elements,
   isOpen: menu.isOpen,
+  isMounted: menu.isMounted,
+  isSettling: menu.isSettling,
   isEmpty: menu.isEmpty,
   isLoading: menu.isLoading,
   status: menu.status,
