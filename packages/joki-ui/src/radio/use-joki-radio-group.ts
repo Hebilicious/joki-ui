@@ -15,15 +15,10 @@ import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 import { radioMachine } from "./radio-machine.js";
 
 export interface JokiRadioGroupOptions {
-  /** Base id used to associate required radios when no `name` prop is supplied. */
   readonly id: string;
-  /** Root element of the radio group. */
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
-  /** Bound value when controlled via `v-model`, or `undefined` when uncontrolled. */
   readonly modelValue: () => string | null | undefined;
-  /** Initial value when uncontrolled, and the value a form reset restores. */
   readonly defaultValue: () => string | null | undefined;
-  /** Reports a value change to the owner. */
   readonly onChange: (value: string | null) => void;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
@@ -154,7 +149,7 @@ function dispatchNativeChange(input: HTMLInputElement | null | undefined): void 
 export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   const actor = useActorRef(radioMachine);
   const focused = useSelector(actor, (snapshot) => snapshot.context.focused);
-  const registering = useSelector(actor, (snapshot) => snapshot.matches("registering"));
+  const beforeMount = useSelector(actor, (snapshot) => snapshot.matches("beforeMount"));
   let disposed = false;
   onScopeDispose(() => {
     disposed = true;
@@ -191,7 +186,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   const tabStop = computed<string | undefined>(() => {
     if (groupDisabled.value) return undefined;
     const current = value.value;
-    if (focused.value === undefined && current !== null && !hasRadio(current) && registering.value) {
+    if (beforeMount.value && focused.value === undefined && current !== null && !hasRadio(current)) {
       return current;
     }
     const candidates = radios.value.map((entry) => ({

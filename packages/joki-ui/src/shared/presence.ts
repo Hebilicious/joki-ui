@@ -28,13 +28,6 @@ interface PresenceMachineContext {
   readonly closingRun: number;
 }
 
-/**
- * Explicit state machine for open / closing / closed interleavings:
- * - Closing moves from `open` to `closing` so the element stays rendered while exit animations run.
- * - Reopening during `closing` cancels the in-flight exit and returns to `open` without unmounting.
- * - `EXIT_COMPLETE` is only accepted in `closing`, so a stale animation callback cannot close a
- *   reopened element.
- */
 export const presenceMachine = setup({
   schemas: {
     input: types<PresenceMachineInput>(),
@@ -91,7 +84,6 @@ export const presenceMachine = setup({
 
 const SAFETY_MARGIN_MS = 50;
 
-/** Whether the user prefers reduced motion in the element's window (or the current window). */
 export function prefersReducedMotion(element?: Element | null): boolean {
   const view = element?.ownerDocument?.defaultView ?? (typeof window === "undefined" ? null : window);
   return view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -125,7 +117,6 @@ function computedStyleDurationMs(style: CSSStyleDeclaration): number {
   );
 }
 
-/** Longest computed transition or single animation iteration on `element` or its `::backdrop`, in ms. */
 function longestComputedDurationMs(element: HTMLElement): number {
   const view = element.ownerDocument?.defaultView;
   if (!view) return 0;
@@ -135,7 +126,6 @@ function longestComputedDurationMs(element: HTMLElement): number {
   );
 }
 
-/** Longest remaining time across active clock-based animations, in ms. */
 function remainingDurationMs(animations: readonly Animation[]): number {
   let longest = 0;
   for (const animation of animations) {
@@ -157,7 +147,6 @@ function isPaused(animation: Animation): boolean {
   return animation.playState === "paused" || (animation.pending && Number(animation.currentTime) > 0);
 }
 
-/** Only animations that started as part of this close hold exit, not pre-existing spinners or loops. */
 function startedOnExit(animation: Animation): boolean {
   if (animation.pending) return true;
   if (typeof animation.startTime !== "number") return true;
@@ -170,11 +159,6 @@ function isExitAnimation(animation: Animation): boolean {
   return isClockTimeline(animation) && !isPaused(animation) && startedOnExit(animation);
 }
 
-/**
- * Waits for every exit animation or transition running on `element` (or its subtree) to settle,
- * then calls `onFinish`. Calls `onFinish` synchronously when there are no active exit animations
- * or when `prefers-reduced-motion: reduce` is active. Returns a cleanup that cancels waiting.
- */
 export function waitForExitAnimations(element: HTMLElement, onFinish: () => void): () => void {
   if (prefersReducedMotion(element)) {
     onFinish();
@@ -208,29 +192,17 @@ export function waitForExitAnimations(element: HTMLElement, onFinish: () => void
 }
 
 export interface PresenceOptions {
-  /** Whether the element is requested to be open. */
   readonly open: MaybeRefOrGetter<boolean>;
-  /** The rendered element whose CSS animations or transitions hold presence while closing. */
   readonly element: MaybeRefOrGetter<HTMLElement | null>;
-  /** Called once an exit completes (immediately if unanimated or reduced motion, otherwise after animations finish). */
   readonly onExitComplete?: () => void;
 }
 
 export interface Presence {
-  /** Whether the element should remain rendered (`true` while open or animating out). */
   readonly present: Readonly<Ref<boolean>>;
-  /** `data-state` attribute value: `"open"` while open, `"closed"` while closing or closed. */
   readonly state: Readonly<Ref<PresenceDataState>>;
-  /** Exact lifecycle status: `"closed"`, `"open"`, or `"closing"`. */
   readonly status: Readonly<Ref<PresenceStatus>>;
 }
 
-/**
- * Keeps an element rendered after `open` becomes `false` until its CSS exit animations or
- * transitions finish. Sets `data-state="closed"` first so exit styles start, leaves immediately
- * when no exit animations run or when `prefers-reduced-motion: reduce` is active, and cancels an
- * in-flight exit cleanly if reopened mid-animation.
- */
 export function usePresence(options: PresenceOptions): Presence {
   let stopExit: (() => void) | undefined;
   let mounted = false;
@@ -240,7 +212,6 @@ export function usePresence(options: PresenceOptions): Presence {
     stopExit = undefined;
   }
 
-  // Registered before `useActorRef` stops the actor on unmount so pending exit timers are cleared cleanly.
   onBeforeUnmount(cancelExit);
 
   const actor = useActorRef(presenceMachine, {
@@ -277,7 +248,6 @@ export function usePresence(options: PresenceOptions): Presence {
     { flush: "sync" },
   );
 
-  // Run after Vue patches `data-state="closed"` (and any template bindings) onto the DOM.
   watch(
     () => (status.value === "closing" ? closingRun.value : 0),
     (run) => {

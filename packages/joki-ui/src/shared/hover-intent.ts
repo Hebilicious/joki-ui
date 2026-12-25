@@ -11,13 +11,11 @@
 
 import { createActor, setup, types } from "xstate";
 
-/** A 2D viewport coordinate (typically `clientX` / `clientY`). */
 export interface HoverPoint {
   readonly x: number;
   readonly y: number;
 }
 
-/** A bounding box in viewport coordinates (satisfied by `DOMRect`). */
 export interface HoverRect {
   readonly left: number;
   readonly right: number;
@@ -25,48 +23,38 @@ export interface HoverRect {
   readonly bottom: number;
 }
 
-/** Anything whose viewport box can be measured on demand (such as an `HTMLElement`). */
 export interface HoverRectTarget {
   getBoundingClientRect(): HoverRect;
 }
 
-/** Milliseconds after a warm-group member closes during which the next member opens at once. */
 export const HOVER_WARM_WINDOW_MS = 400;
 
-/** Default rest timeout (ms) before an aiming-triangle safe area expires. */
 export const SAFE_AREA_REST_MS = 300;
 
-/** Default perpendicular padding (px) around the target edge of a safe-area triangle. */
 export const SAFE_AREA_EDGE_PADDING = 8;
 
-/** Default padding (px) grown around trigger and content boxes for the bridge corridor. */
 export const HOVER_CORRIDOR_PADDING = 4;
 
-/** Timing preset for a hover-triggered popup. */
 export interface HoverPreset {
   readonly openDelay: number;
   readonly closeDelay: number;
   readonly focusDelay: number;
 }
 
-/** Built-in hover timing preset names. */
 export type HoverPresetName = "tooltip" | "hoverCard";
 
-/** Tooltip timing preset: 600 ms open, 0 ms close, immediate focus opening. */
 export const TOOLTIP_HOVER_PRESET: HoverPreset = {
   openDelay: 600,
   closeDelay: 0,
   focusDelay: 0,
 };
 
-/** Hover card timing preset: 600 ms open, 300 ms close, immediate focus opening. */
 export const HOVER_CARD_HOVER_PRESET: HoverPreset = {
   openDelay: 600,
   closeDelay: 300,
   focusDelay: 0,
 };
 
-/** Built-in hover timing presets keyed by name. */
 export const HOVER_PRESETS: Readonly<Record<HoverPresetName, HoverPreset>> = {
   tooltip: TOOLTIP_HOVER_PRESET,
   hoverCard: HOVER_CARD_HOVER_PRESET,
@@ -101,11 +89,6 @@ function convexHull(points: readonly HoverPoint[]): HoverPoint[] {
   return [...buildHalf(sorted), ...buildHalf([...sorted].reverse())];
 }
 
-/**
- * Builds a point-in-corridor test covering both `trigger` and `content` and the gap between them,
- * as the convex hull of both boxes grown by `padding`. The pointer can leave the trigger from any
- * edge (even diagonally) while moving toward the content without closing the popup.
- */
 export function bridgeBetween(
   trigger: HoverRect,
   content: HoverRect,
@@ -141,21 +124,13 @@ function inTriangle(p: HoverPoint, a: HoverPoint, b: HoverPoint, c: HoverPoint):
   return !(hasNegative && hasPositive);
 }
 
-/** Axis along which the popup sits relative to its trigger: `"x"` beside it, `"y"` above or below. */
 export type SafeAreaAxis = "x" | "y";
 
 export interface SafeAreaOptions {
-  /** Milliseconds the pointer may rest inside the triangle before it expires. Defaults to `300`. */
   readonly restTimeout?: number;
-  /** Perpendicular padding (px) added to each end of the target's near edge. Defaults to `8`. */
   readonly edgePadding?: number;
 }
 
-/**
- * Tracks a directional safe-area triangle from where the pointer left a trigger to the near edge
- * of its open popup, so crossing sibling triggers on the way to the popup does not switch to them
- * until the pointer leaves the triangle, moves away from the popup, or rests for `restTimeout`.
- */
 export function createSafeArea(options?: SafeAreaOptions) {
   const restTimeout = options?.restTimeout ?? SAFE_AREA_REST_MS;
   const edgePadding = options?.edgePadding ?? SAFE_AREA_EDGE_PADDING;
@@ -174,7 +149,6 @@ export function createSafeArea(options?: SafeAreaOptions) {
   }
 
   return {
-    /** Starts tracking from `point` (where the pointer left the trigger) toward `popup`. */
     start(point: HoverPoint, popup: HoverRectTarget, along: SafeAreaAxis = "x"): void {
       clearTimer();
       apex = point;
@@ -183,7 +157,6 @@ export function createSafeArea(options?: SafeAreaOptions) {
       axis = along;
       expired = false;
     },
-    /** Stops tracking and cancels any pending rest timer. */
     stop(): void {
       clearTimer();
       apex = undefined;
@@ -191,12 +164,7 @@ export function createSafeArea(options?: SafeAreaOptions) {
       last = undefined;
       expired = false;
     },
-    /** Whether a safe area is currently active and has not expired. */
     active: (): boolean => apex !== undefined && !expired,
-    /**
-     * Returns `true` while `point` stays inside the aiming triangle and progresses toward the
-     * target's near edge. Invokes `onRest` if the pointer stops inside the area for `restTimeout`.
-     */
     contains(point: HoverPoint, onRest: () => void): boolean {
       if (!apex || !target || expired) return false;
       const rect = target.getBoundingClientRect();
@@ -238,22 +206,15 @@ export function createSafeArea(options?: SafeAreaOptions) {
 
 export type SafeArea = ReturnType<typeof createSafeArea>;
 
-/** A popup participating in a warm group. */
 export interface HoverWarmGroupMember {
   close(): void;
 }
 
 export interface HoverWarmGroupOptions {
-  /** Milliseconds after closing during which the next member opens without delay. Defaults to `400`. */
   readonly windowMs?: number;
-  /** Clock in milliseconds. Defaults to `() => performance.now()`. */
   readonly now?: () => number;
 }
 
-/**
- * Coordinates a group of hover popups (such as tooltips) so only one is open at a time and the
- * next opens at once while one is open or within `windowMs` (default 400 ms) of closing.
- */
 export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
   const windowMs = options?.windowMs ?? HOVER_WARM_WINDOW_MS;
   const now = options?.now ?? (() => performance.now());
@@ -263,14 +224,8 @@ export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
   const isWarm = (): boolean => active !== undefined || now() - closedAt < windowMs;
 
   return {
-    /** Whether a member is open or closed within the warm window. */
     isWarm,
-    /** Returns `0` while warm, otherwise `delay`. */
     resolveDelay: (delay: number): number => (isWarm() ? 0 : delay),
-    /**
-     * Makes `member` the sole active member, closing any previously active one. Returns whether
-     * the group was already warm before this activation.
-     */
     activate(member: HoverWarmGroupMember): boolean {
       const warm = isWarm();
       const previous = active;
@@ -280,17 +235,14 @@ export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
       }
       return warm;
     },
-    /** Marks `member` closed and starts the warm window if it was the active member. */
     deactivate(member: HoverWarmGroupMember): void {
       if (active !== member) return;
       active = undefined;
       closedAt = now();
     },
-    /** Detaches `member` (for example on unmount) without closing another active member. */
     remove(member: HoverWarmGroupMember): void {
       if (active === member) active = undefined;
     },
-    /** Resets the group to its initial cold state. */
     reset(): void {
       active = undefined;
       closedAt = -Infinity;
@@ -300,18 +252,14 @@ export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
 
 export type HoverWarmGroup = ReturnType<typeof createHoverWarmGroup>;
 
-/** Default module-scoped warm group (one open at a time, 400 ms warm window). */
 export const defaultHoverWarmGroup: HoverWarmGroup = createHoverWarmGroup();
 
-/** What opened the popup. */
 export type HoverOpener = "hover" | "focus" | "external";
 
-/** Explicit states of `hoverIntentMachine`. */
 export type HoverIntentState = "idle" | "opening" | "open" | "bridging" | "closing";
 
 export interface HoverOpenDetails {
   readonly by: Exclude<HoverOpener, "external">;
-  /** Whether the open skipped its delay because the warm group was already warm. */
   readonly instant: boolean;
 }
 
@@ -354,10 +302,6 @@ type Payload<Type extends HoverIntentMachineEvent["type"]> = Omit<
   "type"
 >;
 
-/**
- * State machine governing interleaved hover open/close delays, focus promotion, safe-corridor
- * bridging, and external open/close synchronization.
- */
 export const hoverIntentMachine = setup({
   schemas: {
     input: types<HoverIntentMachineInput>(),
@@ -632,27 +576,16 @@ export const hoverIntentMachine = setup({
 });
 
 export interface HoverIntentOptions {
-  /** Named timing preset (`"tooltip"` 600/0 ms, `"hoverCard"` 600/300 ms) or custom preset object. */
   readonly preset?: HoverPresetName | HoverPreset;
-  /** Milliseconds before opening on pointer hover. Overrides the preset's `openDelay`. Defaults to `600`. */
   readonly openDelay?: MaybeGetter<number>;
-  /** Milliseconds before closing after leaving trigger and content. Overrides the preset's `closeDelay`. Defaults to `0`. */
   readonly closeDelay?: MaybeGetter<number>;
-  /** Milliseconds before opening on focus. Overrides the preset's `focusDelay`. Defaults to `0` (opens at once). */
   readonly focusDelay?: MaybeGetter<number>;
-  /** Trigger element, looked up live for corridor geometry and focus containment. */
   readonly trigger?: () => HTMLElement | null | undefined;
-  /** Content element, looked up live for corridor geometry and focus containment. */
   readonly content?: () => HTMLElement | null | undefined;
-  /** Optional warm group coordinating single-open and instant reopen within the warm window. */
   readonly warmGroup?: HoverWarmGroup | null;
-  /** Padding (px) grown around trigger and content rects for the safe corridor hull. Defaults to `4`. */
   readonly corridorPadding?: number;
-  /** Disables hover and focus opening when `true`. */
   readonly disabled?: MaybeGetter<boolean>;
-  /** Called when hover or focus opens the popup. */
   readonly onOpen?: (details: HoverOpenDetails) => void;
-  /** Called when hover leave, focus leave, warm-group takeover, or `close()` closes the popup. */
   readonly onClose?: (details: HoverCloseDetails) => void;
 }
 
@@ -676,10 +609,6 @@ function resolvePreset(preset: HoverPresetName | HoverPreset | undefined): Hover
   return typeof preset === "string" ? HOVER_PRESETS[preset] : preset;
 }
 
-/**
- * Coordinates pointer hover, keyboard focus, open/close delays, warm-group instant handoff, and
- * trigger-to-content safe-corridor bridging for a single hover-triggered popup.
- */
 export function createHoverIntent(options: HoverIntentOptions = {}) {
   const preset = resolvePreset(options.preset);
   const corridorPadding = options.corridorPadding ?? HOVER_CORRIDOR_PADDING;
@@ -799,34 +728,27 @@ export function createHoverIntent(options: HoverIntentOptions = {}) {
     get opener(): HoverOpener | null {
       return actor.getSnapshot().context.opener;
     },
-    /** Pointer entered the trigger. Ignores `pointerType === "touch"`. */
     enterTrigger(event?: HoverPointerEnterEvent): void {
       if (isTouchEvent(event)) return;
       actor.send({ type: "ENTER_TRIGGER", delay: resolveDelay(rawOpenDelay()) });
     },
-    /** Pointer left the trigger. Ignores `pointerType === "touch"`. */
     leaveTrigger(event?: HoverPointerLeaveEvent): void {
       handlePointerLeave("LEAVE_TRIGGER", event);
     },
-    /** Pointer entered the content. Ignores `pointerType === "touch"`. */
     enterContent(event?: HoverPointerEnterEvent): void {
       if (isTouchEvent(event)) return;
       actor.send({ type: "ENTER_CONTENT" });
     },
-    /** Pointer left the content. Ignores `pointerType === "touch"`. */
     leaveContent(event?: HoverPointerLeaveEvent): void {
       handlePointerLeave("LEAVE_CONTENT", event);
     },
-    /** Trigger or content received focus. Opens immediately by default (`focusDelay = 0`). */
     focus(): void {
       actor.send({ type: "FOCUS", delay: resolveDelay(rawFocusDelay()) });
     },
-    /** Focus left trigger or content. Closes when focus-opened and focus moved outside both. */
     blur(event?: HoverFocusLeaveEvent): void {
       if (isInsideRelated(event?.relatedTarget)) return;
       actor.send({ type: "BLUR" });
     },
-    /** Synchronizes controlled or external open state without firing `onOpen` / `onClose`. */
     syncOpen(open: boolean): void {
       const snapshot = actor.getSnapshot();
       const currentlyOpen =
@@ -841,15 +763,12 @@ export function createHoverIntent(options: HoverIntentOptions = {}) {
       if (currentlyOpen) warmGroup?.deactivate(member);
       actor.send({ type: "SYNC_CLOSE" });
     },
-    /** Closes an open popup (`reason: "imperative"`) or cancels a pending open. */
     close(): void {
       actor.send({ type: "CLOSE", reason: "imperative" });
     },
-    /** Cancels any pending open delay, close delay, or safe-corridor watch. */
     clear(): void {
       actor.send({ type: "CLEAR" });
     },
-    /** Stops the state machine, removes listeners, cancels timers, and leaves the warm group. */
     dispose(): void {
       actor.send({ type: "SYNC_CLOSE" });
       stopBridge();

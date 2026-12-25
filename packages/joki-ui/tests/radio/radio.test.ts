@@ -83,22 +83,18 @@ describe("JokiRadioGroup", () => {
     await focused("Pro");
     expect(radio("Pro").getAttribute("aria-checked")).toBe("true");
 
-    // Skips disabled Team
     await userEvent.keyboard("{ArrowRight}");
     await focused("Enterprise");
     expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
 
-    // Wraps past end to first
     await userEvent.keyboard("{ArrowDown}");
     await focused("Free");
     expect(radio("Free").getAttribute("aria-checked")).toBe("true");
 
-    // Wraps past start to last
     await userEvent.keyboard("{ArrowUp}");
     await focused("Enterprise");
     expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
 
-    // Backward skips disabled Team
     await userEvent.keyboard("{ArrowLeft}");
     await focused("Pro");
     expect(radio("Pro").getAttribute("aria-checked")).toBe("true");
@@ -198,12 +194,10 @@ describe("JokiRadioGroup", () => {
     await userEvent.click(radio("Pro"));
     expect(new FormData(form).get("plan")).toBe("pro");
 
-    // Enter on a radio submits the form
     radio("Pro").focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(view.emitted("submit")).toEqual([["pro"]]));
 
-    // Reset restores initial defaultValue
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(radio("Free").getAttribute("aria-checked")).toBe("true"));
     expect(radio("Pro").getAttribute("aria-checked")).toBe("false");

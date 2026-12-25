@@ -254,16 +254,13 @@ describe("JokiSwitch", () => {
           expect(input.tabIndex).toBe(-1);
         }
 
-        // Submits default checked values before hydration.
         const initial = [...new FormData(form).entries()].map(([k, v]) => `${k}=${String(v)}`).join("&");
         expect(initial).toContain("wifi=on");
         expect(initial).not.toContain("airplane=");
         expect(initial).not.toContain("locked=");
 
-        // Validates required controls before hydration.
         expect(form.checkValidity()).toBe(false);
 
-        // Resets mutated native inputs back to server-rendered defaults before hydration.
         const wifiInput = form.querySelector<HTMLInputElement>('input[name="wifi"]')!;
         wifiInput.checked = false;
         form.reset();

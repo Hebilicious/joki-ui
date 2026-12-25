@@ -7,17 +7,13 @@ import { useJokiProgress } from "./use-joki-progress.js";
 
 const props = withDefaults(
   defineProps<{
-    /** The element to render. */
     readonly as?: string;
     /** How far the task has come, between `min` and `max`. `null` or omitted means indeterminate. */
     readonly value?: number | null | undefined;
-    /** The lowest value. */
     readonly min?: number | undefined;
-    /** The highest value. */
     readonly max?: number | undefined;
     /** How the value formats for screen readers and `JokiProgressValue`. */
     readonly format?: GaugeFormat | undefined;
-    /** Locale used to format the value. */
     readonly locale?: string | undefined;
     /** Custom accessible text (`aria-valuetext`) for the value. */
     readonly getValueLabel?: ((value: number | null, details: GaugeLabelDetails<number | null>) => string) | undefined;

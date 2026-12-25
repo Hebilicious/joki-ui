@@ -85,7 +85,6 @@ describe("presenceMachine", () => {
     expect(actor.getSnapshot().value).toBe("open");
     expect(events).toEqual(["cancel"]);
 
-    // A late animation finish from the cancelled exit must not close the reopened element.
     actor.send({ type: "EXIT_COMPLETE" });
     expect(actor.getSnapshot().value).toBe("open");
     expect(events).toEqual(["cancel"]);
@@ -138,7 +137,6 @@ describe("usePresence", () => {
     const onExitComplete = vi.fn();
     const { open, panel } = mountPanel({ initialOpen: true, mode: "transition", onExitComplete });
 
-    // Ensure the browser has computed and painted the open style before transitioning out.
     await nextFrame();
     expect(getComputedStyle(panel()!).opacity).toBe("1");
 
@@ -186,7 +184,6 @@ describe("usePresence", () => {
     expect(closingEl).not.toBeNull();
     expect(closingEl?.dataset.state).toBe("closed");
 
-    // Reopen while the 160ms exit animation is still in flight.
     await nextFrame();
     open.value = true;
     await nextTick();
@@ -195,13 +192,11 @@ describe("usePresence", () => {
     expect(panel()?.dataset.state).toBe("open");
     expect(panel()?.dataset.presenceStatus).toBe("open");
 
-    // Wait longer than the 160ms animation plus the 50ms safety margin to confirm it never unmounts.
     await new Promise((resolve) => setTimeout(resolve, 260));
     expect(panel()).toBe(closingEl);
     expect(panel()?.dataset.state).toBe("open");
     expect(onExitComplete).not.toHaveBeenCalled();
 
-    // Closing again should animate out and unmount normally.
     open.value = false;
     await nextTick();
     expect(panel()?.dataset.state).toBe("closed");

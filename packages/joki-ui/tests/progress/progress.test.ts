@@ -224,7 +224,6 @@ describe("JokiProgress", () => {
         lang: "fr-FR",
         format: { style: "decimal", minimumFractionDigits: 1 },
       });
-      // Server uses en-US until mount so markup never disagrees during hydration, then adopts [lang].
       expect(localizedHtml).toContain("40.0");
       await hydrate(UploadProgress, {
         html: localizedHtml,

@@ -9,13 +9,10 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
 import { isInputMethodKeydown } from "./input-method.js";
 
-/** Checked, unchecked, or `"indeterminate"` (used by checkboxes representing a mixed group). */
 export type CheckedState = boolean | "indeterminate";
 
-/** The `data-state` value rendered on toggle controls and their sub-parts. */
 export type ToggleDataState = "checked" | "unchecked" | "indeterminate";
 
-/** Inline style that hides the native `<input type="checkbox">` visually while keeping it participating in forms. */
 export const HIDDEN_INPUT_STYLE =
   "position:absolute;inset:0;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0;pointer-events:none";
 
@@ -66,11 +63,6 @@ function defaultSubmitButton(form: HTMLFormElement): HTMLButtonElement | HTMLInp
   );
 }
 
-/**
- * Triggers native implicit form submission (pressing Enter on a form control): clicks the form's default submit
- * button when one exists and is enabled, or calls `form.requestSubmit()` when at most one single-line text input is
- * present.
- */
 export function submitImplicitly(form: HTMLFormElement | null | undefined): void {
   if (!form) return;
   const button = defaultSubmitButton(form);
@@ -255,7 +247,6 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     const next = (checked.value !== true) as T;
     localChecked.value = next;
     options.onUpdate(next);
-    // Sync synchronously in case `modelValue` is controlled and unchanged, or changed in place.
     syncInputElement(options.input.value, checked.value);
     dispatchNativeChange(options.input.value);
     return true;

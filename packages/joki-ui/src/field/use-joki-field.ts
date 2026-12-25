@@ -216,8 +216,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     },
   );
 
-  /** Wires a plain native control (`<input>`, `<textarea>`, `<select>`) when no `JokiFieldControl`/`useFieldControl` is used. */
-  function bindFoundControl(root: HTMLElement): () => void {
+  function bindUnregisteredControl(root: HTMLElement): () => void {
     let current: HTMLElement | null = null;
     let written = new Map<string, string>();
     let addedDescribed = new Set<string>();
@@ -451,10 +450,10 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       attributeFilter: ["required", "aria-required", "disabled", "pattern", "min", "max", "minlength", "maxlength", "step"],
     });
 
-    const stopFound = bindFoundControl(root);
+    const stopUnregistered = bindUnregisteredControl(root);
 
     cleanups = [
-      stopFound,
+      stopUnregistered,
       stopFieldsets,
       () => validityObserver?.disconnect(),
       () => root.removeEventListener("focusin", onFocusIn),

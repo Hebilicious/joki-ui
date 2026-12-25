@@ -24,7 +24,6 @@ const props = withDefaults(
     readonly value?: string;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
-    /** The element to render for the switch control. */
     readonly as?: string;
   }>(),
   {

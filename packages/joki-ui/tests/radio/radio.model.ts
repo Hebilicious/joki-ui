@@ -20,21 +20,6 @@ export interface RadioModelContext {
   readonly focused: EnabledRadio | undefined;
 }
 
-/**
- * Behavioral specification for a rendered `<JokiRadioGroup>` with controlled `v-model` and a
- * disabled radio (`team`).
- *
- * Models the post-mount contract:
- * - While focus is inside the group (`focused`), the single tab stop (`tabindex="0"`) tracks the
- *   focused radio (important when unchecked or `readonly`).
- * - When focus leaves the group (`LEAVE`), the tab stop snaps back to the checked radio, or the
- *   first enabled radio (`free`) when nothing is checked.
- * - Both vertical (`ArrowDown`/`ArrowUp`) and horizontal (`ArrowRight`/`ArrowLeft`) arrows skip
- *   the disabled `team` radio, wrap around (`loop: true`), and select unless `readonly`.
- * - `Space` checks the focused radio unless `readonly`; `Enter` never checks a radio.
- * - External `v-model` updates (`MODEL_SET`, `MODEL_CLEAR`) update the checked state without
- *   stealing focus.
- */
 export const radioModel = setup({
   schemas: {
     input: types<RadioModelInput>(),

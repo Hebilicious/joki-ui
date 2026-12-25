@@ -9,15 +9,12 @@
 /** How a gauge value formats for screen readers and its Value part: `Intl.NumberFormatOptions` or a function. */
 export type GaugeFormat = Intl.NumberFormatOptions | ((value: number) => string);
 
-/** Details passed to `getValueLabel` alongside the current value. */
 export interface GaugeLabelDetails<Value extends number | null = number | null> {
   /** The value as `format` and `locale` show it. Empty while there is no value. */
   readonly formatted: string;
   /** Where the value sits between `min` and `max`, from `0` to `100`. `null` while there is no value. */
   readonly percent: number | Extract<Value, null>;
-  /** The lowest value. */
   readonly min: number;
-  /** The highest value. */
   readonly max: number;
 }
 
@@ -41,7 +38,6 @@ export interface GaugeOptions<Value extends number | null = number | null> {
   readonly getValueLabel?: ((value: Value, details: GaugeLabelDetails<Value>) => string) | undefined;
 }
 
-/** Normalized gauge configuration used by formatting and ARIA helpers. */
 export interface GaugeSettings<Value extends number | null = number | null> {
   readonly min: number;
   readonly max: number;
@@ -51,7 +47,6 @@ export interface GaugeSettings<Value extends number | null = number | null> {
   readonly getValueLabel: ((value: Value, details: GaugeLabelDetails<Value>) => string) | undefined;
 }
 
-/** ARIA range attributes derived from a gauge value and its bounds. */
 export interface GaugeAriaAttributes {
   readonly "aria-valuemin": string;
   readonly "aria-valuemax": string;
@@ -61,17 +56,14 @@ export interface GaugeAriaAttributes {
 
 const formatters = /* @__PURE__ */ new Map<string, Intl.NumberFormat>();
 
-/** Returns `value` when it is a finite number, otherwise `fallback`. */
 export function finite(value: number | null | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-/** Clamps `value` to `[min, max]`. */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** Normalizes gauge options into finite bounds (`max >= min`) and formatting settings. */
 export function gaugeSettings<Value extends number | null = number | null>(
   options: GaugeOptions<Value> & { readonly pageLocale?: string | null | undefined },
 ): GaugeSettings<Value> {
@@ -86,18 +78,15 @@ export function gaugeSettings<Value extends number | null = number | null>(
   };
 }
 
-/** Where `value` sits between `min` and `max`, from `0` to `100`, clamped. */
 export function percentBetween(value: number, min: number, max: number): number {
   if (max <= min) return value >= max ? 100 : 0;
   return ((clamp(value, min, max) - min) / (max - min)) * 100;
 }
 
-/** Rounds a percentage to four decimal places for clean CSS values. */
 export function roundPercent(percent: number): number {
   return Math.round(percent * 1e4) / 1e4;
 }
 
-/** Canonicalizes a BCP 47 language tag, returning `undefined` when invalid or empty. */
 export function toLocale(tag: string | null | undefined): string | undefined {
   if (!tag) return undefined;
   try {
@@ -108,7 +97,6 @@ export function toLocale(tag: string | null | undefined): string | undefined {
   }
 }
 
-/** Reads the page's effective locale from the nearest `[lang]` ancestor, falling back to `navigator`. */
 export function resolvePageLocale(el?: Element | null): string | undefined {
   if (typeof document === "undefined") return undefined;
   const lang = (el ?? document.documentElement).closest("[lang]")?.getAttribute("lang");
@@ -118,12 +106,10 @@ export function resolvePageLocale(el?: Element | null): string | undefined {
   return toLocale(navigator.languages?.[0] ?? navigator.language);
 }
 
-/** Picks the effective locale: explicit prop, then mounted page locale, then `"en-US"`. */
 export function resolveGaugeLocale(locale: string | undefined, pageLocale: string | null | undefined): string {
   return locale ?? pageLocale ?? "en-US";
 }
 
-/** Returns a cached `Intl.NumberFormat` for the given locale and options. */
 export function numberFormatter(locale: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
   const key = `${locale}|${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
@@ -134,7 +120,6 @@ export function numberFormatter(locale: string, options: Intl.NumberFormatOption
   return formatter;
 }
 
-/** Formats a numeric value using a function or cached `Intl.NumberFormat`. Empty for `null` or non-finite values. */
 export function formatGaugeNumber(value: number | null, locale: string, format?: GaugeFormat): string {
   if (value === null || !Number.isFinite(value)) return "";
   if (typeof format === "function") return format(value);
@@ -153,7 +138,6 @@ export function formatGaugeNumber(value: number | null, locale: string, format?:
   return text;
 }
 
-/** Formats a gauge value according to its settings. Percent style formats the clamped ratio; other styles format `value`. */
 export function formatGaugeValue<Value extends number | null>(
   value: Value,
   settings: GaugeSettings<Value>,
@@ -168,7 +152,6 @@ export function formatGaugeValue<Value extends number | null>(
   return formatGaugeNumber(percentBetween(value, min, max) / 100, locale, format ?? { style: "percent" });
 }
 
-/** Computes `aria-valuetext` from `getValueLabel` or the formatted value. */
 export function gaugeValueText<Value extends number | null>(
   value: Value,
   settings: GaugeSettings<Value>,
@@ -187,7 +170,6 @@ export function gaugeValueText<Value extends number | null>(
   return text || undefined;
 }
 
-/** Derives `aria-valuemin`, `aria-valuemax`, clamped `aria-valuenow` (omitted when `null`), and `aria-valuetext`. */
 export function gaugeAria<Value extends number | null>(
   value: Value,
   settings: GaugeSettings<Value>,
@@ -200,7 +182,6 @@ export function gaugeAria<Value extends number | null>(
   };
 }
 
-/** Inline styles placing the indicator from the track's start, as wide as `percent`, or `undefined` when indeterminate. */
 export function gaugeIndicatorStyle(percent: number | null): Record<string, string> | undefined {
   if (percent === null) return undefined;
   return { "inset-inline-start": "0", width: `${roundPercent(percent)}%` };

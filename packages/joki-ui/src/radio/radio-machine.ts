@@ -4,9 +4,6 @@ interface Context {
   focused: string | undefined;
 }
 
-// During registration the initial value reserves the tab stop so SSR renders one `tabindex="0"`.
-// After mount, focus inside the group holds the tab stop (for example while arrowing in a readonly
-// group), and leaving snaps the tab stop back to the checked radio or the first enabled one.
 export const radioMachine = setup({
   schemas: {
     context: types<Context>(),
@@ -18,7 +15,7 @@ export const radioMachine = setup({
   },
 }).createMachine({
   id: "radio" as const,
-  initial: "registering",
+  initial: "beforeMount",
   context: () => ({ focused: undefined }),
   on: {
     FOCUS: ({ event }) => ({
@@ -27,7 +24,7 @@ export const radioMachine = setup({
     }),
   },
   states: {
-    registering: {
+    beforeMount: {
       on: {
         MOUNT: { target: "outside" },
       },

@@ -181,7 +181,6 @@ export function pressesInside(event: Event, el: HTMLElement, control: HTMLElemen
   return inner !== null && inner !== el && el.contains(inner);
 }
 
-/** Watches ancestor `<fieldset>` elements' `disabled` state, excluding elements inside a fieldset's first `<legend>`. */
 export function watchFieldsets(el: HTMLElement, onChange: (disabled: boolean) => void): () => void {
   let disabled: boolean | undefined;
   let observer: MutationObserver | undefined;
@@ -269,7 +268,6 @@ function isValueControl(el: HTMLElement): el is ValueControl {
 const valueWatchers = new WeakMap<HTMLElement, Set<() => void>>();
 const valueRestores = new WeakMap<HTMLElement, () => void>();
 
-/** Calls `onWrite` when script writes to a native control's `.value` property directly. */
 export function watchControlValue(el: HTMLElement, onWrite: () => void): () => void {
   if (!isValueControl(el)) return () => {};
   let listeners = valueWatchers.get(el);

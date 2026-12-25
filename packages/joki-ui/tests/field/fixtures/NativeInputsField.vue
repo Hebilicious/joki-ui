@@ -22,7 +22,6 @@ const bio = shallowRef("");
 
 <template>
   <div>
-    <!-- Plain native input directly inside JokiField -->
     <form data-testid="native-form" @submit.prevent>
       <JokiField name="displayName" :invalid="props.nativeInvalid">
         <JokiFieldLabel>Display name</JokiFieldLabel>
@@ -32,7 +31,6 @@ const bio = shallowRef("");
         <JokiFieldError data-testid="native-error">Display name is required.</JokiFieldError>
       </JokiField>
 
-      <!-- Native textarea via JokiFieldControl as="textarea" -->
       <JokiField name="bio">
         <JokiFieldLabel as="span">Bio</JokiFieldLabel>
         <JokiFieldControl
@@ -48,7 +46,6 @@ const bio = shallowRef("");
       <button type="submit">Save native</button>
     </form>
 
-    <!-- Label wrapping a JokiField with checkbox -->
     <JokiFieldLabel data-testid="wrapping-label">
       <span>Accept terms</span>
       <JokiField>
@@ -57,14 +54,12 @@ const bio = shallowRef("");
       </JokiField>
     </JokiFieldLabel>
 
-    <!-- Label wrapping a control that renders after mount -->
     <JokiFieldLabel data-testid="late-label">
       <span>Late input</span>
       <input v-if="late" type="text" data-testid="late-input" />
     </JokiFieldLabel>
     <button type="button" @click="late = true">Show late</button>
 
-    <!-- Error outside a field -->
     <JokiFieldError :match="props.outsideMatch" class="always-block" data-testid="outside-error">
       <span v-if="props.showOutsideChild">Outside message</span>
     </JokiFieldError>
