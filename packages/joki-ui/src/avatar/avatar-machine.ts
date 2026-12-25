@@ -6,7 +6,7 @@
 // License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own,
 // written for Vue Vapor and XState v6.
 
-import { setup, types, type SnapshotFrom } from "xstate";
+import { createCallbackLogic, setup, types, type SnapshotFrom } from "xstate";
 
 export type AvatarLoadingStatus = "idle" | "loading" | "loaded" | "error";
 
@@ -30,11 +30,14 @@ interface AvatarMachineContext {
 }
 
 type AvatarMachineEvent =
+  | { readonly type: "IMAGE_BOUND" }
+  | { readonly type: "IMAGE_DETACHED" }
   | { readonly type: "IMAGE_LOADING" }
   | { readonly type: "IMAGE_LOADED"; readonly event?: Event | undefined }
   | { readonly type: "IMAGE_ERROR"; readonly event?: Event | undefined }
   | { readonly type: "IMAGE_REMOVED" }
-  | { readonly type: "CONFIGURE_FALLBACK"; readonly delay: number };
+  | { readonly type: "CONFIGURE_FALLBACK"; readonly delay: number }
+  | { readonly type: "RESET_FALLBACK" };
 
 type Payload<Type extends AvatarMachineEvent["type"]> = Omit<
   Extract<AvatarMachineEvent, { type: Type }>,
@@ -61,17 +64,53 @@ export function normalizeFallbackDelay(delay: number | undefined): number {
   return typeof delay === "number" && Number.isFinite(delay) && delay > 0 ? delay : 0;
 }
 
+// Vue Vapor runs `onBeforeUnmount` before mounting a keyed replacement in the same update, so
+// deferring removal by one microtask lets a replacement `IMAGE_BOUND` cancel it cleanly.
+const deferRemovalActor = createCallbackLogic<{ type: never }>(({ sendBack }) => {
+  let active = true;
+  queueMicrotask(() => {
+    if (active) sendBack({ type: "IMAGE_REMOVED" });
+  });
+  return () => {
+    active = false;
+  };
+});
+
+function configureFallback(
+  context: AvatarMachineContext,
+  rawDelay: number,
+  state: "pending" | "waiting" | "ready",
+) {
+  const delay = normalizeFallbackDelay(rawDelay);
+  if (delay <= 0) {
+    if (state === "ready" && context.fallbackDelay === 0) return {};
+    return { target: "ready" as const, context: { ...context, fallbackDelay: 0 } };
+  }
+  if (state !== "pending" && delay === context.fallbackDelay) return {};
+  return {
+    target: "waiting" as const,
+    ...(state === "waiting" ? { reenter: true as const } : {}),
+    context: { ...context, fallbackDelay: delay },
+  };
+}
+
 export const avatarMachine = setup({
   schemas: {
     input: types<AvatarMachineInput>(),
     context: types<AvatarMachineContext>(),
     events: {
+      IMAGE_BOUND: types<Payload<"IMAGE_BOUND">>(),
+      IMAGE_DETACHED: types<Payload<"IMAGE_DETACHED">>(),
       IMAGE_LOADING: types<Payload<"IMAGE_LOADING">>(),
       IMAGE_LOADED: types<Payload<"IMAGE_LOADED">>(),
       IMAGE_ERROR: types<Payload<"IMAGE_ERROR">>(),
       IMAGE_REMOVED: types<Payload<"IMAGE_REMOVED">>(),
       CONFIGURE_FALLBACK: types<Payload<"CONFIGURE_FALLBACK">>(),
+      RESET_FALLBACK: types<Payload<"RESET_FALLBACK">>(),
     },
+  },
+  actors: {
+    deferRemoval: deferRemovalActor,
   },
   delays: {
     fallbackDelay: ({ context }) => context.fallbackDelay,
@@ -110,6 +149,31 @@ export const avatarMachine = setup({
     fallbackDelay: 0,
   }),
   states: {
+    binding: {
+      initial: "unbound",
+      states: {
+        unbound: {
+          on: {
+            IMAGE_BOUND: () => ({ target: "bound" }),
+            IMAGE_DETACHED: noop,
+          },
+        },
+        bound: {
+          on: {
+            IMAGE_BOUND: noop,
+            IMAGE_DETACHED: () => ({ target: "detaching" }),
+          },
+        },
+        detaching: {
+          invoke: { src: "deferRemoval" },
+          on: {
+            IMAGE_BOUND: () => ({ target: "bound" }),
+            IMAGE_DETACHED: noop,
+            IMAGE_REMOVED: () => ({ target: "unbound" }),
+          },
+        },
+      },
+    },
     status: {
       initial: "idle",
       states: {
@@ -185,12 +249,9 @@ export const avatarMachine = setup({
       states: {
         pending: {
           on: {
-            CONFIGURE_FALLBACK: ({ context, event }) => {
-              const delay = normalizeFallbackDelay(event.delay);
-              return delay > 0
-                ? { target: "waiting", context: { ...context, fallbackDelay: delay } }
-                : { target: "ready", context: { ...context, fallbackDelay: 0 } };
-            },
+            CONFIGURE_FALLBACK: ({ context, event }) =>
+              configureFallback(context, event.delay, "pending"),
+            RESET_FALLBACK: noop,
           },
         },
         waiting: {
@@ -198,30 +259,22 @@ export const avatarMachine = setup({
             fallbackDelay: () => ({ target: "ready" }),
           },
           on: {
-            CONFIGURE_FALLBACK: ({ context, event }) => {
-              const delay = normalizeFallbackDelay(event.delay);
-              if (delay <= 0) {
-                return { target: "ready", context: { ...context, fallbackDelay: 0 } };
-              }
-              if (delay === context.fallbackDelay) return {};
-              return {
-                target: "waiting",
-                reenter: true,
-                context: { ...context, fallbackDelay: delay },
-              };
-            },
+            CONFIGURE_FALLBACK: ({ context, event }) =>
+              configureFallback(context, event.delay, "waiting"),
+            RESET_FALLBACK: ({ context }) => ({
+              target: "pending",
+              context: { ...context, fallbackDelay: 0 },
+            }),
           },
         },
         ready: {
           on: {
-            CONFIGURE_FALLBACK: ({ context, event }) => {
-              const delay = normalizeFallbackDelay(event.delay);
-              if (delay <= 0) {
-                return context.fallbackDelay === 0 ? {} : { context: { ...context, fallbackDelay: 0 } };
-              }
-              if (delay === context.fallbackDelay) return {};
-              return { target: "waiting", context: { ...context, fallbackDelay: delay } };
-            },
+            CONFIGURE_FALLBACK: ({ context, event }) =>
+              configureFallback(context, event.delay, "ready"),
+            RESET_FALLBACK: ({ context }) => ({
+              target: "pending",
+              context: { ...context, fallbackDelay: 0 },
+            }),
           },
         },
       },

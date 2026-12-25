@@ -17,6 +17,8 @@ const props = withDefaults(
     readonly initials?: string;
     readonly delay?: number;
     readonly showImage?: boolean;
+    readonly showFallback?: boolean;
+    readonly imageKey?: number;
     readonly referrerPolicy?: "no-referrer" | undefined;
     readonly crossOrigin?: "anonymous" | undefined;
     readonly imageStyle?: Record<string, string> | undefined;
@@ -35,6 +37,8 @@ const props = withDefaults(
     initials: "AL",
     delay: 0,
     showImage: true,
+    showFallback: true,
+    imageKey: 0,
     referrerPolicy: undefined,
     crossOrigin: undefined,
     imageStyle: undefined,
@@ -58,6 +62,7 @@ function handleStatusChange(
     <template #default="{ status }">
       <JokiAvatarImage
         v-if="props.showImage"
+        :key="props.imageKey"
         class="avatar-image"
         :src="props.src"
         :srcset="props.srcset"
@@ -69,6 +74,7 @@ function handleStatusChange(
         @error="props.onImageError?.($event)"
       />
       <JokiAvatarFallback
+        v-if="props.showFallback"
         :as="props.fallbackAs"
         class="avatar-fallback"
         :delay="props.delay"

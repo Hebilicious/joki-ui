@@ -209,6 +209,66 @@ describe("JokiAvatar", () => {
     await releaseGate(gate);
   });
 
+  test("unmounting the fallback resets the delay timer so a later delayed fallback waits before showing", async () => {
+    const gate = uniqueId("reset-delay");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const view = render(AvatarCard, {
+      props: {
+        src: `/__joki-avatar/ada.png?gate=${gate}`,
+        alt: "Katherine Johnson",
+        initials: "KJ",
+        delay: 0,
+        showFallback: true,
+      },
+    });
+    await nextTick();
+    expect(screen.getByText("KJ")).toBeTruthy();
+
+    await view.rerender({ showFallback: false });
+    await nextTick();
+    expect(document.querySelector(".avatar-fallback")).toBeNull();
+
+    await view.rerender({ showFallback: true, delay: 600 });
+    await nextTick();
+    expect(document.querySelector(".avatar-fallback")).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(300);
+    await nextTick();
+    expect(document.querySelector(".avatar-fallback")).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(300);
+    await nextTick();
+    expect(screen.getByText("KJ")).toBeTruthy();
+
+    await releaseGate(gate);
+  });
+
+  test("keyed replacement of a loaded image keeps loaded status without emitting idle", async () => {
+    const src = `/__joki-avatar/ada.png?cache=1&tag=${uniqueId("keyed-swap")}`;
+    const statuses: AvatarLoadingStatus[] = [];
+    const view = render(AvatarCard, {
+      props: {
+        src,
+        imageKey: 0,
+        onStatusChange: (status: AvatarLoadingStatus) => {
+          statuses.push(status);
+        },
+      },
+    });
+
+    await waitFor(() => expect(screen.getByRole("img", { name: "Ada Lovelace" })).toBeTruthy());
+    const countBefore = statuses.length;
+
+    await view.rerender({ imageKey: 1 });
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+
+    expect(document.querySelector(".avatar")?.getAttribute("data-state")).toBe("loaded");
+    expect(document.querySelector(".avatar-fallback")).toBeNull();
+    expect(statuses.slice(countBefore)).toEqual([]);
+  });
+
   test("removing the image brings the fallback back and reports idle", async () => {
     const events: Array<{ status: AvatarLoadingStatus; details: AvatarLoadingStatusChangeDetails }> = [];
     const view = render(AvatarCard, {

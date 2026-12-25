@@ -22,7 +22,6 @@ const IMAGE_SOURCE_ATTRIBUTES = ["src", "srcset", "sizes", "crossorigin"];
 
 export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
   let mounted = false;
-  let disposed = false;
   let currentImage: HTMLImageElement | null = null;
   const fallbackDelays = new Map<symbol, number>();
 
@@ -49,7 +48,11 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
   }
 
   function syncFallbackDelay(): void {
-    if (!mounted || disposed || fallbackDelays.size === 0) return;
+    if (!mounted) return;
+    if (fallbackDelays.size === 0) {
+      actor.send({ type: "RESET_FALLBACK" });
+      return;
+    }
     let maxDelay = 0;
     for (const delay of fallbackDelays.values()) {
       if (delay > maxDelay) maxDelay = delay;
@@ -62,12 +65,12 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
     mounted = true;
     syncFallbackDelay();
     if (currentImage !== null) {
+      actor.send({ type: "IMAGE_BOUND" });
       syncImageStatus(currentImage);
     }
   });
 
   onScopeDispose(() => {
-    disposed = true;
     currentImage = null;
     fallbackDelays.clear();
   });
@@ -75,15 +78,15 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
   function bindImage(img: HTMLImageElement): () => void {
     currentImage = img;
     const onLoad = (event: Event) => {
-      if (!mounted || disposed || currentImage !== img) return;
+      if (!mounted || currentImage !== img) return;
       actor.send({ type: "IMAGE_LOADED", event });
     };
     const onError = (event: Event) => {
-      if (!mounted || disposed || currentImage !== img) return;
+      if (!mounted || currentImage !== img) return;
       actor.send({ type: "IMAGE_ERROR", event });
     };
     const observer = new MutationObserver(() => {
-      if (!mounted || disposed || currentImage !== img) return;
+      if (!mounted || currentImage !== img) return;
       syncImageStatus(img);
     });
 
@@ -91,7 +94,8 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
     img.addEventListener("error", onError);
     observer.observe(img, { attributeFilter: IMAGE_SOURCE_ATTRIBUTES });
 
-    if (mounted && !disposed) {
+    if (mounted) {
+      actor.send({ type: "IMAGE_BOUND" });
       syncImageStatus(img);
     }
 
@@ -101,12 +105,7 @@ export function useJokiAvatar(options: JokiAvatarOptions = {}): AvatarFamily {
       observer.disconnect();
       if (currentImage === img) {
         currentImage = null;
-        // Keyed replacements mount the next `<img>` in the same task; avoid a spurious `idle` flicker.
-        queueMicrotask(() => {
-          if (!disposed && mounted && currentImage === null) {
-            actor.send({ type: "IMAGE_REMOVED" });
-          }
-        });
+        if (mounted) actor.send({ type: "IMAGE_DETACHED" });
       }
     };
   }
