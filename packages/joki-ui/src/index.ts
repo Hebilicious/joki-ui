@@ -14,6 +14,30 @@ export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicat
 export { default as JokiCollapsible } from "./collapsible/JokiCollapsible.vue";
 export { default as JokiCollapsiblePanel } from "./collapsible/JokiCollapsiblePanel.vue";
 export { default as JokiCollapsibleTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
+export { default as JokiCombobox } from "./combobox/JokiCombobox.vue";
+export { default as JokiComboboxClear } from "./combobox/JokiComboboxClear.vue";
+export { default as JokiComboboxContent } from "./combobox/JokiComboboxContent.vue";
+export { default as JokiComboboxEmpty } from "./combobox/JokiComboboxEmpty.vue";
+export { default as JokiComboboxGroup } from "./combobox/JokiComboboxGroup.vue";
+export { default as JokiComboboxGroupLabel } from "./combobox/JokiComboboxGroupLabel.vue";
+export { default as JokiComboboxInput } from "./combobox/JokiComboboxInput.vue";
+export { default as JokiComboboxList } from "./combobox/JokiComboboxList.vue";
+export { default as JokiComboboxOption } from "./combobox/JokiComboboxOption.vue";
+export { default as JokiComboboxStatus } from "./combobox/JokiComboboxStatus.vue";
+export { default as JokiComboboxTrigger } from "./combobox/JokiComboboxTrigger.vue";
+export {
+  useAsyncOptions,
+  type AsyncOptionsConfig,
+  type AsyncOptionsContext,
+  type AsyncOptionsLoader,
+  type AsyncOptionsPage,
+} from "./combobox/use-async-options.js";
+export type {
+  ComboboxQueryChangeDetails,
+  ComboboxQueryChangeReason,
+  ComboboxStatus,
+  JokiComboboxItem,
+} from "./combobox/combobox-context.js";
 export { default as JokiCommand } from "./command/JokiCommand.vue";
 export { default as JokiCommandEmpty } from "./command/JokiCommandEmpty.vue";
 export { default as JokiCommandGroup } from "./command/JokiCommandGroup.vue";

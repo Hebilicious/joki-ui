@@ -1,0 +1,94 @@
+<script setup lang="ts" generic="Item extends JokiComboboxItem">
+import { useTemplateRef } from "vue";
+import { useFieldControl } from "../field/field-context.js";
+import { provideFamily } from "../shared/context.js";
+import type { PlacementOptions } from "../shared/placement.js";
+import {
+  COMBOBOX,
+  type ComboboxQueryChangeDetails,
+  type ComboboxStatus,
+  type JokiComboboxItem,
+} from "./combobox-context.js";
+import { useJokiCombobox } from "./use-joki-combobox.js";
+
+const props = withDefaults(
+  defineProps<{
+    readonly modelValue?: Item["value"] | null | undefined;
+    readonly options: readonly Item[];
+    readonly status?: ComboboxStatus;
+    readonly itemToLabel?: ((value: Item["value"]) => string) | undefined;
+    readonly autoHighlight?: boolean;
+    readonly loop?: boolean;
+    readonly disabled?: boolean;
+    readonly required?: boolean;
+    readonly name?: string | undefined;
+    readonly placement?: PlacementOptions;
+  }>(),
+  {
+    modelValue: undefined,
+    status: "idle",
+    itemToLabel: undefined,
+    autoHighlight: false,
+    loop: true,
+    disabled: false,
+    required: false,
+    name: undefined,
+    placement: () => ({}),
+  },
+);
+
+const emit = defineEmits<{
+  "update:modelValue": [value: Item["value"] | null];
+  queryChange: [query: string, details: ComboboxQueryChangeDetails];
+  openChange: [open: boolean];
+  loadMore: [];
+}>();
+
+const field = useFieldControl();
+const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
+
+const combobox = useJokiCombobox<Item>({
+  modelValue: () => props.modelValue,
+  options: () => props.options,
+  status: () => props.status,
+  itemToLabel: () => props.itemToLabel,
+  autoHighlight: () => props.autoHighlight,
+  loop: () => props.loop,
+  disabled: () => props.disabled,
+  required: () => props.required,
+  name: () => props.name,
+  placement: () => props.placement,
+  field,
+  hiddenInput,
+  onUpdateModelValue: (value) => emit("update:modelValue", value),
+  onQueryChange: (query, details) => emit("queryChange", query, details),
+  onOpenChange: (open) => emit("openChange", open),
+  onLoadMore: () => emit("loadMore"),
+});
+
+provideFamily(COMBOBOX, {
+  elements: combobox.elements,
+  isOpen: combobox.isOpen,
+  status: combobox.status,
+  count: combobox.count,
+  query: combobox.query,
+  disabled: combobox.disabled,
+  hasClearableContent: combobox.hasClearableContent,
+  dismiss: combobox.dismiss,
+  inputBindings: combobox.inputBindings,
+  triggerBindings: combobox.triggerBindings,
+  clearBindings: combobox.clearBindings,
+  panelBindings: combobox.panelBindings,
+  listBindings: combobox.listBindings,
+  optionBindings: combobox.optionBindings,
+});
+
+defineExpose({
+  focus: combobox.focus,
+});
+</script>
+
+<template>
+  <slot :open="combobox.isOpen()" :status="combobox.status()" :count="combobox.count()" />
+  <input v-if="combobox.hasFormInput()" ref="hiddenInput" v-bind="combobox.hiddenInputAttrs()" />
+</template>

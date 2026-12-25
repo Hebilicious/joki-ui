@@ -35,6 +35,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`, `JokiMenuCheckboxItem`, `JokiMenuRadioGroup`, `JokiMenuRadioItem`                       | WAI-ARIA menu button                            |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
+| `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
@@ -329,6 +330,83 @@ as `options`.
 
 The default slot of every popup root, and of each trigger, receives `open`; `JokiCommand`'s receives `count`, and
 `JokiTabs`'s receives `value`, the selected tab's value.
+
+### `JokiCombobox`
+
+An editable filter field (`role="combobox"`) with a top-layer popup listbox whose options can come from the server or a
+local filter. `JokiCombobox` is generic over its items, `Item extends JokiComboboxItem` (`{ value, label, disabled? }`).
+
+| Prop / event      | Type                                         | Default  | Meaning                                                                                                   |
+| ----------------- | -------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `v-model`         | `Item["value"] \| null`                      | `null`   | The chosen value, or `null` when nothing is selected                                                      |
+| `options`         | `readonly Item[]`                            |          | The options the popup shows, supplied by the app for the current text                                     |
+| `status`          | `"idle" \| "loading" \| "error"`             | `"idle"` | Sets `aria-busy="true"` on the listbox while `"loading"` and surfaces in `JokiComboboxStatus` / `Empty`   |
+| `itemToLabel`     | `(value: Item["value"]) => string`           |          | Resolves the label of a chosen value whose option is not rendered                                         |
+| `autoHighlight`   | `boolean`                                    | `false`  | Highlights the first enabled match while typing                                                           |
+| `loop`            | `boolean`                                    | `true`   | Whether arrow keys wrap between the last and first enabled options                                        |
+| `disabled`        | `boolean`                                    | `false`  | Disables the combobox (also inherited from `JokiField` and ancestor `<fieldset disabled>`)                |
+| `required`        | `boolean`                                    | `false`  | Blocks form submission until a value is chosen                                                            |
+| `name`            | `string`                                     |          | Form field name (also inherited from `JokiField`) for hidden input submission                             |
+| `placement`       | `PlacementOptions`                           | `{}`     | Where the popup sits beside the input                                                                     |
+| `@query-change`   | `(query: string, details)`                   |          | Fires when text changes, with `details.reason` (`"input-change"`, `"item-press"`, `"escape-key"`, etc.)   |
+| `@open-change`    | `(open: boolean)`                            |          | Fires when the popup opens or closes                                                                      |
+| `@load-more`      | `()`                                         |          | Fires when the highlight reaches the last enabled option (once per page, retrying after `"error"`)        |
+
+- DOM focus stays on `JokiComboboxInput` while `ArrowDown`, `ArrowUp`, `Home`, and `End` move the highlight named by
+  `aria-activedescendant`. Disabled options are skipped by keyboard and hover.
+- Choosing an option remembers its label even if later server results omit it; `Escape` closes the popup, keeps focus
+  in the input, reverts uncommitted text, and restores a value cleared by emptying the input during that open session.
+  `Tab` or clicking outside closes without restoring a cleared value. When closed, `Escape` passes through to the page.
+- Dynamic `options` changes preserve the highlight on the same item across reorders and clear it safely if removed so
+  `aria-activedescendant` never dangles.
+- `JokiComboboxStatus` is a polite live region carrying `data-status` and scoped slot props `{ status, count, loading, failed }`; `JokiComboboxEmpty` renders when `options` is empty with `data-status` and `{ status, loading, failed, query }`.
+- `useAsyncOptions(load, { debounce, minLength, immediate })` provides a debounced, `AbortSignal`-canceling, paginated
+  loader (`items`, `status`, `error`, `hasMore`, `setQuery`, `loadMore`, `reload`, `cancel`) ready to bind directly to
+  `JokiCombobox`.
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from "vue";
+import {
+  JokiCombobox,
+  JokiComboboxContent,
+  JokiComboboxEmpty,
+  JokiComboboxInput,
+  JokiComboboxList,
+  JokiComboboxOption,
+  JokiComboboxStatus,
+  useAsyncOptions,
+} from "joki-ui";
+
+const parentId = shallowRef<string | null>("JOKI-9");
+const issues = useAsyncOptions(async (query, { signal, page }) => {
+  const res = await fetch(`/api/issues?q=${encodeURIComponent(query)}&page=${page}`, { signal });
+  return res.json();
+});
+</script>
+
+<template>
+  <JokiCombobox
+    v-model="parentId"
+    :options="issues.items"
+    :status="issues.status"
+    :item-to-label="(id) => (id === 'JOKI-9' ? 'JOKI-9: Components' : id)"
+    @query-change="(q, { reason }) => reason === 'input-change' && issues.setQuery(q)"
+    @load-more="issues.loadMore()"
+  >
+    <JokiComboboxInput aria-label="Parent issue" />
+    <JokiComboboxContent>
+      <JokiComboboxStatus />
+      <JokiComboboxList aria-label="Parent issue">
+        <JokiComboboxOption v-for="(issue, index) in issues.items" :key="issue.value" :index="index">
+          {{ issue.label }}
+        </JokiComboboxOption>
+      </JokiComboboxList>
+      <JokiComboboxEmpty />
+    </JokiComboboxContent>
+  </JokiCombobox>
+</template>
+```
 
 ### `JokiCommand`
 
