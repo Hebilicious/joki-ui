@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.6.0...joki-ui@0.7.0) (2026-12-25)
+
+### Features
+
+- add JokiTriggerMenu family and trigger-menu pattern ([#92](https://github.com/Hebilicious/joki-ui/pull/92), [`03f6f8b`](https://github.com/Hebilicious/joki-ui/commit/03f6f8b35ba1bae4361ce0eb689e6e19c1cd5e76))
+- add pages with Backspace/Escape back and query restoration ([#91](https://github.com/Hebilicious/joki-ui/pull/91), [`22e1923`](https://github.com/Hebilicious/joki-ui/commit/22e1923235247fdfcfe2ad5f4e27ad747993fe66))
+- add JokiMenubar family and menubar pattern ([#89](https://github.com/Hebilicious/joki-ui/pull/89), [`1be2666`](https://github.com/Hebilicious/joki-ui/commit/1be266624bab04fb3ff465cdd55d053139d552c3))
+- add JokiCombobox family and useAsyncOptions ([#90](https://github.com/Hebilicious/joki-ui/pull/90), [`af40b16`](https://github.com/Hebilicious/joki-ui/commit/af40b16fcaf0d744b876b5eff6bc1312ea3e9f6f))
+- add JokiToolbar family and roving scope integration ([#88](https://github.com/Hebilicious/joki-ui/pull/88), [`6165e02`](https://github.com/Hebilicious/joki-ui/commit/6165e02d388ae5194ad9821cc041150cac61e43d))
+- add checkbox items and radio groups ([#87](https://github.com/Hebilicious/joki-ui/pull/87), [`b0a7088`](https://github.com/Hebilicious/joki-ui/commit/b0a7088d2ff069146503c29a3019413cb17b7935))
+
 ## [0.6.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.5.0...joki-ui@0.6.0) (2026-12-25)
 
 ### Features
