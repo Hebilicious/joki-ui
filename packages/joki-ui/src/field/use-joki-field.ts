@@ -50,6 +50,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
   const registeredControl = shallowRef<HTMLElement | null>(null);
   const adoptedControlId = shallowRef<string | null>(null);
   const labelable = shallowRef(true);
+  const namedByContent = shallowRef(false);
 
   const errorEntries = shallowRef<readonly (() => boolean | ValidityKey | undefined)[]>([]);
   let wiredControls: readonly HTMLElement[] = [];
@@ -129,10 +130,13 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     if (el === null) {
       adoptedControlId.value = null;
       labelable.value = true;
+      namedByContent.value = false;
       return;
     }
+    const plainButton = el instanceof HTMLButtonElement && !el.hasAttribute("role");
     adoptedControlId.value = el.id || null;
-    labelable.value = isLabelable(el);
+    labelable.value = isLabelable(el) && !plainButton;
+    namedByContent.value = plainButton;
   }
 
   function registerControl(el: HTMLElement | null): void {
@@ -164,6 +168,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       .filter((token) => token.length > 0 && !fieldIds.includes(token));
     const described = [...ownDescribed, ...fieldIds];
 
+    const id = opts.id ?? controlId;
     const ownLabel = opts.ariaLabel?.trim();
     const ownLabelledBy = opts.ariaLabelledBy?.trim();
     const labelledBy = ownLabel
@@ -171,11 +176,13 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
       : ownLabelledBy
         ? ownLabelledBy
         : labels.value.length > 0
-          ? labels.value.join(" ")
+          ? namedByContent.value
+            ? [...labels.value, id].join(" ")
+            : labels.value.join(" ")
           : undefined;
 
     return {
-      id: opts.id ?? controlId,
+      id,
       name: opts.name ?? options.name(),
       disabled: opts.disabled || isDisabled.value ? true : undefined,
       "aria-labelledby": labelledBy,

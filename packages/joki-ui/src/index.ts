@@ -82,6 +82,26 @@ export { default as JokiFieldError } from "./field/JokiFieldError.vue";
 export { default as JokiFieldLabel } from "./field/JokiFieldLabel.vue";
 export { default as JokiFieldLegend } from "./field/JokiFieldLegend.vue";
 export { default as JokiFieldSet } from "./field/JokiFieldSet.vue";
+export { default as JokiFileInput } from "./file-input/JokiFileInput.vue";
+export { default as JokiFileInputDropzone } from "./file-input/JokiFileInputDropzone.vue";
+export { default as JokiFileInputItem } from "./file-input/JokiFileInputItem.vue";
+export { default as JokiFileInputItemRemove } from "./file-input/JokiFileInputItemRemove.vue";
+export { default as JokiFileInputList } from "./file-input/JokiFileInputList.vue";
+export { default as JokiFileInputTrigger } from "./file-input/JokiFileInputTrigger.vue";
+export type {
+  FileInputChange,
+  FileInputDropzoneTarget,
+  FileInputPasteTarget,
+  FileInputRejectDetails,
+  FileInputValueChangeDetails,
+  FileInputValueChangeReason,
+} from "./file-input/file-input-context.js";
+export {
+  relativePath,
+  type FileRejection,
+  type FileRejectionReason,
+  type FileValidator,
+} from "./file-input/file-rules.js";
 export { default as JokiHoverCard } from "./hover-card/JokiHoverCard.vue";
 export { default as JokiHoverCardContent } from "./hover-card/JokiHoverCardContent.vue";
 export { default as JokiHoverCardTrigger } from "./hover-card/JokiHoverCardTrigger.vue";
