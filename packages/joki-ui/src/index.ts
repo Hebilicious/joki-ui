@@ -93,6 +93,8 @@ export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";
 export { default as JokiMenuRadioGroup } from "./menu/JokiMenuRadioGroup.vue";
 export { default as JokiMenuRadioItem } from "./menu/JokiMenuRadioItem.vue";
 export { default as JokiMenuTrigger } from "./menu/JokiMenuTrigger.vue";
+export { default as JokiMenubar } from "./menubar/JokiMenubar.vue";
+export type { MenubarOrientation } from "./menubar/menubar-context.js";
 export { default as JokiNavigationMenu } from "./navigation-menu/JokiNavigationMenu.vue";
 export { default as JokiNavigationMenuContent } from "./navigation-menu/JokiNavigationMenuContent.vue";
 export { default as JokiNavigationMenuIndicator } from "./navigation-menu/JokiNavigationMenuIndicator.vue";

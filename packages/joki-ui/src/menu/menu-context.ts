@@ -7,6 +7,8 @@ type Menu = ReturnType<typeof useJokiMenu>;
 export interface MenuFamily {
   readonly elements: PartElements;
   readonly open: Ref<boolean>;
+  readonly hasTrigger: () => boolean;
+  readonly registerTrigger: () => void;
   readonly trigger: Menu["trigger"] & { readonly id: string };
   readonly panel: Menu["panel"];
   item(key: string, options: JokiMenuItemOptions): ReturnType<Menu["item"]>;

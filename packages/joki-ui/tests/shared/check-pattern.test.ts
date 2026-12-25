@@ -262,4 +262,19 @@ describe("checkPattern", () => {
     expect(failure).toContain('button[role=menuitemcheckbox] "Sidebar": has no aria-checked');
     expect(failure).toContain('div[role=group] "Sort": has 2 checked menuitemradio items; one is checked at most (APG menu).');
   });
+
+  test("a menubar with missing aria-expanded, two tab stops, and inert arrows fails", async () => {
+    const broken = render(
+      markup(
+        '<div role="menubar" aria-label="App"><button type="button" role="menuitem" aria-haspopup="menu" tabindex="0">File</button><button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" tabindex="0">Edit</button></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "menubar").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('opens a menu but has no aria-expanded, "true" or "false"');
+    expect(failure).toContain("has 2 tab stops");
+    expect(failure).toContain("ArrowRight should move focus to the next item");
+  });
 });

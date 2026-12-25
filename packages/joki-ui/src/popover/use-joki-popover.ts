@@ -14,6 +14,7 @@ export interface JokiPopoverOptions {
   readonly focusPanel?: () => void;
   readonly restoreFocus?: (trigger: HTMLElement) => void;
   readonly triggerTogglesOpen?: () => boolean;
+  readonly isInside?: (target: Node) => boolean;
   readonly role?: MaybeRefOrGetter<"dialog" | "region" | "menu" | "listbox">;
   readonly panelId?: string;
 }
@@ -37,7 +38,13 @@ export function useJokiPopover(options: JokiPopoverOptions) {
   function dismissFromOutside(event: PointerEvent): void {
     const target = event.target;
     if (!(target instanceof Node)) return;
-    if (toValue(options.panel)?.contains(target) || toValue(options.trigger)?.contains(target)) return;
+    if (
+      toValue(options.panel)?.contains(target) ||
+      toValue(options.trigger)?.contains(target) ||
+      options.isInside?.(target) === true
+    ) {
+      return;
+    }
     options.open.value = false;
   }
 

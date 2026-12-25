@@ -22,6 +22,7 @@ const props = withDefaults(
 );
 const attrs = useAttrs();
 const menu = useFamily(MENU, "JokiMenuTrigger", "JokiMenu");
+menu.registerTrigger();
 const rovingScope = inject(ROVING_SCOPE, null);
 
 const rovingKey = `joki-menu-trigger-${useId()}`;
@@ -42,7 +43,7 @@ if (rovingScope !== null) {
 const HANDLED_ATTRS = ["onClick", "onKeydown"] as const;
 
 const triggerProps = computed<Record<string, unknown>>(() => {
-  const { onClick: menuClick, onKeydown: menuKeydown, ...menuAttrs } = menu.trigger;
+  const { onClick: menuClick, onKeydown: menuKeydown, onFocus: menuFocus, ...menuAttrs } = menu.trigger;
   const isButton = props.as === "button";
   const disabled = isDisabled.value;
   const focusable = isFocusable.value;
@@ -51,15 +52,22 @@ const triggerProps = computed<Record<string, unknown>>(() => {
   return {
     ...menuAttrs,
     type: isButton ? "button" : undefined,
-    disabled: nativeDisabled ? true : undefined,
-    "aria-disabled": disabled && !nativeDisabled ? "true" : undefined,
-    tabindex:
-      rovingScope !== null ? (focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined) : undefined,
-    "data-disabled": disabled ? "" : undefined,
-    "data-orientation": rovingScope !== null ? rovingScope.orientation() : undefined,
-    onFocus: () => {
-      if (rovingScope !== null) rovingScope.remember(rovingKey);
-    },
+    ...(nativeDisabled ? { disabled: true } : {}),
+    ...(disabled && !nativeDisabled ? { "aria-disabled": "true" } : {}),
+    ...(disabled ? { "data-disabled": "" } : {}),
+    ...(rovingScope !== null
+      ? {
+          tabindex: focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined,
+          "data-orientation": rovingScope.orientation(),
+        }
+      : {}),
+    onFocus:
+      menuFocus === undefined && rovingScope === null
+        ? undefined
+        : () => {
+            menuFocus?.();
+            rovingScope?.remember(rovingKey);
+          },
     onClick: (event: MouseEvent) => {
       if (isDisabled.value) {
         event.preventDefault();
