@@ -58,8 +58,8 @@ describe("paginationRange invariants", () => {
           const expectedLength = Math.min(pageCount, 2 * boundaryCount + 2 * siblingCount + 3);
           expect(items).toHaveLength(expectedLength);
 
-          const clamped = clampPage(page, pageCount);
-          expect(items).toContain(clamped);
+          const expectedCurrent = Math.min(Math.max(Math.round(page), 1), pageCount);
+          expect(items).toContain(expectedCurrent);
 
           const numbers = items.filter((item): item is number => typeof item === "number");
           expect(new Set(numbers).size).toBe(numbers.length);
@@ -274,7 +274,7 @@ describe("JokiPagination", () => {
     expect(currentPages()).toEqual(["10"]);
   });
 
-  test("cancel() keeps the page unchanged and prevents link navigation", async () => {
+  test("cancel() and caller click preventDefault() keep page unchanged and prevent link navigation", async () => {
     render(PaginationPlayground, { props: { cancelPage: 3 } });
     await userEvent.click(part(3));
     expect(currentPages()).toEqual(["1"]);
@@ -286,6 +286,22 @@ describe("JokiPagination", () => {
     await userEvent.click(part(3, "link"));
     expect(window.location.hash).not.toBe("#page-3");
     expect(currentPages()).toEqual(["1"]);
+
+    cleanup();
+    render(PaginationPlayground, { props: { links: true, preventClick: true } });
+    await userEvent.click(part(2, "link"));
+    expect(window.location.hash).not.toBe("#page-2");
+    expect(currentPages()).toEqual(["1"]);
+    expect(status().textContent).toBe("");
+  });
+
+  test("an out-of-range JokiPaginationLink clamps its href to match activation", async () => {
+    render(PaginationPlayground, { props: { links: true, pageCount: 10, extraLinkPage: 999 } });
+    const extra = part("Out of range page", "link");
+    expect(extra.getAttribute("href")).toBe("#page-10");
+    await userEvent.click(extra);
+    expect(window.location.hash).toBe("#page-10");
+    expect(currentPages()).toEqual(["10"]);
   });
 
   test("controlled v-model:page and v-model follow owner state and respect frozen owner", async () => {

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationLinkState } from "./pagination-context.js";
+import { clampPage } from "./pagination-range.js";
 import { buildPaginationControlBindings } from "./use-joki-pagination.js";
 
 defineOptions({ inheritAttrs: false });
@@ -33,10 +34,11 @@ const disabled = computed<boolean>(() => pagination.disabled.value);
 
 const bindings = computed<Record<string, unknown>>(() => {
   const getHref = pagination.getHref();
+  const targetPage = clampPage(props.page, pagination.pageCount.value);
   return buildPaginationControlBindings({
     tag: tag.value,
     hasHref: pagination.hasHref.value,
-    href: getHref?.(props.page),
+    href: getHref?.(targetPage),
     disabled: disabled.value,
     current: current.value,
     attrs,

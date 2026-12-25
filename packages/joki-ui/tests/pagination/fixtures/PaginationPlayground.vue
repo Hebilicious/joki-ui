@@ -30,7 +30,9 @@ const props = withDefaults(
     readonly asNav?: string;
     readonly controlAs?: string | undefined;
     readonly keyByIndex?: boolean;
-    readonly jumpTo?: number;
+    readonly preventClick?: boolean;
+  readonly extraLinkPage?: number | undefined;
+  readonly jumpTo?: number;
   }>(),
   {
     pageCount: undefined,
@@ -48,6 +50,8 @@ const props = withDefaults(
     asNav: "nav",
     controlAs: undefined,
     keyByIndex: false,
+    preventClick: false,
+    extraLinkPage: undefined,
     jumpTo: 7,
   },
 );
@@ -84,6 +88,13 @@ function onUpdatePage(nextPage: number) {
   }
 }
 
+function onControlClick(event: MouseEvent) {
+  clickCount.value++;
+  if (props.preventClick) {
+    event.preventDefault();
+  }
+}
+
 function jumpImperatively() {
   pagination.value?.setPage(props.jumpTo);
 }
@@ -115,12 +126,12 @@ function stepNextImperatively() {
     >
       <JokiPaginationList v-slot="{ items, page, pageCount, pageSize }">
         <JokiPaginationItem>
-          <JokiPaginationFirst :as="props.controlAs" aria-label="First page" @click="clickCount++">
+          <JokiPaginationFirst :as="props.controlAs" aria-label="First page" @click="onControlClick">
             First
           </JokiPaginationFirst>
         </JokiPaginationItem>
         <JokiPaginationItem>
-          <JokiPaginationPrevious :as="props.controlAs" aria-label="Previous page" @click="clickCount++">
+          <JokiPaginationPrevious :as="props.controlAs" aria-label="Previous page" @click="onControlClick">
             Previous
           </JokiPaginationPrevious>
         </JokiPaginationItem>
@@ -132,17 +143,20 @@ function stepNextImperatively() {
             v-if="typeof item === 'number'"
             :as="props.controlAs"
             :page="item"
-            @click="clickCount++"
+            @click="onControlClick"
           />
           <JokiPaginationEllipsis v-else />
         </JokiPaginationItem>
+        <JokiPaginationItem v-if="props.extraLinkPage !== undefined">
+          <JokiPaginationLink :page="props.extraLinkPage" aria-label="Out of range page" />
+        </JokiPaginationItem>
         <JokiPaginationItem>
-          <JokiPaginationNext :as="props.controlAs" aria-label="Next page" @click="clickCount++">
+          <JokiPaginationNext :as="props.controlAs" aria-label="Next page" @click="onControlClick">
             Next
           </JokiPaginationNext>
         </JokiPaginationItem>
         <JokiPaginationItem>
-          <JokiPaginationLast :as="props.controlAs" aria-label="Last page" @click="clickCount++">
+          <JokiPaginationLast :as="props.controlAs" aria-label="Last page" @click="onControlClick">
             Last
           </JokiPaginationLast>
         </JokiPaginationItem>

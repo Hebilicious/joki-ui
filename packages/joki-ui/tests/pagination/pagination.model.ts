@@ -1,8 +1,21 @@
 import { setup, types } from "xstate";
-import { clampPage, pageCountOf, paginationRange } from "../../src/pagination/pagination-range.js";
 
 export const TOTAL_ITEMS = 100;
 export type PageSizeOption = 10 | 25 | 50;
+export type ModelRangeEntry = number | "…";
+
+const RANGE_FOR_TEN_PAGES: Readonly<Record<number, readonly ModelRangeEntry[]>> = {
+  1: [1, 2, 3, 4, 5, "…", 10],
+  2: [1, 2, 3, 4, 5, "…", 10],
+  3: [1, 2, 3, 4, 5, "…", 10],
+  4: [1, 2, 3, 4, 5, "…", 10],
+  5: [1, "…", 4, 5, 6, "…", 10],
+  6: [1, "…", 5, 6, 7, "…", 10],
+  7: [1, "…", 6, 7, 8, 9, 10],
+  8: [1, "…", 6, 7, 8, 9, 10],
+  9: [1, "…", 6, 7, 8, 9, 10],
+  10: [1, "…", 6, 7, 8, 9, 10],
+};
 
 export interface PaginationModelContext {
   readonly rawPage: number;
@@ -13,18 +26,20 @@ export interface PaginationModelContext {
 }
 
 export function modelPageCount(context: PaginationModelContext): number {
-  return pageCountOf(TOTAL_ITEMS, context.pageSize);
+  return context.pageSize === 10 ? 10 : context.pageSize === 25 ? 4 : 2;
 }
 
 export function modelCurrentPage(context: PaginationModelContext): number {
-  return clampPage(context.rawPage, modelPageCount(context));
+  const max = modelPageCount(context);
+  if (!Number.isFinite(context.rawPage)) return 1;
+  return Math.min(Math.max(Math.round(context.rawPage), 1), max);
 }
 
-export function modelItems(context: PaginationModelContext) {
-  return paginationRange({
-    page: modelCurrentPage(context),
-    pageCount: modelPageCount(context),
-  });
+export function modelItems(context: PaginationModelContext): readonly ModelRangeEntry[] {
+  const count = modelPageCount(context);
+  if (count === 2) return [1, 2];
+  if (count === 4) return [1, 2, 3, 4];
+  return RANGE_FOR_TEN_PAGES[modelCurrentPage(context)]!;
 }
 
 function transitionPage(
@@ -34,7 +49,8 @@ function transitionPage(
   userInitiated: boolean,
 ): PaginationModelContext {
   if (userInitiated && context.disabled) return context;
-  const target = clampPage(targetPage, modelPageCount(context));
+  const max = modelPageCount(context);
+  const target = Number.isFinite(targetPage) ? Math.min(Math.max(Math.round(targetPage), 1), max) : 1;
   if (target === modelCurrentPage(context)) return context;
   if (context.cancelPage !== null && target === context.cancelPage) return context;
   return {

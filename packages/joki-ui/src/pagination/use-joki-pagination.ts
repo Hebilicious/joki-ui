@@ -6,7 +6,7 @@
 // Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 
-import { computed, mergeProps, onBeforeUnmount, shallowRef, type ComputedRef, type ShallowRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
@@ -120,6 +120,7 @@ export function buildPaginationControlBindings(options: {
         return;
       }
       callEventHandler(options.attrs.onClick, event);
+      if (event.defaultPrevented) return;
       options.onPress(event, options.element.value);
     },
     onKeydown: (event: KeyboardEvent) => {
@@ -257,6 +258,12 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     return explicit !== undefined ? explicit : options.modelValue();
   });
 
+  watch(controlledPage, (next) => {
+    if (held.value !== null && next !== held.value.page) {
+      clearHold();
+    }
+  });
+
   const pageSize = computed<number>(() => {
     const raw = options.pageSize();
     return Number.isFinite(raw) && raw > 0 ? raw : 10;
@@ -282,26 +289,14 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
   const disabled = computed<boolean>(() => options.disabled());
   const hasHref = computed<boolean>(() => options.getHref() !== undefined);
 
-  let cachedRange: { readonly key: string; readonly items: readonly PaginationRangeItem[] } | undefined;
-  const items = computed<readonly PaginationRangeItem[]>(() => {
-    const current = page.value;
-    const count = pageCount.value;
-    const siblingCount = options.siblingCount();
-    const boundaryCount = options.boundaryCount();
-    const key = `${current}:${count}:${siblingCount}:${boundaryCount}`;
-    if (cachedRange?.key !== key) {
-      cachedRange = {
-        key,
-        items: paginationRange({
-          page: current,
-          pageCount: count,
-          siblingCount,
-          boundaryCount,
-        }),
-      };
-    }
-    return cachedRange.items;
-  });
+  const items = computed<readonly PaginationRangeItem[]>(() =>
+    paginationRange({
+      page: page.value,
+      pageCount: pageCount.value,
+      siblingCount: options.siblingCount(),
+      boundaryCount: options.boundaryCount(),
+    }),
+  );
 
   function stepTarget(step: PaginationStep, allowHeld = true): PaginationStepState {
     const activeHold = held.value;
@@ -371,6 +366,9 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     options.onPageChange(target, details);
     if (details.canceled) {
       return false;
+    }
+    if (reason === "imperative") {
+      clearHold();
     }
     keepFocus(pressed);
     if (controlledPage.value === undefined) {
