@@ -39,6 +39,32 @@ export type {
 } from "./avatar/avatar-machine.js";
 export { default as JokiButton } from "./button/JokiButton.vue";
 export type { ButtonState, ButtonType } from "./button/button-machine.js";
+export { default as JokiCarousel } from "./carousel/JokiCarousel.vue";
+export { default as JokiCarouselContent } from "./carousel/JokiCarouselContent.vue";
+export { default as JokiCarouselIndicator } from "./carousel/JokiCarouselIndicator.vue";
+export { default as JokiCarouselIndicatorGroup } from "./carousel/JokiCarouselIndicatorGroup.vue";
+export { default as JokiCarouselItem } from "./carousel/JokiCarouselItem.vue";
+export { default as JokiCarouselNext } from "./carousel/JokiCarouselNext.vue";
+export { default as JokiCarouselPlayToggle } from "./carousel/JokiCarouselPlayToggle.vue";
+export { default as JokiCarouselPrevious } from "./carousel/JokiCarouselPrevious.vue";
+export { default as JokiCarouselViewport } from "./carousel/JokiCarouselViewport.vue";
+export {
+  createCarouselController,
+  type CarouselController,
+  type CarouselPageOptions,
+  type CarouselPlayingOptions,
+  type CarouselPublicApi,
+} from "./carousel/carousel-context.js";
+export type { CarouselAlign, CarouselSlidesPerPage } from "./carousel/carousel-layout.js";
+export type {
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPauseCause,
+  CarouselPlaybackState,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+} from "./carousel/carousel-machine.js";
 export { default as JokiCheckbox } from "./checkbox/JokiCheckbox.vue";
 export { default as JokiCheckboxGroup } from "./checkbox/JokiCheckboxGroup.vue";
 export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicator.vue";

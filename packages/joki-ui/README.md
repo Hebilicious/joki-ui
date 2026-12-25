@@ -31,6 +31,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiAutocomplete` | `JokiAutocompleteInput`, `JokiAutocompleteTrigger`, `JokiAutocompleteClear`, `JokiAutocompleteContent`, `JokiAutocompleteList`, `JokiAutocompleteItem`, `JokiAutocompleteGroup`, `JokiAutocompleteGroupLabel`, `JokiAutocompleteEmpty`, `JokiAutocompleteStatus` | WAI-ARIA editable combobox for free-text suggestions |
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
+| `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
@@ -194,6 +195,69 @@ the accessibility tree (`aria-hidden="true"`) until loaded.
   fallback never flashes.
 - Changing `src` on an already-loaded image keeps showing the previous image (without flashing the fallback) until the
   new source loads or fails. Removing `JokiAvatarImage` returns the status to `"idle"` and brings the fallback back.
+
+### `JokiCarousel`
+
+Scrollable WAI-ARIA carousel (`role="region"` with `aria-roledescription="carousel"`) with slides
+(`role="group"` with `aria-roledescription="slide"`), previous/next buttons, roving indicator tabs,
+horizontal/vertical orientation, RTL support, seamless CSS-order looping, pointer dragging and native
+scroll-snap tracking, and optional autoplay that pauses on hover/touch/drag/hidden/offscreen, stops
+on keyboard focus or user paging, and respects `prefers-reduced-motion`.
+
+| Prop / event             | Type                                                                       | Default        | Meaning                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------- |
+| `v-model:page`           | `number`                                                                   |                | Controlled current page, 1-indexed                                                                    |
+| `defaultPage`            | `number`                                                                   | `1`            | Initial page when uncontrolled, 1-indexed                                                             |
+| `v-model:playing`        | `boolean`                                                                  |                | Controlled autoplay state                                                                             |
+| `defaultPlaying`         | `boolean`                                                                  | `false`        | Initial autoplay state when uncontrolled (suppressed on mount under `prefers-reduced-motion: reduce`) |
+| `interval`               | `number`                                                                   | `5000`         | Milliseconds each page stays shown while rotating                                                     |
+| `orientation`            | `"horizontal" \| "vertical"`                                               | `"horizontal"` | Scroll and arrow-key axis                                                                             |
+| `align`                  | `"start" \| "center" \| "end"`                                             | `"start"`      | How each page lines up in the viewport                                                                |
+| `slidesPerPage`          | `number \| "auto"`                                                         | `1`            | Slides advanced per page, or `"auto"` for as many as fit in the viewport                              |
+| `loop`                   | `boolean`                                                                  | `false`        | Wraps seamlessly past either end using CSS `order` without moving DOM nodes                           |
+| `skipSnaps`              | `boolean`                                                                  | `false`        | Allows a fast drag to pass over intermediate pages                                                    |
+| `dragFree`               | `boolean`                                                                  | `false`        | Lets drags coast to rest instead of snapping to a page                                                |
+| `drag`                   | `boolean`                                                                  | `true`         | Enables pointer dragging and scrolling on the viewport                                                |
+| `disabled`               | `boolean`                                                                  | `false`        | Drops carousel roles, inline styles, and listeners and hides controls (e.g. at a grid breakpoint)     |
+| `controller`             | `CarouselController`                                                       |                | External controller from `createCarouselController()`                                                 |
+| `as`                     | `string`                                                                   | `"div"`        | Root element rendered for the carousel region                                                         |
+| `@page-change`           | `(page: number, details: CarouselPageChangeDetails) => void`               |                | Fires before a page change with `details.reason` and `details.cancel()`                               |
+| `@page-change-complete`  | `(page: number) => void`                                                   |                | Fires once scrolling or spring motion comes to rest on a page                                         |
+| `@playing-change`        | `(playing: boolean, details: CarouselPlayingChangeDetails) => void`        |                | Fires before rotation starts or stops with `details.reason` and `details.cancel()`                    |
+
+```vue
+<JokiCarousel v-slot="{ playing }" aria-label="Featured products" loop>
+  <JokiCarouselPlayToggle :aria-label="playing ? 'Stop slide rotation' : 'Start slide rotation'">
+    {{ playing ? "Pause" : "Play" }}
+  </JokiCarouselPlayToggle>
+  <JokiCarouselViewport class="carousel-viewport">
+    <JokiCarouselContent class="carousel-content">
+      <JokiCarouselItem v-for="slide in slides" :key="slide.id" class="carousel-slide">
+        {{ slide.title }}
+      </JokiCarouselItem>
+    </JokiCarouselContent>
+  </JokiCarouselViewport>
+  <JokiCarouselPrevious aria-label="Previous slide">Previous</JokiCarouselPrevious>
+  <JokiCarouselNext aria-label="Next slide">Next</JokiCarouselNext>
+  <JokiCarouselIndicatorGroup aria-label="Choose a slide">
+    <JokiCarouselIndicator v-for="(slide, index) in slides" :key="slide.id" :aria-label="`Slide ${index + 1}`">
+      {{ index + 1 }}
+    </JokiCarouselIndicator>
+  </JokiCarouselIndicatorGroup>
+</JokiCarousel>
+```
+
+- `JokiCarousel` and `JokiCarouselPlayToggle` carry `data-state="idle" | "playing" | "paused"`.
+  `JokiCarouselItem` and `JokiCarouselIndicator` carry `data-state="active" | "inactive"`.
+- Slides outside the viewport receive `inert` and `aria-hidden="true"` (except a slide holding focus) so `Tab` reaches
+  only visible slides. Each slide gets an automatic `"1 of N"` `aria-label` unless you supply `aria-label` or
+  `aria-labelledby`.
+- `JokiCarouselContent` sets `aria-live="polite"` while idle and `aria-live="off"` while rotating, and lays out via
+  `display: var(--joki-carousel-display, flex)`.
+- The root publishes `--joki-carousel-progress` (`0.0000` to `1.0000`) and `--joki-carousel-interval`, and each slide
+  publishes `--joki-carousel-item-progress` (`-1.0000` to `1.0000`).
+- `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, and
+  `JokiCarouselPlayToggle` can also render outside `JokiCarousel` by passing a shared `controller`.
 
 ### `JokiDrawer`
 
