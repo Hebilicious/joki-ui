@@ -48,6 +48,9 @@ export { default as JokiProgressIndicator } from "./progress/JokiProgressIndicat
 export { default as JokiProgressLabel } from "./progress/JokiProgressLabel.vue";
 export { default as JokiProgressTrack } from "./progress/JokiProgressTrack.vue";
 export { default as JokiProgressValue } from "./progress/JokiProgressValue.vue";
+export { default as JokiRadio } from "./radio/JokiRadio.vue";
+export { default as JokiRadioGroup } from "./radio/JokiRadioGroup.vue";
+export { default as JokiRadioIndicator } from "./radio/JokiRadioIndicator.vue";
 export { default as JokiSelect } from "./select/JokiSelect.vue";
 export { default as JokiSelectContent } from "./select/JokiSelectContent.vue";
 export { default as JokiSelectList } from "./select/JokiSelectList.vue";

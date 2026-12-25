@@ -95,4 +95,18 @@ describe("checkPattern", () => {
     expect(failure).toContain("has no accessible name");
     expect(failure).toContain("has aria-valuenow (150) outside [0, 100]");
   });
+
+  test("a radiogroup with two checked radios and no arrow navigation fails", async () => {
+    const view = render(
+      markup(
+        '<div role="radiogroup" aria-label="Plan"><button type="button" role="radio" aria-checked="true" tabindex="0">Free</button><button type="button" role="radio" aria-checked="true" tabindex="-1">Pro</button></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "radiogroup").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has 2 checked radios; one is checked at most (APG radio group).");
+    expect(failure).toContain("ArrowDown should move focus to the next radio");
+  });
 });
