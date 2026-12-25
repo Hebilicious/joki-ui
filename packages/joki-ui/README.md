@@ -54,6 +54,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
+| `JokiTriggerMenu` | `JokiTriggerMenuInput`, `JokiTriggerMenuContent`, `JokiTriggerMenuList`, `JokiTriggerMenuItem`, `JokiTriggerMenuEmpty`, `JokiTriggerMenuStatus` | Caret-anchored suggestion listbox in a field    |
 
 A part that requires a root throws `<Part> must be used inside <Root>`.
 
@@ -1015,6 +1016,54 @@ Parts:
 - Keeps a single tab stop on the last focused control (or the first enabled control before focus enters); call `focus()` on the toolbar ref to move focus to it.
 - Text inputs keep `Home`, `End`, `Shift`-selection, and internal arrow keys for caret movement, releasing roving focus only at the text edge and placing the caret at the entry edge when roving into the input.
 - Follows ancestor `<fieldset disabled>` state automatically.
+
+### `JokiTriggerMenu`
+
+Typing a trigger character (such as `@`, `#`, or `/`) inside a `<textarea>` or `<input>` opens a top-layer suggestion listbox anchored at the trigger's caret position. Text after the trigger filters the suggestions (synchronously or through an abortable async loader), `Enter` or `Tab` inserts the chosen item in place of the trigger and query with native undo support, and `Escape` or a space closes the menu while keeping focus in the field.
+
+`JokiTriggerMenu` is generic over its items, `Item extends JokiTriggerMenuItemData` (`{ value, label, keywords?, disabled? }`).
+
+| Prop / event        | Type                                                            | Default           | Meaning                                                                                        |
+| ------------------- | --------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `triggers`          | `readonly TriggerDefinition<Item>[]`                            |                   | Trigger characters (`char`), boundaries (`"word"` \| `"start"` \| `"line"` \| `"anywhere"`), `spaces`, `pattern`, `maxLength`, static or async `items`, `filter`, `debounce`, and `insert` |
+| `v-model:open`      | `boolean`                                                       |                   | Controlled open state                                                                          |
+| `autoHighlight`     | `boolean`                                                       | `true`            | Highlights the first match automatically so `Enter` and `Tab` insert it                        |
+| `loop`              | `boolean`                                                       | `true`            | Wraps `ArrowDown` and `ArrowUp` from the last option to the first                              |
+| `placement`         | `PlacementOptions`                                              | `{ side: "bottom", align: "start", offset: 4, padding: 8 }` | Where the listbox sits relative to the trigger character |
+| `shortcut`          | `string \| false`                                               | `"ctrl+space"`    | Reopens a match dismissed with `Escape` while the caret is inside it                           |
+| `status`            | `"idle" \| "loading" \| "error"`                                |                   | External async status when options are loaded outside a trigger loader                         |
+| `keepOpenWhenEmpty` | `boolean`                                                       | `false`           | Keeps the popup open when no items match even before `JokiTriggerMenuEmpty` mounts             |
+| `@open-change`      | `(open: boolean, details: TriggerMenuOpenChangeDetails)`        |                   | Fires when the menu opens or closes, with `details.reason` and `details.trigger`               |
+| `@query-change`     | `(query: string, details: TriggerMenuQueryChangeDetails)`       |                   | Fires as the text after the trigger changes                                                    |
+| `@select`           | `(item: Item, details: TriggerMenuSelectDetails<Item>)`         |                   | Fires when an item is chosen; call `details.insert(...)` or `details.preventDefault()` to customize insertion |
+
+Parts:
+
+- `JokiTriggerMenuInput`: renders `<textarea>` by default, or `<input role="combobox">` with `as="input"`. Supports `v-model`, `defaultValue`, `JokiField` wiring via `useFieldControl`, and exposes `focus()`.
+- `JokiTriggerMenuContent`: top-layer manual popover (`popover="manual"`) anchored to the trigger's caret rectangle, staying steady as the query grows. Acts as `role="listbox"` directly unless `JokiTriggerMenuList` is rendered inside it.
+- `JokiTriggerMenuList`: optional `role="listbox"` wrapper inside `JokiTriggerMenuContent` when rendering headers, footers, or an empty state alongside options.
+- `JokiTriggerMenuItem`: takes `index` into the scoped slot's `items`. Sets `role="option"`, `aria-selected`, `data-highlighted`, and `data-disabled`; pressing keeps focus and the caret in the field.
+- `JokiTriggerMenuEmpty`: polite status shown when open with zero matches; rendering it keeps the menu open when a query matches nothing.
+- `JokiTriggerMenuStatus`: polite `role="status"` live region announcing loading, match counts, or empty state.
+
+```vue
+<JokiTriggerMenu :triggers="[{ char: '#', items: loadIssues }]">
+  <template #default="{ items }">
+    <JokiTriggerMenuInput v-model="note" aria-label="Note" />
+    <JokiTriggerMenuContent class="panel">
+      <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
+        {{ item.label }}
+      </JokiTriggerMenuItem>
+      <JokiTriggerMenuEmpty>No matching issues</JokiTriggerMenuEmpty>
+    </JokiTriggerMenuContent>
+    <JokiTriggerMenuStatus class="sr-only" />
+  </template>
+</JokiTriggerMenu>
+```
+
+- Opening requires a user edit touching the trigger; focusing a field or moving the caret into an existing match does not open it.
+- Pressing `Escape` dismisses the match so it stays closed through edits inside it until its trigger is deleted and retyped, a new trigger is typed, or `Ctrl+Space` reopens it.
+- Async loaders receive `{ signal: AbortSignal }`; typing a newer query or closing the menu aborts the in-flight request and ignores late results.
 
 ## Before hydration: `joki-ui/early`
 
