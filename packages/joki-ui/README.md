@@ -40,6 +40,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
+| `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
@@ -462,6 +463,33 @@ The server cannot read the browser's storage, so the choice is `undefined` while
 the tabs show the server's tab, or the one a script selected before hydration, without a mismatch. Once the page has
 mounted, the ref reads the stored value and every bound group switches to it. From then on, each new choice is stored
 under `key`; the tab a group adopts at hydration is never stored, so it does not overwrite the reader's choice.
+
+### `JokiNumberInput`
+
+Locale-formatted numeric input with `role="spinbutton"`, keyboard modifiers, press-and-hold stepper buttons, optional
+mouse wheel stepping, `JokiField` integration, and a hidden native input that submits the unformatted number.
+
+| Prop / event     | Type                         | Default   | Meaning                                                                                                   |
+| ---------------- | ---------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| `v-model`        | `number \| null`             |           | Controlled numeric value, or `null` when empty                                                            |
+| `defaultValue`   | `number \| null`             | `null`    | Initial value when uncontrolled; restored on form reset                                                   |
+| `min` / `max`    | `number`                     | `±∞`      | Bounds clamped on commit and reached with `Home` / `End` when finite                                      |
+| `step`           | `number`                     | `1`       | Step interval (percent formats default to the smallest shown percent unit)                                |
+| `largeStep`      | `number`                     | `step*10` | Step for `Shift+Arrow`, `Shift+Button`, `Shift+Wheel`, `PageUp`, and `PageDown`                           |
+| `smallStep`      | `number`                     | `step/10` | Fine step for `Alt+Arrow`, `Alt+Button`, and `Alt+Wheel`                                                  |
+| `format`         | `Intl.NumberFormatOptions`   |           | Display and parse format (e.g. currency, percent, units)                                                  |
+| `locale`         | `string`                     | page lang | BCP 47 locale tag; server HTML uses `en-US` until mount adopts `[lang]` or browser locale                 |
+| `wheel`          | `boolean`                    | `false`   | Steps with the mouse wheel while the input has focus                                                      |
+| `disabled`       | `boolean`                    | `false`   | Disables the field and excludes it from form submission (also inherited from `JokiField` / `<fieldset>`)  |
+| `readonly`       | `boolean`                    | `false`   | Keeps the field focusable and submitted while ignoring user edits and steps                               |
+| `required`       | `boolean`                    | `false`   | Blocks form submission while empty                                                                        |
+| `name` / `form`  | `string`                     |           | Submitted on the hidden `<input type="hidden">` as raw numeric text; `name` inherits from `JokiField`     |
+| `as`             | `string`                     | `"div"`   | Element rendered for the root (`JokiNumberInputIncrement` and `JokiNumberInputDecrement` default to `"button"`) |
+| `@value-change`  | `(value, details) => void`   |           | Fires on valid edits and steps; call `details.cancel()` to reject the change                              |
+| `@value-commit`  | `(value, details) => void`   |           | Fires once when an interaction settles (blur, `Enter`, key release, button release, or wheel pause)       |
+
+- `JokiNumberInput` exposes `focus()`.
+- Parts set `data-disabled`, `data-readonly`, and `data-required`; stepper buttons omit themselves from the tab order (`tabindex="-1"`) and set `data-at-bound` at `min` / `max`.
 
 ### `JokiField`
 
