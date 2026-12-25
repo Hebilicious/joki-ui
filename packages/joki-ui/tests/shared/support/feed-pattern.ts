@@ -1,6 +1,5 @@
-import { withRole } from "./pattern-dom.ts";
+import { describe, withRole } from "./pattern-dom.ts";
 import {
-  checkTabStop,
   currentItem,
   enter,
   expectStep,
@@ -58,11 +57,14 @@ export async function feedPattern(run: PatternRun): Promise<void> {
     source: "feed",
   };
 
-  if (items.every((item) => item.hasAttribute("tabindex"))) {
-    const articleTabStops = items.filter((item) => item.getAttribute("tabindex") === "0");
-    if (articleTabStops.length !== 1) {
-      checkTabStop(run, composite, true);
-    }
+  const articleTabStops = items.filter((item) => item.getAttribute("tabindex") === "0");
+  if (articleTabStops.length > 1) {
+    run.problem(
+      feed,
+      `has ${articleTabStops.length} article tab stops (${articleTabStops.map(describe).join(", ")}); roving articles share one tab stop (APG feed).`,
+    );
+  } else if (articleTabStops.length === 0 && items.every((item) => item.hasAttribute("tabindex"))) {
+    run.problem(feed, "has no article tab stop; one article takes Tab (APG feed).");
   }
 
   if (items.length < 2) return;

@@ -1118,7 +1118,7 @@ Parts inside `JokiTimelineItem`:
 - Every item and its parts carry `data-state` (`"complete"`, `"current"`, or `"upcoming"` when `status` is set) and `data-orientation`. The first and last items carry `data-first` and `data-last`.
 - Root publishes `--joki-timeline-count` and each item publishes `--joki-timeline-index` in document order, updating automatically when events are added, removed, or reordered.
 - Arrow keys move only when focus is on the event itself so links, buttons, or inputs inside an event keep their own keys and tab order. In `feed` mode, `PageDown` and `PageUp` move between articles from anywhere inside an article and stop at either end.
-- Server HTML renders `role="list"` (or `role="feed"`), `aria-current="step"`, `<time>`, `aria-labelledby`, and exactly one `tabindex="0"` so it works before hydration and hydrates without mismatches.
+- Server HTML renders `role="list"` (or `role="feed"`), `aria-current="step"`, `<time>`, `aria-labelledby`, and one `tabindex="0"` on the first item so it works before hydration and hydrates without mismatches; on mount, `status="current"` claims the initial tab stop and `aria-describedby`, `data-first`/`data-last`, feed positions, and CSS variables reconcile.
 
 ### `JokiToolbar`
 
