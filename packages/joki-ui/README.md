@@ -57,6 +57,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
+| `JokiRating`      | `JokiRatingItem`                                                                                                                               | WAI-ARIA radio group (or `img` when read-only)  |
 | `JokiScrollArea`  | `JokiScrollAreaViewport`, `JokiScrollAreaContent`, `JokiScrollAreaScrollbar`, `JokiScrollAreaThumb`, `JokiScrollAreaCorner`, `JokiScrollAreaScrollToEnd` | Native scroller with custom overlay scrollbars |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
@@ -1167,6 +1168,37 @@ Mutually exclusive radio options with roving focus on both arrow axes (RTL-aware
 | `loop`         | `boolean`        | `true`  | Wraps arrow navigation from the last radio to the first               |
 
 Parts: `JokiRadio` (`value`, `disabled`, `as`) and `JokiRadioIndicator` (`keepMounted`). Enter submits the owning form and never selects a radio; Space selects the focused radio.
+
+### `JokiRating`
+
+Star rating built on a WAI-ARIA `radiogroup` with whole or fractional steps (`step="0.5"` for half stars), pointer hover preview without committing until click, RTL-aware arrow/`Home`/`End` navigation, optional `deselectable` clearing, read-only `role="img"` display for arbitrary fractional scores, `JokiField` integration, and hidden native radio inputs for form submission, validation, and reset.
+
+| Prop / event    | Type                                                       | Default                                          | Meaning                                                                             |
+| --------------- | ---------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `v-model`       | `number \| null`                                           |                                                  | Controlled score, or `null` when no rating is selected                              |
+| `defaultValue`  | `number \| null`                                           |                                                  | Initial score when uncontrolled, and the value restored on form reset               |
+| `max`           | `number`                                                   | `5`                                              | Total number of stars                                                               |
+| `step`          | `number`                                                   | `1`                                              | Smallest increment as a fraction of a star (`0.5` renders two radios per star)      |
+| `deselectable`  | `boolean`                                                  | `false`                                          | Clicking or pressing Space on the checked star clears the score to `null`           |
+| `disabled`      | `boolean`                                                  | `false`                                          | Disables the rating (also inherited from `JokiField` and `<fieldset disabled>`)     |
+| `readonly`      | `boolean`                                                  | `false`                                          | Renders as `role="img"` named by `getValueLabel`, displaying any fractional score   |
+| `required`      | `boolean`                                                  | `false`                                          | Blocks form submission until a score is selected (also inherited from `JokiField`)  |
+| `name` / `form` | `string`                                                   |                                                  | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id       |
+| `loop`          | `boolean`                                                  | `false`                                          | Wraps arrow keys past either end instead of stopping                                |
+| `getValueLabel` | `(value: number, max: number) => string`                   | `(v) => (v === 1 ? "1 star" : "${v} stars")`     | Accessible label for each radio step and for read-only `role="img"` ratings         |
+| `as`            | `string`                                                   | `"div"`                                          | Root element rendered for the rating                                                |
+| `@value-change` | `(value: number \| null, details: RatingValueChangeDetails)` |                                                | Fires before a score change with `details.reason` and `details.cancel()`            |
+
+```vue
+<JokiRating v-model="score" :step="0.5" deselectable aria-label="Quality" v-slot="{ items }">
+  <JokiRatingItem v-for="index in items" :key="index" :index="index" v-slot="{ fill, state }">
+    <span class="star" :data-fill="state">{{ fill }}</span>
+  </JokiRatingItem>
+</JokiRating>
+```
+
+- `JokiRating` sets `data-state="idle" | "previewing"` (plus `data-disabled`, `data-readonly`, `data-required`) and exposes `focus()`.
+- `JokiRatingItem` (`index`, `as`) sets `--joki-rating-fill` (`0` to `1`), `data-state="empty" | "partial" | "filled"`, `data-highlighted` while hovered, and renders positioned `role="radio"` hit areas (`inset-inline-start`) and hidden native inputs for each star step.
 
 ### `JokiScrollArea`
 
