@@ -6,6 +6,7 @@
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor and XState v6.
 
 import { useActorRef, useSelector } from "@xstate/vue";
+import { onMounted } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
 import type { ComboboxStatus } from "./combobox-context.js";
 
@@ -44,6 +45,7 @@ interface MachineInput {
 interface MachineContext {
   readonly input: MachineInput;
   readonly query: string;
+  readonly loadedQuery: string | null;
   readonly items: readonly unknown[];
   readonly error: unknown;
   readonly hasMore: boolean;
@@ -106,14 +108,17 @@ function normalizePage(result: AsyncOptionsPage<unknown>): {
   readonly hasMore: boolean;
 } {
   if (Array.isArray(result)) return { items: result, hasMore: false };
-  const page = result as { readonly items?: readonly unknown[]; readonly hasMore?: boolean } | null | undefined;
-  return { items: page?.items ?? [], hasMore: Boolean(page?.hasMore) };
+  if (typeof result === "object" && result !== null && "items" in result) {
+    return { items: result.items, hasMore: Boolean(result.hasMore) };
+  }
+  return { items: [], hasMore: false };
 }
 
 function resetShortQuery(context: MachineContext, query: string): MachineContext {
   return {
     ...context,
     query,
+    loadedQuery: null,
     items: [],
     error: undefined,
     hasMore: false,
@@ -176,6 +181,7 @@ export const asyncOptionsMachine = setup({
   context: ({ input }) => ({
     input,
     query: input.query,
+    loadedQuery: null,
     items: [],
     error: undefined,
     hasMore: false,
@@ -188,7 +194,13 @@ export const asyncOptionsMachine = setup({
         SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
         RELOAD: ({ context }) => handleReload(context),
         LOAD_MORE: ({ context }) => {
-          if (!context.hasMore || isTooShort(context.query, context.input.minLength)) return {};
+          if (
+            !context.hasMore ||
+            context.loadedQuery !== context.query ||
+            isTooShort(context.query, context.input.minLength)
+          ) {
+            return {};
+          }
           return {
             target: "loading",
             context: { ...context, error: undefined, requestedPage: context.page + 1 },
@@ -231,6 +243,7 @@ export const asyncOptionsMachine = setup({
             target: "idle",
             context: {
               ...context,
+              loadedQuery: context.query,
               items: event.page === 0 ? items : [...context.items, ...items],
               hasMore,
               page: event.page,
@@ -249,7 +262,13 @@ export const asyncOptionsMachine = setup({
         SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
         RELOAD: ({ context }) => handleReload(context),
         LOAD_MORE: ({ context }) => {
-          if (!context.hasMore || isTooShort(context.query, context.input.minLength)) return {};
+          if (
+            !context.hasMore ||
+            context.loadedQuery !== context.query ||
+            isTooShort(context.query, context.input.minLength)
+          ) {
+            return {};
+          }
           return {
             target: "loading",
             context: { ...context, error: undefined, requestedPage: context.requestedPage },
@@ -281,7 +300,9 @@ export function useAsyncOptions<Item>(
   });
 
   if (immediate && !isTooShort(query, minLength)) {
-    actor.send({ type: "RELOAD" });
+    onMounted(() => {
+      actor.send({ type: "RELOAD" });
+    });
   }
 
   const items = useSelector(actor, (snapshot) => snapshot.context.items as readonly Item[]);

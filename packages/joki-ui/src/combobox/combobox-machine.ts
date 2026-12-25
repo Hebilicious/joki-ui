@@ -121,6 +121,29 @@ function closedContext(context: ComboboxMachineContext): ComboboxMachineContext 
   };
 }
 
+function inputContext(
+  context: ComboboxMachineContext,
+  event: Extract<ComboboxMachineEvent, { type: "INPUT" }>,
+  restorable: RestorableChoice | null,
+  enqueueLoadMore: () => void,
+): ComboboxMachineContext {
+  const lastLoadMoreSignature = maybeTriggerLoadMore(
+    context,
+    event.highlightedKey,
+    event.lastOptionKey,
+    event.optionsSignature,
+    event.status,
+    enqueueLoadMore,
+  );
+  return {
+    ...context,
+    highlightedKey: event.highlightedKey,
+    highlightSource: event.highlightSource,
+    restorable,
+    lastLoadMoreSignature,
+  };
+}
+
 export const comboboxMachine = setup({
   schemas: {
     input: types<ComboboxMachineInput>(),
@@ -195,36 +218,10 @@ export const comboboxMachine = setup({
           };
         },
         INPUT: (args, enq) => {
-          const { context, event } = args;
-          const lastLoadMoreSignature = maybeTriggerLoadMore(
-            context,
-            event.highlightedKey,
-            event.lastOptionKey,
-            event.optionsSignature,
-            event.status,
-            () => enq(args.actions.loadMore, args),
-          );
-          if (event.clearedChoice !== null) {
-            return {
-              target: "open.cleared",
-              context: {
-                ...context,
-                highlightedKey: event.highlightedKey,
-                highlightSource: event.highlightSource,
-                restorable: event.clearedChoice,
-                lastLoadMoreSignature,
-              },
-            };
-          }
+          const cleared = args.event.clearedChoice;
           return {
-            target: "open.typing",
-            context: {
-              ...context,
-              highlightedKey: event.highlightedKey,
-              highlightSource: event.highlightSource,
-              restorable: null,
-              lastLoadMoreSignature,
-            },
+            target: cleared !== null ? "open.cleared" : "open.typing",
+            context: inputContext(args.context, args.event, cleared, () => enq(args.actions.loadMore, args)),
           };
         },
         OPTIONS_SYNC: ({ context, event }) => ({
@@ -305,36 +302,10 @@ export const comboboxMachine = setup({
         pristine: {
           on: {
             INPUT: (args, enq) => {
-              const { context, event } = args;
-              const lastLoadMoreSignature = maybeTriggerLoadMore(
-                context,
-                event.highlightedKey,
-                event.lastOptionKey,
-                event.optionsSignature,
-                event.status,
-                () => enq(args.actions.loadMore, args),
-              );
-              if (event.clearedChoice !== null) {
-                return {
-                  target: "cleared",
-                  context: {
-                    ...context,
-                    highlightedKey: event.highlightedKey,
-                    highlightSource: event.highlightSource,
-                    restorable: event.clearedChoice,
-                    lastLoadMoreSignature,
-                  },
-                };
-              }
+              const cleared = args.event.clearedChoice;
               return {
-                target: "typing",
-                context: {
-                  ...context,
-                  highlightedKey: event.highlightedKey,
-                  highlightSource: event.highlightSource,
-                  restorable: null,
-                  lastLoadMoreSignature,
-                },
+                target: cleared !== null ? "cleared" : "typing",
+                context: inputContext(args.context, args.event, cleared, () => enq(args.actions.loadMore, args)),
               };
             },
             ESCAPE: ({ context }) => ({
@@ -350,35 +321,11 @@ export const comboboxMachine = setup({
         typing: {
           on: {
             INPUT: (args, enq) => {
-              const { context, event } = args;
-              const lastLoadMoreSignature = maybeTriggerLoadMore(
-                context,
-                event.highlightedKey,
-                event.lastOptionKey,
-                event.optionsSignature,
-                event.status,
-                () => enq(args.actions.loadMore, args),
+              const cleared = args.event.clearedChoice;
+              const nextContext = inputContext(args.context, args.event, cleared, () =>
+                enq(args.actions.loadMore, args),
               );
-              if (event.clearedChoice !== null) {
-                return {
-                  target: "cleared",
-                  context: {
-                    ...context,
-                    highlightedKey: event.highlightedKey,
-                    highlightSource: event.highlightSource,
-                    restorable: event.clearedChoice,
-                    lastLoadMoreSignature,
-                  },
-                };
-              }
-              return {
-                context: {
-                  ...context,
-                  highlightedKey: event.highlightedKey,
-                  highlightSource: event.highlightSource,
-                  lastLoadMoreSignature,
-                },
-              };
+              return cleared !== null ? { target: "cleared", context: nextContext } : { context: nextContext };
             },
             ESCAPE: (args, enq) => {
               enq(args.actions.revertQuery, args, { reason: "escape-key" });
@@ -398,25 +345,11 @@ export const comboboxMachine = setup({
         },
         cleared: {
           on: {
-            INPUT: (args, enq) => {
-              const { context, event } = args;
-              const lastLoadMoreSignature = maybeTriggerLoadMore(
-                context,
-                event.highlightedKey,
-                event.lastOptionKey,
-                event.optionsSignature,
-                event.status,
-                () => enq(args.actions.loadMore, args),
-              );
-              return {
-                context: {
-                  ...context,
-                  highlightedKey: event.highlightedKey,
-                  highlightSource: event.highlightSource,
-                  lastLoadMoreSignature,
-                },
-              };
-            },
+            INPUT: (args, enq) => ({
+              context: inputContext(args.context, args.event, args.context.restorable, () =>
+                enq(args.actions.loadMore, args),
+              ),
+            }),
             ESCAPE: (args, enq) => {
               if (args.context.restorable !== null) {
                 enq(args.actions.restoreCleared, args, { choice: args.context.restorable });

@@ -198,9 +198,8 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
 
   function optionsSignature(): string | null {
     const list = options.options();
-    if (list.length === 0) return null;
-    const last = list.at(-1)!;
-    return `${list.length}:${keyOf(last.value)}`;
+    const last = list.at(-1);
+    return last === undefined ? null : `${list.length}:${keyOf(last.value)}`;
   }
 
   function autoHighlightTarget(isTyping: boolean, queryText: string): {
@@ -233,19 +232,25 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
   let disposed = false;
   let suppressProgrammaticScroll = false;
 
+  function withCommit(fn: () => void): void {
+    committing = true;
+    try {
+      fn();
+    } finally {
+      committing = false;
+    }
+  }
+
   const actor = useActorRef(comboboxMachine, {
     input: {
       commit: (key) => {
         const picked = options.options().find((item) => !item.disabled && keyOf(item.value) === key);
         if (picked === undefined) return;
         rememberedLabels.set(key, picked.label);
-        committing = true;
-        try {
+        withCommit(() => {
           commitValue(picked.value);
           writeQuery(picked.label, "item-press", true);
-        } finally {
-          committing = false;
-        }
+        });
       },
       revertQuery: (reason) => {
         writeQuery(resolveLabel(options.modelValue()), reason, true);
@@ -253,22 +258,16 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
       restoreCleared: (choice: RestorableChoice) => {
         const restoredValue = choice.value as Item["value"];
         rememberedLabels.set(keyOf(restoredValue), choice.label);
-        committing = true;
-        try {
+        withCommit(() => {
           commitValue(restoredValue);
           writeQuery(choice.label, "escape-key", true);
-        } finally {
-          committing = false;
-        }
+        });
       },
       clear: () => {
-        committing = true;
-        try {
+        withCommit(() => {
           commitValue(null);
           writeQuery("", "clear-press", true);
-        } finally {
-          committing = false;
-        }
+        });
       },
       loadMore: () => {
         options.onLoadMore();
@@ -363,6 +362,14 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     options.onOpenChange(open);
   });
 
+  function syncLabelFromValue(value: Item["value"] | null | undefined): void {
+    if (committing || isEditing.value || options.query() !== undefined) return;
+    const label = resolveLabel(value);
+    if (label !== currentQuery.value) {
+      writeQuery(label, "sync");
+    }
+  }
+
   watch(
     options.options,
     () => {
@@ -376,10 +383,7 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
           highlightSource: "none",
           optionsSignature: signature,
         });
-        if (!isEditing.value && options.query() === undefined && hasValue(options.modelValue())) {
-          const nextLabel = resolveLabel(options.modelValue());
-          if (nextLabel !== currentQuery.value) writeQuery(nextLabel, "sync");
-        }
+        if (hasValue(options.modelValue())) syncLabelFromValue(options.modelValue());
         return;
       }
 
@@ -419,23 +423,14 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     () => options.modelValue(),
     (next) => {
       rememberCurrentOptions();
-      if (committing || isEditing.value || options.query() !== undefined) return;
-      const label = resolveLabel(next);
-      if (label !== currentQuery.value) {
-        writeQuery(label, "sync");
-      }
+      syncLabelFromValue(next);
     },
   );
 
   watch(
     () => options.selectedLabel(),
     () => {
-      if (committing || isEditing.value || options.query() !== undefined) return;
-      if (!hasValue(options.modelValue())) return;
-      const label = resolveLabel(options.modelValue());
-      if (label !== currentQuery.value) {
-        writeQuery(label, "sync");
-      }
+      if (hasValue(options.modelValue())) syncLabelFromValue(options.modelValue());
     },
   );
 
@@ -472,13 +467,10 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
       () => inputEl.form,
       () => {
         if (isOpen.value) send({ type: "DISMISS" });
-        committing = true;
-        try {
+        withCommit(() => {
           commitValue(initialValue);
           writeQuery(resolveLabel(initialValue), "reset");
-        } finally {
-          committing = false;
-        }
+        });
       },
     );
   });
@@ -520,12 +512,9 @@ export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComb
     const current = options.modelValue();
     if (text === "" && hasValue(current)) {
       clearedChoice = { value: current, label: resolveLabel(current) };
-      committing = true;
-      try {
+      withCommit(() => {
         commitValue(null);
-      } finally {
-        committing = false;
-      }
+      });
     }
     writeQuery(text, "input-change");
     const auto = autoHighlightTarget(true, text);

@@ -405,6 +405,47 @@ describe("JokiCombobox async options, status, aria-busy, unrendered chosen label
     expect(input.value).toBe("Issue 2");
   });
 
+  test("useAsyncOptions supports immediate, minLength, debounce, reload, and prevents stale pagination after cancel", async () => {
+    const calls: { query: string; page: number; signal: AbortSignal; defer: ReturnType<typeof deferred<{ items: IssueItem[]; hasMore: boolean }>> }[] = [];
+    const load: AsyncOptionsLoader<IssueItem> = (query, { signal, page }) => {
+      const defer = deferred<{ items: IssueItem[]; hasMore: boolean }>();
+      calls.push({ query, page, signal, defer });
+      return defer.promise;
+    };
+
+    const view1 = render(AsyncIssueCombobox, { props: { load, immediate: true, debounce: 10, minLength: 2 } });
+    const input1 = within(view1.container).getByRole<HTMLInputElement>("combobox", { name: "Parent issue" });
+    expect(calls).toHaveLength(0);
+    await userEvent.type(input1, "a");
+    expect(calls).toHaveLength(0);
+    await userEvent.type(input1, "b");
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.query).toBe("ab");
+    view1.unmount();
+
+    calls.length = 0;
+    const view2 = render(AsyncIssueCombobox, { props: { load, immediate: true, debounce: 0, minLength: 0 } });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.defer.resolve({ items: [{ value: "JOKI-1", label: "Issue 1" }], hasMore: true });
+
+    const input2 = within(view2.container).getByRole<HTMLInputElement>("combobox", { name: "Parent issue" });
+    await userEvent.type(input2, "x");
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]!.query).toBe("x");
+    await userEvent.click(within(view2.container).getByRole("button", { name: "Cancel" }));
+    expect(calls[1]!.signal.aborted).toBe(true);
+
+    await userEvent.click(within(view2.container).getByRole("button", { name: "Load more" }));
+    expect(calls).toHaveLength(2);
+
+    await userEvent.click(within(view2.container).getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(calls).toHaveLength(3));
+    expect(calls[2]!.query).toBe("x");
+    expect(calls[2]!.page).toBe(0);
+    calls[2]!.defer.resolve({ items: [{ value: "JOKI-2", label: "Issue 2" }], hasMore: false });
+    await waitFor(() => expect(calls[2]!.signal.aborted).toBe(false));
+  });
+
   test("loadMore fires once per page on last option highlight and when scrolling to the bottom", async () => {
     const onLoadMore = vi.fn();
     const view = render(CountryCombobox, {

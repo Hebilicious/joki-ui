@@ -47,11 +47,6 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
     asyncOptions.setQuery(next);
   }
 }
-
-defineExpose({
-  reload: () => asyncOptions.reload(),
-  cancel: () => asyncOptions.cancel(),
-});
 </script>
 
 <template>
@@ -66,6 +61,9 @@ defineExpose({
   >
     <JokiComboboxInput aria-label="Parent issue" />
     <JokiComboboxClear aria-label="Clear">×</JokiComboboxClear>
+    <button type="button" @click="asyncOptions.reload()">Reload</button>
+    <button type="button" @click="asyncOptions.cancel()">Cancel</button>
+    <button type="button" @click="asyncOptions.loadMore()">Load more</button>
     <JokiComboboxContent class="async-panel">
       <JokiComboboxStatus />
       <JokiComboboxList class="async-list" aria-label="Parent issue">
