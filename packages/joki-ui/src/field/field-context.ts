@@ -12,6 +12,14 @@ export type ValidityKey =
   | "badInput"
   | "customError";
 
+export interface FieldState {
+  readonly disabled: boolean;
+  readonly required: boolean;
+  readonly focused: boolean;
+  readonly invalid: boolean;
+  readonly valid: boolean;
+}
+
 export interface FieldDataAttrs {
   readonly "data-disabled": "" | undefined;
   readonly "data-required": "" | undefined;
