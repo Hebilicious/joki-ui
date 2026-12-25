@@ -2,9 +2,7 @@ import type { InjectionKey } from "vue";
 import type { JokiRadioGroup } from "./use-joki-radio-group.js";
 
 export interface JokiRadioItemContext {
-  readonly value: string;
   readonly checked: () => boolean;
-  readonly disabled: () => boolean;
   readonly indicator: () => {
     readonly "data-state": "checked" | "unchecked";
     readonly "data-disabled": "" | undefined;

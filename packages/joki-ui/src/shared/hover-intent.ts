@@ -60,7 +60,7 @@ export const HOVER_PRESETS: Readonly<Record<HoverPresetName, HoverPreset>> = {
   hoverCard: HOVER_CARD_HOVER_PRESET,
 };
 
-export type MaybeGetter<Value> = Value | (() => Value);
+type MaybeGetter<Value> = Value | (() => Value);
 
 function readValue<Value>(value: MaybeGetter<Value>): Value {
   return typeof value === "function" ? (value as () => Value)() : value;
@@ -171,6 +171,24 @@ function isInsideSafeTriangle(context: SafeAreaContext, point: HoverPoint): bool
   return inside && progressing;
 }
 
+function moveInSafeArea(
+  context: SafeAreaContext,
+  event: { readonly point: HoverPoint; readonly onRest: () => void },
+  reenter: boolean,
+) {
+  if (!isInsideSafeTriangle(context, event.point)) {
+    return {
+      target: "inactive" as const,
+      context: { ...context, apex: null, target: null, last: null, onRest: null },
+    };
+  }
+  return {
+    target: "tracking" as const,
+    ...(reenter ? { reenter: true as const } : {}),
+    context: { ...context, last: event.point, onRest: event.onRest },
+  };
+}
+
 const safeAreaMachine = setup({
   schemas: {
     input: types<{ readonly restTimeout: number; readonly edgePadding: number }>(),
@@ -217,24 +235,12 @@ const safeAreaMachine = setup({
       target: ".inactive",
       context: { ...context, apex: null, target: null, last: null, onRest: null },
     }),
-    MOVE: () => ({}),
   },
   states: {
     inactive: {},
     armed: {
       on: {
-        MOVE: ({ context, event }) => {
-          if (!isInsideSafeTriangle(context, event.point)) {
-            return {
-              target: "inactive",
-              context: { ...context, apex: null, target: null, last: null, onRest: null },
-            };
-          }
-          return {
-            target: "tracking",
-            context: { ...context, last: event.point, onRest: event.onRest },
-          };
-        },
+        MOVE: ({ context, event }) => moveInSafeArea(context, event, false),
       },
     },
     tracking: {
@@ -242,28 +248,15 @@ const safeAreaMachine = setup({
         restTimeout: (args, enq) => {
           enq(args.actions.notifyRest, args);
           return {
-            target: "expired",
-            context: { ...args.context, onRest: null },
+            target: "inactive",
+            context: { ...args.context, apex: null, target: null, last: null, onRest: null },
           };
         },
       },
       on: {
-        MOVE: ({ context, event }) => {
-          if (!isInsideSafeTriangle(context, event.point)) {
-            return {
-              target: "inactive",
-              context: { ...context, apex: null, target: null, last: null, onRest: null },
-            };
-          }
-          return {
-            target: "tracking",
-            reenter: true,
-            context: { ...context, last: event.point, onRest: event.onRest },
-          };
-        },
+        MOVE: ({ context, event }) => moveInSafeArea(context, event, true),
       },
     },
-    expired: {},
   },
 });
 
@@ -276,6 +269,11 @@ export function createSafeArea(options?: SafeAreaOptions) {
   });
   actor.start();
 
+  const isActive = (): boolean => {
+    const snapshot = actor.getSnapshot();
+    return snapshot.matches("armed") || snapshot.matches("tracking");
+  };
+
   return {
     start(point: HoverPoint, popup: HoverRectTarget, along: SafeAreaAxis = "x"): void {
       actor.send({ type: "START", point, popup, along });
@@ -283,11 +281,9 @@ export function createSafeArea(options?: SafeAreaOptions) {
     stop(): void {
       actor.send({ type: "STOP" });
     },
-    active: (): boolean => {
-      const snapshot = actor.getSnapshot();
-      return snapshot.matches("armed") || snapshot.matches("tracking");
-    },
+    active: isActive,
     contains(point: HoverPoint, onRest: () => void): boolean {
+      if (!isActive()) return false;
       actor.send({ type: "MOVE", point, onRest });
       return actor.getSnapshot().matches("tracking");
     },
@@ -305,95 +301,49 @@ export interface HoverWarmGroupOptions {
   readonly now?: () => number;
 }
 
-interface WarmGroupContext {
-  readonly member: HoverWarmGroupMember | null;
-  readonly closedAt: number | null;
-}
-
-const warmGroupMachine = setup({
-  schemas: {
-    context: types<WarmGroupContext>(),
-    events: {
-      ACTIVATE: types<{ readonly member: HoverWarmGroupMember }>(),
-      DEACTIVATE: types<{ readonly member: HoverWarmGroupMember; readonly at: number }>(),
-      REMOVE: types<{ readonly member: HoverWarmGroupMember }>(),
-      RESET: types<{}>(),
-    },
-  },
-}).createMachine({
-  id: "hoverWarmGroup" as const,
-  initial: "cold",
-  context: () => ({ member: null, closedAt: null }),
-  on: {
-    ACTIVATE: ({ event }) => ({
-      target: ".active",
-      context: { member: event.member, closedAt: null },
-    }),
-    RESET: () => ({
-      target: ".cold",
-      context: { member: null, closedAt: null },
-    }),
-    DEACTIVATE: () => ({}),
-    REMOVE: () => ({}),
-  },
-  states: {
-    cold: {},
-    active: {
-      on: {
-        DEACTIVATE: ({ context, event }) =>
-          context.member === event.member
-            ? { target: "cooldown", context: { member: null, closedAt: event.at } }
-            : {},
-        REMOVE: ({ context, event }) =>
-          context.member === event.member
-            ? { target: "cold", context: { member: null, closedAt: null } }
-            : {},
-      },
-    },
-    cooldown: {},
-  },
-});
+type WarmGroupState =
+  | { readonly kind: "cold" }
+  | { readonly kind: "active"; readonly member: HoverWarmGroupMember }
+  | { readonly kind: "cooldown"; readonly closedAt: number };
 
 export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
   const windowMs = options?.windowMs ?? HOVER_WARM_WINDOW_MS;
   const now = options?.now ?? (() => performance.now());
-  const actor = createActor(warmGroupMachine);
-  actor.start();
+  let state: WarmGroupState = { kind: "cold" };
 
-  const isWarm = (): boolean => {
-    const snapshot = actor.getSnapshot();
-    if (snapshot.matches("active")) return true;
-    return snapshot.matches("cooldown") && snapshot.context.closedAt !== null && now() - snapshot.context.closedAt < windowMs;
-  };
+  const isWarm = (): boolean =>
+    state.kind === "active" || (state.kind === "cooldown" && now() - state.closedAt < windowMs);
 
   return {
     isWarm,
     resolveDelay: (delay: number): number => (isWarm() ? 0 : delay),
     activate(member: HoverWarmGroupMember): boolean {
       const warm = isWarm();
-      const snapshot = actor.getSnapshot();
-      const previous = snapshot.matches("active") ? snapshot.context.member : null;
-      actor.send({ type: "ACTIVATE", member });
-      if (previous !== null && previous !== member) {
+      const previous = state.kind === "active" ? state.member : undefined;
+      state = { kind: "active", member };
+      if (previous !== undefined && previous !== member) {
         previous.close();
       }
       return warm;
     },
     deactivate(member: HoverWarmGroupMember): void {
-      actor.send({ type: "DEACTIVATE", member, at: now() });
+      if (state.kind !== "active" || state.member !== member) return;
+      state = { kind: "cooldown", closedAt: now() };
     },
     remove(member: HoverWarmGroupMember): void {
-      actor.send({ type: "REMOVE", member });
+      if (state.kind === "active" && state.member === member) {
+        state = { kind: "cold" };
+      }
     },
     reset(): void {
-      actor.send({ type: "RESET" });
+      state = { kind: "cold" };
     },
   };
 }
 
 export type HoverWarmGroup = ReturnType<typeof createHoverWarmGroup>;
 
-export const defaultHoverWarmGroup: HoverWarmGroup = createHoverWarmGroup();
+export const defaultHoverWarmGroup: HoverWarmGroup = /* @__PURE__ */ createHoverWarmGroup();
 
 export type HoverOpener = "hover" | "focus" | "external";
 
@@ -413,7 +363,7 @@ interface ActiveCorridor {
   readonly contains: (point: HoverPoint) => boolean;
 }
 
-export interface HoverIntentMachineInput {
+interface HoverIntentMachineInput {
   readonly open: (by: Exclude<HoverOpener, "external">) => void;
   readonly close: (reason: HoverCloseDetails["reason"]) => void;
   readonly syncWarmOpen?: () => void;
@@ -467,7 +417,24 @@ const watchCorridorActor = createCallbackLogic<
   return () => bridge.doc.removeEventListener("pointermove", onPointerMove);
 });
 
-export const hoverIntentMachine = setup({
+function leaveWhileOpen(
+  context: HoverIntentMachineContext,
+  event: { readonly point?: HoverPoint | undefined; readonly closeDelay: number },
+  closeHoverLeave: () => void,
+) {
+  if (context.opener !== "hover" || !context.input.canCloseOnHover()) return {};
+  const bridge = event.point ? (context.input.createBridge?.(event.point) ?? null) : null;
+  if (bridge !== null) {
+    return { target: "bridging" as const, context: { ...context, closeDelay: event.closeDelay, bridge } };
+  }
+  if (event.closeDelay <= 0) {
+    closeHoverLeave();
+    return { target: "idle" as const, context: { ...context, opener: null, closeDelay: 0, bridge: null } };
+  }
+  return { target: "closing" as const, context: { ...context, closeDelay: event.closeDelay, bridge: null } };
+}
+
+const hoverIntentMachine = setup({
   schemas: {
     input: types<HoverIntentMachineInput>(),
     context: types<HoverIntentMachineContext>(),
@@ -518,19 +485,6 @@ export const hoverIntentMachine = setup({
     closeDelay: 0,
     bridge: null,
   }),
-  on: {
-    ENTER_TRIGGER: () => ({}),
-    LEAVE_TRIGGER: () => ({}),
-    ENTER_CONTENT: () => ({}),
-    LEAVE_CONTENT: () => ({}),
-    CORRIDOR_EXIT: () => ({}),
-    FOCUS: () => ({}),
-    BLUR: () => ({}),
-    CLOSE: () => ({}),
-    SYNC_OPEN: () => ({}),
-    SYNC_CLOSE: () => ({}),
-    CLEAR: () => ({}),
-  },
   states: {
     idle: {
       on: {
@@ -648,32 +602,13 @@ export const hoverIntentMachine = setup({
     },
     open: {
       on: {
+        SYNC_OPEN: () => ({}),
         FOCUS: ({ context }) =>
           context.opener === "hover" ? { context: { ...context, opener: "focus" } } : {},
-        LEAVE_TRIGGER: (args, enq) => {
-          if (args.context.opener !== "hover" || !args.context.input.canCloseOnHover()) return {};
-          const bridge = args.event.point ? (args.context.input.createBridge?.(args.event.point) ?? null) : null;
-          if (bridge !== null) {
-            return { target: "bridging", context: { ...args.context, closeDelay: args.event.closeDelay, bridge } };
-          }
-          if (args.event.closeDelay <= 0) {
-            enq(args.actions.closeHoverLeave, args);
-            return { target: "idle", context: { ...args.context, opener: null, closeDelay: 0, bridge: null } };
-          }
-          return { target: "closing", context: { ...args.context, closeDelay: args.event.closeDelay, bridge: null } };
-        },
-        LEAVE_CONTENT: (args, enq) => {
-          if (args.context.opener !== "hover" || !args.context.input.canCloseOnHover()) return {};
-          const bridge = args.event.point ? (args.context.input.createBridge?.(args.event.point) ?? null) : null;
-          if (bridge !== null) {
-            return { target: "bridging", context: { ...args.context, closeDelay: args.event.closeDelay, bridge } };
-          }
-          if (args.event.closeDelay <= 0) {
-            enq(args.actions.closeHoverLeave, args);
-            return { target: "idle", context: { ...args.context, opener: null, closeDelay: 0, bridge: null } };
-          }
-          return { target: "closing", context: { ...args.context, closeDelay: args.event.closeDelay, bridge: null } };
-        },
+        LEAVE_TRIGGER: (args, enq) =>
+          leaveWhileOpen(args.context, args.event, () => enq(args.actions.closeHoverLeave, args)),
+        LEAVE_CONTENT: (args, enq) =>
+          leaveWhileOpen(args.context, args.event, () => enq(args.actions.closeHoverLeave, args)),
         BLUR: (args, enq) => {
           if (args.context.opener !== "focus") return {};
           enq(args.actions.closeFocusLeave, args);

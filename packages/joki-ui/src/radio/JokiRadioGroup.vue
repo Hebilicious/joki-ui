@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { RADIO_GROUP } from "./radio-context.js";
 import { useJokiRadioGroup } from "./use-joki-radio-group.js";
@@ -35,7 +35,6 @@ const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
 
 const root = useTemplateRef<HTMLElement>("root");
 const group = useJokiRadioGroup({
-  id: `joki-radio-${useId()}`,
   root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,

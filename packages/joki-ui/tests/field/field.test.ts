@@ -2,11 +2,11 @@ import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-t
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
+import { JokiFieldLegend } from "../../src/index.js";
 import FaceField from "./fixtures/FaceField.vue";
 import FieldForm from "./fixtures/FieldForm.vue";
 import FieldSetFixture from "./fixtures/FieldSetFixture.vue";
 import NativeInputsField from "./fixtures/NativeInputsField.vue";
-import OrphanLegend from "./fixtures/OrphanLegend.vue";
 import SelectInField from "./fixtures/SelectInField.vue";
 import SsrFieldFixture from "./fixtures/SsrFieldFixture.vue";
 
@@ -296,7 +296,7 @@ describe("JokiFieldSet", () => {
   });
 
   test("JokiFieldLegend throws when used outside JokiFieldSet", () => {
-    expect(() => render(OrphanLegend)).toThrow("<JokiFieldLegend> must be used inside <JokiFieldSet>");
+    expect(() => render(JokiFieldLegend)).toThrow("<JokiFieldLegend> must be used inside <JokiFieldSet>");
   });
 });
 

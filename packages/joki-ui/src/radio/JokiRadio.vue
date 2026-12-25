@@ -64,11 +64,7 @@ watch(
 );
 
 provideFamily(RADIO_ITEM, {
-  get value() {
-    return props.value;
-  },
   checked: isChecked,
-  disabled: isDisabled,
   indicator: () => group.indicator(() => props.value, () => props.disabled),
 });
 

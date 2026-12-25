@@ -24,29 +24,14 @@ export type ToggleDataState = "checked" | "unchecked" | "indeterminate";
 
 let labelIdCounter = 0;
 
-export function checkedDataState(checked: CheckedState): ToggleDataState {
+function checkedDataState(checked: CheckedState): ToggleDataState {
   if (checked === "indeterminate") return "indeterminate";
   return checked ? "checked" : "unchecked";
 }
 
-export function ariaCheckedValue(checked: CheckedState): "true" | "false" | "mixed" {
+function ariaCheckedValue(checked: CheckedState): "true" | "false" | "mixed" {
   if (checked === "indeterminate") return "mixed";
   return checked ? "true" : "false";
-}
-
-function labelsOf(el: HTMLElement): HTMLLabelElement[] {
-  const labels: HTMLLabelElement[] = [];
-  const ancestor = el.closest("label");
-  if (ancestor?.control === el) labels.push(ancestor);
-  if (el.id) {
-    const root = el.getRootNode();
-    if (root instanceof Document || root instanceof ShadowRoot) {
-      for (const label of root.querySelectorAll<HTMLLabelElement>(`label[for="${CSS.escape(el.id)}"]`)) {
-        if (label !== ancestor && label.control === el) labels.push(label);
-      }
-    }
-  }
-  return labels.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 }
 
 function syncNonLabelableLabels(control: HTMLElement, input: HTMLInputElement): () => void {
@@ -60,7 +45,7 @@ function syncNonLabelableLabels(control: HTMLElement, input: HTMLInputElement): 
       written = undefined;
       return;
     }
-    const labels = labelsOf(input);
+    const labels = [...(input.labels ?? [])];
     for (const label of labels) {
       if (!label.id) label.id = `joki-label-${++labelIdCounter}`;
     }

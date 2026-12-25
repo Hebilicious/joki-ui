@@ -18,6 +18,17 @@ export interface RadioModelContext {
   readonly focused: EnabledRadio | undefined;
 }
 
+function stepFocus(context: RadioModelContext, step: 1 | -1) {
+  const next = stepRadio(context.focused!, step);
+  return {
+    context: {
+      ...context,
+      focused: next,
+      chosen: context.readonly ? context.chosen : next,
+    },
+  };
+}
+
 export const radioModel = setup({
   schemas: {
     input: types<RadioModelInput>(),
@@ -64,46 +75,10 @@ export const radioModel = setup({
     outside: {},
     focused: {
       on: {
-        ARROW_DOWN: ({ context }) => {
-          const next = stepRadio(context.focused!, 1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_RIGHT: ({ context }) => {
-          const next = stepRadio(context.focused!, 1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_UP: ({ context }) => {
-          const next = stepRadio(context.focused!, -1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
-        ARROW_LEFT: ({ context }) => {
-          const next = stepRadio(context.focused!, -1);
-          return {
-            context: {
-              ...context,
-              focused: next,
-              chosen: context.readonly ? context.chosen : next,
-            },
-          };
-        },
+        ARROW_DOWN: ({ context }) => stepFocus(context, 1),
+        ARROW_RIGHT: ({ context }) => stepFocus(context, 1),
+        ARROW_UP: ({ context }) => stepFocus(context, -1),
+        ARROW_LEFT: ({ context }) => stepFocus(context, -1),
         SPACE: ({ context }) => ({
           context: {
             ...context,

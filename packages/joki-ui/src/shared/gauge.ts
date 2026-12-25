@@ -38,7 +38,7 @@ export interface GaugeOptions<Value extends number | null = number | null> {
   readonly getValueLabel?: ((value: Value, details: GaugeLabelDetails<Value>) => string) | undefined;
 }
 
-export interface GaugeSettings<Value extends number | null = number | null> {
+interface GaugeSettings<Value extends number | null = number | null> {
   readonly min: number;
   readonly max: number;
   readonly format: GaugeFormat | undefined;
@@ -47,7 +47,7 @@ export interface GaugeSettings<Value extends number | null = number | null> {
   readonly getValueLabel: ((value: Value, details: GaugeLabelDetails<Value>) => string) | undefined;
 }
 
-export interface GaugeAriaAttributes {
+interface GaugeAriaAttributes {
   readonly "aria-valuemin": string;
   readonly "aria-valuemax": string;
   readonly "aria-valuenow": string | undefined;
@@ -106,53 +106,27 @@ export function resolvePageLocale(el?: Element | null): string | undefined {
   return toLocale(navigator.languages?.[0] ?? navigator.language);
 }
 
-export function resolveGaugeLocale(locale: string | undefined, pageLocale: string | null | undefined): string {
-  return locale ?? pageLocale ?? "en-US";
-}
-
-export function numberFormatter(locale: string, options: Intl.NumberFormatOptions = {}): Intl.NumberFormat {
+export function formatGaugeValue<Value extends number | null>(
+  value: Value,
+  settings: GaugeSettings<Value>,
+): string {
+  if (value === null || !Number.isFinite(value)) return "";
+  const { format, min, max } = settings;
+  if (typeof format === "function") return format(value);
+  const locale = settings.locale ?? settings.pageLocale ?? "en-US";
+  const isPercent = format === undefined || format.style === "percent";
+  const options: Intl.NumberFormatOptions = isPercent ? (format ?? { style: "percent" }) : format;
+  const formattedValue = isPercent ? percentBetween(value, min, max) / 100 : value;
   const key = `${locale}|${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
   if (formatter === undefined) {
     formatter = new Intl.NumberFormat(locale, options);
     formatters.set(key, formatter);
   }
-  return formatter;
+  return formatter.format(formattedValue);
 }
 
-export function formatGaugeNumber(value: number | null, locale: string, format?: GaugeFormat): string {
-  if (value === null || !Number.isFinite(value)) return "";
-  if (typeof format === "function") return format(value);
-  const formatter = numberFormatter(locale, format);
-  const text = formatter.format(value);
-  if (value < 0 && !formatter.formatToParts(value).some((part) => part.type === "integer")) {
-    const parts = formatter.formatToParts(-3);
-    const signIndex = parts.findIndex((part) => part.type === "minusSign");
-    if (signIndex >= 0) {
-      return `${parts
-        .slice(0, signIndex + 1)
-        .map((part) => part.value)
-        .join("")}${text}`;
-    }
-  }
-  return text;
-}
-
-export function formatGaugeValue<Value extends number | null>(
-  value: Value,
-  settings: GaugeSettings<Value>,
-): string {
-  if (value === null) return "";
-  const { format, min, max } = settings;
-  const locale = resolveGaugeLocale(settings.locale, settings.pageLocale);
-  if (typeof format === "function") return format(value);
-  if (format !== undefined && format.style !== "percent") {
-    return formatGaugeNumber(value, locale, format);
-  }
-  return formatGaugeNumber(percentBetween(value, min, max) / 100, locale, format ?? { style: "percent" });
-}
-
-export function gaugeValueText<Value extends number | null>(
+function gaugeValueText<Value extends number | null>(
   value: Value,
   settings: GaugeSettings<Value>,
 ): string | undefined {

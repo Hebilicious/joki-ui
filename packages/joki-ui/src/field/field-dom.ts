@@ -8,12 +8,10 @@
  * - first-invalid-control focus claiming on form submission
  * - script value write interception (`watchValue`)
  */
-import { isFormAssociated as isFormAssociatedElement, isLabelable, watchFieldsetDisabled } from "../shared/form.js";
+import { isFormAssociated } from "../shared/form.js";
 import type { ValidityKey } from "./field-context.js";
 
-export { isLabelable, watchFieldsetDisabled as watchFieldsets };
-
-export const VALIDITY_KEYS: readonly ValidityKey[] = [
+const VALIDITY_KEYS: readonly ValidityKey[] = [
   "valueMissing",
   "typeMismatch",
   "patternMismatch",
@@ -43,7 +41,7 @@ export function holdFieldRoot(el: HTMLElement): () => void {
   };
 }
 
-export function fieldOf(el: HTMLElement): HTMLElement | null {
+function fieldOf(el: HTMLElement): HTMLElement | null {
   for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
     if (fieldRoots.has(node)) return node;
   }
@@ -58,11 +56,7 @@ interface ValidatingElement extends HTMLElement {
   readonly type?: string;
 }
 
-function isFormAssociated(el: Element): el is ValidatingElement {
-  return isFormAssociatedElement(el);
-}
-
-export function isValidatingControl(el: Element): el is ValidatingElement {
+function isValidatingControl(el: Element): el is ValidatingElement {
   return (
     el instanceof HTMLInputElement ||
     el instanceof HTMLSelectElement ||

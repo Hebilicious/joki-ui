@@ -8,22 +8,20 @@ import JokiFieldLabel from "../../../src/field/JokiFieldLabel.vue";
 
 const props = withDefaults(
   defineProps<{
-    readonly showLate?: boolean;
     readonly outsideMatch?: boolean;
     readonly showOutsideChild?: boolean;
-    readonly nativeInvalid?: boolean | undefined;
   }>(),
-  { showLate: false, outsideMatch: false, showOutsideChild: false, nativeInvalid: undefined },
+  { outsideMatch: false, showOutsideChild: false },
 );
 
-const late = shallowRef(props.showLate);
+const late = shallowRef(false);
 const bio = shallowRef("");
 </script>
 
 <template>
   <div>
     <form data-testid="native-form" @submit.prevent>
-      <JokiField name="displayName" :invalid="props.nativeInvalid">
+      <JokiField name="displayName">
         <JokiFieldLabel>Display name</JokiFieldLabel>
         <input type="text" required aria-describedby="extra-hint" />
         <span id="extra-hint">Extra hint.</span>

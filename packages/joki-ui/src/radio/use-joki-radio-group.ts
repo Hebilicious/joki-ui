@@ -8,7 +8,6 @@
    Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, onMounted, onScopeDispose, shallowRef, watch, type ShallowRef } from "vue";
 import {
   HIDDEN_INPUT_STYLE,
@@ -21,10 +20,8 @@ import {
 } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
-import { radioMachine } from "./radio-machine.js";
 
 export interface JokiRadioGroupOptions {
-  readonly id: string;
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly modelValue: () => string | null | undefined;
   readonly defaultValue: () => string | null | undefined;
@@ -57,16 +54,12 @@ function isNativeButton(el: EventTarget | null): el is HTMLButtonElement {
 }
 
 export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
-  const actor = useActorRef(radioMachine);
-  const focused = useSelector(actor, (snapshot) => snapshot.context.focused);
-  const beforeMount = useSelector(actor, (snapshot) => snapshot.matches("beforeMount"));
+  const mounted = shallowRef(false);
+  const focused = shallowRef<string | undefined>(undefined);
   let disposed = false;
   onScopeDispose(() => {
     disposed = true;
   });
-  const send = (event: Parameters<typeof actor.send>[0]) => {
-    if (!disposed) actor.send(event);
-  };
 
   const initial = shallowRef<string | null>(options.modelValue() ?? options.defaultValue() ?? null);
   const internalValue = shallowRef<string | null>(initial.value);
@@ -101,14 +94,14 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   const hasCheckedRadio = computed(() => {
     const current = value.value;
     if (current === null) return false;
-    if (beforeMount.value) return true;
+    if (!mounted.value) return true;
     return radios.value.some((entry) => !isItemDisabled(entry) && entry.value() === current);
   });
 
   const tabStop = computed<string | undefined>(() => {
     if (groupDisabled.value) return undefined;
     const current = value.value;
-    if (beforeMount.value && focused.value === undefined && current !== null && !hasRadio(current)) {
+    if (!mounted.value && focused.value === undefined && current !== null && !hasRadio(current)) {
       return current;
     }
     const candidates = radios.value.map((entry) => ({
@@ -219,7 +212,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
   }
 
   onMounted(() => {
-    send({ type: "MOUNT" });
+    mounted.value = true;
     const root = options.root.value;
     const cleanups: (() => void)[] = [];
     if (root !== null) {
@@ -243,8 +236,6 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     value: () => value.value,
     initial: () => initial.value,
     disabled: () => groupDisabled.value,
-    readonly: options.readonly,
-    required: options.required,
     focus,
     registerRadio(radio: JokiRadioOptions): void {
       const entry: RegisteredRadio = {
@@ -274,7 +265,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
           if (event.target === options.root.value) focus();
         },
         onFocusout: (event: FocusEvent) => {
-          if (radioOf(event.relatedTarget) === undefined) send({ type: "LEAVE" });
+          if (radioOf(event.relatedTarget) === undefined) focused.value = undefined;
         },
       };
     },
@@ -301,7 +292,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
           if (disabled) event.preventDefault();
         },
         onFocus: () => {
-          if (!disabled) send({ type: "FOCUS", value: radio.value() });
+          if (!disabled) focused.value = radio.value();
         },
         onClick: () => {
           if (!disabled) select(radio.value());

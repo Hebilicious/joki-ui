@@ -5,13 +5,12 @@
  * https://github.com/vercel-labs/ui (commit c4d98a8)
  */
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
-import { watchFormReset } from "../shared/form.js";
+import { isLabelable, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import type {
   FieldContext,
   FieldControlAttrs,
   FieldControlAttrsOptions,
   FieldDataAttrs,
-  FieldState,
   ValidityKey,
 } from "./field-context.js";
 import {
@@ -21,13 +20,11 @@ import {
   findControl,
   holdFieldRoot,
   invalidFocusClaimed,
-  isLabelable,
   isRequiredControl,
   readControlsValidity,
   VALID_STATE,
   validityEquals,
   watchControlValue,
-  watchFieldsets,
   type FieldValidity,
 } from "./field-dom.js";
 
@@ -78,14 +75,6 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
   const isValid = computed(
     () => options.invalid() === undefined && isShown.value && !isBad.value && !hasForcedError.value,
   );
-
-  const state = computed<FieldState>(() => ({
-    disabled: isDisabled.value,
-    required: required.value,
-    focused: focused.value,
-    invalid: isInvalid.value,
-    valid: isValid.value,
-  }));
 
   const dataAttrs = computed<FieldDataAttrs>(() => ({
     "data-disabled": isDisabled.value ? "" : undefined,
@@ -441,7 +430,7 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     doc.addEventListener("input", onInputOrChange);
     doc.addEventListener("change", onInputOrChange);
 
-    const stopFieldsets = watchFieldsets(root, (disabled) => {
+    const stopFieldsets = watchFieldsetDisabled(root, (disabled) => {
       domDisabled.value = disabled;
     });
 
@@ -490,7 +479,6 @@ export function useJokiField(options: JokiFieldOptions): FieldContext {
     valid: () => isValid.value,
     required: () => required.value,
     focused: () => focused.value,
-    state: () => state.value,
     dataAttrs: () => dataAttrs.value,
     describedBy: () => describedBy.value,
     labelFor: () => labelFor.value,

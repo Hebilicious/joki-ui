@@ -26,7 +26,6 @@ const props = withDefaults(
 );
 
 const email = shallowRef("");
-const submitted = shallowRef(0);
 
 function setValidEmail(): void {
   email.value = "ada@example.com";
@@ -35,14 +34,10 @@ function setValidEmail(): void {
 function setInvalidEmail(): void {
   email.value = "not-an-email";
 }
-
-function onSubmit(): void {
-  submitted.value += 1;
-}
 </script>
 
 <template>
-  <form @submit.prevent="onSubmit">
+  <form @submit.prevent>
     <JokiField
       data-testid="email-field"
       name="email"
@@ -82,6 +77,5 @@ function onSubmit(): void {
     <button type="reset">Reset</button>
     <button type="button" @click="setValidEmail">Set valid email</button>
     <button type="button" @click="setInvalidEmail">Set invalid email</button>
-    <output data-testid="submitted">{{ submitted }}</output>
   </form>
 </template>

@@ -38,7 +38,6 @@ const props = withDefaults(
 const emit = defineEmits<{ change: [value: string | null]; submit: [plan: string | null] }>();
 
 const plan = shallowRef<string | null>(props.initial ?? null);
-const submitted = shallowRef<string>("");
 
 function onUpdate(next: string | null): void {
   emit("change", next);
@@ -49,9 +48,7 @@ function onSubmit(event: SubmitEvent): void {
   event.preventDefault();
   const form = event.currentTarget as HTMLFormElement;
   const value = props.name ? new FormData(form).get(props.name) : null;
-  const str = typeof value === "string" ? value : null;
-  submitted.value = str ?? "";
-  emit("submit", str);
+  emit("submit", typeof value === "string" ? value : null);
 }
 </script>
 
@@ -101,7 +98,5 @@ function onSubmit(event: SubmitEvent): void {
       <button type="reset">Reset</button>
     </form>
     <button type="button">After</button>
-    <output data-testid="value">{{ plan ?? "" }}</output>
-    <output data-testid="submitted">{{ submitted }}</output>
   </div>
 </template>

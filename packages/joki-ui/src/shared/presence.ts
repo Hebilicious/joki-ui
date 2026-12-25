@@ -16,7 +16,7 @@ import { createCallbackLogic, setup, types } from "xstate";
 export type PresenceStatus = "closed" | "open" | "closing";
 export type PresenceDataState = "open" | "closed";
 
-export interface PresenceMachineInput {
+interface PresenceMachineInput {
   readonly initialOpen: boolean;
   readonly getElement: () => HTMLElement | null;
   readonly onExitComplete: () => void;
@@ -173,7 +173,7 @@ const waitForExitActor = createCallbackLogic<
   };
 });
 
-export const presenceMachine = setup({
+const presenceMachine = setup({
   schemas: {
     input: types<PresenceMachineInput>(),
     context: types<PresenceMachineContext>(),
@@ -205,8 +205,6 @@ export const presenceMachine = setup({
         context.initialOpen ? { target: "open", context: { ...context, initialOpen: false } } : undefined,
       on: {
         OPEN: () => ({ target: "open" }),
-        CLOSE: () => ({}),
-        EXIT_COMPLETE: () => ({}),
       },
     },
     open: {
@@ -214,9 +212,7 @@ export const presenceMachine = setup({
         enq(args.actions.restoreOpenState, args);
       },
       on: {
-        OPEN: () => ({}),
         CLOSE: () => ({ target: "closing" }),
-        EXIT_COMPLETE: () => ({}),
       },
     },
     closing: {
@@ -226,7 +222,6 @@ export const presenceMachine = setup({
       },
       on: {
         OPEN: () => ({ target: "open" }),
-        CLOSE: () => ({}),
         EXIT_COMPLETE: (args, enq) => {
           enq(args.actions.onExitComplete, args);
           return { target: "closed" };

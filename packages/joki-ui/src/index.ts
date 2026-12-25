@@ -33,7 +33,6 @@ export {
   type FieldControlAttrsOptions,
   type FieldControlBinding,
   type FieldDataAttrs,
-  type FieldState,
   type ValidityKey,
 } from "./field/field-context.js";
 export { default as JokiMenu } from "./menu/JokiMenu.vue";
@@ -68,7 +67,7 @@ export type { JokiTreeItemData } from "./tree/tree-context.js";
 export type { JokiSelectItem } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
-export type { GaugeFormat, GaugeLabelDetails, GaugeOptions } from "./shared/gauge.js";
+export type { GaugeFormat, GaugeLabelDetails } from "./shared/gauge.js";
 export type { PlacementOptions, Side } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
