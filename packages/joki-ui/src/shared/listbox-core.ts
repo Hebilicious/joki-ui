@@ -15,24 +15,19 @@ export interface ListboxOption {
 }
 
 export interface ListboxCoreOptions {
-  /** The listbox element's `id`; each option's `id` is made from it. */
   readonly id: string;
   readonly options: () => readonly ListboxOption[];
-  /** The index of the active option, or -1. */
   readonly active: () => number;
-  /** Makes an enabled option the active one. */
   readonly onMove: (index: number) => void;
   /** Chooses the active option. */
-  readonly onCommit: () => void;
+  readonly onCommit: (event?: Event) => void;
   /** Reports the enabled options after they change; `activeAfterOptionsChange` says where the active option goes. */
   readonly onOptionsChange?: (enabled: readonly number[]) => void;
   /** Whether the list is shown. Defaults to always. */
   readonly shown?: () => boolean;
-  /** Whether a step past either end wraps around to the other end. Defaults to `false`. */
   readonly loop?: () => boolean;
 }
 
-/** The active option once the enabled options change: it stays while it is enabled, else the first enabled one. */
 export function activeAfterOptionsChange(active: number, enabled: readonly number[]): number {
   return enabled.includes(active) ? active : (enabled[0] ?? -1);
 }
@@ -51,19 +46,16 @@ export function useListboxCore(options: ListboxCoreOptions) {
 
   const optionId = (index: number) => `${options.id}-option-${index}`;
 
-  /** Moves the active option by a step among the enabled ones, stopping at either end unless `loop` wraps it. */
   function move(step: RovingStep): void {
     const next = rovingTarget(enabledIndexes(), options.active(), step, options.loop?.() ?? false);
     if (next !== undefined) options.onMove(next);
   }
 
-  /** The enabled option, going round from `start`, whose label starts with the text typed so far. */
   function findTyped(key: string, start: number): number | undefined {
     const labels = options.options().map((option) => (option.disabled ? null : option.label));
     return typeahead.find(key, labels, start);
   }
 
-  /** Handles arrow keys, Home, End and Enter, and says whether the key was the list's. */
   function navigate(event: KeyboardEvent): boolean {
     const step = rovingStep(event.key, "vertical", false);
     if (step !== undefined) {
@@ -73,7 +65,7 @@ export function useListboxCore(options: ListboxCoreOptions) {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      if (!isInputMethodKeydown(event)) options.onCommit();
+      if (!isInputMethodKeydown(event)) options.onCommit(event);
       return true;
     }
     return false;
@@ -97,7 +89,6 @@ export function useListboxCore(options: ListboxCoreOptions) {
     move,
     findTyped,
     navigate,
-    /** The `aria-activedescendant` of the element that keeps focus while the list is used. */
     activeDescendant: () => (shown() && options.active() >= 0 ? optionId(options.active()) : undefined),
     get listbox() {
       return { id: options.id, role: "listbox" };
@@ -117,10 +108,10 @@ export function useListboxCore(options: ListboxCoreOptions) {
         onPointermove: () => {
           if (!option?.disabled && options.active() !== index) options.onMove(index);
         },
-        onClick: () => {
+        onClick: (event: MouseEvent) => {
           if (option?.disabled) return;
           options.onMove(index);
-          options.onCommit();
+          options.onCommit(event);
         },
       };
     },

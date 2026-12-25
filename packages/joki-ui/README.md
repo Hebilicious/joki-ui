@@ -37,7 +37,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCombobox`    | `JokiComboboxInput`, `JokiComboboxTrigger`, `JokiComboboxClear`, `JokiComboboxContent`, `JokiComboboxList`, `JokiComboboxOption`, `JokiComboboxGroup`, `JokiComboboxGroupLabel`, `JokiComboboxEmpty`, `JokiComboboxStatus` | WAI-ARIA editable combobox with async listbox popup |
-| `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
+| `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandPage`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
@@ -371,8 +371,8 @@ as `options`.
 </JokiSelect>
 ```
 
-The default slot of every popup root, and of each trigger, receives `open`; `JokiCommand`'s receives `count`, and
-`JokiTabs`'s receives `value`, the selected tab's value.
+The default slot of every popup root, and of each trigger, receives `open`; `JokiCommand`'s receives `count`, `page`
+and `pages`, and `JokiTabs`'s receives `value`, the selected tab's value.
 
 ### `JokiCombobox`
 
@@ -455,39 +455,52 @@ const issues = useAsyncOptions(async (query, { signal, page }) => {
 
 A filter field over a list of results that is always shown, with no popup: a command palette, or the results of a
 site search inside a dialog. `JokiCommand` is generic over its items, `Item extends JokiCommandItemData`
-(`{ label, disabled? }`).
+(`{ label, disabled?, page? }`).
 
-| Prop / event | Type              | Default | Meaning                                                       |
-| ------------ | ----------------- | ------- | ------------------------------------------------------------- |
-| `items`      | `readonly Item[]` |         | The results the list shows, already filtered by the app       |
-| `loop`       | `boolean`         | `true`  | Whether the arrow keys wrap from the last result to the first |
-| `@select`    | `(item: Item)`    |         | A result was chosen, with Enter or a click                    |
+| Prop / event    | Type                                                                 | Default | Meaning                                                                           |
+| --------------- | -------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| `items`         | `readonly Item[]`                                                    |         | The results the list shows for the active page, already filtered by the app       |
+| `loop`          | `boolean`                                                            | `true`  | Whether the arrow keys wrap from the last result to the first                     |
+| `v-model:pages` | `readonly string[]`                                                  |         | Controlled stack of open pages, from the first opened page to the current one     |
+| `defaultPages`  | `readonly string[]`                                                  | `[]`    | Initial stack of open pages when uncontrolled                                     |
+| `@select`       | `(item: Item)`                                                       |         | A leaf result (one without a `page`) was chosen, with Enter or a click            |
+| `@pages-change` | `(pages: readonly string[], details: CommandPagesChangeDetails)`     |         | Fires before the page stack changes, with `details.reason` and `details.cancel()` |
 
-The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results it
-finds as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group.
+The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results for the
+current page as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group, and an
+optional `page` prop that opens that page instead of emitting `select` (as `item.page` does on item data).
 
 DOM focus stays in the field, a `combobox` whose `aria-activedescendant` names the highlighted result. ArrowDown and
 ArrowUp move the highlight, Home and End jump to the first and the last result, and disabled results are skipped.
-Enter chooses the highlighted result; an Enter or an Escape that ends an input method composition does nothing.
-Escape empties the field and calls `preventDefault()`; with the field already empty, Escape is left to the page, such
-as to close the dialog the command sits in. Each new `items` array highlights its first enabled result, so Enter
-chooses the best match. The pointer highlights the result it moves onto, but not when the list changes or scrolls
-under a pointer that rests on it, and a finger never highlights.
+Enter chooses the highlighted result; an Enter, Escape or Backspace that ends an input method composition does nothing.
+Choosing a command with a `page` opens that page on the stack, saves the current query, empties the field and
+highlights the best match. `Backspace` in an empty field pops the page and restores that page's text. `Escape` empties
+the field first; pressed again with an empty field on a nested page, it pops the page and restores that page's text;
+pressed at the root with an empty field, Escape is left to the page, such as to close the dialog the command sits in.
+`@pages-change` reports `details.reason` (`"item-press"`, `"back"`, `"escape-key"`, or `"imperative"`), and calling
+`details.cancel()` keeps the stack and query unchanged. `JokiCommand` exposes `push(page)`, `pop()`, and
+`setPages(pages)`. Each new `items` array or page change highlights its first enabled result, so Enter chooses the best
+match. The pointer highlights the result it moves onto, but not when the list changes or scrolls under a pointer that
+rests on it, and a finger never highlights.
 
 - `JokiCommandList` is the `listbox`; give it an `aria-label`. Each `JokiCommandItem` is an `option`, with
   `aria-selected` and `data-highlighted` on the highlighted one.
 - `JokiCommandGroup` is a `group` named by the `JokiCommandGroupLabel` inside it.
+- `JokiCommandPage` renders its slot only while its `value` is the active page (omit `value` for the root page), with
+  no wrapper element.
 - `JokiCommandEmpty` renders only while `items` is empty. Place it outside the list.
-- `JokiCommandStatus` is a polite live region with the count, `5 results` unless its slot, which receives `count`,
-  says otherwise. Keep it in the page, hidden visually if you like but not with `display: none`, so screen readers say
-  each new count.
+- `JokiCommandStatus` is a polite live region with the count (`5 results` at root, `theme: 3 results` on a nested page)
+  unless its slot, which receives `{ count, page, pages }`, says otherwise. Keep it in the page, hidden visually if you
+  like but not with `display: none`, so screen readers say each new count and page.
 
 ```vue
-<JokiCommand :items="results" @select="(result) => go(result.path)">
+<JokiCommand v-model:pages="pages" :items="results" @select="(result) => go(result.path)">
   <JokiCommandInput v-model="query" aria-label="Search" />
-  <JokiCommandStatus class="sr-only" v-slot="{ count }">{{ count }} pages found</JokiCommandStatus>
+  <JokiCommandStatus class="sr-only" v-slot="{ count, page }">
+    {{ page ? `${page}: ${count} commands` : `${count} results` }}
+  </JokiCommandStatus>
   <JokiCommandList aria-label="Results">
-    <JokiCommandItem v-for="(result, index) in results" :key="result.path" :index="index">
+    <JokiCommandItem v-for="(result, index) in results" :key="result.id" :index="index" :page="result.page">
       {{ result.label }}
     </JokiCommandItem>
   </JokiCommandList>
