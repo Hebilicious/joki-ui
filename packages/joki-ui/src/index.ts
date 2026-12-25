@@ -8,6 +8,14 @@ export { default as JokiAlertDialogContent } from "./alert-dialog/JokiAlertDialo
 export { default as JokiAlertDialogDescription } from "./alert-dialog/JokiAlertDialogDescription.vue";
 export { default as JokiAlertDialogTitle } from "./alert-dialog/JokiAlertDialogTitle.vue";
 export { default as JokiAlertDialogTrigger } from "./alert-dialog/JokiAlertDialogTrigger.vue";
+export { default as JokiAvatar } from "./avatar/JokiAvatar.vue";
+export { default as JokiAvatarFallback } from "./avatar/JokiAvatarFallback.vue";
+export { default as JokiAvatarImage } from "./avatar/JokiAvatarImage.vue";
+export type {
+  AvatarLoadingStatus,
+  AvatarLoadingStatusChangeDetails,
+  AvatarLoadingStatusChangeReason,
+} from "./avatar/avatar-machine.js";
 export { default as JokiCheckbox } from "./checkbox/JokiCheckbox.vue";
 export { default as JokiCheckboxGroup } from "./checkbox/JokiCheckboxGroup.vue";
 export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicator.vue";

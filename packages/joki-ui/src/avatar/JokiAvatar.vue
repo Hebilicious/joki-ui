@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { provideFamily } from "../shared/context.js";
+import { AVATAR } from "./avatar-context.js";
+import type { AvatarLoadingStatus, AvatarLoadingStatusChangeDetails } from "./avatar-machine.js";
+import { useJokiAvatar } from "./use-joki-avatar.js";
+
+const props = withDefaults(
+  defineProps<{
+    readonly as?: string;
+  }>(),
+  {
+    as: "span",
+  },
+);
+
+const emit = defineEmits<{
+  loadingStatusChange: [status: AvatarLoadingStatus, details: AvatarLoadingStatusChangeDetails];
+}>();
+
+const avatar = useJokiAvatar({
+  onLoadingStatusChange: (status, details) => emit("loadingStatusChange", status, details),
+});
+
+provideFamily(AVATAR, avatar);
+</script>
+
+<template>
+  <component :is="props.as" :data-state="avatar.status">
+    <slot :status="avatar.status" />
+  </component>
+</template>
