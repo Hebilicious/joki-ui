@@ -310,6 +310,26 @@ describe("JokiCheckboxGroup", () => {
     expect(formDataString()).toBe("letters=alpha");
   });
 
+  test("grouped checkboxes follow the group's external form attribute and ignore their own form prop", async () => {
+    render(UncontrolledGroupForm, { props: { externalForm: true } });
+    const lettersForm = document.getElementById("letters-form") as HTMLFormElement;
+    const otherForm = document.getElementById("other-form") as HTMLFormElement;
+    const alpha = checkboxNamed("Alpha");
+
+    expect([...new FormData(lettersForm).entries()]).toEqual([["letters", "alpha"]]);
+    expect([...new FormData(otherForm).entries()]).toEqual([]);
+    expect(lettersForm.checkValidity()).toBe(true);
+
+    await userEvent.click(alpha);
+    expect([...new FormData(lettersForm).entries()]).toEqual([]);
+    expect(lettersForm.checkValidity()).toBe(false);
+
+    lettersForm.reset();
+    await waitFor(() => expect(alpha.getAttribute("aria-checked")).toBe("true"));
+    expect([...new FormData(lettersForm).entries()]).toEqual([["letters", "alpha"]]);
+    expect(lettersForm.checkValidity()).toBe(true);
+  });
+
   test("rejected controlled group form reset keeps hidden child inputs in sync with modelValue", async () => {
     const model = ref<string[]>(["a"]);
     let ignoreUpdate = false;

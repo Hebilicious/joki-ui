@@ -589,7 +589,7 @@ render in server HTML so form submission, constraint validation, and reset work 
 | `readonly`                  | `boolean`                    | `false`      | Keeps focus and form submission while ignoring user toggles                         |
 | `required`                  | `boolean`                    | `false`      | Blocks form submission until checked                                                |
 | `name` / `value`            | `string`                     | `value="on"` | Field name and submitted value; `parent` checkboxes omit `name` and submit nothing  |
-| `form`                      | `string`                     |              | External `<form>` id association (inherited from `JokiCheckboxGroup` when grouped)  |
+| `form`                      | `string`                     |              | External `<form>` id association (ignored inside `JokiCheckboxGroup`; use the group's `form`) |
 | `parent`                    | `boolean`                    | `false`      | Reflects and toggles all enabled children in the enclosing `JokiCheckboxGroup`      |
 
 | `JokiCheckboxGroup` prop / event | Type                | Default | Meaning                                                                             |

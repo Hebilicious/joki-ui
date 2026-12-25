@@ -27,7 +27,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     /** The value submitted when checked, and the key tracked by an enclosing `JokiCheckboxGroup`. */
     readonly value?: string;
-    /** The id of a form to associate with when rendered outside that form. */
+    /** The id of a form to associate with when rendered outside that form. Ignored inside `JokiCheckboxGroup`. */
     readonly form?: string | undefined;
     /** Makes this checkbox the parent of its enclosing `JokiCheckboxGroup`, reflecting and toggling its children. */
     readonly parent?: boolean;
