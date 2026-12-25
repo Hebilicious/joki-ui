@@ -319,6 +319,22 @@ export const drawerGestureMachine = setup({
               enq(args.actions.finishSettle, args);
               return { target: "idle", context: { ...args.context, extent: args.context.size } };
             },
+            POINTER_DOWN: ({ context, event }) => ({
+              target: "active.pending",
+              context: {
+                ...context,
+                side: event.side,
+                size: event.size,
+                extent: event.size,
+                pointerId: event.pointerId,
+                originTarget: event.target,
+                originX: event.x,
+                originY: event.y,
+                originTime: event.time,
+                slop: event.slop,
+                anchorY: event.y,
+              },
+            }),
           },
         },
         dismissing: {

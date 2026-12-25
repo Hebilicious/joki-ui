@@ -386,6 +386,50 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(element.style.getPropertyValue("--joki-drawer-progress")).toBe("1");
   });
 
+  test("a second swipe started during spring-back interrupts settling and closes the drawer", async () => {
+    renderSheet({ side: "bottom" });
+    const element = await openWithTrigger();
+    const surface = within(element).getByTestId("drag-surface");
+
+    await performSwipe({
+      target: surface,
+      side: "bottom",
+      distance: 70,
+      holdBeforeUpMs: 50,
+    });
+    expect(element.getAnimations().length).toBeGreaterThan(0);
+
+    await performSwipe({
+      target: surface,
+      side: "bottom",
+      distance: 200,
+      holdBeforeUpMs: 50,
+    });
+    expect(openState()).toBe("closed");
+    await closed(element);
+  });
+
+  test("reversing direction back up before release keeps the drawer open instead of dismissing", async () => {
+    renderSheet({ side: "bottom" });
+    const element = await openWithTrigger();
+    const surface = within(element).getByTestId("drag-surface");
+    const rect = surface.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const now = performance.now();
+    const common = { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: "mouse", button: 0 };
+
+    surface.dispatchEvent(createTimedPointerEvent("pointerdown", { ...common, clientX: x, clientY: y }, now));
+    surface.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + 50 }, now + 20));
+    surface.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + 70 }, now + 40));
+    surface.dispatchEvent(createTimedPointerEvent("pointermove", { ...common, clientX: x, clientY: y + 60 }, now + 60));
+    surface.dispatchEvent(createTimedPointerEvent("pointerup", { ...common, clientX: x, clientY: y + 60 }, now + 60));
+    await nextTick();
+
+    expect(openState()).toBe("open");
+    expect(element.open).toBe(true);
+  });
+
   test("a touch swipe claims touchmove against native scrolling on the sheet and closes it", async () => {
     renderSheet({ side: "left" });
     const element = await openWithTrigger();
