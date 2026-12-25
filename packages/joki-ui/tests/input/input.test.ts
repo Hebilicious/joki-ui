@@ -554,5 +554,24 @@ describe("JokiInput controlled defaults, modifiers, late defaults, reset handler
     input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "cd" }));
     await waitFor(() => expect(input.value).toBe("DRAFT"));
     expect(screen.getByTestId("uppercased-model").textContent).toBe("DRAFT");
+
+    const locked = textbox("Locked digits");
+    locked.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(locked, "12a");
+    locked.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "a" }));
+    await nextTick();
+    expect(locked.value).toBe("12a");
+    locked.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "a" }));
+    expect(locked.value).toBe("12");
+
+    const trimmed = textbox("Trimmed name");
+    trimmed.focus();
+    trimmed.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(trimmed, "John Smith ");
+    trimmed.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: "John Smith " }));
+    await nextTick();
+    trimmed.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "John Smith " }));
+    expect(trimmed.value).toBe("John Smith ");
+    expect(screen.getByTestId("trimmed-model").textContent).toBe("John Smith");
   });
 });

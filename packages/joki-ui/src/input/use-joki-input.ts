@@ -178,15 +178,19 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
 
   function handleCompositionEnd(event: Event): void {
     const snapshot = composition.getSnapshot();
-    const { composedValue, deferredModelSync } = snapshot.context;
+    const { composedValue, hadInput, deferredModelSync } = snapshot.context;
     composition.send({ type: "END" });
     const el = options.element.value;
     if (el === null) return;
     const next = el.value;
     if (composedValue !== null && next === composedValue) {
-      if (deferredModelSync && isControlled()) {
+      if (isControlled() && (deferredModelSync || hadInput)) {
         const controlled = options.modelValue()!;
-        if (el.value !== controlled) {
+        const preservesTrimmed =
+          Boolean(options.modelModifiers()?.trim) &&
+          el.ownerDocument.activeElement === el &&
+          el.value.trim() === controlled;
+        if (!preservesTrimmed && el.value !== controlled) {
           withWriting(() => writeTextValue(el, controlled));
           localValue.value = controlled;
         }

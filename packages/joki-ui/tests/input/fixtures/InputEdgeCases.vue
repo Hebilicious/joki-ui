@@ -79,5 +79,9 @@ function clearLate(): void {
       <button type="button" @click="uppercased = 'DRAFT'">Load external draft</button>
       <output data-testid="uppercased-model">{{ uppercased }}</output>
     </div>
+
+    <div>
+      <JokiInput model-value="12" aria-label="Locked digits" />
+    </div>
   </div>
 </template>
