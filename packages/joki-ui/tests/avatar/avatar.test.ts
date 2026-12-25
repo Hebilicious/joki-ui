@@ -217,10 +217,14 @@ describe("JokiAvatar", () => {
         src: `/__joki-avatar/ada.png?gate=${gate}`,
         alt: "Katherine Johnson",
         initials: "KJ",
-        delay: 0,
+        delay: 600,
         showFallback: true,
       },
     });
+    await nextTick();
+    expect(document.querySelector(".avatar-fallback")).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(600);
     await nextTick();
     expect(screen.getByText("KJ")).toBeTruthy();
 
