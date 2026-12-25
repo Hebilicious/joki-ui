@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { useFamily } from "../shared/context.js";
+import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
+import type { NavigationMenuOpener } from "./navigation-menu-machine.js";
+
+const props = withDefaults(
+  defineProps<{
+    readonly disabled?: boolean;
+    readonly as?: string;
+  }>(),
+  { disabled: false, as: "button" },
+);
+
+const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuTrigger", "JokiNavigationMenu");
+const item = useFamily(NAVIGATION_MENU_ITEM, "JokiNavigationMenuTrigger", "JokiNavigationMenuItem");
+if (item.menuId !== menu.id) {
+  throw new Error("<JokiNavigationMenuTrigger> must be used inside <JokiNavigationMenuItem>");
+}
+
+const triggerRef = useTemplateRef<HTMLElement>("trigger");
+const itemValue = computed(() => item.value());
+const isOpen = computed(() => menu.value.value === itemValue.value);
+const controlsVisible = computed(() => isOpen.value || menu.presentContents.value.has(itemValue.value));
+
+let lastPointerType: string | null = null;
+
+watch(
+  [itemValue, triggerRef],
+  ([key, el], previous) => {
+    const prevKey = previous?.[0];
+    if (prevKey !== undefined && prevKey !== key) {
+      menu.registerTrigger(prevKey, null, () => props.disabled);
+    }
+    menu.registerTrigger(key, el, () => props.disabled);
+  },
+  { immediate: true, flush: "sync" },
+);
+
+onBeforeUnmount(() => {
+  menu.registerTrigger(itemValue.value, null, () => props.disabled);
+});
+
+function onPointerDown(event: PointerEvent): void {
+  lastPointerType = event.pointerType;
+}
+
+function onClick(event: MouseEvent): void {
+  if (props.disabled) return;
+  const by: Exclude<NavigationMenuOpener, "hover" | "imperative"> =
+    event.detail === 0 && lastPointerType === null
+      ? "keyboard"
+      : lastPointerType === "touch"
+        ? "touch"
+        : "pointer";
+  lastPointerType = null;
+  menu.onTriggerPress(itemValue.value, by, event);
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Enter" || event.key === " ") {
+    lastPointerType = null;
+    if (props.as !== "button" && !props.disabled) {
+      event.preventDefault();
+      menu.onTriggerPress(itemValue.value, "keyboard", event);
+      return;
+    }
+  }
+  menu.onTriggerKeydown(itemValue.value, event);
+}
+
+defineExpose({ focus: () => triggerRef.value?.focus() });
+</script>
+
+<template>
+  <component
+    :is="props.as"
+    ref="trigger"
+    :id="menu.triggerId(itemValue)"
+    :type="props.as === 'button' ? 'button' : undefined"
+    :aria-expanded="String(isOpen)"
+    :aria-controls="controlsVisible ? menu.contentId(itemValue) : undefined"
+    :disabled="props.as === 'button' && props.disabled ? true : undefined"
+    :aria-disabled="props.as !== 'button' && props.disabled ? 'true' : undefined"
+    :data-disabled="props.disabled ? '' : undefined"
+    :data-state="isOpen ? 'open' : 'closed'"
+    @pointerdown="onPointerDown"
+    @pointerenter="(event: PointerEvent) => menu.onTriggerPointerEnter(itemValue, event, props.disabled)"
+    @pointermove="(event: PointerEvent) => menu.onTriggerPointerMove(itemValue, event, props.disabled)"
+    @pointerleave="(event: PointerEvent) => menu.onTriggerPointerLeave(itemValue, event)"
+    @click="onClick"
+    @keydown="onKeydown"
+  >
+    <slot :open="isOpen" :disabled="props.disabled" />
+  </component>
+</template>

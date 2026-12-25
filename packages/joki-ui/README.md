@@ -31,9 +31,10 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
-| `JokiHoverCard`   | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
-| `JokiMenu`        | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
-| `JokiSelect`      | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
+| `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
+| `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`                                                                                           | WAI-ARIA menu button                            |
+| `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
+| `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
@@ -224,6 +225,50 @@ A disabled item stays focusable and carries `aria-disabled`.
 
 A context menu has no trigger: open it with `v-model:open`, pass the pointer position as `anchor` (any object with
 `getBoundingClientRect()`), and the element focus should return to as `returnFocus`.
+
+### `JokiNavigationMenu`
+
+Site navigation with dropdown panels on the WAI-ARIA disclosure navigation pattern (`<nav>` / `<ul>` / `<li>` / `<button aria-expanded>` / `<a>`, not `role="menu"`). Supports hover intent with a diagonal safe-area corridor, press opening, natural Tab flow, non-wrapping RTL-aware arrow keys, a shared animated viewport, an active/hover indicator, `keepMounted` / `hiddenUntilFound`, exit animations via `usePresence`, and nested navigation menus.
+
+| Prop / event            | Type                                                        | Default        | Meaning                                                                             |
+| ----------------------- | ----------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `v-model`               | `string \| null`                                            |                | Controlled open item value, or `null` when every panel is closed                    |
+| `defaultValue`          | `string \| null`                                            | `null`         | Initial open item value when uncontrolled                                           |
+| `delay`                 | `number`                                                    | `50`           | Milliseconds the pointer rests on a trigger before opening from closed              |
+| `closeDelay`            | `number`                                                    | `50`           | Milliseconds before a hover-opened panel closes after leaving trigger and panel     |
+| `openOnHover`           | `boolean`                                                   | `true`         | Whether hovering a trigger opens its panel (`false` makes it click-only)            |
+| `closeOnSelect`         | `boolean`                                                   | `true`         | Whether clicking a link closes the menu (overridable per `JokiNavigationMenuLink`)  |
+| `orientation`           | `"horizontal" \| "vertical"`                                | `"horizontal"` | Arrow-key axis and default side panels open on                                      |
+| `as`                    | `string`                                                    | `"nav"` / `"div"` | Root element (`"div"` with `data-nested` when nested inside another menu's item) |
+| `@value-change`         | `(value: string \| null, details: NavigationMenuChangeDetails)` |            | Fires before a value change with `details.reason` and `details.cancel()`            |
+| `@open-change-complete` | `(open: boolean)`                                           |                | Fires after the menu finishes opening or closing (including exit animations)        |
+
+Parts:
+
+- `JokiNavigationMenuList` (`<ul>`), `JokiNavigationMenuItem` (`<li>`, optional `value`), `JokiNavigationMenuTrigger` (`<button>`, `disabled`, exposes `focus()`).
+- `JokiNavigationMenuContent` (`<div>`, `placement`, `keepMounted`, `hiddenUntilFound`): renders inside `JokiNavigationMenuViewport` when present, or as its own top-layer popup anchored to its trigger otherwise. Carries `data-state="open" | "closed"` and `data-motion="from-start" | "from-end" | "to-start" | "to-end"` when switching items.
+- `JokiNavigationMenuLink` (`<a>`, `current`, `closeOnSelect`): `current` sets `aria-current="page"` and `data-current`.
+- `JokiNavigationMenuViewport` (`<div>`, `placement`): shared top-layer popup publishing `--joki-viewport-width` and `--joki-viewport-height`.
+- `JokiNavigationMenuIndicator` (`<div>`, `followHover`): decorative (`aria-hidden="true"`) element publishing `--joki-active-item-{left,right,top,bottom,width,height}` and `data-visible` over the open trigger, hovered item (`followHover`), or `current` link.
+
+```vue
+<JokiNavigationMenu aria-label="Main">
+  <JokiNavigationMenuList>
+    <JokiNavigationMenuItem value="products">
+      <JokiNavigationMenuTrigger>Products</JokiNavigationMenuTrigger>
+      <JokiNavigationMenuContent>
+        <JokiNavigationMenuLink href="/analytics">Analytics</JokiNavigationMenuLink>
+        <JokiNavigationMenuLink href="/storage">Storage</JokiNavigationMenuLink>
+      </JokiNavigationMenuContent>
+    </JokiNavigationMenuItem>
+    <JokiNavigationMenuItem value="pricing">
+      <JokiNavigationMenuLink href="/pricing" current>Pricing</JokiNavigationMenuLink>
+    </JokiNavigationMenuItem>
+  </JokiNavigationMenuList>
+  <JokiNavigationMenuIndicator />
+  <JokiNavigationMenuViewport />
+</JokiNavigationMenu>
+```
 
 ### `JokiSelect`
 

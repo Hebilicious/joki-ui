@@ -134,14 +134,23 @@ export function useAnchoredPlacement(
   });
 
   watch(
-    () => toValue(active) && toValue(panel) !== null,
-    async (shown) => {
-      if (!shown) {
+    () => (toValue(active) && toValue(panel) !== null ? toValue(anchor) : false),
+    async (anchorOrFalse, previous) => {
+      if (anchorOrFalse === false) {
         actor.send({ type: "CLOSE" });
         return;
       }
+      if (previous !== false && previous !== undefined) {
+        if (actor.getSnapshot().matches("following")) {
+          await nextTick();
+          if (toValue(active) && toValue(panel) !== null) actor.send({ type: "REPOSITION" });
+          return;
+        }
+        actor.send({ type: "CLOSE" });
+      }
       actor.send({ type: "OPEN" });
       await nextTick();
+      if (!toValue(active) || toValue(panel) === null) return;
       const settings = resolvePlacementOptions(toValue(options));
       actor.send({
         type: "RENDERED",

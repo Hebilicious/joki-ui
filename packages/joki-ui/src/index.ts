@@ -56,6 +56,22 @@ export { default as JokiMenu } from "./menu/JokiMenu.vue";
 export { default as JokiMenuContent } from "./menu/JokiMenuContent.vue";
 export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";
 export { default as JokiMenuTrigger } from "./menu/JokiMenuTrigger.vue";
+export { default as JokiNavigationMenu } from "./navigation-menu/JokiNavigationMenu.vue";
+export { default as JokiNavigationMenuContent } from "./navigation-menu/JokiNavigationMenuContent.vue";
+export { default as JokiNavigationMenuIndicator } from "./navigation-menu/JokiNavigationMenuIndicator.vue";
+export { default as JokiNavigationMenuItem } from "./navigation-menu/JokiNavigationMenuItem.vue";
+export { default as JokiNavigationMenuLink } from "./navigation-menu/JokiNavigationMenuLink.vue";
+export { default as JokiNavigationMenuList } from "./navigation-menu/JokiNavigationMenuList.vue";
+export { default as JokiNavigationMenuTrigger } from "./navigation-menu/JokiNavigationMenuTrigger.vue";
+export { default as JokiNavigationMenuViewport } from "./navigation-menu/JokiNavigationMenuViewport.vue";
+export type {
+  NavigationMenuMotion,
+  NavigationMenuOrientation,
+} from "./navigation-menu/navigation-menu-keyboard.js";
+export type {
+  NavigationMenuChangeDetails,
+  NavigationMenuValueChangeReason,
+} from "./navigation-menu/navigation-menu-machine.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";
