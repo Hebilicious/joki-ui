@@ -9,8 +9,8 @@ export interface ToastRegionContext {
   readonly completeExit: (toastId: string) => void;
   readonly close: (toastId: string, reason: ToastDismissReason, event?: Event) => boolean;
   readonly startSwipe: (toastId: string, element: HTMLElement, event: PointerEvent) => void;
-  readonly hold: (toastId: string) => void;
-  readonly release: (toastId: string) => void;
+  readonly hold: (token: string, toastId: string) => void;
+  readonly release: (token: string) => void;
   readonly focus: () => boolean;
   readonly pause: (reason: ToastPauseReason) => void;
   readonly resume: (reason: ToastPauseReason) => void;

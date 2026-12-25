@@ -11,10 +11,10 @@ import { toastModel } from "./toast.model.ts";
 
 interface ToastObservation {
   readonly hasRegionRole: boolean;
-  readonly visibleCount: number;
+  readonly visibleTitles: readonly string[];
   readonly countVar: string;
   readonly expanded: boolean;
-  readonly focusedInRegion: boolean;
+  readonly focusedTitle: string | null;
 }
 
 function swipeFrontToast(el: HTMLElement): void {
@@ -39,6 +39,10 @@ function swipeFrontToast(el: HTMLElement): void {
   fire(window, "pointermove", x, y + 30, 130);
   fire(window, "pointermove", x, y + 80, 160);
   fire(window, "pointerup", x, y + 80, 180);
+}
+
+function titleOf(el: HTMLElement): string {
+  return el.querySelector(".toast-title")?.textContent?.trim() ?? "";
 }
 
 function createToastSut() {
@@ -109,12 +113,14 @@ function createToastSut() {
         read: (): ToastObservation => {
           const region = regionEl();
           const items = toastEls();
+          const active = document.activeElement;
+          const focusedEl = active instanceof HTMLElement ? items.find((item) => item.contains(active)) : undefined;
           return {
             hasRegionRole: region.getAttribute("role") === "region",
-            visibleCount: items.length,
+            visibleTitles: items.map(titleOf),
             countVar: region.style.getPropertyValue("--joki-toast-count"),
             expanded: region.hasAttribute("data-expanded"),
-            focusedInRegion: region.contains(document.activeElement),
+            focusedTitle: focusedEl ? titleOf(focusedEl) : null,
           };
         },
         dispose: () => {
@@ -126,14 +132,13 @@ function createToastSut() {
       };
     },
     projectModel: (snapshot): ToastObservation => {
-      const { remainingByToast, hovered, focused } = snapshot.context;
-      const activeCount = remainingByToast.length;
+      const { toasts, hovered, focusedId } = snapshot.context;
       return {
-        hasRegionRole: activeCount > 0,
-        visibleCount: activeCount,
-        countVar: String(activeCount),
-        expanded: hovered || focused,
-        focusedInRegion: focused,
+        hasRegionRole: toasts.length > 0,
+        visibleTitles: toasts.map((entry) => `Toast ${entry.id}`),
+        countVar: String(toasts.length),
+        expanded: hovered || focusedId !== null,
+        focusedTitle: focusedId !== null ? `Toast ${focusedId}` : null,
       };
     },
   });
@@ -145,8 +150,19 @@ afterEach(() => {
 });
 
 describe("JokiToastRegion model-based tests", () => {
-  test("covers timer expiry, overlapping hover/focus/visibility pauses, F6 toggle, Escape, and swipe dismissal", async () => {
+  test("covers timer expiry, overlapping hover/focus/visibility pauses, F6 toggle, Escape on non-front toast, and swipe dismissal", async () => {
     const { coverage } = await testPaths(toastModel, {
+      serializeState: (snapshot) => {
+        const { toasts, hovered, focusedId, hidden } = snapshot.context;
+        const focusedIndex = focusedId === null ? -1 : toasts.findIndex((entry) => entry.id === focusedId);
+        return JSON.stringify({
+          value: snapshot.value,
+          remaining: toasts.map((entry) => entry.remainingMs),
+          focusedIndex,
+          hovered,
+          hidden,
+        });
+      },
       cover: {
         requirements: {
           "hover pause preserves remaining time across half-duration ticks": [
@@ -164,9 +180,10 @@ describe("JokiToastRegion model-based tests", () => {
             ({ event }) => event.type === "SHOW_PAGE",
             ({ event }) => event.type === "ADVANCE_FULL",
           ],
-          "F6 focuses region and Escape dismisses focused toast": [
+          "Escape closes the focused toast even after a newer toast arrives in front": [
             ({ event }) => event.type === "ADD_TOAST",
             ({ event }) => event.type === "F6",
+            ({ event }) => event.type === "ADD_TOAST",
             ({ event }) => event.type === "ESCAPE",
           ],
           "swipe dismisses active toast": [

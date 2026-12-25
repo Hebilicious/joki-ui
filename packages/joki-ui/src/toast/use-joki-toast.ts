@@ -8,13 +8,13 @@
    Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { useActorRef, useSelector } from "@xstate/vue";
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, shallowRef, useId, watch, type ShallowRef } from "vue";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { isTextTarget, swipeDirections } from "./swipe.js";
 import type { ToastRegionContext } from "./toast-context.js";
-import { toastRegionMachine, type SwipeEndOutcome } from "./toast-machine.js";
+import { toastButtonMachine, toastRegionMachine, type SwipeEndOutcome } from "./toast-machine.js";
 import {
   closeToast,
   toast as sharedToaster,
@@ -146,7 +146,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
   let blurTimer: ReturnType<typeof setTimeout> | undefined;
   let returnTarget: HTMLElement | null = null;
   let enteredByShortcut = false;
-  let swipeCleanup: (() => void) | undefined;
 
   const activeToaster = (): Toaster => options.toaster() ?? sharedToaster;
 
@@ -158,11 +157,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
     element.removeAttribute("data-swiping");
     element.style.removeProperty("--joki-toast-swipe-x");
     element.style.removeProperty("--joki-toast-swipe-y");
-  }
-
-  function releaseSwipeListeners(): void {
-    swipeCleanup?.();
-    swipeCleanup = undefined;
   }
 
   function handleSwipeStart(toastId: string, pointerId: number): void {
@@ -185,7 +179,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
   }
 
   function handleSwipeEnd(outcome: SwipeEndOutcome): void {
-    releaseSwipeListeners();
     const element = toastElements.get(outcome.toastId);
     if (element) element.removeAttribute("data-swiping");
     if (outcome.direction && close(outcome.toastId, "swipe", outcome.event)) {
@@ -196,7 +189,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
   }
 
   function handleSwipeCancel(toastId: string): void {
-    releaseSwipeListeners();
     const element = toastElements.get(toastId);
     if (element) clearSwipeStyles(element);
   }
@@ -255,12 +247,13 @@ export function useJokiToast(options: UseJokiToastOptions) {
     const assertive: string[] = [];
     for (const item of items.value) {
       if (item.leaving || !pendingAnnouncements.has(item.toast.id)) continue;
+      pendingAnnouncements.delete(item.toast.id);
+      announcedVersions.set(item.toast.id, item.toast.version);
       const text = textForToast(item.toast);
       if (!text) continue;
       if (item.toast.priority === "assertive") assertive.push(text);
       else polite.push(text);
     }
-    pendingAnnouncements.clear();
     if (polite.length > 0) {
       const next = joinSentences(polite);
       if (politeAnnouncement.value === next) {
@@ -328,12 +321,14 @@ export function useJokiToast(options: UseJokiToastOptions) {
     for (const id of announcedVersions.keys()) {
       if (!queuedIds.has(id)) announcedVersions.delete(id);
     }
+    for (const id of pendingAnnouncements) {
+      if (!queuedIds.has(id)) pendingAnnouncements.delete(id);
+    }
 
     let added = false;
     for (const item of currentItems) {
       if (item.leaving) continue;
       if (announcedVersions.get(item.toast.id) === item.toast.version) continue;
-      announcedVersions.set(item.toast.id, item.toast.version);
       pendingAnnouncements.add(item.toast.id);
       added = true;
     }
@@ -383,12 +378,12 @@ export function useJokiToast(options: UseJokiToastOptions) {
     actor.send({ type: "RESUME", reason });
   }
 
-  function hold(toastId: string): void {
-    actor.send({ type: "HOLD", id: toastId });
+  function hold(token: string, toastId: string): void {
+    actor.send({ type: "HOLD", token, toastId });
   }
 
-  function release(toastId: string): void {
-    actor.send({ type: "RELEASE", id: toastId });
+  function release(token: string): void {
+    actor.send({ type: "RELEASE", token });
   }
 
   function completeExit(toastId: string): void {
@@ -416,46 +411,11 @@ export function useJokiToast(options: UseJokiToastOptions) {
     const directions = swipeDirections(options.side(), options.align(), isRightToLeft(element));
     const view = element.ownerDocument.defaultView ?? window;
 
-    releaseSwipeListeners();
-    const onMove = (event: PointerEvent) => {
-      actor.send({
-        type: "SWIPE_MOVE",
-        pointerId: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        time: event.timeStamp,
-      });
-    };
-    const onUp = (event: PointerEvent) => {
-      if (event.pointerId !== down.pointerId) return;
-      releaseSwipeListeners();
-      actor.send({
-        type: "SWIPE_UP",
-        pointerId: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        event,
-      });
-    };
-    const onCancel = (event: PointerEvent) => {
-      if (event.pointerId !== down.pointerId) return;
-      releaseSwipeListeners();
-      actor.send({ type: "SWIPE_CANCEL", pointerId: event.pointerId });
-    };
-
-    view.addEventListener("pointermove", onMove);
-    view.addEventListener("pointerup", onUp);
-    view.addEventListener("pointercancel", onCancel);
-    swipeCleanup = () => {
-      view.removeEventListener("pointermove", onMove);
-      view.removeEventListener("pointerup", onUp);
-      view.removeEventListener("pointercancel", onCancel);
-    };
-
     actor.send({
       type: "SWIPE_DOWN",
       toastId,
       pointerId: down.pointerId,
+      view,
       x: down.clientX,
       y: down.clientY,
       time: down.timeStamp,
@@ -592,7 +552,6 @@ export function useJokiToast(options: UseJokiToastOptions) {
     stopToaster = undefined;
     stopDomListeners?.();
     stopDomListeners = undefined;
-    releaseSwipeListeners();
     clearTimeout(announceTimer);
     clearTimeout(blurTimer);
     const regionEl = options.region.value;
@@ -628,61 +587,31 @@ export function useJokiToast(options: UseJokiToastOptions) {
   };
 }
 
-type ToastButtonStatus =
-  | { readonly kind: "idle" }
-  | { readonly kind: "pending"; readonly toastId: string }
-  | { readonly kind: "failed"; readonly error: unknown };
-
-function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
-  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
-}
-
 export function useToastButton(region: ToastRegionContext, getToastId: () => string) {
-  const status = shallowRef<ToastButtonStatus>({ kind: "idle" });
-  const pending = computed(() => status.value.kind === "pending");
-  const error = computed(() => (status.value.kind === "failed" ? status.value.error : undefined));
-
-  onBeforeUnmount(() => {
-    if (status.value.kind === "pending") {
-      region.release(status.value.toastId);
-    }
+  const token = useId();
+  const actor = useActorRef(toastButtonMachine, {
+    input: {
+      onHold: (toastId) => region.hold(token, toastId),
+      onRelease: () => region.release(token),
+      onComplete: (toastId, reason, event) => region.close(toastId, reason, event),
+    },
   });
+
+  const pending = useSelector(actor, (snapshot) => snapshot.matches("pending"));
+  const error = useSelector(actor, (snapshot) => snapshot.context.error);
 
   function run(
     handler: ((event?: Event) => unknown) | undefined,
     opts: { readonly dismiss: boolean; readonly reason: "action" | "close-press"; readonly event?: Event },
   ): void {
-    if (status.value.kind === "pending") return;
-    const id = getToastId();
-    if (!handler) {
-      if (opts.dismiss) region.close(id, opts.reason, opts.event);
-      return;
-    }
-    let result: unknown;
-    try {
-      result = handler(opts.event);
-    } catch (caught) {
-      status.value = { kind: "failed", error: caught };
-      return;
-    }
-    if (isPromiseLike(result)) {
-      status.value = { kind: "pending", toastId: id };
-      region.hold(id);
-      void Promise.resolve(result).then(
-        () => {
-          region.release(id);
-          status.value = { kind: "idle" };
-          if (opts.dismiss) region.close(id, opts.reason, opts.event);
-        },
-        (caught: unknown) => {
-          region.release(id);
-          status.value = { kind: "failed", error: caught };
-        },
-      );
-      return;
-    }
-    status.value = { kind: "idle" };
-    if (opts.dismiss) region.close(id, opts.reason, opts.event);
+    actor.send({
+      type: "PRESS",
+      toastId: getToastId(),
+      handler,
+      dismiss: opts.dismiss,
+      reason: opts.reason,
+      event: opts.event,
+    });
   }
 
   return { pending, error, run };

@@ -1,9 +1,15 @@
 import { setup, types } from "xstate";
 
+export interface ModelToast {
+  readonly id: number;
+  readonly remainingMs: number;
+}
+
 export interface ToastModelContext {
-  readonly remainingByToast: readonly number[];
+  readonly nextId: number;
+  readonly toasts: readonly ModelToast[];
   readonly hovered: boolean;
-  readonly focused: boolean;
+  readonly focusedId: number | null;
   readonly hidden: boolean;
 }
 
@@ -11,28 +17,28 @@ const DURATION_MS = 1000;
 const HALF_MS = 500;
 
 function isPaused(context: ToastModelContext): boolean {
-  return context.hovered || context.focused || context.hidden;
+  return context.hovered || context.focusedId !== null || context.hidden;
+}
+
+function dismissById(context: ToastModelContext, targetId: number): ToastModelContext {
+  const index = context.toasts.findIndex((entry) => entry.id === targetId);
+  if (index === -1) return context;
+  const toasts = context.toasts.filter((entry) => entry.id !== targetId);
+  let focusedId = context.focusedId;
+  if (focusedId === targetId) {
+    focusedId = toasts.length === 0 ? null : (toasts[Math.min(index, toasts.length - 1)]?.id ?? null);
+  }
+  return { ...context, toasts, focusedId };
 }
 
 function advanceTime(context: ToastModelContext, deltaMs: number): ToastModelContext {
-  if (context.remainingByToast.length === 0 || isPaused(context)) return context;
-  const remainingByToast = context.remainingByToast
-    .map((remaining) => remaining - deltaMs)
-    .filter((remaining) => remaining > 0);
-  return {
-    ...context,
-    remainingByToast,
-    focused: remainingByToast.length > 0 ? context.focused : false,
-  };
-}
-
-function dismissFront(context: ToastModelContext): ToastModelContext {
-  const remainingByToast = context.remainingByToast.slice(1);
-  return {
-    ...context,
-    remainingByToast,
-    focused: remainingByToast.length > 0 ? context.focused : false,
-  };
+  if (context.toasts.length === 0 || isPaused(context)) return context;
+  const toasts = context.toasts
+    .map((entry) => ({ ...entry, remainingMs: entry.remainingMs - deltaMs }))
+    .filter((entry) => entry.remainingMs > 0);
+  const focusedId =
+    context.focusedId !== null && toasts.some((entry) => entry.id === context.focusedId) ? context.focusedId : null;
+  return { ...context, toasts, focusedId };
 }
 
 export const toastModel = setup({
@@ -55,9 +61,10 @@ export const toastModel = setup({
   id: "jokiToastWidget" as const,
   initial: "empty",
   context: {
-    remainingByToast: [],
+    nextId: 0,
+    toasts: [],
     hovered: false,
-    focused: false,
+    focusedId: null,
     hidden: false,
   },
   on: {
@@ -69,10 +76,13 @@ export const toastModel = setup({
   states: {
     empty: {
       on: {
-        ADD_TOAST: ({ context }) => ({
-          target: "showing",
-          context: { ...context, remainingByToast: [DURATION_MS] },
-        }),
+        ADD_TOAST: ({ context }) => {
+          const id = context.nextId + 1;
+          return {
+            target: "showing",
+            context: { ...context, nextId: id, toasts: [{ id, remainingMs: DURATION_MS }] },
+          };
+        },
         F6: () => undefined,
         ESCAPE: () => undefined,
         SWIPE_DISMISS: () => undefined,
@@ -82,29 +92,37 @@ export const toastModel = setup({
     },
     showing: {
       on: {
-        ADD_TOAST: ({ context }) =>
-          context.remainingByToast.length < 2
-            ? { context: { ...context, remainingByToast: [DURATION_MS, ...context.remainingByToast] } }
-            : undefined,
+        ADD_TOAST: ({ context }) => {
+          if (context.toasts.length >= 2) return undefined;
+          const id = context.nextId + 1;
+          return {
+            context: { ...context, nextId: id, toasts: [{ id, remainingMs: DURATION_MS }, ...context.toasts] },
+          };
+        },
         F6: ({ context }) => ({
-          context: { ...context, focused: !context.focused },
+          context: {
+            ...context,
+            focusedId: context.focusedId !== null ? null : (context.toasts[0]?.id ?? null),
+          },
         }),
         ESCAPE: ({ context }) => {
-          if (!context.focused) return undefined;
-          const next = dismissFront(context);
-          return next.remainingByToast.length === 0 ? { target: "empty", context: next } : { context: next };
+          if (context.focusedId === null) return undefined;
+          const next = dismissById(context, context.focusedId);
+          return next.toasts.length === 0 ? { target: "empty", context: next } : { context: next };
         },
         SWIPE_DISMISS: ({ context }) => {
-          const next = dismissFront(context);
-          return next.remainingByToast.length === 0 ? { target: "empty", context: next } : { context: next };
+          const front = context.toasts[0];
+          if (!front) return undefined;
+          const next = dismissById(context, front.id);
+          return next.toasts.length === 0 ? { target: "empty", context: next } : { context: next };
         },
         ADVANCE_HALF: ({ context }) => {
           const next = advanceTime(context, HALF_MS);
-          return next.remainingByToast.length === 0 ? { target: "empty", context: next } : { context: next };
+          return next.toasts.length === 0 ? { target: "empty", context: next } : { context: next };
         },
         ADVANCE_FULL: ({ context }) => {
           const next = advanceTime(context, DURATION_MS);
-          return next.remainingByToast.length === 0 ? { target: "empty", context: next } : { context: next };
+          return next.toasts.length === 0 ? { target: "empty", context: next } : { context: next };
         },
       },
     },

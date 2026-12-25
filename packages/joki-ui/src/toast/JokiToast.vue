@@ -56,7 +56,8 @@ function onPointerdown(event: PointerEvent): void {
   <component
     :is="props.as"
     ref="root"
-    tabindex="0"
+    :tabindex="scope.item().leaving ? undefined : 0"
+    :inert="scope.item().leaving || undefined"
     :aria-labelledby="scope.hasTitle.value ? scope.titleId : undefined"
     :aria-describedby="scope.hasDescription.value ? scope.descriptionId : undefined"
     :data-state="presence.state.value"

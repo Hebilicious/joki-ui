@@ -225,7 +225,11 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       extra?: ToastOptions,
     ): string {
       const id = add({ ...resolveOptions(messages.loading, extra), type: "loading" });
+      const created = queue.find((item) => item.id === id);
+      const createdOrder = created?.order;
       const settle = <T>(type: ToastType, message: ToastPromiseMessage<T> | undefined, value: T): void => {
+        const current = queue.find((item) => item.id === id);
+        if (!current || current.order !== createdOrder || current.type !== "loading") return;
         if (message === undefined) {
           close(id, "imperative");
           return;

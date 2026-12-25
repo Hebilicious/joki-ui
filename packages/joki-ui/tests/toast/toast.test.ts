@@ -178,15 +178,15 @@ describe("JokiToastRegion, showing and imperative API", () => {
     expect(items()).toHaveLength(0);
   });
 
-  test("toast.promise transitions loading to success/error and stays closed if dismissed early", async () => {
+  test("toast.promise transitions loading to success or error, stays closed if dismissed early, and never overwrites a replacement toast with a reused id", async () => {
     const { toaster, items } = mountToast();
 
-    let resolveFirst!: (value: number) => void;
-    const firstPromise = new Promise<number>((resolve) => {
-      resolveFirst = resolve;
+    let resolveSuccess!: (value: number) => void;
+    const successPromise = new Promise<number>((resolve) => {
+      resolveSuccess = resolve;
     });
     toaster.promise(
-      firstPromise,
+      successPromise,
       { loading: "Saving...", success: (count) => `Saved ${count} files`, error: "Failed" },
       { duration: Infinity },
     );
@@ -194,26 +194,51 @@ describe("JokiToastRegion, showing and imperative API", () => {
     expect(items()[0]?.dataset.type).toBe("loading");
     expect(items()[0]?.textContent).toContain("Saving...");
 
-    resolveFirst(3);
-    await waitFor(() => {
-      expect(items()[0]?.dataset.type).toBe("success");
-      expect(items()[0]?.textContent).toContain("Saved 3 files");
-    });
-
-    let rejectSecond!: (error: Error) => void;
-    const secondPromise = new Promise<void>((_, reject) => {
-      rejectSecond = reject;
-    });
-    const secondId = toaster.promise(secondPromise, { loading: "Deleting...", error: "Delete failed" });
+    resolveSuccess(3);
+    await successPromise;
     await nextTick();
-    toaster.dismiss(secondId);
-    await waitFor(() => expect(items()).toHaveLength(1));
-
-    rejectSecond(new Error("boom"));
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(items()).toHaveLength(1);
+    expect(items()[0]?.dataset.type).toBe("success");
     expect(items()[0]?.textContent).toContain("Saved 3 files");
+
+    let rejectLive!: (error: Error) => void;
+    const liveErrorPromise = new Promise<void>((_, reject) => {
+      rejectLive = reject;
+    });
+    toaster.promise(
+      liveErrorPromise,
+      { loading: "Syncing...", error: (err) => `Sync error: ${String(err)}` },
+      { duration: Infinity },
+    );
+    await nextTick();
+    expect(items()[0]?.dataset.type).toBe("loading");
+
+    rejectLive(new Error("offline"));
+    await liveErrorPromise.catch(() => {});
+    await nextTick();
+    expect(items()[0]?.dataset.type).toBe("error");
+    expect(items()[0]?.textContent).toContain("Sync error: Error: offline");
+
+    let resolveStale!: (value: string) => void;
+    const stalePromise = new Promise<string>((resolve) => {
+      resolveStale = resolve;
+    });
+    toaster.promise(
+      stalePromise,
+      { loading: "Upload 1", success: "Upload 1 done" },
+      { id: "upload", duration: Infinity },
+    );
+    await nextTick();
+    toaster.dismiss("upload");
+    await nextTick();
+
+    toaster({ id: "upload", title: "Upload 2", type: "loading", duration: Infinity });
+    await nextTick();
+
+    resolveStale("done");
+    await stalePromise;
+    await nextTick();
+    expect(items()[0]?.dataset.type).toBe("loading");
+    expect(items()[0]?.textContent).toContain("Upload 2");
   });
 
   test("enforces maxVisible, keeping overflowed toasts paused until room opens", async () => {
@@ -320,6 +345,52 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await nextTick();
     expect(items()).toHaveLength(0);
   });
+
+  test("overlapping async action and cancel holds keep the timer paused until both settle", async () => {
+    vi.useFakeTimers();
+    const { toaster, items } = mountToast({ useDefaultSlot: true });
+
+    let rejectAction!: (err: Error) => void;
+    let resolveCancel!: () => void;
+
+    toaster("Working", {
+      duration: 200,
+      action: {
+        label: "Retry",
+        onAction: () =>
+          new Promise<void>((_, reject) => {
+            rejectAction = reject;
+          }),
+      },
+      cancel: {
+        label: "Abort",
+        onCancel: () =>
+          new Promise<void>((resolve) => {
+            resolveCancel = resolve;
+          }),
+      },
+    });
+    await nextTick();
+
+    const retryButton = within(items()[0]!).getByRole("button", { name: "Retry" });
+    const abortButton = within(items()[0]!).getByRole("button", { name: "Abort" });
+    retryButton.click();
+    abortButton.click();
+    await nextTick();
+
+    rejectAction(new Error("retry failed"));
+    await Promise.resolve();
+    await nextTick();
+
+    vi.advanceTimersByTime(1000);
+    await nextTick();
+    expect(items()).toHaveLength(1);
+
+    resolveCancel();
+    await Promise.resolve();
+    await nextTick();
+    expect(items()).toHaveLength(0);
+  });
 });
 
 describe("JokiToastRegion, timers and pauses", () => {
@@ -365,13 +436,13 @@ describe("JokiToastRegion, timers and pauses", () => {
     await nextTick();
     expect(items()).toHaveLength(2);
 
-    window.dispatchEvent(new FocusEvent("focus"));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
     vi.advanceTimersByTime(2000);
     await nextTick();
     expect(items()).toHaveLength(2);
 
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
-    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new FocusEvent("focus"));
     vi.advanceTimersByTime(599);
     await nextTick();
     expect(items()).toHaveLength(2);
@@ -527,6 +598,55 @@ describe("JokiToastRegion, swipe to dismiss", () => {
     expect(items()).toHaveLength(2);
   });
 
+  test("a competing second pointer during an active swipe never strands the first swipe or its timer pause", async () => {
+    vi.useFakeTimers();
+    const { toaster, items } = mountToast({ side: "bottom", align: "end" });
+    toaster("Swipe safe", { duration: 400 });
+    await nextTick();
+
+    const el = items()[0]!;
+    const box = el.getBoundingClientRect();
+    const startX = box.left + 4;
+    const startY = box.top + 4;
+    const pointer = (
+      target: EventTarget,
+      type: string,
+      pointerId: number,
+      pointerType: string,
+      x: number,
+      y: number,
+      time: number,
+    ) => {
+      const event = new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId,
+        pointerType,
+        button: 0,
+        isPrimary: true,
+        clientX: x,
+        clientY: y,
+      });
+      Object.defineProperty(event, "timeStamp", { value: time });
+      target.dispatchEvent(event);
+    };
+
+    pointer(el, "pointerdown", 1, "mouse", startX, startY, 100);
+    pointer(window, "pointermove", 1, "mouse", startX, startY + 20, 150);
+    expect(el.hasAttribute("data-swiping")).toBe(true);
+
+    pointer(el, "pointerdown", 2, "touch", startX, startY, 160);
+    pointer(window, "pointerup", 2, "touch", startX, startY, 180);
+
+    pointer(window, "pointerup", 1, "mouse", startX, startY + 20, 260);
+    await nextTick();
+    expect(el.hasAttribute("data-swiping")).toBe(false);
+
+    vi.advanceTimersByTime(400);
+    await nextTick();
+    expect(items()).toHaveLength(0);
+  });
+
   test("top-center toast swipes up and snaps back on swipe down, and RTL align='end' swipes left", async () => {
     const top = mountToast({ side: "top", align: "center" });
     top.toaster("Top toast", { duration: Infinity });
@@ -568,6 +688,8 @@ describe("JokiToastRegion, presence exit animation and announcements", () => {
     await nextTick();
     expect(items()).toHaveLength(2);
     expect(newerEl.dataset.state).toBe("closed");
+    expect(newerEl.inert).toBe(true);
+    expect(newerEl.getAttribute("tabindex")).toBeNull();
     expect(newerEl.dataset.front).toBe("");
     expect(newerEl.style.getPropertyValue("--joki-toast-index")).toBe("0");
 
@@ -598,6 +720,24 @@ describe("JokiToastRegion, presence exit animation and announcements", () => {
     vi.advanceTimersByTime(60);
     await nextTick();
     expect(polite().textContent?.trim()).toBe("Draft synced. All devices updated");
+  });
+
+  test("an overflowed toast that missed its initial batch still announces once room opens", async () => {
+    vi.useFakeTimers();
+    const { toaster, polite } = mountToast({ maxVisible: 1 });
+
+    toaster("First queued", { duration: Infinity });
+    const secondId = toaster("Second on top", { duration: Infinity });
+    await nextTick();
+    vi.advanceTimersByTime(60);
+    await nextTick();
+    expect(polite().textContent?.trim()).toBe("Second on top");
+
+    toaster.dismiss(secondId);
+    await nextTick();
+    vi.advanceTimersByTime(60);
+    await nextTick();
+    expect(polite().textContent?.trim()).toBe("First queued");
   });
 });
 

@@ -23,6 +23,7 @@ export interface SwipeSample {
 export interface PendingSwipe {
   readonly toastId: string;
   readonly pointerId: number;
+  readonly view: Window;
   readonly startX: number;
   readonly startY: number;
   readonly startTime: number;
@@ -57,7 +58,7 @@ export interface ToastMachineContext {
   readonly queuedIds: ReadonlySet<string>;
   readonly countdowns: ReadonlyMap<string, ToastCountdown>;
   readonly pauseReasons: ReadonlySet<string>;
-  readonly heldIds: ReadonlySet<string>;
+  readonly holds: ReadonlyMap<string, string>;
   readonly nextExpiry: NextExpiry | null;
   readonly pendingSwipe: PendingSwipe | null;
   readonly activeSwipe: ActiveSwipe | null;
@@ -71,6 +72,55 @@ const timerTickActor = createCallbackLogic<{ type: never }, NextExpiry>(({ input
     clearTimeout(timer);
   };
 });
+
+interface PointerTrackInput {
+  readonly view: Window | null;
+  readonly pointerId: number;
+}
+
+const trackPointerActor = createCallbackLogic<{ type: never }, PointerTrackInput>(({ input, sendBack }) => {
+  const { view, pointerId } = input;
+  if (!view) return () => {};
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerId !== pointerId) return;
+    sendBack({
+      type: "SWIPE_MOVE",
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      time: event.timeStamp,
+    });
+  };
+  const onUp = (event: PointerEvent) => {
+    if (event.pointerId !== pointerId) return;
+    sendBack({
+      type: "SWIPE_UP",
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      event,
+    });
+  };
+  const onCancel = (event: PointerEvent) => {
+    if (event.pointerId !== pointerId) return;
+    sendBack({ type: "SWIPE_CANCEL", pointerId: event.pointerId });
+  };
+  view.addEventListener("pointermove", onMove);
+  view.addEventListener("pointerup", onUp);
+  view.addEventListener("pointercancel", onCancel);
+  return () => {
+    view.removeEventListener("pointermove", onMove);
+    view.removeEventListener("pointerup", onUp);
+    view.removeEventListener("pointercancel", onCancel);
+  };
+});
+
+function hasHoldForToast(holds: ReadonlyMap<string, string>, toastId: string): boolean {
+  for (const heldToastId of holds.values()) {
+    if (heldToastId === toastId) return true;
+  }
+  return false;
+}
 
 function checkpointCountdowns(context: ToastMachineContext, now: number): ToastMachineContext {
   let changed = false;
@@ -104,7 +154,7 @@ function syncCountdowns(context: ToastMachineContext, now: number, running: bool
       countdown = { version, duration, remaining: duration, startedAt: undefined };
       next.set(id, countdown);
     }
-    const canTick = running && !base.heldIds.has(id) && Number.isFinite(countdown.remaining);
+    const canTick = running && !hasHoldForToast(base.holds, id) && Number.isFinite(countdown.remaining);
     if (canTick) {
       next.set(id, { ...countdown, startedAt: now });
       if (earliest === null || countdown.remaining < earliest.delay) {
@@ -174,12 +224,13 @@ export const toastRegionMachine = setup({
       EXIT_COMPLETE: types<{ readonly id: string }>(),
       PAUSE: types<{ readonly reason: ToastPauseReason }>(),
       RESUME: types<{ readonly reason: ToastPauseReason }>(),
-      HOLD: types<{ readonly id: string }>(),
-      RELEASE: types<{ readonly id: string }>(),
+      HOLD: types<{ readonly token: string; readonly toastId: string }>(),
+      RELEASE: types<{ readonly token: string }>(),
       TOAST_EXPIRED: types<{ readonly id: string }>(),
       SWIPE_DOWN: types<{
         readonly toastId: string;
         readonly pointerId: number;
+        readonly view: Window;
         readonly x: number;
         readonly y: number;
         readonly time: number;
@@ -192,6 +243,7 @@ export const toastRegionMachine = setup({
   },
   actors: {
     timerTick: timerTickActor,
+    trackPointer: trackPointerActor,
   },
   actions: {
     expireToast: ({ context }: { context: ToastMachineContext }, params: { readonly id: string }) => {
@@ -225,7 +277,7 @@ export const toastRegionMachine = setup({
     queuedIds: new Set<string>(),
     countdowns: new Map<string, ToastCountdown>(),
     pauseReasons: new Set<string>(["detached"]),
-    heldIds: new Set<string>(),
+    holds: new Map<string, string>(),
     nextExpiry: null,
     pendingSwipe: null,
     activeSwipe: null,
@@ -260,15 +312,15 @@ export const toastRegionMachine = setup({
             ".",
           ),
         HOLD: ({ context, event }) => {
-          const heldIds = new Set(context.heldIds);
-          heldIds.add(event.id);
-          return nextTimerState({ ...context, heldIds }, context.input.now(), ".");
+          const holds = new Map(context.holds);
+          holds.set(event.token, event.toastId);
+          return nextTimerState({ ...context, holds }, context.input.now(), ".");
         },
         RELEASE: ({ context, event }) => {
-          if (!context.heldIds.has(event.id)) return {};
-          const heldIds = new Set(context.heldIds);
-          heldIds.delete(event.id);
-          return nextTimerState({ ...context, heldIds }, context.input.now(), ".");
+          if (!context.holds.has(event.token)) return {};
+          const holds = new Map(context.holds);
+          holds.delete(event.token);
+          return nextTimerState({ ...context, holds }, context.input.now(), ".");
         },
       },
       states: {
@@ -319,12 +371,13 @@ export const toastRegionMachine = setup({
         idle: {
           on: {
             SWIPE_DOWN: ({ context, event }) => ({
-              target: "pending",
+              target: "active",
               context: {
                 ...context,
                 pendingSwipe: {
                   toastId: event.toastId,
                   pointerId: event.pointerId,
+                  view: event.view,
                   startX: event.x,
                   startY: event.y,
                   startTime: event.time,
@@ -334,119 +387,297 @@ export const toastRegionMachine = setup({
             }),
           },
         },
-        pending: {
+        active: {
+          initial: "pending",
+          invoke: {
+            src: "trackPointer",
+            input: ({ context }) => ({
+              view: context.pendingSwipe?.view ?? context.activeSwipe?.view ?? null,
+              pointerId: context.pendingSwipe?.pointerId ?? context.activeSwipe?.pointerId ?? -1,
+            }),
+          },
           on: {
-            SWIPE_MOVE: (args, enq) => {
-              const { context, event } = args;
-              const pending = context.pendingSwipe;
-              if (!pending || pending.pointerId !== event.pointerId) return {};
-              const dx = event.x - pending.startX;
-              const dy = event.y - pending.startY;
-              const picked = swipeAxis(dx, dy, pending.directions);
-              if (picked === undefined) return {};
-              if (picked === null) {
-                enq(args.actions.notifySwipeCancel, args, { toastId: pending.toastId });
-                return { target: "idle", context: { ...context, pendingSwipe: null } };
-              }
-              const offset = swipeOffset(dx, dy, picked, pending.directions);
-              enq(args.actions.notifySwipeStart, args, { toastId: pending.toastId, pointerId: pending.pointerId });
-              enq(args.actions.notifySwipeMove, args, { toastId: pending.toastId, offset });
-              return {
-                target: "swiping",
-                context: {
-                  ...context,
-                  pauseReasons: withPauseReason(context.pauseReasons, "swipe"),
-                  pendingSwipe: null,
-                  activeSwipe: {
-                    ...pending,
-                    axis: picked,
-                    offsetX: offset.x,
-                    offsetY: offset.y,
-                    samples: [
-                      { x: pending.startX, y: pending.startY, time: pending.startTime },
-                      { x: event.x, y: event.y, time: event.time },
-                    ],
-                  },
+            SWIPE_DOWN: () => ({}),
+          },
+          states: {
+            pending: {
+              on: {
+                SWIPE_MOVE: (args, enq) => {
+                  const { context, event } = args;
+                  const pending = context.pendingSwipe;
+                  if (!pending || pending.pointerId !== event.pointerId) return {};
+                  const dx = event.x - pending.startX;
+                  const dy = event.y - pending.startY;
+                  const picked = swipeAxis(dx, dy, pending.directions);
+                  if (picked === undefined) return {};
+                  if (picked === null) {
+                    enq(args.actions.notifySwipeCancel, args, { toastId: pending.toastId });
+                    return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
+                  }
+                  const offset = swipeOffset(dx, dy, picked, pending.directions);
+                  enq(args.actions.notifySwipeStart, args, { toastId: pending.toastId, pointerId: pending.pointerId });
+                  enq(args.actions.notifySwipeMove, args, { toastId: pending.toastId, offset });
+                  return {
+                    target: "swiping",
+                    context: {
+                      ...context,
+                      pauseReasons: withPauseReason(context.pauseReasons, "swipe"),
+                      pendingSwipe: null,
+                      activeSwipe: {
+                        ...pending,
+                        axis: picked,
+                        offsetX: offset.x,
+                        offsetY: offset.y,
+                        samples: [
+                          { x: pending.startX, y: pending.startY, time: pending.startTime },
+                          { x: event.x, y: event.y, time: event.time },
+                        ],
+                      },
+                    },
+                  };
                 },
-              };
+                SWIPE_UP: ({ context, event }) => {
+                  if (!context.pendingSwipe || context.pendingSwipe.pointerId !== event.pointerId) return {};
+                  return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
+                },
+                SWIPE_CANCEL: ({ context, event }) => {
+                  if (!context.pendingSwipe) return {};
+                  if (event.pointerId !== undefined && context.pendingSwipe.pointerId !== event.pointerId) return {};
+                  return { target: "#toastRegion.swipe.idle", context: { ...context, pendingSwipe: null } };
+                },
+              },
             },
-            SWIPE_UP: ({ context, event }) => {
-              if (!context.pendingSwipe || context.pendingSwipe.pointerId !== event.pointerId) return {};
-              return { target: "idle", context: { ...context, pendingSwipe: null } };
-            },
-            SWIPE_CANCEL: ({ context, event }) => {
-              if (!context.pendingSwipe) return {};
-              if (event.pointerId !== undefined && context.pendingSwipe.pointerId !== event.pointerId) return {};
-              return { target: "idle", context: { ...context, pendingSwipe: null } };
+            swiping: {
+              on: {
+                SWIPE_MOVE: (args, enq) => {
+                  const { context, event } = args;
+                  const active = context.activeSwipe;
+                  if (!active || active.pointerId !== event.pointerId) return {};
+                  const offset = swipeOffset(
+                    event.x - active.startX,
+                    event.y - active.startY,
+                    active.axis,
+                    active.directions,
+                  );
+                  const prevSample = active.samples[active.samples.length - 1];
+                  const nextSamples: readonly SwipeSample[] = prevSample
+                    ? [prevSample, { x: event.x, y: event.y, time: event.time }]
+                    : [{ x: event.x, y: event.y, time: event.time }];
+                  enq(args.actions.notifySwipeMove, args, { toastId: active.toastId, offset });
+                  return {
+                    context: {
+                      ...context,
+                      activeSwipe: { ...active, offsetX: offset.x, offsetY: offset.y, samples: nextSamples },
+                    },
+                  };
+                },
+                SWIPE_UP: (args, enq) => {
+                  const { context, event } = args;
+                  const active = context.activeSwipe;
+                  if (!active || active.pointerId !== event.pointerId) return {};
+                  const [from, to] = active.samples;
+                  const elapsed = from && to ? Math.max(1, to.time - from.time) : Infinity;
+                  const dx = event.x - active.startX;
+                  const dy = event.y - active.startY;
+                  const direction = swipeOutcome({
+                    x: active.axis === "x" ? dx : 0,
+                    y: active.axis === "y" ? dy : 0,
+                    velocityX: from && to ? (to.x - from.x) / elapsed : 0,
+                    velocityY: from && to ? (to.y - from.y) / elapsed : 0,
+                    directions: active.directions,
+                  });
+                  enq(args.actions.notifySwipeEnd, args, { toastId: active.toastId, direction, event: event.event });
+                  return {
+                    target: "#toastRegion.swipe.idle",
+                    context: {
+                      ...context,
+                      pauseReasons: withoutPauseReason(context.pauseReasons, "swipe"),
+                      activeSwipe: null,
+                    },
+                  };
+                },
+                SWIPE_CANCEL: (args, enq) => {
+                  const { context, event } = args;
+                  const active = context.activeSwipe;
+                  if (!active) return {};
+                  if (event.pointerId !== undefined && active.pointerId !== event.pointerId) return {};
+                  enq(args.actions.notifySwipeCancel, args, { toastId: active.toastId });
+                  return {
+                    target: "#toastRegion.swipe.idle",
+                    context: {
+                      ...context,
+                      pauseReasons: withoutPauseReason(context.pauseReasons, "swipe"),
+                      activeSwipe: null,
+                    },
+                  };
+                },
+              },
             },
           },
         },
-        swiping: {
-          on: {
-            SWIPE_MOVE: (args, enq) => {
-              const { context, event } = args;
-              const active = context.activeSwipe;
-              if (!active || active.pointerId !== event.pointerId) return {};
-              const offset = swipeOffset(
-                event.x - active.startX,
-                event.y - active.startY,
-                active.axis,
-                active.directions,
-              );
-              const prevSample = active.samples[active.samples.length - 1];
-              const nextSamples: readonly SwipeSample[] = prevSample
-                ? [prevSample, { x: event.x, y: event.y, time: event.time }]
-                : [{ x: event.x, y: event.y, time: event.time }];
-              enq(args.actions.notifySwipeMove, args, { toastId: active.toastId, offset });
-              return {
-                context: {
-                  ...context,
-                  activeSwipe: { ...active, offsetX: offset.x, offsetY: offset.y, samples: nextSamples },
-                },
-              };
-            },
-            SWIPE_UP: (args, enq) => {
-              const { context, event } = args;
-              const active = context.activeSwipe;
-              if (!active || active.pointerId !== event.pointerId) return {};
-              const [from, to] = active.samples;
-              const elapsed = from && to ? Math.max(1, to.time - from.time) : Infinity;
-              const dx = event.x - active.startX;
-              const dy = event.y - active.startY;
-              const direction = swipeOutcome({
-                x: active.axis === "x" ? dx : 0,
-                y: active.axis === "y" ? dy : 0,
-                velocityX: from && to ? (to.x - from.x) / elapsed : 0,
-                velocityY: from && to ? (to.y - from.y) / elapsed : 0,
-                directions: active.directions,
-              });
-              enq(args.actions.notifySwipeEnd, args, { toastId: active.toastId, direction, event: event.event });
-              return {
-                target: "idle",
-                context: {
-                  ...context,
-                  pauseReasons: withoutPauseReason(context.pauseReasons, "swipe"),
-                  activeSwipe: null,
-                },
-              };
-            },
-            SWIPE_CANCEL: (args, enq) => {
-              const { context, event } = args;
-              const active = context.activeSwipe;
-              if (!active) return {};
-              if (event.pointerId !== undefined && active.pointerId !== event.pointerId) return {};
-              enq(args.actions.notifySwipeCancel, args, { toastId: active.toastId });
-              return {
-                target: "idle",
-                context: {
-                  ...context,
-                  pauseReasons: withoutPauseReason(context.pauseReasons, "swipe"),
-                  activeSwipe: null,
-                },
-              };
-            },
-          },
+      },
+    },
+  },
+});
+
+export interface ToastButtonMachineInput {
+  readonly onHold: (toastId: string) => void;
+  readonly onRelease: () => void;
+  readonly onComplete: (toastId: string, reason: "action" | "close-press", event?: Event) => void;
+}
+
+interface PendingButtonRun {
+  readonly toastId: string;
+  readonly dismiss: boolean;
+  readonly reason: "action" | "close-press";
+  readonly event?: Event | undefined;
+  readonly promise: PromiseLike<unknown>;
+}
+
+interface ToastButtonContext {
+  readonly input: ToastButtonMachineInput;
+  readonly pendingRun: PendingButtonRun | null;
+  readonly error: unknown;
+}
+
+const awaitButtonPromiseActor = createCallbackLogic<{ type: never }, PromiseLike<unknown>>(({ input, sendBack }) => {
+  let active = true;
+  void Promise.resolve(input).then(
+    () => {
+      if (active) sendBack({ type: "SETTLED" });
+    },
+    (error: unknown) => {
+      if (active) sendBack({ type: "FAILED", error });
+    },
+  );
+  return () => {
+    active = false;
+  };
+});
+
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return typeof value === "object" && value !== null && "then" in value && typeof value.then === "function";
+}
+
+function handleButtonPress(
+  context: ToastButtonContext,
+  event: {
+    readonly toastId: string;
+    readonly handler: ((event?: Event) => unknown) | undefined;
+    readonly dismiss: boolean;
+    readonly reason: "action" | "close-press";
+    readonly event?: Event | undefined;
+  },
+  complete: (params: {
+    readonly toastId: string;
+    readonly reason: "action" | "close-press";
+    readonly event?: Event | undefined;
+  }) => void,
+) {
+  if (!event.handler) {
+    if (event.dismiss) complete({ toastId: event.toastId, reason: event.reason, event: event.event });
+    return { target: "idle" as const, context: { ...context, error: undefined } };
+  }
+  let result: unknown;
+  try {
+    result = event.handler(event.event);
+  } catch (caught) {
+    return { target: "failed" as const, context: { ...context, error: caught } };
+  }
+  if (isPromiseLike(result)) {
+    return {
+      target: "pending" as const,
+      context: {
+        ...context,
+        error: undefined,
+        pendingRun: {
+          toastId: event.toastId,
+          dismiss: event.dismiss,
+          reason: event.reason,
+          event: event.event,
+          promise: result,
         },
+      },
+    };
+  }
+  if (event.dismiss) complete({ toastId: event.toastId, reason: event.reason, event: event.event });
+  return { target: "idle" as const, context: { ...context, error: undefined } };
+}
+
+export const toastButtonMachine = setup({
+  schemas: {
+    input: types<ToastButtonMachineInput>(),
+    context: types<ToastButtonContext>(),
+    events: {
+      PRESS: types<{
+        readonly toastId: string;
+        readonly handler: ((event?: Event) => unknown) | undefined;
+        readonly dismiss: boolean;
+        readonly reason: "action" | "close-press";
+        readonly event?: Event | undefined;
+      }>(),
+      SETTLED: types<{}>(),
+      FAILED: types<{ readonly error: unknown }>(),
+    },
+  },
+  actors: {
+    awaitPromise: awaitButtonPromiseActor,
+  },
+  actions: {
+    hold: ({ context }: { context: ToastButtonContext }) => {
+      if (context.pendingRun) context.input.onHold(context.pendingRun.toastId);
+    },
+    release: ({ context }: { context: ToastButtonContext }) => {
+      context.input.onRelease();
+    },
+    complete: (
+      { context }: { context: ToastButtonContext },
+      params: { readonly toastId: string; readonly reason: "action" | "close-press"; readonly event?: Event | undefined },
+    ) => {
+      context.input.onComplete(params.toastId, params.reason, params.event);
+    },
+  },
+}).createMachine({
+  id: "toastButton" as const,
+  initial: "idle",
+  context: ({ input }) => ({ input, pendingRun: null, error: undefined }),
+  states: {
+    idle: {
+      on: {
+        PRESS: (args, enq) =>
+          handleButtonPress(args.context, args.event, (params) => enq(args.actions.complete, args, params)),
+      },
+    },
+    pending: {
+      entry: (args, enq) => {
+        enq(args.actions.hold, args);
+      },
+      exit: (args, enq) => {
+        enq(args.actions.release, args);
+      },
+      invoke: {
+        src: "awaitPromise",
+        input: ({ context }) => context.pendingRun?.promise ?? Promise.resolve(),
+      },
+      on: {
+        PRESS: () => ({}),
+        SETTLED: (args, enq) => {
+          const run = args.context.pendingRun;
+          if (run?.dismiss) {
+            enq(args.actions.complete, args, { toastId: run.toastId, reason: run.reason, event: run.event });
+          }
+          return { target: "idle", context: { ...args.context, pendingRun: null, error: undefined } };
+        },
+        FAILED: ({ context, event }) => ({
+          target: "failed",
+          context: { ...context, pendingRun: null, error: event.error },
+        }),
+      },
+    },
+    failed: {
+      on: {
+        PRESS: (args, enq) =>
+          handleButtonPress(args.context, args.event, (params) => enq(args.actions.complete, args, params)),
       },
     },
   },
