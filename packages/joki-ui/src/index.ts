@@ -280,6 +280,29 @@ export type {
   SliderValueCommitDetails,
   SliderValueLabelDetails,
 } from "./slider/slider-context.js";
+export { default as JokiStepper } from "./stepper/JokiStepper.vue";
+export { default as JokiStepperDescription } from "./stepper/JokiStepperDescription.vue";
+export { default as JokiStepperIndicator } from "./stepper/JokiStepperIndicator.vue";
+export { default as JokiStepperItem } from "./stepper/JokiStepperItem.vue";
+export { default as JokiStepperList } from "./stepper/JokiStepperList.vue";
+export { default as JokiStepperNext } from "./stepper/JokiStepperNext.vue";
+export { default as JokiStepperPanel } from "./stepper/JokiStepperPanel.vue";
+export { default as JokiStepperPrevious } from "./stepper/JokiStepperPrevious.vue";
+export { default as JokiStepperSeparator } from "./stepper/JokiStepperSeparator.vue";
+export { default as JokiStepperTitle } from "./stepper/JokiStepperTitle.vue";
+export { default as JokiStepperTrigger } from "./stepper/JokiStepperTrigger.vue";
+export {
+  createStepperController,
+  type StepperChangeDetails,
+  type StepperChangeOptions,
+  type StepperController,
+  type StepperOrientation,
+  type StepperPublicApi,
+  type StepperState,
+  type StepperStatus,
+  type StepperStepState,
+  type StepperValueChangeReason,
+} from "./stepper/stepper-context.js";
 export { default as JokiSwitch } from "./switch/JokiSwitch.vue";
 export { default as JokiSwitchThumb } from "./switch/JokiSwitchThumb.vue";
 export { default as JokiTabs } from "./tabs/JokiTabs.vue";
