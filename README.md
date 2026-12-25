@@ -51,6 +51,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 📎 `JokiFileInput` | File picker, drag-and-drop dropzone, paste, validation, and removable file list | File input and roving list |
 | ✏️ `JokiInput` | A Field-wired text input with adornments and a clear button | Text input and input group |
 | 🏷️ `JokiLabel` | A native `<label>` that names and activates native and custom controls | Form label |
+| 📜 `JokiListbox` | An always-visible single or multi-select list with ranges, groups, typeahead, and form support | Listbox |
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
 | 📏 `JokiMeter` | A scalar reading within a known range | Meter |
 | 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |

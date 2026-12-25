@@ -15,6 +15,13 @@ export function createTypeahead() {
   let typedAt = 0;
 
   return {
+    isTyping(): boolean {
+      return typed.length > 0 && Date.now() - typedAt <= TYPEAHEAD_RESET_MS;
+    },
+    reset(): void {
+      typed = "";
+      typedAt = 0;
+    },
     /**
      * Adds `key` to the typed text and returns the index of the first item, going round from `start`,
      * whose label starts with it, ignoring case. A single character starts after `start`, so pressing
