@@ -17,7 +17,7 @@ export type {
   AvatarLoadingStatusChangeReason,
 } from "./avatar/avatar-machine.js";
 export { default as JokiButton } from "./button/JokiButton.vue";
-export type { ButtonState, ButtonType } from "./button/use-joki-button.js";
+export type { ButtonState, ButtonType } from "./button/button-machine.js";
 export { default as JokiCheckbox } from "./checkbox/JokiCheckbox.vue";
 export { default as JokiCheckboxGroup } from "./checkbox/JokiCheckboxGroup.vue";
 export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicator.vue";

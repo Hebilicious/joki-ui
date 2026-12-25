@@ -1,7 +1,7 @@
 import { describe, isDisabled, isGone, isUnreachable, roleOf, tabStops } from "./pattern-dom.ts";
 import type { PatternRun } from "./pattern-run.ts";
 
-async function checkActivationKey(run: PatternRun, button: Element, key: "Space" | "Enter"): Promise<void> {
+async function pressActivates(run: PatternRun, button: Element, key: "Space" | "Enter"): Promise<boolean> {
   let activated = false;
   const onClick = (event: Event) => {
     if (!event.defaultPrevented) activated = true;
@@ -12,7 +12,11 @@ async function checkActivationKey(run: PatternRun, button: Element, key: "Space"
   } finally {
     button.removeEventListener("click", onClick);
   }
-  if (!activated) {
+  return activated;
+}
+
+async function checkActivationKey(run: PatternRun, button: Element, key: "Space" | "Enter"): Promise<void> {
+  if (!(await pressActivates(run, button, key))) {
     run.problem(button, `${key} did not activate the button (APG button).`);
   }
   if (run.active !== button) {
@@ -33,21 +37,10 @@ export async function buttonPattern(run: PatternRun): Promise<void> {
   for (const button of buttons) {
     run.requireName(button, source);
     if (isDisabled(button)) {
-      if (button.matches(":disabled")) continue;
-      if (!tabStops(button).includes(button)) continue;
+      if (button.matches(":disabled") || !tabStops(button).includes(button)) continue;
       await run.focus(button);
       for (const key of ["Space", "Enter"] as const) {
-        let activated = false;
-        const onClick = (event: Event) => {
-          if (!event.defaultPrevented) activated = true;
-        };
-        button.addEventListener("click", onClick);
-        try {
-          await run.press(key);
-        } finally {
-          button.removeEventListener("click", onClick);
-        }
-        if (activated) {
+        if (await pressActivates(run, button, key)) {
           run.problem(button, `${key} activated an aria-disabled button (APG button).`);
         }
       }

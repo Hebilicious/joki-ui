@@ -9,13 +9,20 @@
 import { createCallbackLogic, setup, types } from "xstate";
 import { announce } from "../shared/announce.js";
 
+export type ButtonType = "button" | "submit" | "reset";
+
+export interface ButtonState {
+  readonly disabled: boolean;
+  readonly pending: boolean;
+  readonly error: unknown;
+}
+
 export const DEFAULT_PENDING_ANNOUNCEMENT = "Loading";
-export const PENDING_ANNOUNCE_DELAY_MS = 1000;
+const PENDING_ANNOUNCE_DELAY_MS = 1000;
 
 export interface ButtonMachineInput {
   readonly getAnnouncement: () => string;
   readonly getDocument: () => Document | undefined;
-  readonly announceDelay?: number;
 }
 
 interface ButtonMachineContext {
@@ -71,9 +78,6 @@ export const buttonMachine = setup({
       FAILED: types<{ readonly error: unknown }>(),
     },
   },
-  delays: {
-    pendingAnnounceDelay: ({ context }) => context.input.announceDelay ?? PENDING_ANNOUNCE_DELAY_MS,
-  },
   actors: {
     awaitPromise: awaitPromiseActor,
     announcePending: announcePendingActor,
@@ -124,7 +128,7 @@ export const buttonMachine = setup({
       states: {
         silent: {
           after: {
-            pendingAnnounceDelay: () => ({ target: "announced" }),
+            [PENDING_ANNOUNCE_DELAY_MS]: () => ({ target: "announced" }),
           },
         },
         announced: {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from "vue";
+import { shallowRef } from "vue";
 import { JokiButton } from "../../../src/index.js";
 
 const props = withDefaults(
@@ -27,12 +27,9 @@ const lastAction = shallowRef("");
 const submissions = shallowRef(0);
 const actionRuns = shallowRef(0);
 const divClicks = shallowRef(0);
-const linkClicks = shallowRef(0);
 
 let resolvePublish: (() => void) | undefined;
 let rejectPublish: ((reason?: unknown) => void) | undefined;
-
-const saveRef = useTemplateRef<{ focus: () => void }>("saveRef");
 
 function onSave(): void {
   lastAction.value = "save";
@@ -75,10 +72,6 @@ function failPublishing(): void {
   resolvePublish = undefined;
   rejectPublish = undefined;
 }
-
-defineExpose({
-  focusSave: () => saveRef.value?.focus(),
-});
 </script>
 
 <template>
@@ -118,14 +111,12 @@ defineExpose({
   </div>
 
   <div v-else>
-    <button type="button">Before</button>
-
     <form @submit.prevent="onSubmit" @reset="onReset">
       <label>
         Name
         <input type="text" value="Ada" />
       </label>
-      <JokiButton ref="saveRef" @click="onSave">Save</JokiButton>
+      <JokiButton @click="onSave">Save</JokiButton>
       <JokiButton type="submit">Submit</JokiButton>
       <JokiButton type="submit" @click="onPublish">Submit async</JokiButton>
       <JokiButton type="reset">Reset</JokiButton>
@@ -146,22 +137,17 @@ defineExpose({
     <button type="button" @click="finishPublishing">Finish publishing</button>
     <button type="button" @click="failPublishing">Fail publishing</button>
 
-    <JokiButton as="a" href="#docs" @click="linkClicks++">Docs</JokiButton>
-    <JokiButton as="a" href="#disabled-link" disabled focusable-when-disabled @click="linkClicks++">
-      Disabled link
-    </JokiButton>
-    <JokiButton as="a" href="#hard-disabled-link" disabled @click="linkClicks++">Hard disabled link</JokiButton>
+    <JokiButton as="a" href="#docs">Docs</JokiButton>
+    <JokiButton as="a" href="#disabled-link" disabled focusable-when-disabled>Disabled link</JokiButton>
+    <JokiButton as="a" href="#hard-disabled-link" disabled>Hard disabled link</JokiButton>
     <JokiButton as="div" @click="divClicks++">Div action</JokiButton>
     <JokiButton as="div" disabled @click="divClicks++">Disabled div</JokiButton>
     <JokiButton as="div" disabled focusable-when-disabled @click="divClicks++">Focusable disabled div</JokiButton>
     <JokiButton as="a" @click="divClicks++">Hrefless anchor</JokiButton>
 
-    <button type="button">After</button>
-
     <output data-testid="last-action">{{ lastAction }}</output>
     <output data-testid="action-runs">{{ actionRuns }}</output>
     <output data-testid="div-clicks">{{ divClicks }}</output>
-    <output data-testid="link-clicks">{{ linkClicks }}</output>
     <output role="status" aria-label="Submissions">{{ submissions }}</output>
   </div>
 </template>

@@ -30,6 +30,14 @@ export const buttonModel = setup({
     actionCount: 0,
     announcedText: "",
   },
+  on: {
+    SET_DISABLED: ({ context, event }) => ({
+      context: { ...context, disabled: event.value },
+    }),
+    SET_FOCUSABLE: ({ context, event }) => ({
+      context: { ...context, focusableWhenDisabled: event.value },
+    }),
+  },
   states: {
     idle: {
       on: {
@@ -46,12 +54,6 @@ export const buttonModel = setup({
                 },
               },
         TICK_ANNOUNCE: ({ context }) => ({ context }),
-        SET_DISABLED: ({ context, event }) => ({
-          context: { ...context, disabled: event.value },
-        }),
-        SET_FOCUSABLE: ({ context, event }) => ({
-          context: { ...context, focusableWhenDisabled: event.value },
-        }),
       },
     },
     pending: {
@@ -65,12 +67,6 @@ export const buttonModel = setup({
         REJECT: ({ context }) => ({
           target: "idle",
           context: { ...context, hasError: true },
-        }),
-        SET_DISABLED: ({ context, event }) => ({
-          context: { ...context, disabled: event.value },
-        }),
-        SET_FOCUSABLE: ({ context, event }) => ({
-          context: { ...context, focusableWhenDisabled: event.value },
         }),
       },
       states: {

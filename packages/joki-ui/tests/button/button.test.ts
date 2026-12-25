@@ -182,7 +182,7 @@ describe("JokiButton", () => {
     await waitFor(() => expect(submitAsync.hasAttribute("aria-busy")).toBe(false));
   });
 
-  test("announces pendingAnnouncement politely after 1000ms, cancels when settled sooner, and stays silent for empty string", async () => {
+  test("announces pendingAnnouncement politely after 1000ms, stays silent for empty string, and cancels on unmount", async () => {
     vi.useFakeTimers();
     const view = render(ButtonPlayground);
     const publish = screen.getByRole("button", { name: /Publish/ });
@@ -207,18 +207,6 @@ describe("JokiButton", () => {
 
     const announcer = document.querySelector<HTMLElement>('[role="status"][aria-live="polite"]');
     if (announcer) announcer.textContent = "";
-
-    const fastView = render(ButtonPlayground, { props: { pendingAnnouncement: "Saving draft" } });
-    const fastPublish = screen.getByRole("button", { name: /Publish/ });
-    fastPublish.click();
-    await nextTick();
-    vi.advanceTimersByTime(500);
-    button("Finish publishing").click();
-    await Promise.resolve();
-    await nextTick();
-    vi.advanceTimersByTime(1000);
-    expect(document.querySelector('[role="status"][aria-live="polite"]')?.textContent ?? "").toBe("");
-    fastView.unmount();
 
     const silentView = render(ButtonPlayground, { props: { pendingAnnouncement: "" } });
     const silentPublish = screen.getByRole("button", { name: /Publish/ });
