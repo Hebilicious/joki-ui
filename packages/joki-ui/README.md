@@ -1200,7 +1200,7 @@ Parts: `JokiScrollAreaViewport` (native scroller; gets `tabindex="0"` when overf
 ```
 
 - Root, viewport, and content expose `data-overflow-x`, `data-overflow-y`, `data-at-start`, `data-at-end`, `data-at-x-start`, `data-at-x-end`, `data-at-y-start`, `data-at-y-end`, `data-scrolling`, `data-hovering`, and `data-sticking`.
-- Root publishes uninherited per-frame CSS custom properties (`--joki-scroll-area-overflow-{x,y}-{start,end}`, `--joki-scroll-area-progress-{x,y}`, `--joki-scroll-area-corner-{width,height}`), and each scrollbar publishes `--joki-scroll-area-thumb-{width,height}` and `--joki-scroll-area-thumb-offset`.
+- Root publishes uninherited per-frame CSS custom properties (`--joki-scroll-area-overflow-{x,y}-{start,end}`, `--joki-scroll-area-progress-{x,y}`) along with `--joki-scroll-area-corner-{width,height}` for scrollbars and the corner, and each scrollbar publishes `--joki-scroll-area-thumb-{width,height}` and `--joki-scroll-area-thumb-offset`.
 
 ### `JokiSegmentedControl`
 

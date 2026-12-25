@@ -166,6 +166,10 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
       : atYEndRef.value;
 
   const isStickingState = () => stickingRef.value;
+  const cornerShown = (
+    overflowX = overflowXRef.value,
+    overflowY = overflowYRef.value,
+  ) => overflowX && overflowY && scrollbarsXRef.value > 0 && scrollbarsYRef.value > 0;
   const endButtonShown = () => !isAtEndState() && !isStickingState();
 
   function measure(): void {
@@ -210,7 +214,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
 
   function writeCorner(overflowX: boolean, overflowY: boolean): void {
     if (root === undefined) return;
-    const both = overflowX && overflowY && scrollbarsXRef.value > 0 && scrollbarsYRef.value > 0;
+    const both = cornerShown(overflowX, overflowY);
     writeVar(root, "--joki-scroll-area-corner-width", both ? thickness.y : 0);
     writeVar(root, "--joki-scroll-area-corner-height", both ? thickness.x : 0);
   }
@@ -651,6 +655,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     draggingX: () => draggingXRef.value,
     draggingY: () => draggingYRef.value,
     sticking: isStickingState,
+    cornerShown: () => cornerShown(),
     endButtonShown,
     overflowAttrs: () => ({
       "data-overflow-x": flag(overflowXRef.value),

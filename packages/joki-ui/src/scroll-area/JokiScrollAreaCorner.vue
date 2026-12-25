@@ -17,13 +17,8 @@ const props = withDefaults(
 const attrs = useAttrs();
 const scrollArea = useFamily(SCROLL_AREA, "JokiScrollAreaCorner", "JokiScrollArea");
 
-const bindings = computed(() => {
-  const show =
-    scrollArea.overflowX() &&
-    scrollArea.overflowY() &&
-    scrollArea.scrollbarsX() > 0 &&
-    scrollArea.scrollbarsY() > 0;
-  return mergeProps(
+const bindings = computed(() =>
+  mergeProps(
     {
       "aria-hidden": "true",
       style: {
@@ -32,12 +27,12 @@ const bindings = computed(() => {
         insetInlineEnd: "0",
         width: "var(--joki-scroll-area-corner-width)",
         height: "var(--joki-scroll-area-corner-height)",
-        display: show ? undefined : "none",
+        display: scrollArea.cornerShown() ? undefined : "none",
       },
     },
     attrs,
-  );
-});
+  ),
+);
 </script>
 
 <template>

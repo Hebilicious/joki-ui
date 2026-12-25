@@ -1,5 +1,5 @@
 import { setup, types } from "xstate";
-import { scrollbarShown, type ScrollAreaType } from "../../src/scroll-area/scroll-area-geometry.js";
+import type { ScrollAreaType } from "../../src/index.js";
 
 export type ModelAxisState = "hidden" | "visible" | "hiding";
 
@@ -20,7 +20,12 @@ function nextVis(
   scrolling: boolean,
   dragging: boolean,
 ): ModelAxisState {
-  const shown = scrollbarShown(type, { overflow: true, hovering, scrolling, dragging });
+  const shown =
+    type === "always" ||
+    type === "auto" ||
+    scrolling ||
+    dragging ||
+    (type === "hover" && hovering);
   if (shown) return "visible";
   if (current === "hidden") return "hidden";
   return type === "scroll" || type === "hover" ? "hiding" : "hidden";

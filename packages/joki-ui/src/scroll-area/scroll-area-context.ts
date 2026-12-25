@@ -66,6 +66,7 @@ export interface ScrollAreaFamily extends ScrollAreaPublicApi {
   readonly draggingX: () => boolean;
   readonly draggingY: () => boolean;
   readonly sticking: () => boolean;
+  readonly cornerShown: () => boolean;
   readonly endButtonShown: () => boolean;
   readonly areaAttrs: () => Record<string, string | undefined>;
   readonly overflowAttrs: () => Record<string, string | undefined>;
