@@ -53,10 +53,15 @@ function offsetIn(node: HTMLElement, parent: HTMLElement): { readonly x: number;
 
   const rect = node.getBoundingClientRect();
   const parentRect = parent.getBoundingClientRect();
-  if (parentRect.width === 0 || parentRect.height === 0) return offset;
   const size = layoutSize(parent);
-  const x = ((rect.left - parentRect.left) * size.width) / parentRect.width + parent.scrollLeft;
-  const y = ((rect.top - parentRect.top) * size.height) / parentRect.height + parent.scrollTop;
+  const x =
+    parentRect.width === 0
+      ? offset.x
+      : ((rect.left - parentRect.left) * size.width) / parentRect.width + parent.scrollLeft;
+  const y =
+    parentRect.height === 0
+      ? offset.y
+      : ((rect.top - parentRect.top) * size.height) / parentRect.height + parent.scrollTop;
   return {
     x: Math.abs(x - offset.x) < 1 ? x : offset.x,
     y: Math.abs(y - offset.y) < 1 ? y : offset.y,

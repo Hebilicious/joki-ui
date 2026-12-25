@@ -21,9 +21,6 @@ export const DRAWER_PHYSICS = {
   rubberBandDimension: 24,
   touchSlop: 8,
   mouseSlop: 4,
-  velocityHorizon: 70,
-  velocityStaleAfter: 40,
-  maxVelocity: 8,
 } as const;
 
 function isVertical(side: JokiDrawerSide): boolean {

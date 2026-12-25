@@ -619,7 +619,7 @@ describe("JokiCarousel: RTL", () => {
 
 describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () => {
   test("rotates automatically wrapping past the last slide, toggles aria-live, pauses on hover preserving remaining time, and stops on keyboard focus or user navigation", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 1000 } });
     await userEvent.hover(screen.getByRole("button", { name: "After" }));
     await expectShown(0);
@@ -672,7 +672,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("uncontrolled defaultPlaying respects prefers-reduced-motion: reduce while PlayToggle still starts it", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
 
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 500 } });
@@ -696,7 +696,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("disabling while touch-held clears transient pause and resumes rotation when re-enabled", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
 
     const disabled = shallowRef(false);
@@ -733,7 +733,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   });
 
   test("a canceled or no-op navigation while playing keeps rotation active", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
 
     render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });

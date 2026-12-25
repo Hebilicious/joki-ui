@@ -95,7 +95,7 @@ function clearTransientCauses(causes: readonly CarouselPauseCause[]): readonly C
 
 function remainingAfterElapsed(context: CarouselMachineContext): number {
   if (context.armedAt === null) return context.remainingMs;
-  return Math.max(0, context.remainingMs - Math.max(0, Date.now() - context.armedAt));
+  return Math.max(0, context.remainingMs - Math.max(0, performance.now() - context.armedAt));
 }
 
 function enterTicking<Target extends string>(
@@ -110,7 +110,7 @@ function enterTicking<Target extends string>(
     context: {
       ...context,
       remainingMs,
-      armedAt: Date.now(),
+      armedAt: performance.now(),
     },
   };
 }
