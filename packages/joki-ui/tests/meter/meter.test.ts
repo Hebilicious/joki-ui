@@ -1,4 +1,4 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
@@ -14,7 +14,7 @@ const meter = (name = "Storage") => screen.getByRole("meter", { name });
 const part = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 
 describe("JokiMeter", () => {
-  test("a meter is named by its label and reads its value", () => {
+  test("a meter is named by its label, renders its formatted value hidden from AT, and sizes its indicator", () => {
     render(StorageMeter, { props: { value: 60 } });
     const el = meter("Storage");
     expect(el.getAttribute("aria-valuemin")).toBe("0");
@@ -22,20 +22,12 @@ describe("JokiMeter", () => {
     expect(el.getAttribute("aria-valuenow")).toBe("60");
     expect(el.getAttribute("aria-valuetext")).toBe("60%");
     expect(el.style.getPropertyValue("--joki-meter-percent")).toBe("60%");
+    expect(el.getAttribute("aria-labelledby")).toBe(part(".storage-label").id);
 
-    const label = part(".storage-label");
-    expect(el.getAttribute("aria-labelledby")).toBe(label.id);
-  });
-
-  test("the value part shows the formatted value and is hidden from assistive technology", () => {
-    render(StorageMeter, { props: { value: 60 } });
     const value = part(".storage-value");
     expect(value.textContent).toBe("60%");
     expect(value.getAttribute("aria-hidden")).toBe("true");
-  });
 
-  test("the indicator is as wide as the value", () => {
-    render(StorageMeter, { props: { value: 60 } });
     const track = part(".storage-track").getBoundingClientRect();
     const indicator = part(".storage-indicator").getBoundingClientRect();
     expect(Math.round(indicator.width)).toBe(Math.round(track.width * 0.6));
@@ -110,32 +102,21 @@ describe("JokiMeter", () => {
     expect(part(".storage-indicator").style.width).toBe("75%");
   });
 
-  test("a value above the maximum reads as the maximum, below the minimum reads as the minimum, and non-finite reads as the minimum", () => {
-    const over = render(StorageMeter, { props: { value: 140, min: 0, max: 100 } });
-    const overEl = within(over.container).getByRole("meter", { name: "Storage" });
-    expect(overEl.getAttribute("aria-valuenow")).toBe("100");
-    expect(overEl.getAttribute("aria-valuetext")).toBe("100%");
-    expect(overEl.style.getPropertyValue("--joki-meter-percent")).toBe("100%");
-    const overTrack = over.container.querySelector<HTMLElement>(".storage-track")!.getBoundingClientRect();
-    const overIndicator = over.container.querySelector<HTMLElement>(".storage-indicator")!.getBoundingClientRect();
-    expect(Math.round(overIndicator.width)).toBe(Math.round(overTrack.width));
-    over.unmount();
-
-    const under = render(StorageMeter, { props: { value: -20, min: 10, max: 60 } });
-    const underEl = within(under.container).getByRole("meter", { name: "Storage" });
-    expect(underEl.getAttribute("aria-valuemin")).toBe("10");
-    expect(underEl.getAttribute("aria-valuemax")).toBe("60");
-    expect(underEl.getAttribute("aria-valuenow")).toBe("10");
-    expect(underEl.getAttribute("aria-valuetext")).toBe("0%");
-    expect(underEl.style.getPropertyValue("--joki-meter-percent")).toBe("0%");
-    expect(under.container.querySelector<HTMLElement>(".storage-indicator")!.style.width).toBe("0%");
-    under.unmount();
-
-    const nan = render(StorageMeter, { props: { value: Number.NaN, min: 10, max: 60 } });
-    const nanEl = within(nan.container).getByRole("meter", { name: "Storage" });
-    expect(nanEl.getAttribute("aria-valuenow")).toBe("10");
-    expect(nanEl.getAttribute("aria-valuetext")).toBe("0%");
-    expect(nanEl.style.getPropertyValue("--joki-meter-percent")).toBe("0%");
+  test.each([
+    ["above the maximum", 140, 0, 100, "100", "100%", 1],
+    ["below the minimum", -20, 10, 60, "10", "0%", 0],
+    ["non-finite", Number.NaN, 10, 60, "10", "0%", 0],
+  ] as const)("clamps a value %s into bounds", (_case, value, min, max, now, percent, ratio) => {
+    render(StorageMeter, { props: { value, min, max } });
+    const el = meter("Storage");
+    expect(el.getAttribute("aria-valuemin")).toBe(String(min));
+    expect(el.getAttribute("aria-valuemax")).toBe(String(max));
+    expect(el.getAttribute("aria-valuenow")).toBe(now);
+    expect(el.getAttribute("aria-valuetext")).toBe(percent);
+    expect(el.style.getPropertyValue("--joki-meter-percent")).toBe(percent);
+    const track = part(".storage-track").getBoundingClientRect();
+    const indicator = part(".storage-indicator").getBoundingClientRect();
+    expect(Math.round(indicator.width)).toBe(Math.round(track.width * ratio));
   });
 
   test("custom value slot replaces the default formatted text and keeps the unclamped value alongside clamped percent", () => {

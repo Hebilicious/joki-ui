@@ -16,8 +16,6 @@ import {
   type GaugeLabelDetails,
 } from "../shared/gauge.js";
 
-export const METER_PERCENT = "--joki-meter-percent";
-
 export type MeterLabelDetails = GaugeLabelDetails<number>;
 
 export interface JokiMeterOptions {
@@ -95,7 +93,7 @@ export function useJokiMeter(options: JokiMeterOptions) {
   }));
 
   const rootStyle = computed<Record<string, string>>(() => ({
-    [METER_PERCENT]: `${roundPercent(percent.value)}%`,
+    "--joki-meter-percent": `${roundPercent(percent.value)}%`,
   }));
 
   const indicatorStyle = computed(() => gaugeIndicatorStyle(percent.value));

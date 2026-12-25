@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import JokiMeter from "../../../src/meter/JokiMeter.vue";
 import JokiMeterIndicator from "../../../src/meter/JokiMeterIndicator.vue";
 import JokiMeterLabel from "../../../src/meter/JokiMeterLabel.vue";
@@ -43,19 +43,6 @@ const props = withDefaults(
 
 const currentValue = ref<number>(props.value);
 const labelVisible = ref(props.showLabel);
-
-watch(
-  () => props.value,
-  (next) => {
-    currentValue.value = next;
-  },
-);
-watch(
-  () => props.showLabel,
-  (next) => {
-    labelVisible.value = next;
-  },
-);
 </script>
 
 <template>
