@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import { shallowRef, watch } from "vue";
-import {
-  JokiRating,
-  JokiRatingItem,
-  type RatingController,
-  type RatingValueChangeDetails,
-} from "../../../src/index.js";
+import { shallowRef } from "vue";
+import { JokiRating, JokiRatingItem, type RatingValueChangeDetails } from "../../../src/index.js";
 
 const props = withDefaults(
   defineProps<{
@@ -23,9 +18,7 @@ const props = withDefaults(
     readonly cancelScore?: number | null | undefined;
     readonly rejectUpdate?: boolean;
     readonly fieldsetDisabled?: boolean;
-    readonly label?: string;
     readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
-    readonly controller?: RatingController | undefined;
   }>(),
   {
     controlled: true,
@@ -42,9 +35,7 @@ const props = withDefaults(
     cancelScore: undefined,
     rejectUpdate: false,
     fieldsetDisabled: false,
-    label: "Quality",
     getValueLabel: undefined,
-    controller: undefined,
   },
 );
 
@@ -54,13 +45,6 @@ const emit = defineEmits<{
 }>();
 
 const selected = shallowRef<number | null>(props.initial ?? null);
-
-watch(
-  () => props.initial,
-  (next) => {
-    if (next !== undefined) selected.value = next;
-  },
-);
 
 function onValueChange(next: number | null, details: RatingValueChangeDetails) {
   emit("change", next, details.reason);
@@ -86,7 +70,7 @@ function onSubmit(event: SubmitEvent) {
     <fieldset :disabled="props.fieldsetDisabled">
       <JokiRating
         class="rating-root"
-        :aria-label="props.readonly ? undefined : props.label"
+        :aria-label="props.readonly ? undefined : 'Quality'"
         :model-value="props.controlled ? selected : undefined"
         :default-value="props.controlled ? props.defaultValue : (props.defaultValue ?? props.initial)"
         :max="props.max"
@@ -98,7 +82,6 @@ function onSubmit(event: SubmitEvent) {
         :loop="props.loop"
         :name="props.name === null ? undefined : props.name"
         :get-value-label="props.getValueLabel"
-        :controller="props.controller"
         @update:model-value="onUpdate"
         @value-change="onValueChange"
         v-slot="{ items }"
@@ -117,6 +100,5 @@ function onSubmit(event: SubmitEvent) {
     </fieldset>
     <button type="submit">Save</button>
     <button type="reset">Reset</button>
-    <button type="button">After</button>
   </form>
 </template>

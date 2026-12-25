@@ -264,17 +264,11 @@ export { default as JokiRadioGroup } from "./radio/JokiRadioGroup.vue";
 export { default as JokiRadioIndicator } from "./radio/JokiRadioIndicator.vue";
 export { default as JokiRating } from "./rating/JokiRating.vue";
 export { default as JokiRatingItem } from "./rating/JokiRatingItem.vue";
-export {
-  createRatingController,
-  ratingItemValues,
-  type RatingChangeOptions,
-  type RatingController,
-  type RatingItemFillState,
-  type RatingItemState,
-  type RatingPublicApi,
-  type RatingState,
-  type RatingValueChangeDetails,
-  type RatingValueChangeReason,
+export type {
+  RatingItemFillState,
+  RatingItemState,
+  RatingValueChangeDetails,
+  RatingValueChangeReason,
 } from "./rating/rating-context.js";
 export { default as JokiScrollArea } from "./scroll-area/JokiScrollArea.vue";
 export { default as JokiScrollAreaContent } from "./scroll-area/JokiScrollAreaContent.vue";

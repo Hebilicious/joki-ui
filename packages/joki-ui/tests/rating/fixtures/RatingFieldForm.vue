@@ -14,17 +14,15 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly required?: boolean;
     readonly name?: string;
-    readonly initial?: number | null;
   }>(),
   {
     disabled: false,
     required: false,
     name: "score",
-    initial: null,
   },
 );
 
-const score = shallowRef<number | null>(props.initial);
+const score = shallowRef<number | null>(null);
 </script>
 
 <template>

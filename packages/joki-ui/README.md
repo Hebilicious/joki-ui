@@ -1186,7 +1186,6 @@ Star rating built on a WAI-ARIA `radiogroup` with whole or fractional steps (`st
 | `name` / `form` | `string`                                                   |                                                  | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id       |
 | `loop`          | `boolean`                                                  | `false`                                          | Wraps arrow keys past either end instead of stopping                                |
 | `getValueLabel` | `(value: number, max: number) => string`                   | `(v) => (v === 1 ? "1 star" : "${v} stars")`     | Accessible label for each radio step and for read-only `role="img"` ratings         |
-| `controller`    | `RatingController`                                         |                                                  | External controller created with `createRatingController()`                         |
 | `as`            | `string`                                                   | `"div"`                                          | Root element rendered for the rating                                                |
 | `@value-change` | `(value: number \| null, details: RatingValueChangeDetails)` |                                                | Fires before a score change with `details.reason` and `details.cancel()`            |
 
@@ -1198,8 +1197,8 @@ Star rating built on a WAI-ARIA `radiogroup` with whole or fractional steps (`st
 </JokiRating>
 ```
 
-- `JokiRating` sets `data-state="idle" | "previewing"` (plus `data-disabled`, `data-readonly`, `data-required`) and exposes `focus()`, `getValue()`, and `setValue(value, options)`.
-- `JokiRatingItem` (`index`, `as`) sets `--joki-rating-fill` (`0` to `1`), `data-state="empty" | "partial" | "filled"`, `data-highlighted` while hovered, and renders positioned `role="radio"` hit areas (`inset-inline-start`) and hidden native inputs for each step in `ratingItemValues(index, step)`.
+- `JokiRating` sets `data-state="idle" | "previewing"` (plus `data-disabled`, `data-readonly`, `data-required`) and exposes `focus()`.
+- `JokiRatingItem` (`index`, `as`) sets `--joki-rating-fill` (`0` to `1`), `data-state="empty" | "partial" | "filled"`, `data-highlighted` while hovered, and renders positioned `role="radio"` hit areas (`inset-inline-start`) and hidden native inputs for each star step.
 
 ### `JokiScrollArea`
 

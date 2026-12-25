@@ -22,7 +22,6 @@ import { createRovingFocus } from "../shared/roving-focus.js";
 import {
   normalizeMax,
   ratingItemValues,
-  type RatingChangeOptions,
   type RatingFamily,
   type RatingItemFillState,
   type RatingItemState,
@@ -30,7 +29,7 @@ import {
   type RatingValueChangeReason,
   type RegisteredRatingRadio,
 } from "./rating-context.js";
-import { isRatingPreviewing, normalizeScore, ratingMachine } from "./rating-machine.js";
+import { normalizeScore, ratingMachine } from "./rating-machine.js";
 
 export interface JokiRatingOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
@@ -69,17 +68,11 @@ export function useJokiRating(options: JokiRatingOptions) {
     initialControlled !== undefined
       ? normalizeScore(initialControlled)
       : normalizeScore(options.defaultValue());
-  const initialDefault =
-    options.defaultValue() !== undefined ? normalizeScore(options.defaultValue()) : initialValue;
+  const initial = shallowRef<number | null>(
+    options.defaultValue() !== undefined ? normalizeScore(options.defaultValue()) : initialValue,
+  );
 
-  const actor = createActor(ratingMachine, {
-    input: {
-      initialValue,
-      initialDefault,
-      disabled: options.disabled(),
-      readonly: options.readonly(),
-    },
-  });
+  const actor = createActor(ratingMachine, { input: { initialValue } });
   actor.start();
   const snapshot = shallowRef(actor.getSnapshot());
   const subscription = actor.subscribe((next) => {
@@ -110,9 +103,7 @@ export function useJokiRating(options: JokiRatingOptions) {
   });
 
   watch(options.defaultValue, (next) => {
-    if (next !== undefined) {
-      actor.send({ type: "SYNC_INITIAL", value: normalizeScore(next) });
-    }
+    if (next !== undefined) initial.value = normalizeScore(next);
   });
 
   watch(
@@ -127,7 +118,7 @@ export function useJokiRating(options: JokiRatingOptions) {
   watch(
     [groupDisabled, isReadonly],
     ([disabled, readonly]) => {
-      actor.send({ type: "SYNC_MODES", disabled, readonly });
+      if (disabled || readonly) actor.send({ type: "POINTER_LEAVE" });
     },
     { flush: "sync" },
   );
@@ -138,7 +129,6 @@ export function useJokiRating(options: JokiRatingOptions) {
   });
 
   const highlighted = computed<number | null>(() => snapshot.value.context.highlighted);
-  const previewing = computed(() => isRatingPreviewing(snapshot.value));
   const hasCheckedRadio = computed(() => value.value !== null && allScores.value.includes(value.value));
 
   const tabStop = computed<number | null>(() => {
@@ -227,11 +217,7 @@ export function useJokiRating(options: JokiRatingOptions) {
 
     const clearPreview = reason === "list-navigation" || reason === "reset" || next === null;
     if (options.modelValue() === undefined) {
-      if (reason === "reset") {
-        actor.send({ type: "RESET" });
-      } else {
-        actor.send({ type: "COMMIT_VALUE", value: next, clearPreview });
-      }
+      actor.send({ type: "COMMIT_VALUE", value: next, clearPreview });
     } else if (clearPreview) {
       actor.send({ type: "POINTER_LEAVE" });
     }
@@ -252,10 +238,6 @@ export function useJokiRating(options: JokiRatingOptions) {
     return true;
   }
 
-  function setValue(next: number | null, changeOptions?: RatingChangeOptions): boolean {
-    return commit(next, changeOptions?.reason ?? "imperative", changeOptions?.event);
-  }
-
   function press(score: number, event?: Event): void {
     if (groupDisabled.value || isReadonly.value) return;
     const next = score === value.value && options.deselectable() ? null : score;
@@ -263,8 +245,8 @@ export function useJokiRating(options: JokiRatingOptions) {
   }
 
   function reset(): void {
-    const target = snapshot.value.context.initial;
-    commit(target, "reset");
+    actor.send({ type: "POINTER_LEAVE" });
+    commit(initial.value, "reset");
     syncInputs();
   }
 
@@ -352,7 +334,7 @@ export function useJokiRating(options: JokiRatingOptions) {
       role: "radiogroup",
       "aria-disabled": disabled ? "true" : undefined,
       "aria-required": required ? "true" : undefined,
-      "data-state": previewing.value ? "previewing" : "idle",
+      "data-state": snapshot.value.matches("previewing") ? "previewing" : "idle",
       "data-disabled": disabled ? "" : undefined,
       "data-required": required ? "" : undefined,
       onClick: (event: MouseEvent) => {
@@ -373,14 +355,10 @@ export function useJokiRating(options: JokiRatingOptions) {
   });
 
   const family: RatingFamily = {
-    getValue: () => value.value,
-    setValue,
     focus,
     value: () => value.value,
-    initial: () => snapshot.value.context.initial,
+    initial: () => initial.value,
     highlighted: () => highlighted.value,
-    max: () => maxStars.value,
-    step: () => options.step(),
     items: () => items.value,
     disabled: () => groupDisabled.value,
     readonly: () => isReadonly.value,
@@ -432,7 +410,7 @@ export function useJokiRating(options: JokiRatingOptions) {
     },
     inputAttrs(score: number) {
       const disabled = groupDisabled.value;
-      const isInitial = snapshot.value.context.initial === score;
+      const isInitial = initial.value === score;
       const name = options.name();
       const unnamedRequired = name === undefined && options.required();
       const required = options.required() && (name !== undefined || !hasCheckedRadio.value);

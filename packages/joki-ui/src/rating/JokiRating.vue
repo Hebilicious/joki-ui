@@ -1,14 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
-import {
-  RATING,
-  attachRatingController,
-  type RatingChangeOptions,
-  type RatingController,
-  type RatingValueChangeDetails,
-} from "./rating-context.js";
+import { RATING, type RatingValueChangeDetails } from "./rating-context.js";
 import { useJokiRating } from "./use-joki-rating.js";
 
 defineOptions({ inheritAttrs: false });
@@ -45,8 +39,6 @@ const props = withDefaults(
     readonly loop?: boolean;
     /** Custom accessible name for each score and for read-only ratings. */
     readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
-    /** External controller created by `createRatingController()`. */
-    readonly controller?: RatingController | undefined;
     readonly as?: string;
   }>(),
   {
@@ -62,7 +54,6 @@ const props = withDefaults(
     form: undefined,
     loop: false,
     getValueLabel: undefined,
-    controller: undefined,
     as: "div",
   },
 );
@@ -99,15 +90,6 @@ const rating = useJokiRating({
 });
 
 provideFamily(RATING, rating.family);
-
-watch(
-  () => props.controller,
-  (controller, _prev, onCleanup) => {
-    if (controller === undefined) return;
-    onCleanup(attachRatingController(controller, rating.family));
-  },
-  { immediate: true },
-);
 
 if (field !== null) {
   onMounted(() => {
@@ -147,11 +129,7 @@ const rootBindings = computed(() => {
   return merged;
 });
 
-defineExpose({
-  focus: () => rating.family.focus(),
-  getValue: () => rating.family.getValue(),
-  setValue: (value: number | null, options?: RatingChangeOptions) => rating.family.setValue(value, options),
-});
+defineExpose({ focus: () => rating.family.focus() });
 </script>
 
 <template>

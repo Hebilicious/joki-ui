@@ -3,11 +3,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { nextTick } from "vue";
 
-import {
-  JokiRatingItem,
-  createRatingController,
-  ratingItemValues,
-} from "../../src/index.js";
+import { JokiRatingItem } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import RatingFieldForm from "./fixtures/RatingFieldForm.vue";
 import RatingForm from "./fixtures/RatingForm.vue";
@@ -21,14 +17,6 @@ const fills = (container: Element) =>
 const focused = (name: string) => waitFor(() => expect(document.activeElement).toBe(star(name)));
 
 describe("JokiRating", () => {
-  test("ratingItemValues computes scores per star for whole and fractional steps", () => {
-    expect(ratingItemValues(3)).toEqual([3]);
-    expect(ratingItemValues(3, 0.5)).toEqual([2.5, 3]);
-    expect(ratingItemValues(2, 0.25)).toEqual([1.25, 1.5, 1.75, 2]);
-    expect(ratingItemValues(1, 0)).toEqual([1]);
-    expect(ratingItemValues(1, Number.NaN)).toEqual([1]);
-  });
-
   test("the default score is checked and fills stars up to it", () => {
     const view = render(RatingForm, { props: { controlled: false, defaultValue: 3 } });
     expect(star("3 stars").getAttribute("aria-checked")).toBe("true");
@@ -119,20 +107,6 @@ describe("JokiRating", () => {
     expect(star("3 stars").getAttribute("aria-checked")).toBe("true");
     expect(star("4 stars").getAttribute("aria-checked")).toBe("false");
     expect(view.emitted("change")).toEqual([[4, "item-press"]]);
-  });
-
-  test("controller reads, updates, and focuses the rating", async () => {
-    const controller = createRatingController();
-    render(RatingForm, { props: { controlled: false, defaultValue: 3, controller } });
-    expect(controller.getValue()).toBe(3);
-
-    expect(controller.setValue(5)).toBe(true);
-    await nextTick();
-    expect(controller.getValue()).toBe(5);
-    expect(star("5 stars").getAttribute("aria-checked")).toBe("true");
-
-    controller.focus();
-    await focused("5 stars");
   });
 
   test("Tab lands on the checked star (or first when unchecked) and leaves in one stop", async () => {
