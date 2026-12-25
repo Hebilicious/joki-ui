@@ -10,6 +10,7 @@ import { cleanup } from "@joki-ui/vapor-testing";
 
 import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
 import { alertdialog } from "./support/alertdialog-pattern.ts";
+import { buttonPattern } from "./support/button-pattern.ts";
 import { checkboxPattern } from "./support/checkbox-pattern.ts";
 import { feedPattern } from "./support/feed-pattern.ts";
 import { hoverCard } from "./support/hover-card-pattern.ts";
@@ -31,6 +32,7 @@ import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 export type Pattern =
   | "accordion"
   | "alertdialog"
+  | "button"
   | "checkbox"
   | "dialog"
   | "menu"
@@ -57,6 +59,7 @@ export type Pattern =
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   accordion,
   alertdialog,
+  button: buttonPattern,
   checkbox: checkboxPattern,
   dialog,
   menu,

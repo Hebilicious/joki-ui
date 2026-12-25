@@ -57,6 +57,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | ☑️ `JokiCheckbox` | Tri-state checkbox and checkbox group with a parent checkbox | Checkbox |
 | 🎚️ `JokiSlider` | One or more draggable thumbs along a track with step, RTL, vertical, and form support | Slider / multi-thumb slider |
 | 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
+| 🔘 `JokiButton` | A button with `focusableWhenDisabled`, `JokiTooltip` hosting, and async pending announcements | Button |
 | 🔘 `JokiToggle` / `JokiToggleGroup` | Standalone toggle buttons and roving-focus toggle groups | Button / toolbar roving |
 | 🧰 `JokiToolbar` | Buttons, links, inputs, toggles, and menu triggers with one tab stop | Toolbar |
 | 🔔 `JokiToastRegion` | Imperative toasts with pausing timers, swipe-to-dismiss, F6 focus, and live announcements | Region & live status |
