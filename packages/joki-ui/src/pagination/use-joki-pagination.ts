@@ -369,20 +369,21 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
       event.preventDefault();
       return;
     }
-    if (opensElsewhere(event, el) || target.page === page.value) {
+    const targetPage = clampPage(target.page, pageCount.value);
+    if (opensElsewhere(event, el) || targetPage === page.value) {
       return;
     }
     const reason: PaginationPageChangeReason = slot === "link" ? "item-press" : `${slot}-press`;
     // Keep a step link's href intact until the browser finishes the click's default navigation.
     if (slot !== "link" && el !== null && el.matches("a[href]")) {
       clearHold();
-      held.value = { step: slot, page: target.page };
+      held.value = { step: slot, page: targetPage };
       holdTimer = setTimeout(() => {
         holdTimer = undefined;
         held.value = null;
       }, 0);
     }
-    if (!go(target.page, reason, event, el)) {
+    if (!go(targetPage, reason, event, el)) {
       clearHold();
       event.preventDefault();
     }
