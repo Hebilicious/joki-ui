@@ -18,6 +18,7 @@ import { slider } from "./support/slider-pattern.ts";
 import { spinbutton } from "./support/spinbutton-pattern.ts";
 import { switchPattern } from "./support/switch-pattern.ts";
 import { toggleGroupPattern, togglePattern } from "./support/toggle-pattern.ts";
+import { toolbarPattern } from "./support/toolbar-pattern.ts";
 import { tooltipPattern } from "./support/tooltip-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
@@ -41,6 +42,7 @@ export type Pattern =
   | "tabs"
   | "toggle"
   | "toggle-group"
+  | "toolbar"
   | "tooltip"
   | "tree";
 
@@ -62,6 +64,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   tabs,
   toggle: togglePattern,
   "toggle-group": toggleGroupPattern,
+  toolbar: toolbarPattern,
   tooltip: tooltipPattern,
   tree,
 };

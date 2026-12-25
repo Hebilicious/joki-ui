@@ -143,6 +143,13 @@ export type { TextareaSubmitDetails, TextareaSubmitOn } from "./textarea/use-jok
 export { default as JokiToggle } from "./toggle/JokiToggle.vue";
 export { default as JokiToggleGroup } from "./toggle/JokiToggleGroup.vue";
 export type { ToggleGroupOrientation } from "./toggle/toggle-context.js";
+export { default as JokiToolbar } from "./toolbar/JokiToolbar.vue";
+export { default as JokiToolbarButton } from "./toolbar/JokiToolbarButton.vue";
+export { default as JokiToolbarGroup } from "./toolbar/JokiToolbarGroup.vue";
+export { default as JokiToolbarInput } from "./toolbar/JokiToolbarInput.vue";
+export { default as JokiToolbarLink } from "./toolbar/JokiToolbarLink.vue";
+export { default as JokiToolbarSeparator } from "./toolbar/JokiToolbarSeparator.vue";
+export type { ToolbarOrientation } from "./toolbar/toolbar-context.js";
 export { default as JokiToast } from "./toast/JokiToast.vue";
 export { default as JokiToastAction } from "./toast/JokiToastAction.vue";
 export { default as JokiToastClose } from "./toast/JokiToastClose.vue";

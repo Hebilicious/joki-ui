@@ -836,6 +836,51 @@ Parts: `JokiTooltipTrigger` (`as="button"` by default, exposes `focus()`) and `J
 - Touch hover and taps are ignored so touch users press the trigger directly.
 - Avoid native `disabled` on `JokiTooltipTrigger`: keyboard users cannot focus a disabled button, so a dev warning is logged. Use `aria-disabled="true"` and ignore clicks instead.
 
+### `JokiToolbar`
+
+A composite bar (`role="toolbar"`) of buttons, links, text inputs, toggles, toggle groups, and menu triggers that shares one tab stop and moves focus with arrow keys, Home, and End.
+
+| Prop          | Type                         | Default        | Meaning                                                                             |
+| ------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow axis; swaps `ArrowLeft` and `ArrowRight` right to left                        |
+| `loop`        | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first and back                     |
+| `disabled`    | `boolean`                    | `false`        | Disables every item in the toolbar while keeping one tab stop (`aria-disabled`)     |
+| `as`          | `string`                     | `"div"`        | Element rendered for the toolbar container                                          |
+
+Parts:
+
+- `JokiToolbarButton` (`as="button"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarLink` (`as="a"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarInput` (`as="input"`, `v-model`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarGroup` (`as="div"`, `role="group"`, `disabled` propagates to controls inside)
+- `JokiToolbarSeparator` (`as="div"`, `role="separator"`, `aria-orientation` perpendicular to the toolbar)
+
+`JokiToggle`, `JokiToggleGroup`, and `JokiMenuTrigger` placed inside `JokiToolbar` (or `JokiToolbarGroup`) automatically join the toolbar's single tab stop and roving navigation.
+
+```vue
+<JokiToolbar aria-label="Formatting">
+  <JokiToggleGroup v-model="styles" multiple aria-label="Text style">
+    <JokiToggle value="bold">Bold</JokiToggle>
+    <JokiToggle value="italic">Italic</JokiToggle>
+  </JokiToggleGroup>
+  <JokiToolbarSeparator />
+  <JokiToolbarButton @click="undo">Undo</JokiToolbarButton>
+  <JokiMenu>
+    <JokiMenuTrigger>Font</JokiMenuTrigger>
+    <JokiMenuContent aria-label="Font">
+      <JokiMenuItem @select="setFont('sans')">Sans</JokiMenuItem>
+      <JokiMenuItem @select="setFont('serif')">Serif</JokiMenuItem>
+    </JokiMenuContent>
+  </JokiMenu>
+  <JokiToolbarInput v-model="comment" aria-label="Comment" />
+  <JokiToolbarLink href="#help">Help</JokiToolbarLink>
+</JokiToolbar>
+```
+
+- Keeps a single tab stop on the last focused control (or the first enabled control before focus enters); call `focus()` on the toolbar ref to move focus to it.
+- Text inputs keep `Home`, `End`, `Shift`-selection, and internal arrow keys for caret movement, releasing roving focus only at the text edge and placing the caret at the entry edge when roving into the input.
+- Follows ancestor `<fieldset disabled>` state automatically.
+
 ## Before hydration: `joki-ui/early`
 
 Until the app's JavaScript has loaded and hydrated the page, the server's HTML does not answer a click. `joki-ui/early`

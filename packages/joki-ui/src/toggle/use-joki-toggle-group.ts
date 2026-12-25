@@ -10,6 +10,7 @@ import { computed, onMounted, onScopeDispose, shallowRef, type ShallowRef } from
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
+import type { RovingScope } from "../shared/roving-scope.js";
 import type { ToggleGroupOrientation } from "./toggle-context.js";
 
 export interface JokiToggleGroupOptions {
@@ -22,12 +23,14 @@ export interface JokiToggleGroupOptions {
   readonly disabled: () => boolean;
   readonly orientation: () => ToggleGroupOrientation;
   readonly loop: () => boolean;
+  readonly rovingScope?: RovingScope | null;
 }
 
 export interface RegisteredToggle {
   readonly key: () => string;
   readonly rovingKey: string;
   readonly disabled: () => boolean;
+  readonly focusableWhenDisabled: () => boolean;
   readonly control: Readonly<ShallowRef<HTMLElement | null>>;
 }
 
@@ -41,6 +44,7 @@ function orderValues(values: readonly string[], order: readonly string[]): strin
 }
 
 export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
+  const parentScope = options.rovingScope ?? null;
   const mounted = shallowRef(false);
   const formDisabled = shallowRef(false);
   const internalValue = shallowRef<readonly string[]>([
@@ -50,7 +54,9 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   const items = shallowRef<readonly RegisteredToggle[]>([]);
 
   const value = computed<readonly string[]>(() => options.modelValue() ?? internalValue.value);
-  const groupDisabled = computed(() => options.disabled() || formDisabled.value);
+  const orientation = (): ToggleGroupOrientation =>
+    parentScope !== null ? parentScope.orientation() : options.orientation();
+  const groupDisabled = computed(() => options.disabled() || formDisabled.value || (parentScope?.disabled() ?? false));
   const isPressed = (key: string) => value.value.includes(key);
   const isItemDisabled = (entry: RegisteredToggle) => groupDisabled.value || entry.disabled();
 
@@ -99,7 +105,7 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   const roving = createRovingFocus({
     items: groupItems,
     disabled: (el) => el.hasAttribute("disabled"),
-    orientation: options.orientation,
+    orientation,
     loop: options.loop,
   });
 
@@ -127,6 +133,12 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
       items.value.find((entry) => entry.key() === key)?.control.value?.focus();
       return;
     }
+    if (parentScope !== null) {
+      const target =
+        items.value.find((entry) => parentScope.isTabStop(entry.rovingKey))?.control.value ?? roving.enabled()[0];
+      target?.focus();
+      return;
+    }
     const stop = tabStop.value;
     const target =
       (stop !== undefined ? items.value.find((entry) => entry.rovingKey === stop)?.control.value : undefined) ??
@@ -135,6 +147,10 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   }
 
   function keydown(event: KeyboardEvent, from: HTMLElement | null): void {
+    if (parentScope !== null) {
+      parentScope.keydown(event, from);
+      return;
+    }
     if (event.defaultPrevented || isInputMethodKeydown(event)) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (from === null) return;
@@ -154,10 +170,15 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   return {
     value: () => value.value,
     disabled: () => groupDisabled.value,
-    orientation: options.orientation,
+    orientation,
     isPressed,
-    isTabStop: (rovingKey: string) => tabStop.value === rovingKey,
+    isTabStop: (rovingKey: string) =>
+      parentScope !== null ? parentScope.isTabStop(rovingKey) : tabStop.value === rovingKey,
     remember(rovingKey: string): void {
+      if (parentScope !== null) {
+        parentScope.remember(rovingKey);
+        return;
+      }
       remembered.value = rovingKey;
     },
     press,
@@ -165,6 +186,14 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
     focus,
     register(entry: RegisteredToggle): void {
       items.value = [...items.value, entry];
+      if (parentScope !== null) {
+        parentScope.register({
+          key: entry.rovingKey,
+          control: entry.control,
+          disabled: () => isItemDisabled(entry),
+          focusable: () => !isItemDisabled(entry) || entry.focusableWhenDisabled(),
+        });
+      }
       onScopeDispose(() => {
         items.value = items.value.filter((other) => other !== entry);
         if (remembered.value === entry.rovingKey) remembered.value = undefined;
@@ -173,7 +202,7 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
     get root() {
       return {
         role: "group",
-        "data-orientation": options.orientation(),
+        "data-orientation": orientation(),
         "data-disabled": groupDisabled.value ? "" : undefined,
       };
     },

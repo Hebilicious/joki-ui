@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { inject, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
 import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
 
@@ -38,6 +39,7 @@ const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
 const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
+const rovingScope = inject(ROVING_SCOPE, null);
 const group = useJokiToggleGroup({
   root,
   modelValue: () => props.modelValue,
@@ -48,6 +50,7 @@ const group = useJokiToggleGroup({
   disabled: () => props.disabled,
   orientation: () => props.orientation,
   loop: () => props.loop,
+  rovingScope,
 });
 provideFamily(TOGGLE_GROUP, group);
 defineExpose({ focus: (key?: string) => group.focus(key) });
@@ -55,6 +58,6 @@ defineExpose({ focus: (key?: string) => group.focus(key) });
 
 <template>
   <component :is="props.as" ref="root" v-bind="mergeProps(group.root, attrs)">
-    <slot :value="group.value()" :disabled="group.disabled()" :orientation="props.orientation" />
+    <slot :value="group.value()" :disabled="group.disabled()" :orientation="group.orientation()" />
   </component>
 </template>

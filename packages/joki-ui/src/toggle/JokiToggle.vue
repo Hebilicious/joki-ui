@@ -8,6 +8,7 @@
 import { computed, inject, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useId, useTemplateRef } from "vue";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP } from "./toggle-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -21,8 +22,7 @@ const props = withDefaults(
     /** Value identifying this toggle inside a `JokiToggleGroup`. */
     readonly value?: string | undefined;
     readonly disabled?: boolean;
-    /** Keeps a disabled standalone toggle in the tab order with `aria-disabled` instead of native `disabled`. */
-    readonly focusableWhenDisabled?: boolean;
+    readonly focusableWhenDisabled?: boolean | undefined;
     readonly as?: string;
   }>(),
   {
@@ -30,7 +30,7 @@ const props = withDefaults(
     defaultPressed: false,
     value: undefined,
     disabled: false,
-    focusableWhenDisabled: false,
+    focusableWhenDisabled: undefined,
     as: "button",
   },
 );
@@ -38,6 +38,7 @@ const emit = defineEmits<{ "update:pressed": [pressed: boolean] }>();
 const attrs = useAttrs();
 
 const group = inject(TOGGLE_GROUP, null);
+const rovingScope = group === null ? inject(ROVING_SCOPE, null) : null;
 const generatedId = useId();
 const rovingKey = `joki-toggle-${generatedId}`;
 const itemKey = () => props.value ?? rovingKey;
@@ -46,12 +47,35 @@ const control = useTemplateRef<HTMLElement>("control");
 const localPressed = shallowRef<boolean>(props.pressed ?? props.defaultPressed);
 const formDisabled = shallowRef(false);
 
+const isPressed = computed<boolean>(() => {
+  if (group !== null) return group.isPressed(itemKey());
+  return props.pressed !== undefined ? props.pressed : localPressed.value;
+});
+
+const isDisabled = computed<boolean>(() => {
+  if (group !== null) return group.disabled() || props.disabled || formDisabled.value;
+  if (rovingScope !== null) return rovingScope.disabled() || props.disabled || formDisabled.value;
+  return props.disabled || formDisabled.value;
+});
+
+const focusableDisabled = computed<boolean>(
+  () => props.focusableWhenDisabled ?? (group !== null || rovingScope !== null),
+);
+
 if (group !== null) {
   group.register({
     key: itemKey,
     rovingKey,
     disabled: () => props.disabled || formDisabled.value,
+    focusableWhenDisabled: () => focusableDisabled.value,
     control,
+  });
+} else if (rovingScope !== null) {
+  rovingScope.register({
+    key: rovingKey,
+    control,
+    disabled: () => isDisabled.value,
+    focusable: () => !isDisabled.value || focusableDisabled.value,
   });
 }
 
@@ -63,18 +87,6 @@ onMounted(() => {
   });
   onScopeDispose(stopFieldset);
 });
-
-const isPressed = computed<boolean>(() => {
-  if (group !== null) return group.isPressed(itemKey());
-  return props.pressed !== undefined ? props.pressed : localPressed.value;
-});
-
-const isDisabled = computed<boolean>(() => {
-  if (group !== null) return group.disabled() || props.disabled || formDisabled.value;
-  return props.disabled || formDisabled.value;
-});
-
-const focusableDisabled = computed<boolean>(() => group !== null || props.focusableWhenDisabled);
 
 function toggle(): void {
   if (isDisabled.value) return;
@@ -90,17 +102,21 @@ function toggle(): void {
 const toggleProps = computed<Record<string, unknown>>(() => {
   const isButton = props.as === "button";
   const disabled = isDisabled.value;
-  const nativeDisabled = isButton && disabled && !focusableDisabled.value;
-  const tabindex =
-    group !== null
-      ? group.isTabStop(rovingKey)
+  const focusable = !disabled || focusableDisabled.value;
+  const nativeDisabled = isButton && disabled && !focusable;
+  const inRoving = group !== null || rovingScope !== null;
+  const isStop = group !== null ? group.isTabStop(rovingKey) : rovingScope?.isTabStop(rovingKey) ?? false;
+  const tabindex = inRoving
+    ? focusable
+      ? isStop
         ? 0
         : -1
-      : isButton
-        ? undefined
-        : disabled && !focusableDisabled.value
-          ? undefined
-          : 0;
+      : undefined
+    : isButton
+      ? undefined
+      : focusable
+        ? 0
+        : undefined;
 
   return {
     type: isButton ? "button" : undefined,
@@ -111,9 +127,10 @@ const toggleProps = computed<Record<string, unknown>>(() => {
     tabindex,
     "data-state": isPressed.value ? "on" : "off",
     "data-disabled": disabled ? "" : undefined,
-    "data-orientation": group !== null ? group.orientation() : undefined,
+    "data-orientation": group !== null ? group.orientation() : rovingScope?.orientation(),
     onFocus: () => {
       if (group !== null) group.remember(rovingKey);
+      else if (rovingScope !== null) rovingScope.remember(rovingKey);
     },
     onClick: (event: MouseEvent) => {
       if (event.defaultPrevented) return;
@@ -122,7 +139,7 @@ const toggleProps = computed<Record<string, unknown>>(() => {
         return;
       }
       const el = control.value;
-      if (group !== null && el !== null && document.activeElement !== el) {
+      if (inRoving && el !== null && document.activeElement !== el) {
         el.focus({ preventScroll: true });
       }
       toggle();
@@ -141,6 +158,7 @@ const toggleProps = computed<Record<string, unknown>>(() => {
         }
       }
       if (group !== null) group.keydown(event, control.value);
+      else if (rovingScope !== null) rovingScope.keydown(event, control.value);
     },
     onKeyup: (event: KeyboardEvent) => {
       if (event.defaultPrevented || isInputMethodKeydown(event)) return;
