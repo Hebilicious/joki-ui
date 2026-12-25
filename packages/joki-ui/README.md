@@ -38,6 +38,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCommand`     | `JokiCommandInput`, `JokiCommandList`, `JokiCommandItem`, `JokiCommandGroup`, `JokiCommandGroupLabel`, `JokiCommandEmpty`, `JokiCommandStatus` | WAI-ARIA combobox with a listbox always shown   |
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
+| `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
@@ -700,6 +701,40 @@ Binary `role="switch"` control with a hidden native `<input type="checkbox">` re
 | `form`           | `string`  |          | External `<form>` id association                                       |
 
 Part: `JokiSwitchThumb`. Space toggles the switch; Enter submits the owning form and never toggles. Both parts carry `data-state` (`"checked"` or `"unchecked"`), `data-disabled`, `data-readonly`, and `data-required`.
+
+### `JokiTextarea`
+
+A native `<textarea>` that wires into `JokiField` via `useFieldControl()`, optionally grows and shrinks with its text up to a CSS `max-height`, and supports submit shortcuts while ignoring IME composition.
+
+| Prop / event   | Type                                  | Default  | Meaning                                                                                               |
+| -------------- | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `v-model`      | `string`                              |          | Controlled text value                                                                                 |
+| `defaultValue` | `string`                              |          | Initial text when uncontrolled, and the value restored on form reset                                  |
+| `autoResize`   | `boolean`                             | `false`  | Grows and shrinks with its text up to CSS `max-height`, then scrolls                                  |
+| `submitOn`     | `"none" \| "enter" \| "mod+enter"`    | `"none"` | Submit shortcut: `"enter"` submits on Enter (`Shift+Enter` adds a newline); `"mod+enter"` on Cmd/Ctrl+Enter |
+| `disabled`     | `boolean`                             | `false`  | Disables the textarea (also inherited from `JokiField` or `<fieldset disabled>`)                      |
+| `readonly`     | `boolean`                             | `false`  | Makes the textarea read-only                                                                          |
+| `required`     | `boolean`                             | `false`  | Marks the textarea required for constraint validation                                                 |
+| `name` / `form`| `string`                              |          | Field name (falls back to `JokiField`'s `name`) and external `<form>` id                              |
+| `@submit`      | `(value: string, details: TextareaSubmitDetails) => void` | | Runs on the submit shortcut instead of calling `form.requestSubmit()` |
+
+```vue
+<JokiField name="notes">
+  <JokiFieldLabel>Notes</JokiFieldLabel>
+  <JokiTextarea
+    v-model="notes"
+    auto-resize
+    submit-on="mod+enter"
+    class="notes-input"
+    style="max-height: 160px"
+  />
+  <JokiFieldDescription>Press Cmd or Ctrl+Enter to save.</JokiFieldDescription>
+</JokiField>
+```
+
+- With `autoResize`, browsers supporting CSS `field-sizing: content` size the textarea purely in CSS from server HTML on without forced layout reads; browsers without it fall back to `ResizeObserver` and value tracking on input, programmatic updates, and form resets.
+- When `submitOn` is `"enter"` or `"mod+enter"`, pressing the shortcut calls `@submit` if bound, else submits the owning `<form>` with `requestSubmit()`. With neither `@submit` nor a form, the key is left alone so Enter adds a new line. Enter while an input method is composing (`isInputMethodKeydown`) never submits.
+- Carries `data-filled`, `data-disabled`, `data-readonly`, `data-required`, and when inside `JokiField`, `data-focused`, `data-invalid`, and `data-valid`. Exposes `focus()`.
 
 ### `JokiToastRegion`
 

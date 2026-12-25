@@ -5,7 +5,7 @@
  * https://github.com/vercel-labs/ui (commit c4d98a8)
  */
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
-import { isLabelable, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
+import { isLabelable, watchControlValue, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import type {
   FieldContext,
   FieldControlAttrs,
@@ -24,7 +24,6 @@ import {
   readControlsValidity,
   VALID_STATE,
   validityEquals,
-  watchControlValue,
   type FieldValidity,
 } from "./field-dom.js";
 

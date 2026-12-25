@@ -20,8 +20,7 @@ import {
 } from "vue";
 import { createActor } from "xstate";
 import { useFieldControl } from "../field/field-context.js";
-import { watchControlValue } from "../field/field-dom.js";
-import { watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
+import { watchControlValue, watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
 import {
   INPUT_GROUP,
   createValueChangeDetails,

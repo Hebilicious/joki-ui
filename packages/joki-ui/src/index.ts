@@ -135,6 +135,8 @@ export { default as JokiTabs } from "./tabs/JokiTabs.vue";
 export { default as JokiTabsList } from "./tabs/JokiTabsList.vue";
 export { default as JokiTabsPanel } from "./tabs/JokiTabsPanel.vue";
 export { default as JokiTabsTab } from "./tabs/JokiTabsTab.vue";
+export { default as JokiTextarea } from "./textarea/JokiTextarea.vue";
+export type { TextareaSubmitDetails, TextareaSubmitOn } from "./textarea/use-joki-textarea.js";
 export { default as JokiToggle } from "./toggle/JokiToggle.vue";
 export { default as JokiToggleGroup } from "./toggle/JokiToggleGroup.vue";
 export type { ToggleGroupOrientation } from "./toggle/toggle-context.js";
