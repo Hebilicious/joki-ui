@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { useFamily } from "../shared/context.js";
+import { SLIDER } from "./slider-context.js";
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const attrs = useAttrs();
+const track = useTemplateRef<HTMLElement>("track");
+const slider = useFamily(SLIDER, "JokiSliderTrack", "JokiSlider");
+
+const bindings = computed(() => mergeProps(slider.track(), attrs));
+
+onMounted(() => {
+  slider.registerTrack(track.value);
+});
+onBeforeUnmount(() => {
+  slider.registerTrack(null);
+});
+</script>
+
+<template>
+  <component :is="props.as" ref="track" v-bind="bindings">
+    <slot
+      :value="slider.value()"
+      :disabled="slider.disabled()"
+      :readonly="slider.readonly()"
+      :required="slider.required()"
+      :dragging="slider.dragging()"
+      :orientation="slider.orientation()"
+    />
+  </component>
+</template>

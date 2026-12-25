@@ -198,4 +198,20 @@ describe("checkPattern", () => {
     expect(failure).toContain("has 2 tab stops");
     expect(failure).toContain("ArrowRight should move focus to the next toggle");
   });
+
+  test("a slider without aria-valuenow, name, or keyboard movement fails", async () => {
+    const view = render(
+      markup(
+        '<div><div role="slider" tabindex="0"></div><div role="slider" aria-label="Volume" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "slider").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has no aria-valuenow");
+    expect(failure).toContain("ArrowUp should raise the value from 50, but it's 50");
+    expect(failure).toContain("End should set the value to its maximum, 100, but it's 50");
+  });
 });
