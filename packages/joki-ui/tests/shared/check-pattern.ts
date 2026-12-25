@@ -9,11 +9,21 @@
 import { cleanup } from "@joki-ui/vapor-testing";
 
 import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
+import { progressbar } from "./support/progressbar-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
-export type Pattern = "accordion" | "dialog" | "menu" | "listbox" | "combobox" | "disclosure" | "tabs" | "tree";
+export type Pattern =
+  | "accordion"
+  | "dialog"
+  | "menu"
+  | "listbox"
+  | "combobox"
+  | "disclosure"
+  | "progressbar"
+  | "tabs"
+  | "tree";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   accordion,
@@ -22,6 +32,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   listbox,
   combobox,
   disclosure,
+  progressbar,
   tabs,
   tree,
 };
