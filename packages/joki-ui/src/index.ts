@@ -240,6 +240,21 @@ export type {
   PaginationState,
   PaginationStepState,
 } from "./pagination/pagination-context.js";
+export { default as JokiPasswordInput } from "./password-input/JokiPasswordInput.vue";
+export { default as JokiPasswordInputControl } from "./password-input/JokiPasswordInputControl.vue";
+export { default as JokiPasswordInputToggle } from "./password-input/JokiPasswordInputToggle.vue";
+export {
+  createPasswordInputController,
+  type PasswordInputAutoComplete,
+  type PasswordInputChangeOptions,
+  type PasswordInputController,
+  type PasswordInputPublicApi,
+  type PasswordInputState,
+} from "./password-input/password-input-context.js";
+export type {
+  PasswordInputVisibleChangeDetails,
+  PasswordInputVisibleChangeReason,
+} from "./password-input/password-input-machine.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";
