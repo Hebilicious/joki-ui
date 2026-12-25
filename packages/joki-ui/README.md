@@ -57,6 +57,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
+| `JokiScrollArea`  | `JokiScrollAreaViewport`, `JokiScrollAreaContent`, `JokiScrollAreaScrollbar`, `JokiScrollAreaThumb`, `JokiScrollAreaCorner`, `JokiScrollAreaScrollToEnd` | Native scroller with custom overlay scrollbars |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
 | `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
@@ -1166,6 +1167,41 @@ Mutually exclusive radio options with roving focus on both arrow axes (RTL-aware
 | `loop`         | `boolean`        | `true`  | Wraps arrow navigation from the last radio to the first               |
 
 Parts: `JokiRadio` (`value`, `disabled`, `as`) and `JokiRadioIndicator` (`keepMounted`). Enter submits the owning form and never selects a radio; Space selects the focused radio.
+
+### `JokiScrollArea`
+
+Native scrolling viewport with custom overlay scrollbars, draggable thumbs, track paging (`Alt`+click jumps and drags), wheel forwarding over scrollbars, `ResizeObserver` tracking, RTL support, optional `stickToEnd` following, and a `JokiScrollAreaScrollToEnd` jump button.
+
+| Prop / method     | Type                                       | Default   | Meaning                                                                                              |
+| ----------------- | ------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------- |
+| `type`            | `"auto" \| "always" \| "scroll" \| "hover"` | `"hover"` | When scrollbars enter `data-state="visible"`                                                         |
+| `scrollHideDelay` | `number`                                   | `600`     | Milliseconds before scrollbars return to `data-state="hidden"` in `"hover"` and `"scroll"` modes     |
+| `stickToEnd`      | `boolean`                                  | `false`   | Keeps the end in view as content grows; scrolling toward the start releases it, and reaching the end sticks again |
+| `as`              | `string`                                   | `"div"`   | Root element rendered for the scroll area                                                            |
+
+Exposes `scrollToEnd(options?)`, `scrollToStart(options?)`, `isAtEnd()`, `isAtStart()`, and `isSticking()` on `JokiScrollArea` via template ref.
+
+Parts: `JokiScrollAreaViewport` (native scroller; gets `tabindex="0"` when overflowing with no focusable descendants and hides native scrollbars when custom scrollbars are mounted), `JokiScrollAreaContent`, `JokiScrollAreaScrollbar` (`orientation?: "vertical" | "horizontal"`, `aria-hidden="true"`, `data-state="visible" | "hidden"`), `JokiScrollAreaThumb` (inherits `orientation` from its scrollbar, `data-dragging`), `JokiScrollAreaCorner` (`aria-hidden="true"`), and `JokiScrollAreaScrollToEnd` (`behavior?: "smooth" | "instant"`, `inert` while hidden).
+
+```vue
+<JokiScrollArea type="hover" class="scroll-area">
+  <JokiScrollAreaViewport class="viewport" role="region" aria-label="Messages">
+    <JokiScrollAreaContent class="content">
+      <p v-for="item in items" :key="item.id">{{ item.text }}</p>
+    </JokiScrollAreaContent>
+  </JokiScrollAreaViewport>
+  <JokiScrollAreaScrollbar orientation="vertical" class="scrollbar">
+    <JokiScrollAreaThumb class="thumb" />
+  </JokiScrollAreaScrollbar>
+  <JokiScrollAreaScrollbar orientation="horizontal" class="scrollbar">
+    <JokiScrollAreaThumb class="thumb" />
+  </JokiScrollAreaScrollbar>
+  <JokiScrollAreaCorner class="corner" />
+</JokiScrollArea>
+```
+
+- Root, viewport, and content expose `data-overflow-x`, `data-overflow-y`, `data-at-start`, `data-at-end`, `data-at-x-start`, `data-at-x-end`, `data-at-y-start`, `data-at-y-end`, `data-scrolling`, `data-hovering`, and `data-sticking`.
+- Root publishes uninherited per-frame CSS custom properties (`--joki-scroll-area-overflow-{x,y}-{start,end}`, `--joki-scroll-area-progress-{x,y}`) along with `--joki-scroll-area-corner-{width,height}` for scrollbars and the corner, and each scrollbar publishes `--joki-scroll-area-thumb-{width,height}` and `--joki-scroll-area-thumb-offset`.
 
 ### `JokiSegmentedControl`
 

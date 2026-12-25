@@ -262,6 +262,24 @@ export { default as JokiProgressValue } from "./progress/JokiProgressValue.vue";
 export { default as JokiRadio } from "./radio/JokiRadio.vue";
 export { default as JokiRadioGroup } from "./radio/JokiRadioGroup.vue";
 export { default as JokiRadioIndicator } from "./radio/JokiRadioIndicator.vue";
+export { default as JokiScrollArea } from "./scroll-area/JokiScrollArea.vue";
+export { default as JokiScrollAreaContent } from "./scroll-area/JokiScrollAreaContent.vue";
+export { default as JokiScrollAreaCorner } from "./scroll-area/JokiScrollAreaCorner.vue";
+export { default as JokiScrollAreaScrollbar } from "./scroll-area/JokiScrollAreaScrollbar.vue";
+export { default as JokiScrollAreaScrollToEnd } from "./scroll-area/JokiScrollAreaScrollToEnd.vue";
+export { default as JokiScrollAreaThumb } from "./scroll-area/JokiScrollAreaThumb.vue";
+export { default as JokiScrollAreaViewport } from "./scroll-area/JokiScrollAreaViewport.vue";
+export type {
+  ScrollAreaScrollbarState,
+  ScrollAreaScrollOptions,
+  ScrollAreaScrollToEndState,
+  ScrollAreaState,
+  ScrollAreaThumbState,
+} from "./scroll-area/scroll-area-context.js";
+export type {
+  ScrollAreaOrientation,
+  ScrollAreaType,
+} from "./scroll-area/scroll-area-geometry.js";
 export { default as JokiSegmentedControl } from "./segmented-control/JokiSegmentedControl.vue";
 export { default as JokiSegmentedControlIndicator } from "./segmented-control/JokiSegmentedControlIndicator.vue";
 export { default as JokiSegmentedControlItem } from "./segmented-control/JokiSegmentedControlItem.vue";
