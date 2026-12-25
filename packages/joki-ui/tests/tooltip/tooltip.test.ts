@@ -248,6 +248,13 @@ describe("JokiTooltip", () => {
     await nextTick();
     expect(visibleTooltips()).toHaveLength(0);
     expect(screen.getByTestId("italic-clicks").textContent).toBe("1");
+
+    const save = await screen.findByRole("button", { name: "Save draft" });
+    save.dispatchEvent(pointer("pointerdown", { pointerType: "touch" }));
+    save.dispatchEvent(pointer("pointercancel", { pointerType: "touch" }));
+    save.focus();
+    await screen.findByRole("tooltip");
+    expect(visibleTooltips().map((el) => el.textContent)).toEqual(["Save draft"]);
   });
 
   test("wires type label (aria-labelledby), type description (aria-describedby), and auto-detects unnamed icon buttons", async () => {
@@ -307,6 +314,18 @@ describe("JokiTooltip", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(visibleTooltips()).toHaveLength(0));
     expect(open.value).toBe(false);
+
+    vi.useFakeTimers();
+    const announcer = document.querySelector<HTMLElement>('[data-joki-announcer="polite"]')!;
+    announcer.textContent = "";
+    text.value = "Transient";
+    open.value = true;
+    await nextTick();
+    await nextTick();
+    open.value = false;
+    await nextTick();
+    vi.advanceTimersByTime(150);
+    expect(announcer.textContent).toBe("");
   });
 
   test("Escape closes only a tooltip opened inside a popover and leaves the popover open", async () => {

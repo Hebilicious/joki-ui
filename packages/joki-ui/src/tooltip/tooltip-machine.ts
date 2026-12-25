@@ -19,6 +19,7 @@ interface TooltipInteractionContext {
 type TooltipInteractionEvent =
   | { readonly type: "POINTER_DOWN"; readonly closeOnPress: boolean; readonly touch: boolean }
   | { readonly type: "POINTER_UP" }
+  | { readonly type: "POINTER_CANCEL" }
   | { readonly type: "TRIGGER_CLICK"; readonly closeOnPress: boolean }
   | { readonly type: "TRIGGER_ENTER"; readonly event: HoverPointerEnterEvent }
   | { readonly type: "TRIGGER_LEAVE"; readonly event: HoverPointerLeaveEvent }
@@ -42,6 +43,7 @@ export const tooltipInteractionMachine = setup({
     events: {
       POINTER_DOWN: types<Payload<"POINTER_DOWN">>(),
       POINTER_UP: types<{}>(),
+      POINTER_CANCEL: types<{}>(),
       TRIGGER_CLICK: types<Payload<"TRIGGER_CLICK">>(),
       TRIGGER_ENTER: types<Payload<"TRIGGER_ENTER">>(),
       TRIGGER_LEAVE: types<Payload<"TRIGGER_LEAVE">>(),
@@ -103,6 +105,7 @@ export const tooltipInteractionMachine = setup({
           };
         },
         POINTER_UP: noop,
+        POINTER_CANCEL: noop,
         TRIGGER_ENTER: (args, enq) => {
           enq(args.actions.enterTrigger, args);
           return {};
@@ -136,6 +139,7 @@ export const tooltipInteractionMachine = setup({
         POINTER_UP: ({ context }) => ({
           target: context.touch ? "touchSettling" : context.closeOnPress ? "suppressed" : "ready",
         }),
+        POINTER_CANCEL: () => ({ target: "ready" }),
         TRIGGER_CLICK: (args, enq) => {
           if (args.event.closeOnPress) enq(args.actions.pressClose, args);
           return {
@@ -176,6 +180,7 @@ export const tooltipInteractionMachine = setup({
           };
         },
         POINTER_UP: noop,
+        POINTER_CANCEL: () => ({ target: "ready" }),
         TRIGGER_FOCUS: noop,
         TRIGGER_CLICK: (args, enq) => {
           if (args.event.closeOnPress) enq(args.actions.pressClose, args);
@@ -214,6 +219,7 @@ export const tooltipInteractionMachine = setup({
           };
         },
         POINTER_UP: noop,
+        POINTER_CANCEL: () => ({ target: "ready" }),
         TRIGGER_CLICK: noop,
         TRIGGER_ENTER: noop,
         TRIGGER_FOCUS: noop,
@@ -246,6 +252,7 @@ export const tooltipInteractionMachine = setup({
           };
         },
         POINTER_UP: noop,
+        POINTER_CANCEL: noop,
         TRIGGER_CLICK: noop,
         TRIGGER_FOCUS: noop,
         WINDOW_BLUR: noop,

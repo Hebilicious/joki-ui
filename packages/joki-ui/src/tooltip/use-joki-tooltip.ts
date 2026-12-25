@@ -319,7 +319,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
       sendInteraction({ type: "POINTER_UP" });
     },
     onPointercancel: () => {
-      sendInteraction({ type: "POINTER_UP" });
+      sendInteraction({ type: "POINTER_CANCEL" });
     },
     onClick: () => {
       sendInteraction({ type: "TRIGGER_CLICK", closeOnPress: isCloseOnPress() });
