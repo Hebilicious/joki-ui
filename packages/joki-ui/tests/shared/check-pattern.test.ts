@@ -214,4 +214,22 @@ describe("checkPattern", () => {
     expect(failure).toContain("ArrowUp should raise the value from 50, but it's 50");
     expect(failure).toContain("End should set the value to its maximum, 100, but it's 50");
   });
+
+  test("a spinbutton without a name, with out-of-range value, tabbable stepper, or inert arrows/Home/End fails", async () => {
+    const broken = render(
+      markup(
+        '<div><input id="qty-1" role="spinbutton" aria-valuemin="0" aria-valuemax="10" aria-valuenow="20" /><button type="button" aria-controls="qty-1">+</button><input role="spinbutton" aria-label="Inert" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5" /></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "spinbutton").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has aria-valuenow (20) above aria-valuemax (10)");
+    expect(failure).toContain("is a stepper button in the tab order");
+    expect(failure).toContain("ArrowDown should lower aria-valuenow from 20");
+    expect(failure).toContain("End should set aria-valuenow to the maximum (10), but it's 5");
+    expect(failure).toContain("Home should set aria-valuenow to the minimum (0)");
+  });
 });

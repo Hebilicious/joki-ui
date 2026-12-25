@@ -15,6 +15,7 @@ import { hoverCard } from "./support/hover-card-pattern.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { slider } from "./support/slider-pattern.ts";
+import { spinbutton } from "./support/spinbutton-pattern.ts";
 import { switchPattern } from "./support/switch-pattern.ts";
 import { toggleGroupPattern, togglePattern } from "./support/toggle-pattern.ts";
 import { tooltipPattern } from "./support/tooltip-pattern.ts";
@@ -35,6 +36,7 @@ export type Pattern =
   | "progressbar"
   | "radiogroup"
   | "slider"
+  | "spinbutton"
   | "switch"
   | "tabs"
   | "toggle"
@@ -55,6 +57,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   progressbar,
   radiogroup,
   slider,
+  spinbutton,
   switch: switchPattern,
   tabs,
   toggle: togglePattern,

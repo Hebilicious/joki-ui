@@ -82,6 +82,15 @@ export type {
   NavigationMenuChangeDetails,
   NavigationMenuValueChangeReason,
 } from "./navigation-menu/navigation-menu-machine.js";
+export { default as JokiNumberInput } from "./number-input/JokiNumberInput.vue";
+export { default as JokiNumberInputDecrement } from "./number-input/JokiNumberInputDecrement.vue";
+export { default as JokiNumberInputIncrement } from "./number-input/JokiNumberInputIncrement.vue";
+export { default as JokiNumberInputInput } from "./number-input/JokiNumberInputInput.vue";
+export type {
+  NumberInputChangeDetails,
+  NumberInputCommitDetails,
+  NumberInputValueChangeReason,
+} from "./number-input/number-input-machine.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";
