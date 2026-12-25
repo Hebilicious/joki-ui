@@ -1,6 +1,7 @@
 import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
+import { nextTick } from "vue";
 
 import { JokiRadio, JokiRadioIndicator } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -203,14 +204,32 @@ describe("JokiRadioGroup", () => {
     expect(radio("Pro").getAttribute("aria-checked")).toBe("false");
     expect(new FormData(form).get("plan")).toBe("free");
 
-    form.reset();
-    radio("Enterprise").click();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    expect(radio("Enterprise").getAttribute("aria-checked")).toBe("true");
-    expect(new FormData(form).get("plan")).toBe("enterprise");
+    await userEvent.click(radio("Pro"));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      form.reset();
+      radio("Pro").click();
+      vi.runAllTimers();
+      await nextTick();
+      expect(radio("Pro").getAttribute("aria-checked")).toBe("true");
+      expect(new FormData(form).get("plan")).toBe("pro");
+
+      form.reset();
+      const preventSecond = (event: Event) => event.preventDefault();
+      form.addEventListener("reset", preventSecond);
+      form.reset();
+      form.removeEventListener("reset", preventSecond);
+      vi.runAllTimers();
+      await nextTick();
+      expect(radio("Free").getAttribute("aria-checked")).toBe("true");
+      expect(new FormData(form).get("plan")).toBe("free");
+    } finally {
+      vi.useRealTimers();
+    }
 
     const stopOnly = (event: Event) => event.stopPropagation();
     form.addEventListener("reset", stopOnly);
+    await userEvent.click(radio("Enterprise"));
     form.reset();
     await waitFor(() => expect(radio("Free").getAttribute("aria-checked")).toBe("true"));
     form.removeEventListener("reset", stopOnly);

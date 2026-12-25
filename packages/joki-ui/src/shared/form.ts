@@ -124,7 +124,7 @@ export interface FormResetWatcher {
 
 interface FormResetContext {
   readonly onReset: () => void;
-  readonly event: Event | null;
+  readonly events: readonly Event[];
 }
 
 const formResetMachine = setup({
@@ -138,7 +138,7 @@ const formResetMachine = setup({
   },
   actions: {
     applyReset: ({ context }: { context: FormResetContext }) => {
-      if (context.event !== null && !context.event.defaultPrevented) {
+      if (context.events.some((event) => !event.defaultPrevented)) {
         context.onReset();
       }
     },
@@ -146,13 +146,13 @@ const formResetMachine = setup({
 }).createMachine({
   id: "formReset" as const,
   initial: "idle",
-  context: ({ input }) => ({ onReset: input.onReset, event: null }),
+  context: ({ input }) => ({ onReset: input.onReset, events: [] }),
   states: {
     idle: {
       on: {
         SCHEDULE: ({ context, event }) => ({
           target: "pending",
-          context: { ...context, event: event.event },
+          context: { ...context, events: [event.event] },
         }),
         INVALIDATE: () => ({}),
       },
@@ -163,7 +163,7 @@ const formResetMachine = setup({
           enq(args.actions.applyReset, args);
           return {
             target: "idle",
-            context: { ...args.context, event: null },
+            context: { ...args.context, events: [] },
           };
         },
       },
@@ -171,11 +171,11 @@ const formResetMachine = setup({
         SCHEDULE: ({ context, event }) => ({
           target: "pending",
           reenter: true,
-          context: { ...context, event: event.event },
+          context: { ...context, events: [...context.events, event.event] },
         }),
         INVALIDATE: ({ context }) => ({
           target: "idle",
-          context: { ...context, event: null },
+          context: { ...context, events: [] },
         }),
       },
     },

@@ -1,6 +1,7 @@
 import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
+import { nextTick } from "vue";
 
 import JokiSwitchThumb from "../../src/switch/JokiSwitchThumb.vue";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -187,14 +188,18 @@ describe("JokiSwitch", () => {
     render(SwitchForm);
     const form = document.querySelector("form")!;
     const prevent = (event: Event) => event.preventDefault();
+
+    await userEvent.click(switchNamed("Wi-Fi"));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     window.addEventListener("reset", prevent);
     try {
-      await userEvent.click(switchNamed("Wi-Fi"));
-      await userEvent.click(screen.getByRole("button", { name: "Reset" }));
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      form.reset();
+      vi.runAllTimers();
+      await nextTick();
       expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
     } finally {
       window.removeEventListener("reset", prevent);
+      vi.useRealTimers();
     }
 
     const stopOnly = (event: Event) => event.stopPropagation();
@@ -203,11 +208,26 @@ describe("JokiSwitch", () => {
     await waitFor(() => expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("true"));
     form.removeEventListener("reset", stopOnly);
 
-    form.reset();
-    switchNamed("Wi-Fi").click();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
-    expect(formDataString()).not.toContain("wifi=");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      form.reset();
+      switchNamed("Wi-Fi").click();
+      vi.runAllTimers();
+      await nextTick();
+      expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("false");
+      expect(formDataString()).not.toContain("wifi=");
+
+      form.reset();
+      form.addEventListener("reset", prevent);
+      form.reset();
+      form.removeEventListener("reset", prevent);
+      vi.runAllTimers();
+      await nextTick();
+      expect(switchNamed("Wi-Fi").getAttribute("aria-checked")).toBe("true");
+      expect(formDataString()).toContain("wifi=on");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test("a rejected controlled switch change does not dispatch native input/change events", async () => {

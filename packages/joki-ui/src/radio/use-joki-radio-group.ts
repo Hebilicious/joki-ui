@@ -164,7 +164,10 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     const entry = findRadio(next);
     if (entry !== undefined && entry.disabled()) return;
     resetWatcher?.invalidate();
-    if (value.value === next) return;
+    if (value.value === next) {
+      syncInputs();
+      return;
+    }
     if (options.modelValue() === undefined) internalValue.value = next;
     options.onChange(next);
     dispatchNativeChange(
