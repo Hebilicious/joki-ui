@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { provideFamily } from "../shared/context.js";
+import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
+import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+  defineProps<{
+    /** Controlled pressed toggle values bound through `v-model`. */
+    readonly modelValue?: readonly string[] | undefined;
+    /** Initial pressed toggle values when uncontrolled. */
+    readonly defaultValue?: readonly string[] | undefined;
+    /** Whether several toggles can be pressed at once. */
+    readonly multiple?: boolean;
+    /** Whether the pressed toggle can be unpressed in single mode. Ignored when `multiple` is true. */
+    readonly deselectable?: boolean;
+    /** Disables every toggle in the group while keeping them focusable with `aria-disabled`. */
+    readonly disabled?: boolean;
+    readonly orientation?: ToggleGroupOrientation;
+    /** Whether arrow keys wrap from the last toggle to the first. */
+    readonly loop?: boolean;
+    readonly as?: string;
+  }>(),
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    multiple: false,
+    deselectable: true,
+    disabled: false,
+    orientation: "horizontal",
+    loop: true,
+    as: "div",
+  },
+);
+const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+const attrs = useAttrs();
+
+const root = useTemplateRef<HTMLElement>("root");
+const group = useJokiToggleGroup({
+  root,
+  modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
+  onChange: (next) => emit("update:modelValue", next),
+  multiple: () => props.multiple,
+  deselectable: () => props.deselectable,
+  disabled: () => props.disabled,
+  orientation: () => props.orientation,
+  loop: () => props.loop,
+});
+provideFamily(TOGGLE_GROUP, group);
+defineExpose({ focus: (key?: string) => group.focus(key) });
+</script>
+
+<template>
+  <component :is="props.as" ref="root" v-bind="mergeProps(group.root, attrs)">
+    <slot :value="group.value()" :disabled="group.disabled()" :orientation="props.orientation" />
+  </component>
+</template>

@@ -8,7 +8,7 @@
    Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { computed, onMounted, onScopeDispose, shallowRef, watch, type ShallowRef } from "vue";
+import { computed, onMounted, onScopeDispose, shallowRef, useId, watch, type ShallowRef } from "vue";
 import {
   HIDDEN_INPUT_STYLE,
   dispatchNativeChange,
@@ -237,6 +237,9 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     initial: () => initial.value,
     disabled: () => groupDisabled.value,
     focus,
+    controlOf(radioValue: string): HTMLElement | null {
+      return findRadio(radioValue)?.control.value ?? null;
+    },
     registerRadio(radio: JokiRadioOptions): void {
       const entry: RegisteredRadio = {
         value: radio.value,
@@ -348,3 +351,58 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
 }
 
 export type JokiRadioGroup = ReturnType<typeof useJokiRadioGroup>;
+
+export interface JokiRadioItemSetupOptions extends JokiRadioOptions {
+  readonly labelPrefix: string;
+}
+
+export function useJokiRadioItem(
+  group: Pick<JokiRadioGroup, "value" | "initial" | "disabled" | "registerRadio">,
+  options: JokiRadioItemSetupOptions,
+) {
+  const labelFallbackId = `${options.labelPrefix}-${useId()}`;
+
+  onMounted(() => {
+    const controlEl = options.control.value;
+    const inputEl = options.input.value;
+    if (controlEl === null || inputEl === null || isLabelable(controlEl)) return;
+    if (controlEl.hasAttribute("aria-label") || controlEl.hasAttribute("aria-labelledby")) return;
+    const labels = [...(inputEl.labels ?? [])];
+    if (labels.length === 0) return;
+    const ids = labels.map((label, index) => {
+      if (!label.id) label.id = index === 0 ? labelFallbackId : `${labelFallbackId}-${index}`;
+      return label.id;
+    });
+    controlEl.setAttribute("aria-labelledby", ids.join(" "));
+  });
+
+  const item: JokiRadioOptions = {
+    value: options.value,
+    disabled: options.disabled,
+    as: options.as,
+    control: options.control,
+    input: options.input,
+  };
+  group.registerRadio(item);
+
+  const isChecked = () => group.value() === options.value();
+  const isDisabled = () => group.disabled() || options.disabled();
+
+  watch(
+    [options.input, () => group.initial() === options.value()],
+    ([el, isInitial]) => {
+      if (el !== null) el.defaultChecked = isInitial;
+    },
+    { immediate: true, flush: "sync" },
+  );
+
+  watch(
+    [options.input, isChecked],
+    ([el, checked]) => {
+      if (el !== null && el.checked !== checked) el.checked = checked;
+    },
+    { immediate: true, flush: "sync" },
+  );
+
+  return { item, isChecked, isDisabled };
+}

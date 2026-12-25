@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { useJokiRadioItem } from "../radio/use-joki-radio-group.js";
+import { useFamily } from "../shared/context.js";
+import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+  defineProps<{
+    readonly value: string;
+    readonly disabled?: boolean;
+    readonly as?: string;
+  }>(),
+  { disabled: false, as: "button" },
+);
+
+const attrs = useAttrs();
+const segmented = useFamily(SEGMENTED_CONTROL, "JokiSegmentedControlItem", "JokiSegmentedControl");
+const control = useTemplateRef<HTMLElement>("control");
+const input = useTemplateRef<HTMLInputElement>("input");
+
+const { item, isChecked, isDisabled } = useJokiRadioItem(segmented, {
+  value: () => props.value,
+  disabled: () => props.disabled,
+  as: () => props.as,
+  control,
+  input,
+  labelPrefix: "joki-segmented-label",
+});
+
+defineExpose({ focus: () => control.value?.focus() });
+</script>
+
+<template>
+  <component :is="props.as" ref="control" v-bind="mergeProps(segmented.item(item), attrs)">
+    <slot :checked="isChecked()" :disabled="isDisabled()" />
+  </component>
+  <input ref="input" v-bind="segmented.input(item)" />
+</template>

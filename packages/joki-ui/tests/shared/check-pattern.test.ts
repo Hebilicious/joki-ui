@@ -160,4 +160,28 @@ describe("checkPattern", () => {
     expect(staticFailure).toContain("has 1 tab stop");
     expect(staticFailure).toContain("Escape should close it");
   });
+
+  test("a toggle button whose Space and Enter change nothing fails, naming both keys", async () => {
+    const view = render(markup('<div><button type="button" aria-pressed="false">Bookmark</button></div>'));
+    const failure = await checkPattern(view.container, "toggle").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain('button "Bookmark": Space should change aria-pressed from "false"');
+    expect(failure).toContain('button "Bookmark": Enter should change aria-pressed from "false"');
+  });
+
+  test("a toggle group with two tab stops and no arrow navigation fails", async () => {
+    const view = render(
+      markup(
+        '<div role="group" aria-label="Align"><button type="button" aria-pressed="true" tabindex="0">Left</button><button type="button" aria-pressed="false" tabindex="0">Right</button></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "toggle-group").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has 2 tab stops");
+    expect(failure).toContain("ArrowRight should move focus to the next toggle");
+  });
 });
