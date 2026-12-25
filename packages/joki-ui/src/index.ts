@@ -33,6 +33,9 @@ export { default as JokiFieldError } from "./field/JokiFieldError.vue";
 export { default as JokiFieldLabel } from "./field/JokiFieldLabel.vue";
 export { default as JokiFieldLegend } from "./field/JokiFieldLegend.vue";
 export { default as JokiFieldSet } from "./field/JokiFieldSet.vue";
+export { default as JokiHoverCard } from "./hover-card/JokiHoverCard.vue";
+export { default as JokiHoverCardContent } from "./hover-card/JokiHoverCardContent.vue";
+export { default as JokiHoverCardTrigger } from "./hover-card/JokiHoverCardTrigger.vue";
 export {
   useFieldControl,
   type FieldControlAttrs,

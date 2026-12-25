@@ -1,4 +1,4 @@
-import { computed, nextTick, onBeforeUnmount, toValue, useId, watch, type MaybeRefOrGetter, type Ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, toValue, useId, watch, type MaybeRefOrGetter, type Ref } from "vue";
 import { useActorRef } from "@xstate/vue";
 import { focusMachine } from "./focus-machine.js";
 import type { PlacementOptions } from "../shared/placement.js";
@@ -11,6 +11,7 @@ export interface JokiPopoverOptions {
   readonly anchor?: MaybeRefOrGetter<PlacementAnchor>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions>;
   readonly focusOnOpen?: () => boolean;
+  readonly restoreFocus?: (trigger: HTMLElement) => void;
   readonly triggerTogglesOpen?: () => boolean;
   readonly role?: MaybeRefOrGetter<"dialog" | "region" | "menu" | "listbox">;
   readonly panelId?: string;
@@ -71,11 +72,16 @@ export function useJokiPopover(options: JokiPopoverOptions) {
       focus.send({ type: "CLOSE" });
       document.removeEventListener("pointerdown", dismissFromOutside, true);
       const panel = toValue(options.panel);
-      if (wasOpen && panel !== null && panel.contains(document.activeElement)) {
-        toValue(options.trigger)?.focus({ preventScroll: true });
+      const trigger = toValue(options.trigger);
+      if (wasOpen && panel !== null && trigger !== null && panel.contains(document.activeElement)) {
+        if (options.restoreFocus !== undefined) options.restoreFocus(trigger);
+        else trigger.focus({ preventScroll: true });
       }
     },
   );
+  onMounted(() => {
+    if (options.open.value) document.addEventListener("pointerdown", dismissFromOutside, true);
+  });
   onBeforeUnmount(() => document.removeEventListener("pointerdown", dismissFromOutside, true));
 
   const trigger = computed(() => ({
