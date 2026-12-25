@@ -8,6 +8,9 @@ export { default as JokiAlertDialogContent } from "./alert-dialog/JokiAlertDialo
 export { default as JokiAlertDialogDescription } from "./alert-dialog/JokiAlertDialogDescription.vue";
 export { default as JokiAlertDialogTitle } from "./alert-dialog/JokiAlertDialogTitle.vue";
 export { default as JokiAlertDialogTrigger } from "./alert-dialog/JokiAlertDialogTrigger.vue";
+export { default as JokiCheckbox } from "./checkbox/JokiCheckbox.vue";
+export { default as JokiCheckboxGroup } from "./checkbox/JokiCheckboxGroup.vue";
+export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicator.vue";
 export { default as JokiCollapsible } from "./collapsible/JokiCollapsible.vue";
 export { default as JokiCollapsiblePanel } from "./collapsible/JokiCollapsiblePanel.vue";
 export { default as JokiCollapsibleTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
@@ -146,4 +149,5 @@ export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
 export { isInputMethodKeydown } from "./shared/input-method.js";
 export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
+export type { CheckedState } from "./shared/toggle-control.js";
 export { leaveTopLayer, promoteToTopLayer } from "./shared/top-layer.js";

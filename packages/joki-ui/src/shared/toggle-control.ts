@@ -72,11 +72,17 @@ function syncInputElement(input: HTMLInputElement | null, checked: CheckedState)
   if (input.indeterminate !== isIndeterminate) input.indeterminate = isIndeterminate;
 }
 
+export type ToggleCommitResult<T extends CheckedState> =
+  | { readonly accepted: true; readonly next: T }
+  | { readonly accepted: false };
+
 export interface ToggleControlOptions<T extends CheckedState> {
   readonly role: "switch" | "checkbox";
   readonly modelValue: () => T | undefined;
   readonly defaultChecked: () => T | undefined;
   readonly onUpdate: (value: T) => void;
+  readonly onToggle?: ((proposed: T) => ToggleCommitResult<T>) | undefined;
+  readonly manageReset?: boolean | undefined;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly required: () => boolean;
@@ -140,13 +146,23 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
   function toggle(): boolean {
     if (disabled.value || readonly.value) return false;
     resetWatcher?.invalidate();
-    const next = (checked.value !== true) as T;
-    localChecked.value = next;
-    options.onUpdate(next);
+    const proposed = (checked.value !== true) as T;
+    if (options.onToggle !== undefined) {
+      const result = options.onToggle(proposed);
+      if (!result.accepted) return false;
+      syncInputElement(options.input.value, checked.value);
+      dispatchNativeChange(
+        () => options.input.value,
+        () => checked.value === result.next,
+      );
+      return true;
+    }
+    localChecked.value = proposed;
+    options.onUpdate(proposed);
     syncInputElement(options.input.value, checked.value);
     dispatchNativeChange(
       () => options.input.value,
-      () => checked.value === next,
+      () => checked.value === proposed,
     );
     return true;
   }
@@ -193,7 +209,9 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     inputEl.defaultChecked = initial.value === true;
     syncInputElement(inputEl, checked.value);
 
-    resetWatcher = watchFormReset(inputEl, () => inputEl.form, reset);
+    if (options.manageReset !== false) {
+      resetWatcher = watchFormReset(inputEl, () => inputEl.form, reset);
+    }
 
     const onInputFocus = () => focus();
     inputEl.addEventListener("focus", onInputFocus);

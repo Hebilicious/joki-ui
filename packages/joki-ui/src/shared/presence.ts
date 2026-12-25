@@ -20,6 +20,8 @@ interface PresenceMachineInput {
   readonly initialOpen: boolean;
   readonly getElement: () => HTMLElement | null;
   readonly onExitComplete: () => void;
+  readonly closedDataState: string;
+  readonly openDataState: string | null;
 }
 
 interface PresenceMachineContext {
@@ -145,7 +147,7 @@ export function waitForExitAnimations(element: HTMLElement, onFinish: () => void
 
 const waitForExitActor = createCallbackLogic<
   { type: never },
-  { readonly getElement: () => HTMLElement | null }
+  { readonly getElement: () => HTMLElement | null; readonly closedDataState: string }
 >(({ input, sendBack }) => {
   let active = true;
   let stopExit: (() => void) | undefined;
@@ -157,8 +159,8 @@ const waitForExitActor = createCallbackLogic<
         sendBack({ type: "EXIT_COMPLETE" });
         return;
       }
-      if (el.getAttribute("data-state") !== "closed") {
-        el.setAttribute("data-state", "closed");
+      if (el.getAttribute("data-state") !== input.closedDataState) {
+        el.setAttribute("data-state", input.closedDataState);
       }
       stopExit = waitForExitAnimations(el, () => {
         if (active) sendBack({ type: "EXIT_COMPLETE" });
@@ -188,9 +190,11 @@ const presenceMachine = setup({
   },
   actions: {
     restoreOpenState: ({ context }: { context: PresenceMachineContext }) => {
+      const openState = context.input.openDataState;
+      if (openState === null) return;
       const el = context.input.getElement();
-      if (el !== null && el.getAttribute("data-state") === "closed") {
-        el.setAttribute("data-state", "open");
+      if (el !== null && el.getAttribute("data-state") === context.input.closedDataState) {
+        el.setAttribute("data-state", openState);
       }
     },
     onExitComplete: ({ context }: { context: PresenceMachineContext }) => context.input.onExitComplete(),
@@ -218,7 +222,10 @@ const presenceMachine = setup({
     closing: {
       invoke: {
         src: "waitForExit",
-        input: ({ context }) => ({ getElement: context.input.getElement }),
+        input: ({ context }) => ({
+          getElement: context.input.getElement,
+          closedDataState: context.input.closedDataState,
+        }),
       },
       on: {
         OPEN: () => ({ target: "open" }),
@@ -235,6 +242,8 @@ export interface PresenceOptions {
   readonly open: MaybeRefOrGetter<boolean>;
   readonly element: MaybeRefOrGetter<HTMLElement | null>;
   readonly onExitComplete?: () => void;
+  readonly closedDataState?: string | undefined;
+  readonly openDataState?: string | null | undefined;
 }
 
 export interface Presence {
@@ -253,6 +262,8 @@ export function usePresence(options: PresenceOptions): Presence {
       onExitComplete: () => {
         options.onExitComplete?.();
       },
+      closedDataState: options.closedDataState ?? "closed",
+      openDataState: options.openDataState === undefined ? "open" : options.openDataState,
     },
   });
 
