@@ -13,18 +13,7 @@ import { ALERT_DIALOG } from "./alert-dialog-context.js";
 const open = defineModel<boolean>("open", { default: false });
 const props = withDefaults(defineProps<{ readonly dismissible?: boolean }>(), { dismissible: true });
 
-const closeElements = new Set<HTMLElement>();
-provideFamily(
-  ALERT_DIALOG,
-  createDialogFamily({
-    open,
-    dismissible: () => props.dismissible,
-    closeOnOutsidePress: () => false,
-    closeElements,
-    preferredFocus: (stops) =>
-      stops.find((element) => closeElements.has(element) && element.getAttribute("aria-disabled") !== "true"),
-  }),
-);
+provideFamily(ALERT_DIALOG, createDialogFamily({ open, dismissible: () => props.dismissible }));
 </script>
 
 <template>

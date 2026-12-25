@@ -18,8 +18,8 @@ const { listeners } = useJokiDialog({
   dialog: element,
   trigger: family.elements.trigger,
   dismissible: family.dismissible,
-  closeOnOutsidePress: family.closeOnOutsidePress,
-  preferredFocus: family.preferredFocus,
+  closeOnOutsidePress: false,
+  preferredFocus: (stops) => stops.find((stop) => stop.getAttribute("data-joki-close") === family.elements.panelId),
 });
 
 const mounted = shallowRef(false);

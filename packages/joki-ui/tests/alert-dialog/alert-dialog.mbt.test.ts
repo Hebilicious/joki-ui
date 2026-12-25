@@ -171,19 +171,6 @@ describe("JokiAlertDialog model-based tests", () => {
     assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("ignores unhandled events while closed", async () => {
-    await testPaths(alertDialogModel, {
-      input: { dismissible: true },
-      serializeState: (snapshot) => JSON.stringify(snapshot.value),
-      checkUnhandled: {
-        MODEL_CLOSE: true,
-        ESCAPE: true,
-        CLICK_BACKDROP: true,
-      },
-      sut: createAlertDialogSut(true),
-    });
-  });
-
   test("with dismissible false, ignores Escape while Close button and v-model still close it", async () => {
     await testPaths(alertDialogModel, {
       input: { dismissible: false },

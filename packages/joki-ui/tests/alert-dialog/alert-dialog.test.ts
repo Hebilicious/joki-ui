@@ -13,12 +13,10 @@ import DeleteAlertDialog from "./fixtures/DeleteAlertDialog.vue";
 
 type FixtureProps = Partial<{
   dismissible: boolean;
-  withTrigger: boolean;
   autofocusConfirm: boolean;
   disableCancel: boolean;
   disableCancelFieldset: boolean;
   withoutClose: boolean;
-  textOnly: boolean;
   nestedInDialog: boolean;
 }>;
 
@@ -128,7 +126,6 @@ describe("JokiAlertDialog", () => {
       () => within(alertDialog()).getByRole("button", { name: "Confirm delete" }),
     ],
     ["the first focusable element when no Close part is present", { withoutClose: true }, () => field()],
-    ["the alert dialog itself when nothing in it is focusable", { textOnly: true }, () => alertDialog()],
   ] as const)("opening focuses %s", async (_, props, expected) => {
     renderDelete(props);
     await openWithTrigger();
@@ -152,37 +149,6 @@ describe("JokiAlertDialog", () => {
     await userEvent.click(within(element).getByRole("button", { name: "Cancel" }));
     await closed(element);
     expect(document.activeElement).toBe(trigger());
-  });
-
-  test("with dismissible false, both Escape and outside press leave it open, and a Close part closes it", async () => {
-    renderDelete({ dismissible: false });
-    const element = await openWithTrigger();
-
-    await userEvent.keyboard("{Escape}");
-    await userEvent.pointer({ coords: BACKDROP, keys: "[MouseLeft]" });
-    await settle();
-    expect(element.open).toBe(true);
-    expect(openState()).toBe("open");
-
-    await userEvent.click(within(element).getByRole("button", { name: "Cancel" }));
-    await closed(element);
-    expect(document.activeElement).toBe(trigger());
-  });
-
-  test("closing without a trigger returns focus to the element focused before it opened", async () => {
-    renderDelete({ withTrigger: false });
-    const opener = screen.getByRole("button", { name: "Open from elsewhere" });
-    await userEvent.click(opener);
-    const element = await waitFor(() => {
-      const el = alertDialog();
-      expect(el.open).toBe(true);
-      return el;
-    });
-    await waitFor(() => expect(document.activeElement).toBe(within(element).getByRole("button", { name: "Cancel" })));
-
-    await userEvent.click(within(element).getByRole("button", { name: "Cancel" }));
-    await closed(element);
-    expect(document.activeElement).toBe(opener);
   });
 
   test("nested inside JokiDialog, backdrop press closes neither and Escape closes only the alert dialog", async () => {

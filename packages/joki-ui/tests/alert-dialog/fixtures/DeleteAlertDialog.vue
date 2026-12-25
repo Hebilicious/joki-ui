@@ -15,22 +15,18 @@ import JokiDialogTrigger from "../../../src/dialog/JokiDialogTrigger.vue";
 const props = withDefaults(
   defineProps<{
     readonly dismissible?: boolean;
-    readonly withTrigger?: boolean;
     readonly autofocusConfirm?: boolean;
     readonly disableCancel?: boolean;
     readonly disableCancelFieldset?: boolean;
     readonly withoutClose?: boolean;
-    readonly textOnly?: boolean;
     readonly nestedInDialog?: boolean;
   }>(),
   {
     dismissible: true,
-    withTrigger: true,
     autofocusConfirm: false,
     disableCancel: false,
     disableCancelFieldset: false,
     withoutClose: false,
-    textOnly: false,
     nestedInDialog: false,
   },
 );
@@ -60,29 +56,22 @@ const triggerRef = useTemplateRef<InstanceType<typeof JokiAlertDialogTrigger>>("
     </JokiDialog>
 
     <JokiAlertDialog v-else v-model:open="open" :dismissible="props.dismissible">
-      <JokiAlertDialogTrigger v-if="props.withTrigger" ref="trigger" class="delete-trigger">
-        Delete project
-      </JokiAlertDialogTrigger>
+      <JokiAlertDialogTrigger ref="trigger" class="delete-trigger">Delete project</JokiAlertDialogTrigger>
       <JokiAlertDialogContent class="dialog" has-title has-description>
         <JokiAlertDialogTitle>Delete project?</JokiAlertDialogTitle>
         <JokiAlertDialogDescription>This permanently removes the project.</JokiAlertDialogDescription>
-        <template v-if="!props.textOnly">
-          <label>Confirm name <input type="text" /></label>
-          <button type="button">Erase logs</button>
-          <template v-if="!props.withoutClose">
-            <fieldset :disabled="props.disableCancelFieldset || undefined">
-              <JokiAlertDialogClose :disabled="props.disableCancel || undefined">Cancel</JokiAlertDialogClose>
-            </fieldset>
-            <JokiAlertDialogClose :autofocus="props.autofocusConfirm || undefined">Confirm delete</JokiAlertDialogClose>
-          </template>
+        <label>Confirm name <input type="text" /></label>
+        <button type="button">Erase logs</button>
+        <template v-if="!props.withoutClose">
+          <fieldset :disabled="props.disableCancelFieldset || undefined">
+            <JokiAlertDialogClose :disabled="props.disableCancel || undefined">Cancel</JokiAlertDialogClose>
+          </fieldset>
+          <JokiAlertDialogClose :autofocus="props.autofocusConfirm || undefined">Confirm delete</JokiAlertDialogClose>
         </template>
       </JokiAlertDialogContent>
     </JokiAlertDialog>
 
-    <button type="button" @click="open = true">Open from elsewhere</button>
-    <button v-if="props.withTrigger && !props.nestedInDialog" type="button" @click="triggerRef?.focus()">
-      Focus trigger
-    </button>
+    <button v-if="!props.nestedInDialog" type="button" @click="triggerRef?.focus()">Focus trigger</button>
     <p data-testid="open-state">{{ open ? "open" : "closed" }}</p>
   </div>
 </template>

@@ -16,7 +16,7 @@ export interface JokiDialogOptions {
   readonly dialog: Readonly<ShallowRef<HTMLDialogElement | null>>;
   readonly trigger: () => HTMLElement | null;
   readonly dismissible: () => boolean;
-  readonly closeOnOutsidePress?: () => boolean;
+  readonly closeOnOutsidePress?: boolean;
   readonly preferredFocus?: (stops: readonly HTMLElement[]) => HTMLElement | undefined;
 }
 
@@ -60,7 +60,7 @@ function onBackdrop(dialog: HTMLDialogElement, event: MouseEvent): boolean {
 
 export function useJokiDialog(options: JokiDialogOptions) {
   const { open, dialog } = options;
-  const allowsOutsidePress = () => (options.closeOnOutsidePress ?? options.dismissible)();
+  const allowsOutsidePress = () => options.closeOnOutsidePress !== false && options.dismissible();
   let releaseScroll: (() => void) | undefined;
   let focusedBefore: Element | null = null;
 

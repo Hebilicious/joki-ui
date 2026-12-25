@@ -66,7 +66,7 @@ export async function alertdialog(run: PatternRun): Promise<void> {
     );
     return;
   }
-  if (trigger !== undefined && run.active === trigger) {
+  if (trigger !== undefined) {
     await run.press("Enter");
     const reopened = popupOf(trigger, ["alertdialog"]);
     if (!isShown(reopened)) {
