@@ -1,0 +1,81 @@
+amends "package://pkg.pkl-lang.org/github.com/Hebilicious/kazix/kazix@0.6.7#/Kazix.pkl"
+
+base = "origin/main"
+
+packages {
+  ["joki-ui"] {
+    displayName = "joki-ui"
+    paths {
+      "packages/joki-ui/src/**"
+      "packages/joki-ui/package.json"
+      "packages/joki-ui/README.md"
+      "packages/joki-ui/LICENSE"
+      "packages/joki-ui/CHANGELOG.md"
+      "packages/joki-ui/tsconfig.build.json"
+      "packages/joki-ui/build/build.ts"
+    }
+    tag = "joki-ui@{version}"
+    changelog = "packages/joki-ui/CHANGELOG.md"
+    version {
+      bump = "release"
+      files {
+        new JsonVersionFile {
+          path = "packages/joki-ui/package.json"
+          key = "version"
+        }
+      }
+    }
+  }
+
+  ["tooling"] = module.toolingPackage(new Listing {
+    ".agents/**"
+    ".claude/**"
+    ".github/**"
+    ".moon/**"
+    ".gitignore"
+    ".prototools"
+    "AGENTS.md"
+    "LICENSE"
+    "README.md"
+    "kazix.pkl"
+    "moon.yml"
+    "package.json"
+    "pnpm-lock.yaml"
+    "pnpm-workspace.yaml"
+    "renovate.json"
+    "scripts/**"
+    "packages/vapor-testing/**"
+    "packages/bundle-eval/**"
+    "packages/joki-ui/tests/**"
+    "packages/joki-ui/size/**"
+    "packages/joki-ui/consumer/**"
+    "packages/joki-ui/build/check-conventions.ts"
+    "packages/joki-ui/build/check-package.ts"
+    "packages/joki-ui/build/publish.ts"
+    "packages/joki-ui/moon.yml"
+    "packages/joki-ui/tsconfig.json"
+    "packages/joki-ui/vitest.config.ts"
+  })
+}
+
+release {
+  `package` = "joki-ui"
+  mode = "deterministic"
+  source = "notes-or-commits"
+  tag = "joki-ui@{version}"
+  preMajor {
+    majorAsMinor = true
+  }
+  templates {
+    prTitle = "chore(release): release {{package_summary}}"
+  }
+}
+
+branchCheck {
+  enabled = false
+}
+
+app {
+  enabled = true
+  webhookReleasePr = true
+}
