@@ -368,7 +368,24 @@ describe("JokiPasswordInput controlled, cancelable, disabled, readonly, and cont
     await waitFor(() => expect(input.type).toBe("password"));
     view.unmount();
 
-    render(PasswordInputForm, { props: { cancelVisible: true } });
+    const viewRejected = render(PasswordInputForm, {
+      props: {
+        controlled: true,
+        controlledVisible: true,
+        rejectControlledValue: true,
+        rejectControlledVisible: true,
+      },
+    });
+    await userEvent.type(control(), "nope");
+    await waitFor(() => expect(control().value).toBe(""));
+    await userEvent.click(toggle());
+    expect(control().type).toBe("password");
+    expect(toggle().getAttribute("aria-pressed")).toBe("false");
+    viewRejected.unmount();
+
+    render(PasswordInputForm, { props: { cancelVisible: true, cancelValue: true } });
+    await userEvent.type(control(), "blocked");
+    expect(control().value).toBe("");
     await userEvent.click(toggle());
     expect(control().type).toBe("password");
     expect(toggle().getAttribute("aria-pressed")).toBe("false");

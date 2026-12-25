@@ -25,7 +25,6 @@ const props = withDefaults(
     readonly initialVisible?: boolean;
     readonly cancelVisible?: boolean;
     readonly cancelValue?: boolean;
-    readonly cancelReset?: boolean;
     readonly rejectControlledVisible?: boolean;
     readonly rejectControlledValue?: boolean;
     readonly disabled?: boolean;
@@ -44,7 +43,6 @@ const props = withDefaults(
     initialVisible: false,
     cancelVisible: false,
     cancelValue: false,
-    cancelReset: false,
     rejectControlledVisible: false,
     rejectControlledValue: false,
     disabled: false,
@@ -69,7 +67,7 @@ const submitTypeObserved = shallowRef("");
 const helperClicks = ref(0);
 
 function onValueChange(value: string, details: InputValueChangeDetails): void {
-  if (props.cancelValue || (props.cancelReset && details.reason === "reset")) {
+  if (props.cancelValue) {
     details.cancel();
     return;
   }

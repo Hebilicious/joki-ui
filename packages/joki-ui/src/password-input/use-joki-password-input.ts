@@ -186,8 +186,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
   let writing = false;
   let selectionFrame: number | undefined;
   let savedSelection: SavedSelection | undefined;
-  let valueResetWatcher: FormResetWatcher | undefined;
-  let visibilityResetWatcher: FormResetWatcher | undefined;
+  let resetWatcher: FormResetWatcher | undefined;
 
   function withWriting(fn: () => void): void {
     writing = true;
@@ -274,7 +273,6 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     const reason = changeOptions.reason ?? "imperative";
     if (next === visible.value) return false;
     if (!emitVisibleChange(next, reason, changeOptions.event)) return false;
-    visibilityResetWatcher?.invalidate();
     if (!isVisibleControlled()) {
       visibilityActor.send({ type: next ? "SHOW" : "HIDE" });
     }
@@ -322,7 +320,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     const domMatches = el === null || el.value === value;
     if (value === currentValue.value && domMatches) return false;
     if (!emitValueChange(value, reason, event)) return false;
-    valueResetWatcher?.invalidate();
+    resetWatcher?.invalidate();
     localValue.value = value;
     if (el !== null && el.value !== value) {
       withWriting(() => writeTextValue(el, value, { asUser: true }));
@@ -358,7 +356,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     const previous = currentValue.value;
     const next = el.value;
     if (next === previous && localValue.value === next) return;
-    valueResetWatcher?.invalidate();
+    resetWatcher?.invalidate();
     if (emitValueChange(next, "input-change", event)) {
       localValue.value = next;
       if (composing || isComposingState()) {
@@ -390,7 +388,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     }
     const previous = currentValue.value;
     if (next === previous && localValue.value === next) return;
-    valueResetWatcher?.invalidate();
+    resetWatcher?.invalidate();
     if (emitValueChange(next, "input-change", event)) {
       localValue.value = next;
       if (isValueControlled()) scheduleControlledValueSync(el, next);
@@ -493,7 +491,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     () => options.modelValue(),
     (next) => {
       if (next === undefined) return;
-      valueResetWatcher?.override();
+      resetWatcher?.override();
       if (isComposingState()) return;
       const el = controlElement.value;
       if (el === null) return;
@@ -510,7 +508,6 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     () => options.visible(),
     (next) => {
       if (next === undefined) return;
-      visibilityResetWatcher?.override();
       visibilityActor.send({ type: next ? "SHOW" : "HIDE" });
     },
     { flush: "sync" },
@@ -588,14 +585,14 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
         controlDisabled.value = nextDisabled;
       });
 
-      valueResetWatcher = watchFormReset(
+      resetWatcher = watchFormReset(
         el,
         () => el.form,
-        handleValueReset,
+        () => {
+          handleValueReset();
+          hideForBrowserEvent("reset");
+        },
         handleValueResetReconcile,
-      );
-      visibilityResetWatcher = watchFormReset(el, () => el.form, () =>
-        hideForBrowserEvent("reset"),
       );
 
       const doc = el.ownerDocument;
@@ -618,10 +615,8 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
         stopValueWatch();
         stopFieldsets();
         stopDisabledAttr();
-        valueResetWatcher?.stop();
-        valueResetWatcher = undefined;
-        visibilityResetWatcher?.stop();
-        visibilityResetWatcher = undefined;
+        resetWatcher?.stop();
+        resetWatcher = undefined;
         doc.removeEventListener("submit", onSubmit, true);
         view?.removeEventListener("pagehide", onPageHide);
       });
