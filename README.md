@@ -43,6 +43,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | ⌨️ `JokiCommand` | A command palette or a search list | Combobox with a listbox |
 | 📂 `JokiCollapsible` | A section that opens and closes, on `<details>` | Disclosure |
 | 🗂️ `JokiTabs` | Panels that you switch with tabs | Tabs |
+| ✏️ `JokiTextarea` | Auto-resizing `<textarea>` with submit shortcuts and `JokiField` wiring | Form textarea |
 | 📝 `JokiField` | A form field with label, description, error and field set | Form field and fieldset |
 | ✏️ `JokiInput` | A Field-wired text input with adornments and a clear button | Text input and input group |
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |

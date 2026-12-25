@@ -8,7 +8,8 @@
  * - first-invalid-control focus claiming on form submission
  * - script value write interception (`watchValue`)
  */
-import { isFormAssociated } from "../shared/form.js";
+import { isFormAssociated, watchControlValue } from "../shared/form.js";
+export { watchControlValue };
 import type { ValidityKey } from "./field-context.js";
 
 const VALIDITY_KEYS: readonly ValidityKey[] = [
@@ -193,57 +194,4 @@ export function claimInvalidFocus(el: HTMLElement, form: HTMLFormElement | null)
 
 export function invalidFocusClaimed(el: HTMLElement, form: HTMLFormElement | null): boolean {
   return focusingOwners.has(form ?? el.ownerDocument);
-}
-
-type ValueControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-
-function isValueControl(el: HTMLElement): el is ValueControl {
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
-}
-
-const valueWatchers = new WeakMap<HTMLElement, Set<() => void>>();
-const valueRestores = new WeakMap<HTMLElement, () => void>();
-
-export function watchControlValue(el: HTMLElement, onWrite: () => void): () => void {
-  if (!isValueControl(el)) return () => {};
-  let listeners = valueWatchers.get(el);
-  if (!listeners) {
-    listeners = new Set();
-    valueWatchers.set(el, listeners);
-    const own = Object.getOwnPropertyDescriptor(el, "value");
-    const base = own ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value");
-    if (base?.get && base.set) {
-      const setter = base.set;
-      const getter = base.get;
-      const wrapper: PropertyDescriptor = {
-        configurable: true,
-        enumerable: base.enumerable ?? true,
-        get() {
-          return getter.call(el);
-        },
-        set(next: string) {
-          setter.call(el, next);
-          valueWatchers.get(el)?.forEach((listener) => listener());
-        },
-      };
-      Object.defineProperty(el, "value", wrapper);
-      valueRestores.set(el, () => {
-        if (Object.getOwnPropertyDescriptor(el, "value")?.set === wrapper.set) {
-          if (own) Object.defineProperty(el, "value", own);
-          else Reflect.deleteProperty(el, "value");
-        }
-      });
-    }
-  }
-  listeners.add(onWrite);
-  return () => {
-    const current = valueWatchers.get(el);
-    if (!current) return;
-    current.delete(onWrite);
-    if (current.size === 0) {
-      valueWatchers.delete(el);
-      valueRestores.get(el)?.();
-      valueRestores.delete(el);
-    }
-  };
 }
