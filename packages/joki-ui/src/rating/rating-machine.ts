@@ -51,6 +51,20 @@ export const ratingMachine = setup({
     disabled: input.disabled,
     readonly: input.readonly,
   }),
+  on: {
+    SYNC_VALUE: ({ context, event }) => {
+      const next = normalizeScore(event.value);
+      return next === context.value ? {} : { context: { ...context, value: next } };
+    },
+    SYNC_INITIAL: ({ context, event }) => {
+      const next = normalizeScore(event.value);
+      return next === context.initial ? {} : { context: { ...context, initial: next } };
+    },
+    COMMIT_VALUE: ({ context, event }) => {
+      const next = normalizeScore(event.value);
+      return next === context.value ? {} : { context: { ...context, value: next } };
+    },
+  },
   states: {
     choosing: {
       always: ({ context }) =>
@@ -76,14 +90,6 @@ export const ratingMachine = setup({
             ? {}
             : { context: { ...context, disabled: false, readonly: false } };
         },
-        SYNC_VALUE: ({ context, event }) => {
-          const next = normalizeScore(event.value);
-          return next === context.value ? {} : { context: { ...context, value: next } };
-        },
-        SYNC_INITIAL: ({ context, event }) => {
-          const next = normalizeScore(event.value);
-          return next === context.initial ? {} : { context: { ...context, initial: next } };
-        },
         RESET: ({ context }) => ({
           target: ".idle",
           context: { ...context, value: context.initial, highlighted: null },
@@ -99,10 +105,6 @@ export const ratingMachine = setup({
                 : { target: "previewing", context: { ...context, highlighted: score } };
             },
             POINTER_LEAVE: () => ({}),
-            COMMIT_VALUE: ({ context, event }) => {
-              const next = normalizeScore(event.value);
-              return next === context.value ? {} : { context: { ...context, value: next } };
-            },
           },
         },
 
@@ -160,21 +162,9 @@ export const ratingMachine = setup({
                 },
               };
         },
-        SYNC_VALUE: ({ context, event }) => {
-          const next = normalizeScore(event.value);
-          return next === context.value ? {} : { context: { ...context, value: next } };
-        },
-        SYNC_INITIAL: ({ context, event }) => {
-          const next = normalizeScore(event.value);
-          return next === context.initial ? {} : { context: { ...context, initial: next } };
-        },
         RESET: ({ context }) => ({
           context: { ...context, value: context.initial, highlighted: null },
         }),
-        COMMIT_VALUE: ({ context, event }) => {
-          const next = normalizeScore(event.value);
-          return next === context.value ? {} : { context: { ...context, value: next, highlighted: null } };
-        },
       },
     },
   },
