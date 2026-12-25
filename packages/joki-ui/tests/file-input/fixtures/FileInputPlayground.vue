@@ -14,6 +14,7 @@ import {
   type FileInputChange,
   type FileInputValueChangeDetails,
   type FileRejection,
+  type FileValidator,
 } from "../../../src/index.js";
 
 const props = withDefaults(
@@ -23,17 +24,12 @@ const props = withDefaults(
     readonly fieldsetDisabled?: boolean;
     readonly multiple?: boolean;
     readonly maxFiles?: number | undefined;
-    readonly maxSize?: number | undefined;
-    readonly minSize?: number | undefined;
-    readonly accept?: string | readonly string[] | undefined;
     readonly required?: boolean;
-    readonly name?: string | undefined;
     readonly controlled?: boolean;
     readonly ignoreRemovals?: boolean;
     readonly cancelChanges?: boolean;
     readonly pageDropzone?: boolean;
-    readonly defaultValue?: readonly File[] | undefined;
-    readonly validate?: ((file: File, batch: { readonly accepted: readonly File[] }) => string | null | undefined) | undefined;
+    readonly validate?: FileValidator | undefined;
     readonly announcement?: ((change: FileInputChange) => string | null | undefined) | undefined;
   }>(),
   {
@@ -42,16 +38,11 @@ const props = withDefaults(
     fieldsetDisabled: false,
     multiple: true,
     maxFiles: 3,
-    maxSize: 1000,
-    minSize: 1,
-    accept: "image/*,.pdf",
     required: false,
-    name: "attachments",
     controlled: false,
     ignoreRemovals: false,
     cancelChanges: false,
     pageDropzone: false,
-    defaultValue: undefined,
     validate: undefined,
     announcement: undefined,
   },
@@ -60,18 +51,18 @@ const props = withDefaults(
 const controlledFiles = shallowRef<File[]>([]);
 const lastAction = shallowRef("");
 const actionCount = shallowRef(0);
-const lastRejected = shallowRef("");
 const submitted = shallowRef("");
 const formRef = useTemplateRef<HTMLFormElement>("form");
 const attachmentsRef = useTemplateRef<InstanceType<typeof JokiFileInput>>("attachments");
 const noteRef = useTemplateRef<HTMLTextAreaElement>("note");
 
+function formatRejections(rejected: readonly FileRejection[]): string {
+  return rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",");
+}
+
 function formatAction(prefix: string, details: FileInputValueChangeDetails): string {
-  const added = details.added.map((f) => f.name);
-  const removed = details.removed.map((f) => `-${f.name}`);
-  const left = [...added, ...removed].join(",");
-  const right = details.rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",");
-  return `${prefix}:${details.reason}:${left}|${right}`;
+  const left = [...details.added.map((f) => f.name), ...details.removed.map((f) => `-${f.name}`)].join(",");
+  return `${prefix}:${details.reason}:${left}|${formatRejections(details.rejected)}`;
 }
 
 function onAttachmentsChange(next: File[], details: FileInputValueChangeDetails): void {
@@ -88,11 +79,8 @@ function onAttachmentsChange(next: File[], details: FileInputValueChangeDetails)
 }
 
 function onAttachmentsReject(rejected: FileRejection[], details: { readonly reason: string }): void {
-  lastRejected.value = `${details.reason}:${rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",")}`;
-  if (!lastAction.value.includes("|") || actionCount.value === 0) {
-    lastAction.value = `attachments:${details.reason}:|${rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",")}`;
-  } else if (details.reason && lastAction.value.endsWith("|") && rejected.length > 0) {
-    lastAction.value = `attachments:${details.reason}:|${rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",")}`;
+  if (actionCount.value === 0 || lastAction.value.endsWith("|")) {
+    lastAction.value = `attachments:${details.reason}:|${formatRejections(rejected)}`;
   }
 }
 
@@ -102,12 +90,7 @@ function onAvatarChange(_next: File[], details: FileInputValueChangeDetails): vo
 }
 
 function onAvatarReject(rejected: FileRejection[], details: { readonly reason: string }): void {
-  lastAction.value = `avatar:${details.reason}:|${rejected.map((r) => `${r.file.name}(${r.reasons.join("+")})`).join(",")}`;
-}
-
-function onFolderChange(_next: File[], details: FileInputValueChangeDetails): void {
-  lastAction.value = formatAction("folder", details);
-  actionCount.value += 1;
+  lastAction.value = `avatar:${details.reason}:|${formatRejections(rejected)}`;
 }
 
 function onPageChange(_next: File[], details: FileInputValueChangeDetails): void {
@@ -125,10 +108,6 @@ function onSubmit(event: Event): void {
   submitted.value = entries.join("&");
 }
 
-function resetLastAction(): void {
-  lastAction.value = "";
-}
-
 function addImperativeFile(): void {
   try {
     attachmentsRef.value?.addFiles([new File(["x".repeat(10)], "a.png", { type: "image/png" })]);
@@ -136,12 +115,6 @@ function addImperativeFile(): void {
     lastAction.value = "caught-announcement-error";
   }
 }
-
-defineExpose({
-  attachments: attachmentsRef,
-  controlledFiles,
-  resetLastAction,
-});
 </script>
 
 <template>
@@ -155,13 +128,12 @@ defineExpose({
             ref="attachments"
             data-testid="attachments-root"
             :model-value="props.controlled ? controlledFiles : undefined"
-            :default-value="props.defaultValue"
-            :name="props.name"
-            :accept="props.accept"
+            name="attachments"
+            accept="image/*,.pdf"
             :multiple="props.multiple"
             :max-files="props.maxFiles"
-            :max-size="props.maxSize"
-            :min-size="props.minSize"
+            :max-size="1000"
+            :min-size="1"
             :required="props.required"
             :disabled="props.disabled"
             :validate="props.validate"
@@ -211,7 +183,7 @@ defineExpose({
       <JokiFileInputTrigger>Upload avatar</JokiFileInputTrigger>
     </JokiFileInput>
 
-    <JokiFileInput data-testid="folder-root" directory @value-change="onFolderChange">
+    <JokiFileInput data-testid="folder-root" directory>
       <JokiFileInputTrigger>Upload folder</JokiFileInputTrigger>
     </JokiFileInput>
 
@@ -222,10 +194,8 @@ defineExpose({
     </JokiFileInput>
 
     <button type="button" @click="addImperativeFile">Add imperative</button>
-    <button type="button">After</button>
     <output role="status" aria-label="Last action">{{ lastAction }}</output>
     <output role="status" aria-label="Actions">{{ actionCount }}</output>
-    <output role="status" aria-label="Last rejected">{{ lastRejected }}</output>
     <output role="status" aria-label="Submitted">{{ submitted }}</output>
   </div>
 </template>

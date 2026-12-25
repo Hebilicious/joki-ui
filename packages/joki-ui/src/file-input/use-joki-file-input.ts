@@ -1,6 +1,6 @@
-// File input composable: XState-backed drag/focus state, file validation and rejection reporting,
-// dropzone/paste binding, roving list keyboard navigation, polite screen-reader announcements,
-// JokiField wiring, and a hidden native `<input type="file">` for form submission and reset.
+// File input composable: file validation and rejection reporting, dropzone/paste binding,
+// roving list keyboard navigation, polite screen-reader announcements, JokiField wiring, and a
+// hidden native `<input type="file">` for form submission and reset.
 //
 // The design follows ui-sdk's file-input component (https://github.com/vercel-labs/ui,
 // packages/core/src/components/file-input/file-input.ts, file-input-api.ts and
@@ -12,13 +12,11 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
-  onScopeDispose,
   shallowRef,
   watch,
   type ComputedRef,
   type ShallowRef,
 } from "vue";
-import { createActor } from "xstate";
 import type { FieldControlBinding } from "../field/field-context.js";
 import { announce } from "../shared/announce.js";
 import { HIDDEN_INPUT_STYLE, watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
@@ -38,7 +36,6 @@ import {
 } from "./file-drop.js";
 import type {
   FileInputChange,
-  FileInputChangeOptions,
   FileInputContext,
   FileInputDropzoneState,
   FileInputDropzoneTarget,
@@ -47,16 +44,15 @@ import type {
   FileInputValueChangeDetails,
   FileInputValueChangeReason,
 } from "./file-input-context.js";
-import { fileInputMachine } from "./file-input-machine.js";
 import {
   describeFileChange,
   dragStatus,
-  fileKey,
   parseAccept,
   validateFiles,
   type DragStatus,
   type FileRejection,
   type FileRules,
+  type FileValidator,
 } from "./file-rules.js";
 
 export interface JokiFileInputOptions {
@@ -70,7 +66,7 @@ export interface JokiFileInputOptions {
   readonly maxFiles: () => number | undefined;
   readonly maxSize: () => number | undefined;
   readonly minSize: () => number | undefined;
-  readonly validate: () => FileRules["validate"] | undefined;
+  readonly validate: () => FileValidator | undefined;
   readonly capture: () => boolean | "user" | "environment" | undefined;
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
@@ -91,10 +87,10 @@ export interface JokiFileInputReturn {
   readonly rootAttrs: ComputedRef<Record<string, unknown>>;
   readonly inputAttrs: ComputedRef<Record<string, unknown>>;
   readonly getValue: () => readonly File[];
-  readonly setValue: (files: readonly File[], options?: FileInputChangeOptions) => boolean;
-  readonly addFiles: (files: readonly File[] | FileList, options?: FileInputChangeOptions) => boolean;
-  readonly removeFile: (file: File, options?: FileInputChangeOptions) => boolean;
-  readonly clear: (options?: FileInputChangeOptions) => boolean;
+  readonly setValue: (files: readonly File[]) => boolean;
+  readonly addFiles: (files: readonly File[] | FileList) => boolean;
+  readonly removeFile: (file: File) => boolean;
+  readonly clear: () => boolean;
   readonly open: () => boolean;
   readonly focus: () => void;
   readonly isDragging: () => boolean;
@@ -131,44 +127,16 @@ function compareDocumentOrder(a: HTMLElement, b: HTMLElement): number {
 }
 
 export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputReturn {
-  const initialValue = shallowRef<readonly File[]>([...(options.modelValue() ?? options.defaultValue() ?? NO_FILES)]);
-  const localValue = shallowRef<readonly File[]>([...initialValue.value]);
-  const activeItemKey = shallowRef<string | null>(null);
+  const localValue = shallowRef<readonly File[]>([...(options.modelValue() ?? options.defaultValue() ?? NO_FILES)]);
+  const formDisabled = shallowRef(false);
+  const drags = shallowRef<Readonly<Record<string, DragStatus>>>({});
+  const activeItem = shallowRef<File | null>(null);
   let dropGeneration = 0;
 
-  const ownOrFieldDisabled = () => options.disabled() || (options.field?.disabled() ?? false);
-  const actor = createActor(fileInputMachine, { input: { disabled: ownOrFieldDisabled() } });
-  actor.start();
-  const snapshot = shallowRef(actor.getSnapshot());
-  const subscription = actor.subscribe((next) => {
-    snapshot.value = next;
-  });
-  onScopeDispose(() => {
-    subscription.unsubscribe();
-    actor.stop();
-  });
-
-  watch(
-    ownOrFieldDisabled,
-    (next) => {
-      if (next) dropGeneration += 1;
-      actor.send({ type: "SET_DISABLED", disabled: next });
-    },
-    { flush: "sync" },
-  );
-
-  watch(
-    () => options.defaultValue(),
-    (next) => {
-      if (next !== undefined) initialValue.value = [...next];
-    },
-    { flush: "sync" },
-  );
-
   const value = computed<readonly File[]>(() => options.modelValue() ?? localValue.value);
-  const disabled = computed(() => snapshot.value.context.disabled || snapshot.value.context.formDisabled);
+  const disabled = computed(() => options.disabled() || (options.field?.disabled() ?? false) || formDisabled.value);
   const required = computed(() => options.required());
-  const dragging = computed(() => snapshot.value.matches("dragging"));
+  const dragging = computed(() => Object.keys(drags.value).length > 0);
   const effectiveMultiple = computed(() => options.multiple() || options.directory());
   const effectiveName = computed(() => {
     const own = options.name();
@@ -182,10 +150,20 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
   });
 
   watch(
+    disabled,
+    (next) => {
+      if (!next) return;
+      dropGeneration += 1;
+      if (Object.keys(drags.value).length > 0) drags.value = {};
+    },
+    { flush: "sync" },
+  );
+
+  watch(
     value,
     (files) => {
-      if (activeItemKey.value !== null && !files.some((entry) => fileKey(entry) === activeItemKey.value)) {
-        activeItemKey.value = null;
+      if (activeItem.value !== null && !files.includes(activeItem.value)) {
+        activeItem.value = null;
       }
     },
     { flush: "sync" },
@@ -226,6 +204,13 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
 
   const keepsFiles = () => Boolean(effectiveName.value) || required.value;
 
+  function setDrag(key: string, status: DragStatus | null): void {
+    const nextStatus = disabled.value ? null : status;
+    const { [key]: current, ...rest } = drags.value;
+    if (current === (nextStatus ?? undefined)) return;
+    drags.value = nextStatus !== null ? { ...rest, [key]: nextStatus } : rest;
+  }
+
   function writeInput(): void {
     const el = options.input.value;
     if (el === null) return;
@@ -248,7 +233,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     });
   }
 
-  function currentRules(): FileRules<File> {
+  function currentRules(): FileRules {
     const maxFiles = options.maxFiles();
     const multiple = effectiveMultiple.value;
     const room = maxFiles !== undefined && multiple ? Math.max(0, maxFiles - value.value.length) : maxFiles;
@@ -405,19 +390,17 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
   }
 
   function isActiveItem(file: File): boolean {
-    const key = fileKey(file);
-    const active = activeItemKey.value;
-    if (active !== null) return active === key;
-    const first = value.value[0];
-    return first !== undefined && fileKey(first) === key;
+    const active = activeItem.value;
+    if (active !== null) return active === file;
+    return value.value[0] === file;
   }
 
   function setActiveItem(file: File): void {
-    activeItemKey.value = fileKey(file);
+    activeItem.value = file;
   }
 
   function dropzoneState(key: string): FileInputDropzoneState {
-    const status = snapshot.value.context.drags[key];
+    const status = drags.value[key];
     return {
       dragging: status !== undefined,
       dragAccept: status === "accept",
@@ -463,7 +446,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     const trackDrags = (target: HTMLElement | Window, active: () => boolean): (() => void)[] => {
       let status: DragStatus = "accept";
       const tracker = createDragTracker((over) => {
-        actor.send({ type: "SET_DRAG", key, status: over && !disabled.value ? status : null });
+        setDrag(key, over ? status : null);
       });
       const onDragEnter = (event: Event) => {
         const dragEvent = event as DragEvent;
@@ -558,7 +541,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
       win.removeEventListener("drop", onDocumentDrop);
       el.removeEventListener("paste", onPaste);
       doc.removeEventListener("paste", onDocumentPaste, true);
-      actor.send({ type: "SET_DRAG", key, status: null });
+      setDrag(key, null);
     };
   }
 
@@ -568,7 +551,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
       writeInput();
       return;
     }
-    replace(initialValue.value, "reset");
+    replace(options.defaultValue() ?? NO_FILES, "reset");
   }
 
   watch(
@@ -600,8 +583,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     el.addEventListener("focus", onInputFocus);
 
     const stopFieldset = watchFieldsetDisabled(el, (next) => {
-      if (next) dropGeneration += 1;
-      actor.send({ type: "SET_FORM_DISABLED", disabled: next });
+      formDisabled.value = next;
     });
     resetWatcher = watchFormReset(el, () => el.form, handleReset, writeInput);
 
@@ -654,10 +636,10 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     rootAttrs,
     inputAttrs,
     getValue: () => value.value,
-    setValue: (files, opts) => replace(files, opts?.reason ?? "imperative", opts?.event),
-    addFiles: (files, opts) => receive(Array.from(files), opts?.reason ?? "imperative", opts?.event),
-    removeFile: (file, opts) => remove(file, opts?.reason ?? "imperative", opts?.event),
-    clear: (opts) => replace(NO_FILES, opts?.reason ?? "imperative", opts?.event),
+    setValue: (files) => replace(files, "imperative"),
+    addFiles: (files) => receive(Array.from(files), "imperative"),
+    removeFile: (file) => remove(file, "imperative"),
+    clear: () => replace(NO_FILES, "imperative"),
     open,
     focus,
     isDragging: () => dragging.value,

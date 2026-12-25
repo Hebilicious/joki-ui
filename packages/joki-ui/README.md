@@ -780,8 +780,8 @@ attachments list, and a hidden native `<input type="file">` for form submission,
 </JokiField>
 ```
 
-- Exposes `getValue()`, `setValue(files, options?)`, `addFiles(files, options?)`, `removeFile(file, options?)`, `clear(options?)`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput`, and `focus()` on `JokiFileInputTrigger`.
-- Helper exports: `formatFileSize(bytes, locale?)` and `relativePath(file)`.
+- Exposes `getValue()`, `setValue(files)`, `addFiles(files)`, `removeFile(file)`, `clear()`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput`, and `focus()` on `JokiFileInputTrigger`.
+- Helper export: `relativePath(file)`.
 
 ### `JokiInput`
 

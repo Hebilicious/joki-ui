@@ -1,4 +1,4 @@
-// Pure file validation, drag-type checks, formatting, and path helpers for JokiFileInput.
+// Pure file validation, drag-type checks, path, and announcement helpers for JokiFileInput.
 //
 // Designed from Vercel's ui-sdk file rules (https://github.com/vercel-labs/ui,
 // packages/core/src/foundation/forms/files.ts and components/file-input/file-input-api.ts,
@@ -6,26 +6,22 @@
 // under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
 // joki-ui's code is its own, written for Vue Vapor.
 
-export interface FileLike {
-  readonly name: string;
-  readonly type: string;
-  readonly size: number;
-}
-
 export type FileRejectionReason = "file-type" | "file-too-large" | "file-too-small" | "too-many-files";
 
-export interface FileRejection<F extends FileLike = File> {
-  readonly file: F;
+export interface FileRejection {
+  readonly file: File;
   readonly reasons: (FileRejectionReason | (string & {}))[];
 }
 
-export interface FileRules<F extends FileLike = File> {
+export type FileValidator = (file: File, batch: { readonly accepted: readonly File[] }) => string | null | undefined | void;
+
+export interface FileRules {
   readonly accept?: string | readonly string[] | undefined;
   readonly multiple?: boolean | undefined;
   readonly maxFiles?: number | undefined;
   readonly maxSize?: number | undefined;
   readonly minSize?: number | undefined;
-  readonly validate?: ((file: F, batch: { readonly accepted: readonly F[] }) => string | null | undefined | void) | undefined;
+  readonly validate?: FileValidator | undefined;
 }
 
 export type DragStatus = "accept" | "reject";
@@ -47,7 +43,7 @@ function matchesType(type: string, token: string): boolean {
   return type === token;
 }
 
-export function acceptsFile(file: FileLike, tokens: readonly string[]): boolean {
+export function acceptsFile(file: File, tokens: readonly string[]): boolean {
   if (tokens.length === 0) return true;
   const name = file.name.toLowerCase();
   const type = essence(file.type);
@@ -83,21 +79,21 @@ export function acceptsType(type: string, tokens: readonly string[]): boolean | 
   return tokens.some((token) => isExtension(token) && EXTENSION_TYPES[token] === undefined) ? undefined : false;
 }
 
-function fileLimit(rules: Pick<FileRules<FileLike>, "multiple" | "maxFiles">): number {
+function fileLimit(rules: Pick<FileRules, "multiple" | "maxFiles">): number {
   if (rules.multiple === false) return Math.min(1, rules.maxFiles ?? 1);
   return rules.maxFiles ?? Number.POSITIVE_INFINITY;
 }
 
-export function validateFiles<F extends FileLike>(
-  files: readonly F[],
-  rules: FileRules<F>,
-): { readonly accepted: F[]; readonly rejected: FileRejection<F>[] } {
+export function validateFiles(
+  files: readonly File[],
+  rules: FileRules,
+): { readonly accepted: File[]; readonly rejected: FileRejection[] } {
   const tokens = parseAccept(rules.accept);
   const limit = fileLimit(rules);
-  const accepted: F[] = [];
-  const rejected: FileRejection<F>[] = [];
+  const accepted: File[] = [];
+  const rejected: FileRejection[] = [];
   for (const file of files) {
-    const reasons: FileRejection<F>["reasons"] = [];
+    const reasons: FileRejection["reasons"] = [];
     if (!acceptsFile(file, tokens)) reasons.push("file-type");
     if (rules.maxSize !== undefined && file.size > rules.maxSize) reasons.push("file-too-large");
     if (rules.minSize !== undefined && file.size < rules.minSize) reasons.push("file-too-small");
@@ -110,66 +106,29 @@ export function validateFiles<F extends FileLike>(
   return { accepted, rejected };
 }
 
-export function dragStatus(
-  types: readonly string[],
-  rules: Pick<FileRules<FileLike>, "accept" | "multiple" | "maxFiles">,
-): DragStatus {
+export function dragStatus(types: readonly string[], rules: Pick<FileRules, "accept" | "multiple" | "maxFiles">): DragStatus {
   if (types.length > fileLimit(rules)) return "reject";
   const tokens = parseAccept(rules.accept);
   return types.some((type) => acceptsType(type, tokens) === false) ? "reject" : "accept";
 }
 
-const SIZE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
+const relativePaths = new WeakMap<File, string>();
 
-export function formatFileSize(bytes: number, locale?: string): string {
-  let value = bytes;
-  let unit = 0;
-  while (Math.round(value) >= 1000 && unit < SIZE_UNITS.length - 1) {
-    value /= 1000;
-    unit += 1;
-  }
-  return new Intl.NumberFormat(locale, {
-    style: "unit",
-    unit: SIZE_UNITS[unit],
-    unitDisplay: unit > 0 ? "short" : "long",
-    maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0,
-  }).format(value);
-}
-
-const relativePaths = new WeakMap<object, string>();
-
-export function setRelativePath(file: object, path: string): void {
+export function setRelativePath(file: File, path: string): void {
   relativePaths.set(file, path);
 }
 
-export function relativePath(file: FileLike): string {
-  const recorded = relativePaths.get(file);
-  if (recorded) return recorded;
-  if ("webkitRelativePath" in file && typeof file.webkitRelativePath === "string" && file.webkitRelativePath) {
-    return file.webkitRelativePath;
-  }
-  return file.name;
-}
-
-const fileKeys = new WeakMap<object, string>();
-let fileKeyCounter = 0;
-
-export function fileKey(file: object): string {
-  let key = fileKeys.get(file);
-  if (key === undefined) {
-    key = `file-${++fileKeyCounter}`;
-    fileKeys.set(file, key);
-  }
-  return key;
+export function relativePath(file: File): string {
+  return relativePaths.get(file) || file.webkitRelativePath || file.name;
 }
 
 const pluralFiles = (count: number): string => `${count} ${count === 1 ? "file" : "files"}`;
 
 export function describeFileChange(details: {
   readonly reason: string;
-  readonly added: readonly FileLike[];
-  readonly removed: readonly FileLike[];
-  readonly rejected: readonly FileRejection<FileLike>[];
+  readonly added: readonly File[];
+  readonly removed: readonly File[];
+  readonly rejected: readonly FileRejection[];
 }): string | null {
   if (details.reason === "reset") return null;
   const parts: string[] = [];

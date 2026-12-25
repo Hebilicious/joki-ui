@@ -38,7 +38,7 @@ function dragEnterValid(context: FileInputModelContext) {
   if (context.disabled) return {};
   const room = context.multiple ? Math.max(0, context.maxFiles - context.files.length) : 1;
   return {
-    target: "dragging" as const,
+    target: ".dragging" as const,
     context: { ...context, dragStatus: room >= 1 ? ("accept" as const) : ("reject" as const) },
   };
 }
@@ -46,10 +46,13 @@ function dragEnterValid(context: FileInputModelContext) {
 function dragEnterInvalid(context: FileInputModelContext) {
   if (context.disabled) return {};
   return {
-    target: "dragging" as const,
+    target: ".dragging" as const,
     context: { ...context, dragStatus: "reject" as const },
   };
 }
+
+const removeFirst = ({ context }: { readonly context: FileInputModelContext }) =>
+  context.disabled || context.files.length === 0 ? {} : { context: { ...context, files: context.files.slice(1) } };
 
 export const fileInputModel = setup({
   schemas: {
@@ -77,25 +80,21 @@ export const fileInputModel = setup({
     disabled: false,
     dragStatus: "none",
   },
+  on: {
+    DRAG_ENTER_VALID: ({ context }) => dragEnterValid(context),
+    DRAG_ENTER_INVALID: ({ context }) => dragEnterInvalid(context),
+    REMOVE_FIRST_CLICK: removeFirst,
+    REMOVE_FIRST_KEY: removeFirst,
+    SET_MULTIPLE: ({ context, event }) => ({ context: { ...context, multiple: event.value } }),
+    FORM_RESET: ({ context }) => ({ context: { ...context, files: [] } }),
+  },
   states: {
     idle: {
       on: {
         DROP_VALID: ({ context, event }) => ({ context: applyBatch(context, [event.name]) }),
         DROP_INVALID: ({ context }) => ({ context: applyBatch(context, ["c.txt", "big.png"]) }),
-        DRAG_ENTER_VALID: ({ context }) => dragEnterValid(context),
-        DRAG_ENTER_INVALID: ({ context }) => dragEnterInvalid(context),
         DRAG_LEAVE: () => ({}),
-        REMOVE_FIRST_CLICK: ({ context }) =>
-          context.disabled || context.files.length === 0
-            ? {}
-            : { context: { ...context, files: context.files.slice(1) } },
-        REMOVE_FIRST_KEY: ({ context }) =>
-          context.disabled || context.files.length === 0
-            ? {}
-            : { context: { ...context, files: context.files.slice(1) } },
         SET_DISABLED: ({ context, event }) => ({ context: { ...context, disabled: event.value } }),
-        SET_MULTIPLE: ({ context, event }) => ({ context: { ...context, multiple: event.value } }),
-        FORM_RESET: ({ context }) => ({ context: { ...context, files: [] } }),
       },
     },
     dragging: {
@@ -108,26 +107,14 @@ export const fileInputModel = setup({
           target: "idle",
           context: applyBatch(context, ["c.txt", "big.png"]),
         }),
-        DRAG_ENTER_VALID: ({ context }) => dragEnterValid(context),
-        DRAG_ENTER_INVALID: ({ context }) => dragEnterInvalid(context),
         DRAG_LEAVE: ({ context }) => ({
           target: "idle",
           context: { ...context, dragStatus: "none" },
         }),
-        REMOVE_FIRST_CLICK: ({ context }) =>
-          context.disabled || context.files.length === 0
-            ? {}
-            : { context: { ...context, files: context.files.slice(1) } },
-        REMOVE_FIRST_KEY: ({ context }) =>
-          context.disabled || context.files.length === 0
-            ? {}
-            : { context: { ...context, files: context.files.slice(1) } },
         SET_DISABLED: ({ context, event }) =>
           event.value
             ? { target: "idle", context: { ...context, disabled: true, dragStatus: "none" } }
             : { context: { ...context, disabled: false } },
-        SET_MULTIPLE: ({ context, event }) => ({ context: { ...context, multiple: event.value } }),
-        FORM_RESET: ({ context }) => ({ context: { ...context, files: [] } }),
       },
     },
   },

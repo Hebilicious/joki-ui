@@ -1,35 +1,19 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { FILE_INPUT, FILE_INPUT_ITEM } from "./file-input-context.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(
-  defineProps<{
-    readonly file?: File | undefined;
-    readonly as?: string;
-  }>(),
-  {
-    file: undefined,
-    as: "button",
-  },
-);
-
+const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
 const attrs = useAttrs();
 const fileInput = useFamily(FILE_INPUT, "JokiFileInputItemRemove", "JokiFileInput");
-const item = inject(FILE_INPUT_ITEM, null);
-
-if (props.file === undefined && item === null) {
-  throw new Error("<JokiFileInputItemRemove> must be used inside <JokiFileInputItem>");
-}
-
-const resolvedFile = computed(() => props.file ?? item!.file());
+const item = useFamily(FILE_INPUT_ITEM, "JokiFileInputItemRemove", "JokiFileInputItem");
 
 const bindings = computed(() => {
   const isButton = props.as === "button";
   const isDisabled = fileInput.disabled();
-  const file = resolvedFile.value;
+  const file = item.file();
   return mergeProps(
     {
       type: isButton ? "button" : undefined,
@@ -49,6 +33,6 @@ const bindings = computed(() => {
 
 <template>
   <component :is="props.as" v-bind="bindings">
-    <slot :file="resolvedFile" :disabled="fileInput.disabled()" />
+    <slot :file="item.file()" :disabled="fileInput.disabled()" />
   </component>
 </template>

@@ -90,8 +90,6 @@ export { default as JokiFileInputList } from "./file-input/JokiFileInputList.vue
 export { default as JokiFileInputTrigger } from "./file-input/JokiFileInputTrigger.vue";
 export type {
   FileInputChange,
-  FileInputChangeOptions,
-  FileInputDropzoneState,
   FileInputDropzoneTarget,
   FileInputPasteTarget,
   FileInputRejectDetails,
@@ -99,12 +97,10 @@ export type {
   FileInputValueChangeReason,
 } from "./file-input/file-input-context.js";
 export {
-  formatFileSize,
   relativePath,
-  type FileLike,
   type FileRejection,
   type FileRejectionReason,
-  type FileRules,
+  type FileValidator,
 } from "./file-input/file-rules.js";
 export { default as JokiHoverCard } from "./hover-card/JokiHoverCard.vue";
 export { default as JokiHoverCardContent } from "./hover-card/JokiHoverCardContent.vue";

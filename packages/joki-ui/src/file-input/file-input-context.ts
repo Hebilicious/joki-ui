@@ -21,11 +21,6 @@ export interface FileInputRejectDetails {
   readonly event?: Event | undefined;
 }
 
-export interface FileInputChangeOptions {
-  readonly reason?: FileInputValueChangeReason | undefined;
-  readonly event?: Event | undefined;
-}
-
 export type FileInputDropzoneTarget = "element" | "document";
 
 export type FileInputPasteTarget = "document" | string | Element | null | (() => Element | null | undefined);

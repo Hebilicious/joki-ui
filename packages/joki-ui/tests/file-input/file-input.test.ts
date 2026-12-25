@@ -9,7 +9,6 @@ import {
   JokiFileInputItemRemove,
   JokiFileInputList,
   JokiFileInputTrigger,
-  formatFileSize,
   relativePath,
 } from "../../src/index.js";
 import FileInputPlayground from "./fixtures/FileInputPlayground.vue";
@@ -318,101 +317,77 @@ describe("JokiFileInput drops and pastes", () => {
     expect(pageZone().hasAttribute("data-dragging")).toBe(false);
   });
 
-  test("dropped folder entries traverse directories, skip system files, and populate relativePath", async () => {
-    render(FileInputPlayground);
-    const nestedFile = makeFile({ name: "photo.png", type: "image/png", size: 12 });
-    const fakeEntry = {
-      isFile: false,
-      isDirectory: true,
-      fullPath: "/trip",
-      createReader() {
-        let done = false;
-        return {
-          readEntries(resolve: (entries: unknown[]) => void) {
-            if (done) {
-              resolve([]);
-              return;
-            }
-            done = true;
-            resolve([
-              {
-                isFile: true,
-                isDirectory: false,
-                fullPath: "/trip/.DS_Store",
-                file: (res: (f: File) => void) => res(makeFile({ name: ".DS_Store", type: "", size: 4 })),
-              },
-              {
-                isFile: true,
-                isDirectory: false,
-                fullPath: "/trip/photo.png",
-                file: (res: (f: File) => void) => res(nestedFile),
-              },
-            ]);
-          },
-        };
-      },
-    };
-    const fakeDataTransfer = {
+function dispatchFolderDrop(
+  target: Element,
+  folderPath: string,
+  entries: readonly { readonly path: string; readonly file: File }[],
+  defer = false,
+): () => void {
+  let resolveBatch: ((batch: unknown[]) => void) | undefined;
+  const wrapped = entries.map(({ path, file }) => ({
+    isFile: true,
+    isDirectory: false,
+    fullPath: path,
+    file: (res: (f: File) => void) => res(file),
+  }));
+  const dirEntry = {
+    isFile: false,
+    isDirectory: true,
+    fullPath: folderPath,
+    createReader() {
+      let called = false;
+      return {
+        readEntries(resolve: (batch: unknown[]) => void) {
+          if (called) {
+            resolve([]);
+            return;
+          }
+          called = true;
+          if (defer) resolveBatch = resolve;
+          else resolve(wrapped);
+        },
+      };
+    },
+  };
+  const event = new DragEvent("drop", { bubbles: true, cancelable: true, composed: true });
+  Object.defineProperty(event, "dataTransfer", {
+    value: {
       types: ["Files"],
       files: [],
       items: [
         {
           kind: "file",
-          type: "image/png",
-          webkitGetAsEntry: () => fakeEntry,
-          getAsFile: () => nestedFile,
+          type: entries[0]?.file.type ?? "image/png",
+          webkitGetAsEntry: () => dirEntry,
+          getAsFile: () => entries[0]?.file ?? null,
         },
       ],
-    };
-    const event = new DragEvent("drop", { bubbles: true, cancelable: true, composed: true });
-    Object.defineProperty(event, "dataTransfer", { value: fakeDataTransfer });
-    zone().dispatchEvent(event);
+    },
+  });
+  target.dispatchEvent(event);
+  return () => resolveBatch?.(wrapped);
+}
+
+  test("dropped folder entries traverse directories, skip system files, and populate relativePath", async () => {
+    render(FileInputPlayground);
+    const nestedFile = makeFile({ name: "photo.png", type: "image/png", size: 12 });
+    dispatchFolderDrop(zone(), "/trip", [
+      { path: "/trip/.DS_Store", file: makeFile({ name: ".DS_Store", type: "", size: 4 }) },
+      { path: "/trip/photo.png", file: nestedFile },
+    ]);
 
     await waitFor(() => expect(lastAction().textContent).toBe("attachments:drop:photo.png|"));
     expect(relativePath(nestedFile)).toBe("trip/photo.png");
+    expect(relativePath(makeFile(PNG))).toBe("a.png");
   });
 
-  test("async folder drop settling after a form reset or disable cycle is ignored", async () => {
+  test("async folder drop settling after a form reset is ignored", async () => {
     render(FileInputPlayground);
     const lateFile = makeFile({ name: "late.png", type: "image/png", size: 12 });
-    let resolveRead: ((entries: unknown[]) => void) | undefined;
-    const fakeEntry = {
-      isFile: false,
-      isDirectory: true,
-      fullPath: "/slow",
-      createReader() {
-        let called = false;
-        return {
-          readEntries(resolve: (entries: unknown[]) => void) {
-            if (called) {
-              resolve([]);
-              return;
-            }
-            called = true;
-            resolveRead = resolve;
-          },
-        };
-      },
-    };
-    const event = new DragEvent("drop", { bubbles: true, cancelable: true, composed: true });
-    Object.defineProperty(event, "dataTransfer", {
-      value: {
-        types: ["Files"],
-        files: [],
-        items: [{ kind: "file", type: "image/png", webkitGetAsEntry: () => fakeEntry, getAsFile: () => lateFile }],
-      },
-    });
-    zone().dispatchEvent(event);
+    const flushDrop = dispatchFolderDrop(zone(), "/slow", [{ path: "/slow/late.png", file: lateFile }], true);
 
     await userEvent.click(resetButton());
-    resolveRead?.([
-      {
-        isFile: true,
-        isDirectory: false,
-        fullPath: "/slow/late.png",
-        file: (res: (f: File) => void) => res(lateFile),
-      },
-    ]);
+    flushDrop();
     await nextTick();
     await nextTick();
     expect(listItems()).toHaveLength(0);
@@ -644,12 +619,6 @@ describe("JokiFileInput list, keyboard, removal, controlled mode and announcemen
     expect(() => render(JokiFileInputItemRemove)).toThrow(
       "<JokiFileInputItemRemove> must be used inside <JokiFileInput>",
     );
-  });
-
-  test("formatFileSize and relativePath format sizes and fallback names", () => {
-    expect(formatFileSize(1536, "en-US")).toBe("1.5 kB");
-    expect(formatFileSize(70, "en-US")).toBe("70 bytes");
-    expect(relativePath(makeFile(PNG))).toBe("a.png");
   });
 });
 

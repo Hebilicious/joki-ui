@@ -8,7 +8,7 @@ import {
   type FileInputRejectDetails,
   type FileInputValueChangeDetails,
 } from "./file-input-context.js";
-import type { FileRejection, FileRules } from "./file-rules.js";
+import type { FileRejection, FileValidator } from "./file-rules.js";
 import { useJokiFileInput } from "./use-joki-file-input.js";
 
 defineOptions({ inheritAttrs: false });
@@ -23,7 +23,7 @@ const props = withDefaults(
     readonly maxFiles?: number | undefined;
     readonly maxSize?: number | undefined;
     readonly minSize?: number | undefined;
-    readonly validate?: FileRules["validate"] | undefined;
+    readonly validate?: FileValidator | undefined;
     readonly capture?: boolean | "user" | "environment" | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
