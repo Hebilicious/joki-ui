@@ -13,6 +13,7 @@ import { alertdialog } from "./support/alertdialog-pattern.ts";
 import { checkboxPattern } from "./support/checkbox-pattern.ts";
 import { hoverCard } from "./support/hover-card-pattern.ts";
 import { menubar } from "./support/menubar-pattern.ts";
+import { meter } from "./support/meter-pattern.ts";
 import { progressbar } from "./support/progressbar-pattern.ts";
 import { radiogroup } from "./support/radiogroup-pattern.ts";
 import { slider } from "./support/slider-pattern.ts";
@@ -33,6 +34,7 @@ export type Pattern =
   | "dialog"
   | "menu"
   | "menubar"
+  | "meter"
   | "listbox"
   | "combobox"
   | "disclosure"
@@ -57,6 +59,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   dialog,
   menu,
   menubar,
+  meter,
   listbox,
   combobox,
   disclosure,

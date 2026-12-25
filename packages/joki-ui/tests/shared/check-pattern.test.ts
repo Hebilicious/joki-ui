@@ -96,6 +96,30 @@ describe("checkPattern", () => {
     expect(failure).toContain("has aria-valuenow (150) outside [0, 100]");
   });
 
+  test("a meter passes when named and in range, and fails when unnamed, missing aria-valuenow, or out of range", async () => {
+    const valid = render(
+      markup('<div role="meter" aria-label="Storage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"></div>'),
+    );
+    await checkPattern(valid.container, "meter");
+    valid.unmount();
+
+    const missingValue = render(markup('<div role="meter" aria-label="Storage" aria-valuemin="0" aria-valuemax="100"></div>'));
+    const missingFailure = await checkPattern(missingValue.container, "meter").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(missingFailure).toContain("has no aria-valuenow; a meter always has a numeric value");
+    missingValue.unmount();
+
+    const broken = render(markup('<div role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="150"></div>'));
+    const failure = await checkPattern(broken.container, "meter").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has aria-valuenow (150) outside [0, 100]");
+  });
+
   test("a radiogroup with two checked radios and no arrow navigation fails", async () => {
     const view = render(
       markup(

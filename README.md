@@ -47,6 +47,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 📝 `JokiField` | A form field with label, description, error and field set | Form field and fieldset |
 | ✏️ `JokiInput` | A Field-wired text input with adornments and a clear button | Text input and input group |
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
+| 📏 `JokiMeter` | A scalar reading within a known range | Meter |
 | 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
 | 🎛️ `JokiSegmentedControl` | Radio-group buttons with a moving indicator (`--joki-indicator-*`) | Radio group |
 | ➖ `JokiSeparator` | A horizontal or vertical divider with an optional decorative mode | Separator |

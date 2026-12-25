@@ -34,6 +34,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
 | `JokiMenu`           | `JokiMenuTrigger`, `JokiMenuContent`, `JokiMenuItem`, `JokiMenuCheckboxItem`, `JokiMenuRadioGroup`, `JokiMenuRadioItem`                       | WAI-ARIA menu button                            |
 | `JokiMenubar`        | `JokiMenu` instances                                                                                                                           | WAI-ARIA menubar                                |
+| `JokiMeter`          | `JokiMeterTrack`, `JokiMeterIndicator`, `JokiMeterLabel`, `JokiMeterValue`                                                                     | WAI-ARIA meter                                  |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
 | `JokiSeparator`      |                                                                                                                                                | WAI-ARIA separator                              |
@@ -731,6 +732,20 @@ Renders a `role="progressbar"` with clamped `aria-valuenow`, `aria-valuemin`, `a
 | `getValueLabel` | `(value, details) => string`                            |             | Overrides `aria-valuetext` without changing `JokiProgressValue`                     |
 
 Parts: `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, and `JokiProgressValue` (`aria-hidden="true"`). Every part carries `data-state` (`"indeterminate"`, `"progressing"`, or `"complete"`).
+
+### `JokiMeter`
+
+Renders a `role="meter"` scalar gauge with clamped `aria-valuenow`, `aria-valuemin`, `aria-valuemax`, locale-aware `aria-valuetext`, and `--joki-meter-percent`.
+
+| Prop            | Type                                                     | Default                | Meaning                                                                      |
+| --------------- | -------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------- |
+| `value`         | `number`                                                 |                        | Current reading between `min` and `max` (non-finite values fall back to `min`) |
+| `min` / `max`   | `number`                                                 | `0` / `100`            | Bounds for clamping and percentage calculation                               |
+| `format`        | `Intl.NumberFormatOptions \| ((value: number) => string)` | `{ style: "percent" }` | Formats the value for `aria-valuetext` and `JokiMeterValue`                  |
+| `locale`        | `string`                                                 |                        | Explicit BCP 47 locale; otherwise SSR uses `en-US` and mount adopts `[lang]` |
+| `getValueLabel` | `(value, details) => string`                             |                        | Overrides `aria-valuetext` without changing `JokiMeterValue`                 |
+
+Parts: `JokiMeterTrack`, `JokiMeterIndicator`, `JokiMeterLabel`, and `JokiMeterValue` (`aria-hidden="true"`). Every part exposes `{ value, percent }` (and `JokiMeterValue` also exposes `{ text }`) on its default slot.
 
 ### `JokiRadioGroup`
 
