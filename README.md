@@ -45,6 +45,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
 | 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
 | 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
+| 🔔 `JokiToastRegion` | Imperative toasts with pausing timers, swipe-to-dismiss, F6 focus, and live announcements | Region & live status |
 | 💭 `JokiTooltip` | A label or description shown on hover and focus, with a warm group | Tooltip |
 
 🚧 **More components will come over time.**
