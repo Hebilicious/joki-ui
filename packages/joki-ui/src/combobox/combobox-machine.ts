@@ -316,9 +316,11 @@ export const comboboxMachine = setup({
               ),
             }),
             ESCAPE: (args, enq) =>
-              closeToIdle(args.context, () =>
-                enq(args.actions.restoreCleared, args, { choice: args.context.restorable! }),
-              ),
+              closeToIdle(args.context, () => {
+                if (args.context.restorable !== null) {
+                  enq(args.actions.restoreCleared, args, { choice: args.context.restorable });
+                }
+              }),
             DISMISS: (args, enq) =>
               closeToIdle(args.context, () => enq(args.actions.revertQuery, args, { reason: "dismiss" })),
           },

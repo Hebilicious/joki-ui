@@ -3,7 +3,9 @@ import type { PartElements } from "../shared/context.js";
 import type { ListboxOption } from "../shared/listbox-core.js";
 import type { useJokiCombobox } from "./use-joki-combobox.js";
 
-export interface JokiComboboxItem<Value = unknown> extends ListboxOption {
+export type ComboboxValue = string | number;
+
+export interface JokiComboboxItem<Value extends ComboboxValue = ComboboxValue> extends ListboxOption {
   readonly value: Value;
 }
 
