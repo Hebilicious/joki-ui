@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { provideFamily } from "../shared/context.js";
+import { TIMELINE, type TimelineOrientation } from "./timeline-context.js";
+import { useJokiTimeline } from "./use-joki-timeline.js";
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+  defineProps<{
+    readonly orientation?: TimelineOrientation;
+    readonly loop?: boolean;
+    readonly feed?: boolean;
+    readonly busy?: boolean;
+    readonly as?: string;
+  }>(),
+  {
+    orientation: "vertical",
+    loop: true,
+    feed: false,
+    busy: false,
+    as: "div",
+  },
+);
+
+const attrs = useAttrs();
+const root = useTemplateRef<HTMLElement>("root");
+
+const timeline = useJokiTimeline({
+  root,
+  orientation: () => props.orientation,
+  loop: () => props.loop,
+  feed: () => props.feed,
+  busy: () => props.busy,
+});
+
+provideFamily(TIMELINE, timeline.family);
+
+defineExpose({ focus: (value?: string) => timeline.focus(value) });
+</script>
+
+<template>
+  <component :is="props.as" ref="root" v-bind="mergeProps(timeline.root, attrs)">
+    <slot :orientation="timeline.orientation()" :feed="props.feed" :busy="props.busy" />
+  </component>
+</template>

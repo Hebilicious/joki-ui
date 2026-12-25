@@ -317,4 +317,21 @@ describe("checkPattern", () => {
     expect(failure).toContain("has no accessible name");
     expect(failure).toContain("ArrowDown should make an option active with aria-activedescendant");
   });
+
+  test("a feed without a name, bad aria-posinset/aria-setsize, or inert PageDown fails", async () => {
+    const broken = render(
+      markup(
+        '<div role="feed" aria-busy="yes"><div role="article" tabindex="0" aria-posinset="2" aria-setsize="5">First</div><div role="article" tabindex="-1" aria-posinset="2" aria-setsize="5">Second</div></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "feed").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain('aria-busy must be "true" or "false"');
+    expect(failure).toContain('has aria-posinset="2", expected "1"');
+    expect(failure).toContain('has aria-setsize="5", expected "2" or "-1"');
+    expect(failure).toContain("PageDown should move focus to the next article");
+  });
 });

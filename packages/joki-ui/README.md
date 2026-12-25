@@ -44,6 +44,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
+| `JokiTimeline`    | `JokiTimelineItem`, `JokiTimelineMarker`, `JokiTimelineConnector`, `JokiTimelineTime`, `JokiTimelineTitle`, `JokiTimelineDescription`          | List or WAI-ARIA feed of dated events           |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiLabel`       |                                                                                                                                                | Native `<label>` for native and custom controls |
@@ -1065,6 +1066,59 @@ Parts: `JokiTooltipTrigger` (`as="button"` by default, exposes `focus()`) and `J
 - Opening and closing never move focus. Pressing Escape closes an open tooltip without closing an enclosing popover or dialog.
 - Touch hover and taps are ignored so touch users press the trigger directly.
 - Avoid native `disabled` on `JokiTooltipTrigger`: keyboard users cannot focus a disabled button, so a dev warning is logged. Use `aria-disabled="true"` and ignore clicks instead.
+
+### `JokiTimeline`
+
+A list or WAI-ARIA feed of dated events with one roving tab stop, arrow-key and `Home`/`End` movement, `PageDown`/`PageUp` feed navigation, status markers, and server-rendered HTML that works before hydration.
+
+| `JokiTimeline` prop / expose | Type                           | Default      | Meaning                                                                                        |
+| ---------------------------- | ------------------------------ | ------------ | ---------------------------------------------------------------------------------------------- |
+| `orientation`                | `"vertical" \| "horizontal"`   | `"vertical"` | Arrow-key axis (`ArrowDown`/`ArrowUp` or RTL-aware `ArrowLeft`/`ArrowRight`)                   |
+| `loop`                       | `boolean`                      | `true`       | Wraps arrow navigation from the last event to the first and back                               |
+| `feed`                       | `boolean`                      | `false`      | Switches to `role="feed"` / `role="article"` with `aria-posinset`, `aria-setsize`, and `PageDown`/`PageUp` |
+| `busy`                       | `boolean`                      | `false`      | Sets `aria-busy="true"` and `data-busy` while loading or updating a feed (ignored in list mode) |
+| `as`                         | `string`                       | `"div"`      | Root element rendered for the timeline container                                               |
+| `focus(value?)`              | `(value?: string) => void`     |              | Exposed method: focuses the event matching `value`, or the event holding the current tab stop  |
+
+| `JokiTimelineItem` prop / expose | Type                                     | Default | Meaning                                                                                        |
+| -------------------------------- | ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| `value`                          | `string`                                 |         | Identifies the event for `JokiTimeline`'s `focus(value)`                                       |
+| `status`                         | `"complete" \| "current" \| "upcoming"`  |         | Process step status; `"current"` sets `aria-current="step"` and claims the initial tab stop    |
+| `as`                             | `string`                                 | `"div"` | Element rendered for the event                                                                 |
+| `focus()`                        | `() => void`                             |         | Exposed method: moves focus to this event                                                      |
+
+Parts inside `JokiTimelineItem`:
+
+- `JokiTimelineMarker` (`as="div"`, `aria-hidden="true"`): decorative dot or icon on the line
+- `JokiTimelineConnector` (`as="div"`, `aria-hidden="true"`): decorative line between events
+- `JokiTimelineTitle` (`as="div"`): names its event through `aria-labelledby`
+- `JokiTimelineTime` (`as="time"`): timestamp (`datetime` passes through) that describes its event through `aria-describedby`
+- `JokiTimelineDescription` (`as="div"`): extra event copy that describes its event through `aria-describedby`
+
+```vue
+<JokiTimeline aria-label="Order history">
+  <JokiTimelineItem value="placed" status="complete">
+    <JokiTimelineMarker />
+    <JokiTimelineConnector />
+    <JokiTimelineTitle>Order placed</JokiTimelineTitle>
+    <JokiTimelineTime datetime="2026-11-01">Nov 1</JokiTimelineTime>
+    <JokiTimelineDescription>We received your order.</JokiTimelineDescription>
+  </JokiTimelineItem>
+  <JokiTimelineItem value="shipped" status="current">
+    <JokiTimelineMarker />
+    <JokiTimelineConnector />
+    <JokiTimelineTitle>Shipped</JokiTimelineTitle>
+    <JokiTimelineTime datetime="2026-11-03">Nov 3</JokiTimelineTime>
+    <JokiTimelineDescription>On its way with the carrier.</JokiTimelineDescription>
+    <a href="#track">Track package</a>
+  </JokiTimelineItem>
+</JokiTimeline>
+```
+
+- Every item and its parts carry `data-state` (`"complete"`, `"current"`, or `"upcoming"` when `status` is set) and `data-orientation`. The first and last items carry `data-first` and `data-last`.
+- Root publishes `--joki-timeline-count` and each item publishes `--joki-timeline-index` in document order, updating automatically when events are added, removed, or reordered.
+- Arrow keys move only when focus is on the event itself so links, buttons, or inputs inside an event keep their own keys and tab order. In `feed` mode, `PageDown` and `PageUp` move between articles from anywhere inside an article and stop at either end.
+- Server HTML renders `role="list"` (or `role="feed"`), `aria-current="step"`, `<time>`, `aria-labelledby`, and one `tabindex="0"` on the first item so it works before hydration and hydrates without mismatches; on mount, `status="current"` claims the initial tab stop and `aria-describedby`, `data-first`/`data-last`, feed positions, and CSS variables reconcile.
 
 ### `JokiToolbar`
 
