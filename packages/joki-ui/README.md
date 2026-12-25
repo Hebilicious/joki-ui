@@ -45,6 +45,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
+| `JokiLabel`       |                                                                                                                                                | Native `<label>` for native and custom controls |
 | `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
@@ -718,6 +719,33 @@ A native `<input>` wired to an enclosing `JokiField` through `useFieldControl()`
 - `JokiInput` automatically receives `id`, `name`, `aria-labelledby`, `aria-describedby`, `aria-invalid`, `disabled`, and `data-*` attributes (`data-filled`, `data-disabled`, `data-readonly`, `data-required`, `data-focused`, `data-invalid`, `data-valid`) from `JokiField`, adopts pre-hydration user input, and exposes `focus()`, `clear()`, `setValue(value)`, and `getValue()`.
 - `JokiInputGroup` (`<div>` by default, takes `as`) forwards clicks on non-interactive adornments to focus the inner `<input>` or `<textarea>` and sets `data-filled`, `data-disabled`, and `data-readonly`. When a `JokiInputClear` is composed inside it, pressing Escape clears a filled input first and marks the event default-prevented so enclosing dialogs hear the next Escape.
 - `JokiInputClear` (`<button type="button">` by default, takes `as`) renders only while the input has text and is neither disabled nor readonly. Clicking it empties the input, dispatches native `input` and `change` events, reports `"clear-press"`, and restores focus to the input. Throws `<JokiInputClear> must be used inside <JokiInputGroup>` outside a group.
+
+### `JokiLabel`
+
+A native `<label>` that names and activates both native form controls (by `for` or wrapping) and custom non-native
+controls such as `JokiRadioGroup`, `JokiSlider`, `JokiCheckboxGroup`, `JokiSwitch`, `JokiSelect`, and
+`JokiNumberInput`.
+
+| Prop  | Type     | Default   | Meaning                                                                  |
+| ----- | -------- | --------- | ------------------------------------------------------------------------ |
+| `for` | `string` |           | Id of the native or custom control to name and activate                  |
+| `as`  | `string` | `"label"` | Element rendered for the label (`as="span"` still names and activates)   |
+
+```vue
+<JokiLabel for="plan">Plan</JokiLabel>
+<JokiRadioGroup id="plan" default-value="pro">
+  <JokiRadio value="free">Free</JokiRadio>
+  <JokiRadio value="pro">Pro</JokiRadio>
+</JokiRadioGroup>
+```
+
+- When pointing at or wrapping a native labelable element, `JokiLabel` defers to the browser's built-in `<label>`
+  association.
+- For custom controls a native `<label>` cannot reach (or when rendered with a non-`<label>` `as` tag), `JokiLabel`
+  wires `aria-labelledby` in document order, preserves any author-supplied `aria-label` or `aria-labelledby`, picks up
+  controls rendered after it, and focuses or activates the control on click unless it is disabled or the click lands
+  inside the control or an interactive descendant such as a link.
+- Prevents double-clicking the label text from selecting it while keeping text selection inside wrapped inputs.
 
 ### `JokiProgress`
 
