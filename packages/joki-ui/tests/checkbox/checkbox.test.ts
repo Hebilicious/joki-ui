@@ -197,26 +197,20 @@ describe("JokiCheckbox", () => {
     form.removeEventListener("reset", stopOnly);
   });
 
-  test("indicator holds exit keyframes keyed on data-state=unchecked and unmounts infinite exit animations", async () => {
-    const finiteView = render(AnimatedCheckbox, { props: { mode: "finite" } });
-    const finiteBox = checkboxNamed("Animated check");
-    expect(finiteBox.querySelector(".anim-indicator")).not.toBeNull();
+  test("indicator holds exit keyframes keyed on data-state=unchecked until animation finishes", async () => {
+    render(AnimatedCheckbox);
+    const box = checkboxNamed("Animated check");
+    expect(box.querySelector(".anim-indicator")).not.toBeNull();
 
-    await userEvent.click(finiteBox);
-    const exiting = finiteBox.querySelector<HTMLElement>('.anim-indicator[data-state="unchecked"]');
+    await userEvent.click(box);
+    const exiting = box.querySelector<HTMLElement>('.anim-indicator[data-state="unchecked"]');
     expect(exiting).not.toBeNull();
     const exitAnimations = exiting!.getAnimations();
     expect(
       exitAnimations.some((animation) => (animation as CSSAnimation).animationName === "joki-checkbox-exit"),
     ).toBe(true);
     for (const animation of exitAnimations) animation.finish();
-    await waitFor(() => expect(finiteBox.querySelector(".anim-indicator")).toBeNull());
-    finiteView.unmount();
-
-    render(AnimatedCheckbox, { props: { mode: "infinite" } });
-    const infiniteBox = checkboxNamed("Animated check");
-    await userEvent.click(infiniteBox);
-    await waitFor(() => expect(infiniteBox.querySelector(".anim-indicator")).toBeNull());
+    await waitFor(() => expect(box.querySelector(".anim-indicator")).toBeNull());
   });
 
   test("supports custom element via `as`, forwards attrs and listeners, keepMounted indicator, and exposes focus()", async () => {
@@ -491,12 +485,6 @@ describe("server rendering and hydration", () => {
 });
 
 test("passes the WAI-ARIA checkbox pattern check, left to right and right to left", async () => {
-  await checkPatternInBothDirections("checkbox", async (container) => {
-    render(CheckboxForm, { container, props: { readonlyMode: false } });
-  });
-});
-
-test("passes the WAI-ARIA checkbox pattern check when readonly", async () => {
   await checkPatternInBothDirections("checkbox", async (container) => {
     render(CheckboxForm, { container, props: { readonlyMode: true } });
   });

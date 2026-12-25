@@ -26,6 +26,5 @@ const checkboxRef = useTemplateRef<{ focus: () => void }>("checkboxRef");
       <span>Dark mode</span>
     </label>
     <button type="button" @click="checkboxRef?.focus()">Focus checkbox</button>
-    <output data-testid="checked-value">{{ String(checked) }}</output>
   </div>
 </template>

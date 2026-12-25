@@ -19,7 +19,7 @@ import {
 import type { CheckedState, ToggleCommitResult } from "../shared/toggle-control.js";
 import type { CheckboxGroupContext, RegisteredCheckbox } from "./checkbox-context.js";
 
-export function groupChecked(selected: readonly string[], all: readonly string[]): CheckedState {
+function groupChecked(selected: readonly string[], all: readonly string[]): CheckedState {
   if (all.length === 0) return false;
   let count = 0;
   for (const value of all) {
@@ -120,7 +120,6 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
 
   const rawValue = computed<readonly string[]>(() => options.modelValue() ?? localValue.value);
   const value = computed<readonly string[]>(() => inOrder(rawValue.value, allValues.value));
-  const initialComputed = computed<readonly string[]>(() => initial.value);
 
   const parentChecked = computed<CheckedState>(() => groupChecked(value.value, allValues.value));
   const initialParentChecked = computed<CheckedState>(() => groupChecked(initial.value, allValues.value));
@@ -148,11 +147,6 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
     return value.value.includes(val);
   }
 
-  function allEnabledChecked(): boolean {
-    const current = value.value;
-    return allValues.value.every((val) => isChildDisabled(val) || current.includes(val));
-  }
-
   function commit(nextRaw: readonly string[]): boolean {
     if (disabled.value || readonly.value) return false;
     resetWatcher?.invalidate();
@@ -172,10 +166,11 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
     return { accepted: true, next: nextChecked };
   }
 
-  function setAll(nextChecked: boolean): ToggleCommitResult<CheckedState> {
+  function toggleAll(): ToggleCommitResult<CheckedState> {
     const current = value.value;
     const all = allValues.value;
-    const nextRaw = nextChecked
+    const shouldCheck = !all.every((val) => isChildDisabled(val) || current.includes(val));
+    const nextRaw = shouldCheck
       ? [...current, ...all.filter((val) => !isChildDisabled(val))]
       : current.filter((val) => isChildDisabled(val));
     const nextOrdered = inOrder(nextRaw, all);
@@ -284,7 +279,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
   return {
     context: {
       value,
-      initial: initialComputed,
+      initial,
       name,
       form,
       disabled,
@@ -293,11 +288,10 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
       parentChecked,
       initialParentChecked,
       childIds,
-      resetCount: computed(() => resetCount.value),
+      resetCount,
       isChecked,
-      allEnabledChecked,
       setChild,
-      setAll,
+      toggleAll,
       register,
     },
     root,

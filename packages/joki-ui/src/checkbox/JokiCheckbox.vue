@@ -79,7 +79,7 @@ const checkbox = useToggleControl<CheckedState>({
     group !== null
       ? (proposed) => {
           const result = props.parent
-            ? group.setAll(proposed === true && !group.allEnabledChecked())
+            ? group.toggleAll()
             : group.setChild(props.value, proposed === true);
           if (result.accepted) emit("update:modelValue", result.next);
           return result;

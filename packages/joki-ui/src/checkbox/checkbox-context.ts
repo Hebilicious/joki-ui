@@ -18,7 +18,7 @@ export interface RegisteredCheckbox {
 
 export interface CheckboxGroupContext {
   readonly value: ComputedRef<readonly string[]>;
-  readonly initial: ComputedRef<readonly string[]>;
+  readonly initial: Readonly<ShallowRef<readonly string[]>>;
   readonly name: ComputedRef<string | undefined>;
   readonly form: ComputedRef<string | undefined>;
   readonly disabled: ComputedRef<boolean>;
@@ -27,11 +27,10 @@ export interface CheckboxGroupContext {
   readonly parentChecked: ComputedRef<CheckedState>;
   readonly initialParentChecked: ComputedRef<CheckedState>;
   readonly childIds: ComputedRef<string | undefined>;
-  readonly resetCount: ComputedRef<number>;
+  readonly resetCount: Readonly<ShallowRef<number>>;
   readonly isChecked: (value: string) => boolean;
-  readonly allEnabledChecked: () => boolean;
   readonly setChild: (value: string, checked: boolean) => ToggleCommitResult<CheckedState>;
-  readonly setAll: (checked: boolean) => ToggleCommitResult<CheckedState>;
+  readonly toggleAll: () => ToggleCommitResult<CheckedState>;
   readonly register: (entry: RegisteredCheckbox) => () => void;
 }
 

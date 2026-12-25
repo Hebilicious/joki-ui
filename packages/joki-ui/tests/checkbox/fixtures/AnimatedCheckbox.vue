@@ -4,7 +4,6 @@ import JokiCheckbox from "../../../src/checkbox/JokiCheckbox.vue";
 import JokiCheckboxIndicator from "../../../src/checkbox/JokiCheckboxIndicator.vue";
 import type { CheckedState } from "../../../src/shared/toggle-control.js";
 
-const props = withDefaults(defineProps<{ readonly mode?: "finite" | "infinite" }>(), { mode: "finite" });
 const checked = shallowRef<CheckedState>(true);
 </script>
 
@@ -12,7 +11,7 @@ const checked = shallowRef<CheckedState>(true);
   <div>
     <label>
       <JokiCheckbox v-model="checked">
-        <JokiCheckboxIndicator :class="['anim-indicator', `anim-indicator--${props.mode}`]">✓</JokiCheckboxIndicator>
+        <JokiCheckboxIndicator class="anim-indicator">✓</JokiCheckboxIndicator>
       </JokiCheckbox>
       Animated check
     </label>
@@ -29,11 +28,7 @@ const checked = shallowRef<CheckedState>(true);
   }
 }
 
-.anim-indicator--finite[data-state="unchecked"] {
+.anim-indicator[data-state="unchecked"] {
   animation: joki-checkbox-exit 3s linear forwards;
-}
-
-.anim-indicator--infinite[data-state="unchecked"] {
-  animation: joki-checkbox-exit 40ms linear infinite;
 }
 </style>

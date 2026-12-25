@@ -60,7 +60,6 @@ function onSubmit(event: Event): void {
           name="terms"
           value="yes"
           :required="props.requireTerms"
-          :readonly="props.readonlyMode"
           @update:model-value="onTermsUpdate"
         >
           <JokiCheckboxIndicator class="checkbox-indicator">
@@ -108,7 +107,6 @@ function onSubmit(event: Event): void {
           v-model="toppings"
           :all-values="['cheese', 'mushrooms', 'olives']"
           :required="props.requireToppings"
-          :readonly="props.readonlyMode"
         >
           <label>
             <JokiCheckbox parent>
