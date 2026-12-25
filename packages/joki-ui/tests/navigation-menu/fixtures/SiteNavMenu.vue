@@ -256,10 +256,10 @@ function onNestedChange(value: string | null, details: NavigationMenuChangeDetai
 }
 
 .nav-viewport--animated[data-state="closed"] {
-  animation: nav-exit 120ms linear forwards;
+  animation: nav-exit 2s linear forwards;
 }
 
 .nav-content--animated[data-state="closed"] {
-  animation: nav-exit 120ms linear forwards;
+  animation: nav-exit 2s linear forwards;
 }
 </style>

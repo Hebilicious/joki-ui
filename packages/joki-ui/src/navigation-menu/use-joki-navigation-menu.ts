@@ -59,8 +59,8 @@ export interface JokiNavigationMenuOptions {
   readonly parent?: JokiNavigationMenuParent | undefined;
 }
 
-function sanitizeIdPart(value: string): string {
-  return value.replace(/[^A-Za-z0-9_-]/g, "_");
+function encodeIdPart(value: string): string {
+  return value.replace(/[^A-Za-z0-9-]/g, (ch) => `_${ch.codePointAt(0)!.toString(16)}_`);
 }
 
 function ownsNavigationEvent(menuId: string, event: Event): boolean {
@@ -76,7 +76,8 @@ interface TriggerEntry {
 }
 
 export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
-  const initialValue = options.modelValue() ?? options.defaultValue() ?? null;
+  const controlledInitial = options.modelValue();
+  const initialValue = controlledInitial !== undefined ? controlledInitial : (options.defaultValue() ?? null);
   const actor = useActorRef(navigationMenuMachine, { input: { initialValue } });
 
   const snapshot = useSelector(actor, (s) => s);
@@ -86,6 +87,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   const forward = computed(() => snapshot.value.context.forward);
   const opener = computed(() => snapshot.value.context.opener);
   const exiting = computed(() => snapshot.value.context.exiting);
+  const pendingFocus = computed(() => snapshot.value.context.pendingFocus);
   const open = computed(() => value.value !== null);
   const orientation = computed(() => options.orientation());
   const nested = options.parent !== undefined;
@@ -99,28 +101,25 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
 
   const triggers = new Map<string, TriggerEntry>();
   const contents = new Map<string, HTMLElement>();
+  const contentRevision = shallowRef(0);
   const presentContents = shallowRef<ReadonlySet<string>>(new Set());
   const links = new Set<HTMLElement>();
   const indicatorUpdaters = new Set<() => void>();
 
-  let pendingSync: { readonly value: string | null; readonly opener: NavigationMenuOpener } | null = null;
   let pendingHoverKey: string | null = null;
   let pointerOn: string | null = null;
-  let pendingEnterPanelKey: string | null = null;
   let pointerFrom: HoverPoint | undefined;
   let pointerAt: HoverPoint | undefined;
-  let reportedOpen = initialValue !== null;
-  let openedSinceClose = reportedOpen;
 
   const warmGroup = createHoverWarmGroup({ windowMs: 300 });
   const safeArea = createSafeArea();
 
   function triggerId(key: string): string {
-    return `${options.id}-trigger-${sanitizeIdPart(key)}`;
+    return `${options.id}-trigger-${encodeIdPart(key)}`;
   }
 
   function contentId(key: string): string {
-    return `${options.id}-content-${sanitizeIdPart(key)}`;
+    return `${options.id}-content-${encodeIdPart(key)}`;
   }
 
   function viewportId(): string {
@@ -185,10 +184,10 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   }
 
   function commitOpenChangeComplete(isOpen: boolean): void {
-    if (isOpen !== (value.value !== null)) return;
-    if (isOpen ? reportedOpen : !openedSinceClose) return;
-    reportedOpen = isOpen;
-    if (!isOpen) openedSinceClose = false;
+    const ctx = actor.getSnapshot().context;
+    if (isOpen !== (ctx.value !== null)) return;
+    if (isOpen ? ctx.reportedOpen : !ctx.openedSinceClose) return;
+    actor.send({ type: "MARK_REPORTED", open: isOpen });
     options.onOpenChangeComplete(isOpen);
   }
 
@@ -197,6 +196,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     reason: NavigationMenuValueChangeReason,
     nextOpener: NavigationMenuOpener,
     event?: Event,
+    focusPanel = false,
   ): boolean {
     if (nextValue === value.value) return false;
     let canceled = false;
@@ -214,15 +214,13 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     if (canceled) return false;
 
     const wasClosed = value.value === null;
-    if (wasClosed && nextValue !== null) openedSinceClose = true;
-
     const controlled = options.modelValue() !== undefined;
     if (controlled) {
-      const token = { value: nextValue, opener: nextOpener };
-      pendingSync = token;
+      const staged = { value: nextValue, opener: nextOpener, focusPanel };
+      actor.send({ type: "STAGE_CONTROLLED", ...staged });
       options.onUpdateModelValue(nextValue);
       queueMicrotask(() => {
-        if (pendingSync === token) pendingSync = null;
+        actor.send({ type: "CLEAR_CONTROLLED", expected: staged });
       });
     } else {
       if (nextValue === null) {
@@ -234,6 +232,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
           opener: nextOpener,
           order: orderedTriggerKeys(),
           hasViewport: hasViewport.value,
+          focusPanel,
         });
       }
       options.onUpdateModelValue(nextValue);
@@ -259,18 +258,19 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     reason: NavigationMenuValueChangeReason,
     by: NavigationMenuOpener,
     event?: Event,
+    focusPanel = false,
   ): boolean {
     safeArea.stop();
     if (value.value === key) {
-      if (opener.value !== by) {
-        actor.send({ type: "UPGRADE_OPENER", opener: by });
+      if (opener.value !== by || focusPanel) {
+        actor.send({ type: "UPGRADE_OPENER", opener: by, focusPanel });
         if (by !== "hover") {
           syncHoverExternalOpen();
         }
       }
       return true;
     }
-    return requestValueChange(key, reason, by, event);
+    return requestValueChange(key, reason, by, event, focusPanel);
   }
 
   function closeMenu(
@@ -416,16 +416,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     closeMenu("trigger-press", event, false);
   }
 
-  function enterPanelFocus(key: string): void {
-    const content = contentOf(key);
-    if (content !== null && value.value === key && !content.hidden) {
-      pendingEnterPanelKey = null;
-      tabbables(content)[0]?.focus({ preventScroll: true });
-    } else {
-      pendingEnterPanelKey = key;
-    }
-  }
-
   function onTriggerKeydown(key: string, event: KeyboardEvent): void {
     if (!ownsNavigationEvent(options.id, event)) return;
     if (event.key === "Escape" && value.value === key) {
@@ -465,8 +455,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     const triggerMatch = [...triggers.entries()].find(([, entry]) => entry.element === items[index]);
     if (!triggerMatch || triggerMatch[1].disabled()) return;
     event.preventDefault();
-    openItem(triggerMatch[0], "trigger-press", "keyboard", event);
-    enterPanelFocus(triggerMatch[0]);
+    openItem(triggerMatch[0], "trigger-press", "keyboard", event, true);
   }
 
   function onSurfaceKeydown(event: KeyboardEvent, surface: HTMLElement): void {
@@ -556,6 +545,21 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     return Boolean(rootEl.value?.contains(node) || surfaceElement()?.contains(node));
   }
 
+  function hasOpenDescendantMenu(): boolean {
+    const selector = `[data-joki-navigation-menu][data-state="open"]:not([data-joki-navigation-menu="${options.id}"])`;
+    return Boolean(
+      rootEl.value?.querySelector(selector) || surfaceElement()?.querySelector(selector),
+    );
+  }
+
+  function onDocumentKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || event.defaultPrevented || value.value === null) return;
+    if (hasOpenDescendantMenu()) return;
+    event.preventDefault();
+    const activeEl = rootEl.value?.ownerDocument.activeElement ?? null;
+    closeMenu("escape-key", event, containsNode(activeEl));
+  }
+
   function onFocusOut(event: FocusEvent): void {
     if (value.value === null) return;
     const related = event.relatedTarget;
@@ -610,13 +614,8 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       contents.delete(key);
     } else {
       contents.set(key, element);
-      if (pendingEnterPanelKey === key && value.value === key) {
-        pendingEnterPanelKey = null;
-        queueMicrotask(() => {
-          if (value.value === key) tabbables(element)[0]?.focus({ preventScroll: true });
-        });
-      }
     }
+    contentRevision.value += 1;
   }
 
   function setContentPresent(key: string, present: boolean): void {
@@ -691,25 +690,35 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   }
 
   watch(
+    [value, pendingFocus, contentRevision, viewportPresent],
+    ([openKey, targetKey]) => {
+      if (targetKey === null || openKey !== targetKey) return;
+      void nextTick(() => {
+        if (pendingFocus.value !== targetKey || value.value !== targetKey) return;
+        const el = contentOf(targetKey);
+        if (el === null || el.hidden) return;
+        actor.send({ type: "FULFILL_PENDING_FOCUS" });
+        tabbables(el)[0]?.focus({ preventScroll: true });
+      });
+    },
+    { flush: "post" },
+  );
+
+  watch(
     () => options.modelValue(),
     (next) => {
       if (next === undefined || next === value.value) return;
       const wasClosed = value.value === null;
-      if (wasClosed && next !== null) openedSinceClose = true;
-      const resolvedOpener =
-        pendingSync !== null && pendingSync.value === next ? pendingSync.opener : "imperative";
-      pendingSync = null;
       actor.send({
         type: "SYNC_VALUE",
         value: next,
-        opener: resolvedOpener,
         order: orderedTriggerKeys(),
         hasViewport: hasViewport.value,
       });
       if (next === null) {
         syncHoverClosed();
         safeArea.stop();
-      } else if (resolvedOpener !== "hover") {
+      } else if (actor.getSnapshot().context.opener !== "hover") {
         syncHoverExternalOpen();
       }
       if (wasClosed && next !== null) {
@@ -749,8 +758,10 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       if (typeof document === "undefined") return;
       if (isOpen) {
         document.addEventListener("pointerdown", onDocumentPointerDown, true);
+        document.addEventListener("keydown", onDocumentKeydown);
       } else {
         document.removeEventListener("pointerdown", onDocumentPointerDown, true);
+        document.removeEventListener("keydown", onDocumentKeydown);
       }
     },
     { immediate: true },
@@ -764,6 +775,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   onBeforeUnmount(() => {
     if (typeof document !== "undefined") {
       document.removeEventListener("pointerdown", onDocumentPointerDown, true);
+      document.removeEventListener("keydown", onDocumentKeydown);
     }
     stopHover();
     hoverIntent.dispose();

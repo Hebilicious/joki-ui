@@ -119,7 +119,7 @@ function createNavMenuSut() {
         settle: async () => {
           await nextTick();
           await nextTick();
-          await new Promise<void>((resolve) => setTimeout(resolve, 0));
+          await Promise.resolve();
           await nextTick();
         },
         read: (): NavObservation => {

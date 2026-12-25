@@ -228,19 +228,21 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
     await waitFor(() => expect(products.getAttribute("aria-expanded")).toBe("false"));
   });
 
-  test("Escape closes a hover-opened panel and keeps it closed while the pointer rests", async () => {
+  test("Escape closes a hover-opened panel even when focus stays outside and keeps it closed while the pointer rests", async () => {
     render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
+    const before = screen.getByRole("button", { name: "Before" });
     const products = screen.getByRole("button", { name: "Products" });
     const pc = centerOf(products);
 
-    products.focus();
+    before.focus();
     products.dispatchEvent(pointerEvent("pointerenter", { clientX: pc.x, clientY: pc.y }));
     await nextTick();
     expect(products.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(before);
 
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(products.getAttribute("aria-expanded")).toBe("false"));
-    expect(document.activeElement).toBe(products);
+    expect(document.activeElement).toBe(before);
 
     products.dispatchEvent(pointerEvent("pointermove", { clientX: pc.x + 1, clientY: pc.y }));
     await nextTick();
@@ -498,39 +500,85 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     const guides = screen.getByRole("button", { name: "Guides" });
     const viewport = document.querySelector<HTMLElement>(".nav-viewport")!;
 
-    await userEvent.click(products);
+    products.click();
+    await nextTick();
     const productsPanel = document.querySelector<HTMLElement>('[id$="products"][data-joki-nav-content]')!;
     expect(productsPanel.dataset.motion).toBeUndefined();
 
-    await userEvent.click(guides);
+    guides.click();
+    await nextTick();
     const guidesPanel = document.querySelector<HTMLElement>('[id$="guides"][data-joki-nav-content]')!;
     expect(guidesPanel.dataset.motion).toBe("from-end");
     expect(productsPanel.dataset.motion).toBe("to-start");
     expect(productsPanel.dataset.state).toBe("closed");
+    const contentAnims = productsPanel.getAnimations({ subtree: true });
+    expect(contentAnims.length).toBeGreaterThan(0);
+    for (const animation of contentAnims) animation.finish();
 
     await waitFor(() => {
       expect(document.querySelector('[id$="products"][data-joki-nav-content]')).toBeNull();
     });
 
-    await userEvent.click(guides);
+    guides.click();
+    await nextTick();
     expect(viewport.dataset.state).toBe("closed");
     expect(viewport.hidden).toBe(false);
+    const viewportAnims = viewport.getAnimations({ subtree: true });
+    expect(viewportAnims.length).toBeGreaterThan(0);
+    for (const animation of viewportAnims) animation.finish();
     await waitFor(() => expect(viewport.hidden).toBe(true));
     expect(view.emitted("openChangeComplete")).toEqual([[true], [false]]);
 
     mockReducedMotion(true);
-    await userEvent.click(products);
-    await userEvent.click(products);
+    products.click();
+    await nextTick();
+    products.click();
     await nextTick();
     expect(viewport.hidden).toBe(true);
   });
 
-  test("valueChange details.cancel() prevents opening", async () => {
-    const view = render(SiteNavMenu, { props: { cancelValue: "guides" } });
+  test("valueChange details.cancel() prevents opening and does not leak pending ArrowDown focus", async () => {
+    const view = render(SiteNavMenu, { props: { cancelValue: "guides", openOnHover: false } });
     const guides = screen.getByRole("button", { name: "Guides" });
-    await userEvent.click(guides);
+    const products = screen.getByRole("button", { name: "Products" });
+
+    guides.focus();
+    await userEvent.keyboard("{ArrowDown}");
     expect(guides.getAttribute("aria-expanded")).toBe("false");
     expect(view.emitted("update:modelValue")).toBeUndefined();
+
+    await userEvent.click(products);
+    expect(products.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(products);
+  });
+
+  test("controlled null modelValue stays closed despite defaultValue, and ArrowDown focuses keepMounted standalone content", async () => {
+    const controlled = render(SiteNavMenu, { props: { modelValue: null, defaultValue: "products" } });
+    expect(within(controlled.container).getByRole("button", { name: "Products" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+    controlled.unmount();
+
+    const keptStandalone = render(SiteNavMenu, { props: { viewport: false, keepMounted: true } });
+    const products = within(keptStandalone.container).getByRole("button", { name: "Products" });
+    products.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(keptStandalone.container).getByRole("link", { name: "Analytics" })),
+    );
+    keptStandalone.unmount();
+  });
+
+  test("distinct item values with punctuation produce distinct ARIA ids", async () => {
+    const view = render((await import("./fixtures/PunctuatedItemsMenu.vue")).default);
+    await nextTick();
+    const triggers = [...view.container.querySelectorAll<HTMLButtonElement>("button")];
+    const contents = [...view.container.querySelectorAll<HTMLElement>("[data-joki-nav-content]")];
+    const controls = triggers.map((el) => el.getAttribute("aria-controls"));
+    expect(controls.every((id) => id !== null)).toBe(true);
+    expect(new Set(triggers.map((el) => el.id)).size).toBe(2);
+    expect(new Set(controls).size).toBe(2);
+    expect(new Set(contents.map((el) => el.id)).size).toBe(2);
   });
 
   test("nested navigation menu renders a div with data-nested, closes when parent switches, and its link closes both menus", async () => {
