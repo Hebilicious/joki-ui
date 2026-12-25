@@ -18,3 +18,40 @@ export function mockReducedMotion(): void {
     return originalMatchMedia(query);
   });
 }
+
+export function createIntersectionEntry(
+  target: Element,
+  isIntersecting: boolean,
+): IntersectionObserverEntry {
+  const rect = target.getBoundingClientRect();
+  return {
+    boundingClientRect: rect,
+    intersectionRatio: isIntersecting ? 1 : 0,
+    intersectionRect: rect,
+    isIntersecting,
+    rootBounds: null,
+    target,
+    time: 0,
+  };
+}
+
+export function isolatePageVisibility(): void {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class MockIntersectionObserver {
+      readonly #callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.#callback = callback;
+      }
+      observe(target: Element): void {
+        this.#callback([createIntersectionEntry(target, true)], this as unknown as IntersectionObserver);
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    },
+  );
+}

@@ -7,7 +7,7 @@ import { nextTick, shallowRef } from "vue";
 
 import { carouselModel, MODEL_SLIDE_COUNT } from "./carousel.model.ts";
 import CarouselPlayground from "./fixtures/CarouselPlayground.vue";
-import { mockReducedMotion } from "./fixtures/reduced-motion.ts";
+import { isolatePageVisibility, mockReducedMotion } from "./fixtures/reduced-motion.ts";
 
 interface CarouselObservation {
   readonly disabled: boolean;
@@ -24,6 +24,7 @@ const INTERVAL_MS = 1000;
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   cleanup();
 });
@@ -33,6 +34,7 @@ function createCarouselSut() {
     create: async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
       mockReducedMotion();
+      isolatePageVisibility();
 
       const loop = shallowRef(false);
       const disabled = shallowRef(false);
@@ -143,6 +145,7 @@ function createCarouselSut() {
           view.unmount();
           cleanup();
           vi.useRealTimers();
+          vi.unstubAllGlobals();
           vi.restoreAllMocks();
         },
       };

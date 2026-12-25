@@ -16,7 +16,7 @@ import {
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import CarouselPlayground from "./fixtures/CarouselPlayground.vue";
-import { mockReducedMotion } from "./fixtures/reduced-motion.ts";
+import { createIntersectionEntry, isolatePageVisibility, mockReducedMotion } from "./fixtures/reduced-motion.ts";
 
 const region = () => screen.getByRole("region", { name: "Featured products" });
 const previousButton = () => screen.getByRole("button", { name: "Previous slide" });
@@ -106,6 +106,7 @@ function dragViewport(
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.documentElement.dir = "";
   cleanup();
@@ -620,6 +621,7 @@ describe("JokiCarousel: RTL", () => {
 describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () => {
   test("rotates automatically wrapping past the last slide, toggles aria-live, pauses on hover preserving remaining time, and stops on keyboard focus or user navigation", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    isolatePageVisibility();
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 1000 } });
     await userEvent.hover(screen.getByRole("button", { name: "After" }));
     await expectShown(0);
@@ -674,6 +676,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   test("uncontrolled defaultPlaying respects prefers-reduced-motion: reduce while PlayToggle still starts it", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
+    isolatePageVisibility();
 
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 500 } });
     await nextTick();
@@ -698,6 +701,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   test("disabling while touch-held clears transient pause and resumes rotation when re-enabled", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
+    isolatePageVisibility();
 
     const disabled = shallowRef(false);
     render(
@@ -735,6 +739,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   test("a canceled or no-op navigation while playing keeps rotation active", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
     mockReducedMotion();
+    isolatePageVisibility();
 
     render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });
     await nextTick();
@@ -753,6 +758,58 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     await nextTick();
     expect(region().getAttribute("data-state")).toBe("playing");
     expect(visibleSlideIndices()).toEqual([0]);
+  });
+
+  test("pauses when document is hidden or carousel leaves viewport and resumes when both clear", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    mockReducedMotion();
+    let visibility: DocumentVisibilityState = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+    let observerCallback: IntersectionObserverCallback | undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class ControlledIntersectionObserver {
+        constructor(callback: IntersectionObserverCallback) {
+          observerCallback = callback;
+        }
+        observe(): void {}
+        unobserve(): void {}
+        disconnect(): void {}
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+      },
+    );
+
+    render(CarouselPlayground, { props: { playing: true, interval: 500 } });
+    await userEvent.hover(screen.getByRole("button", { name: "After" }));
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("playing");
+
+    visibility = "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("paused");
+
+    observerCallback?.(
+      [createIntersectionEntry(region(), false)],
+      {} as IntersectionObserver,
+    );
+    await nextTick();
+
+    visibility = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("paused");
+
+    observerCallback?.(
+      [createIntersectionEntry(region(), true)],
+      {} as IntersectionObserver,
+    );
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("playing");
   });
 });
 
