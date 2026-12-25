@@ -334,4 +334,23 @@ describe("checkPattern", () => {
     expect(failure).toContain('has aria-setsize="5", expected "2" or "-1"');
     expect(failure).toContain("PageDown should move focus to the next article");
   });
+
+  test("a carousel without aria-roledescription, slide role description, or working indicator tabs fails", async () => {
+    const broken = render(
+      markup(
+        '<div role="region"><div aria-live="assertive"><div role="group">Slide 1</div></div><div role="tablist" aria-label="Slides"><button type="button" role="tab" tabindex="0" aria-selected="false">1</button><button type="button" role="tab" tabindex="0" aria-selected="false">2</button></div></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "carousel").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain('has no aria-roledescription="carousel"');
+    expect(failure).toContain('has role="group" without aria-roledescription="slide"');
+    expect(failure).toContain('has aria-live="assertive", expected "polite" or "off"');
+    expect(failure).toContain("has 0 selected indicators");
+    expect(failure).toContain("has 2 tab stops");
+    expect(failure).toContain("ArrowRight should move focus to the next indicator");
+  });
 });
