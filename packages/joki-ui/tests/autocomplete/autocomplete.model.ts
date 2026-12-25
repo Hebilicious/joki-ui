@@ -42,10 +42,9 @@ function lastEnabledKey(preset: AutocompletePresetName, query: string): string |
   return enabledOf(preset, query).at(-1)?.value ?? null;
 }
 
-function signatureOf(preset: AutocompletePresetName, query: string): string | null {
+function visibleItemsSnapshot(preset: AutocompletePresetName, query: string): string | null {
   const list = visibleOf(preset, query);
-  if (list.length === 0) return null;
-  return `${list.length}:${list.at(-1)!.value}`;
+  return list.length === 0 ? null : list.map((item) => item.value).join(",");
 }
 
 function completionFor(preset: AutocompletePresetName, query: string): FruitOption | undefined {
@@ -71,39 +70,39 @@ function maybeLoadMore(
   context: AutocompleteModelContext,
   highlightedKey: string | null,
   query = context.query,
-): { readonly loadMoreCount: number; readonly lastLoadMoreSig: string | null } {
-  const sig = signatureOf(context.preset, query);
+): { readonly loadMoreCount: number; readonly lastLoadedVisibleItems: string | null } {
+  const snapshot = visibleItemsSnapshot(context.preset, query);
   const last = lastEnabledKey(context.preset, query);
   if (
     highlightedKey !== null &&
     last !== null &&
     highlightedKey === last &&
-    sig !== null &&
+    snapshot !== null &&
     context.status !== "loading" &&
-    (sig !== context.lastLoadMoreSig || context.status === "error")
+    (snapshot !== context.lastLoadedVisibleItems || context.status === "error")
   ) {
-    return { loadMoreCount: context.loadMoreCount + 1, lastLoadMoreSig: sig };
+    return { loadMoreCount: context.loadMoreCount + 1, lastLoadedVisibleItems: snapshot };
   }
-  return { loadMoreCount: context.loadMoreCount, lastLoadMoreSig: context.lastLoadMoreSig };
+  return { loadMoreCount: context.loadMoreCount, lastLoadedVisibleItems: context.lastLoadedVisibleItems };
 }
 
-function syncSignature(
-  lastLoadMoreSig: string | null,
+function resetLoadedIfListChanged(
+  lastLoadedVisibleItems: string | null,
   preset: AutocompletePresetName,
   query: string,
 ): string | null {
-  const sig = signatureOf(preset, query);
-  return sig !== lastLoadMoreSig ? null : lastLoadMoreSig;
+  const snapshot = visibleItemsSnapshot(preset, query);
+  return snapshot !== lastLoadedVisibleItems ? null : lastLoadedVisibleItems;
 }
 
 function typedTransition(context: AutocompleteModelContext, char: "l" | "z") {
   const nextQuery = context.query + char;
-  const clearedSig = syncSignature(context.lastLoadMoreSig, context.preset, nextQuery);
+  const clearedLoaded = resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, nextQuery);
   const match = completionFor(context.preset, nextQuery);
   const completed = match !== undefined ? nextQuery + match.label.slice(nextQuery.length) : nextQuery;
   const hasSuffix = match !== undefined && completed !== nextQuery;
   const highlightedKey = match?.value ?? enabledOf(context.preset, nextQuery)[0]?.value ?? null;
-  const baseContext = { ...context, lastLoadMoreSig: clearedSig };
+  const baseContext = { ...context, lastLoadedVisibleItems: clearedLoaded };
   const lm = maybeLoadMore(baseContext, highlightedKey, nextQuery);
   return {
     target: hasSuffix ? ("#jokiAutocompleteWidget.open.inlineCompleted" as const) : ("#jokiAutocompleteWidget.open.idle" as const),
@@ -146,7 +145,7 @@ export interface AutocompleteModelContext {
   readonly highlightedKey: string | null;
   readonly highlightSource: "none" | "user" | "auto";
   readonly loadMoreCount: number;
-  readonly lastLoadMoreSig: string | null;
+  readonly lastLoadedVisibleItems: string | null;
   readonly focusOnInput: boolean;
 }
 
@@ -179,7 +178,7 @@ export const autocompleteModel = setup({
     highlightedKey: null,
     highlightSource: "none",
     loadMoreCount: 0,
-    lastLoadMoreSig: null,
+    lastLoadedVisibleItems: null,
     focusOnInput: false,
   },
   states: {
@@ -218,7 +217,7 @@ export const autocompleteModel = setup({
           context: {
             ...context,
             preset: event.preset,
-            lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, event.preset, context.query),
+            lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, event.preset, context.query),
           },
         }),
         SET_STATUS: ({ context, event }) => ({
@@ -232,7 +231,7 @@ export const autocompleteModel = setup({
               value: "",
               query: "",
               focusOnInput: true,
-              lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, ""),
+              lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, ""),
             },
           };
         },
@@ -270,7 +269,7 @@ export const autocompleteModel = setup({
               preset: event.preset,
               highlightedKey,
               highlightSource,
-              lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, event.preset, context.query),
+              lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, event.preset, context.query),
             },
           };
         },
@@ -292,7 +291,7 @@ export const autocompleteModel = setup({
                   highlightedKey: null,
                   highlightSource: "none",
                   focusOnInput: true,
-                  lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, picked.label),
+                  lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, picked.label),
                 },
               };
             }
@@ -305,7 +304,7 @@ export const autocompleteModel = setup({
               highlightedKey: null,
               highlightSource: "none",
               focusOnInput: true,
-              lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, context.value),
+              lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
             },
           };
         },
@@ -320,7 +319,7 @@ export const autocompleteModel = setup({
               highlightedKey: null,
               highlightSource: "none",
               focusOnInput: true,
-              lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, ""),
+              lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, ""),
             },
           };
         },
@@ -345,7 +344,7 @@ export const autocompleteModel = setup({
               context: {
                 ...context,
                 query: context.value,
-                lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, context.value),
+                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
               },
             }),
             ESCAPE: ({ context }) => ({
@@ -366,7 +365,7 @@ export const autocompleteModel = setup({
                 highlightedKey: null,
                 highlightSource: "none",
                 focusOnInput: false,
-                lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, context.value),
+                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
               },
             }),
           },
@@ -378,7 +377,7 @@ export const autocompleteModel = setup({
               context: {
                 ...context,
                 query: context.value,
-                lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, context.value),
+                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
               },
             }),
             ESCAPE: ({ context }) => ({
@@ -399,7 +398,7 @@ export const autocompleteModel = setup({
                 highlightedKey: null,
                 highlightSource: "none",
                 focusOnInput: false,
-                lastLoadMoreSig: syncSignature(context.lastLoadMoreSig, context.preset, context.value),
+                lastLoadedVisibleItems: resetLoadedIfListChanged(context.lastLoadedVisibleItems, context.preset, context.value),
               },
             }),
           },

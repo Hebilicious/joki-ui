@@ -13,12 +13,9 @@ import type { AutocompleteOpenChangeReason, AutocompleteStatus } from "./autocom
 export type AutocompleteHighlightSource = "none" | "user" | "auto";
 
 export interface AutocompleteMachineInput {
-  readonly commit: (key: string, event?: Event) => void;
   readonly submitInput: (event?: Event) => void;
-  readonly fillIn: (key: string, event?: Event) => void;
   readonly acceptInline: () => void;
   readonly revertToQuery: (event?: Event) => void;
-  readonly clear: (event?: Event) => void;
   readonly loadMore: () => void;
 }
 
@@ -53,11 +50,10 @@ export type AutocompleteMachineEvent =
       readonly type: "HIGHLIGHT";
       readonly key: string | null;
       readonly source: AutocompleteHighlightSource;
-      readonly fillInline: boolean;
+      readonly previewed: boolean;
       readonly lastItemKey: string | null;
       readonly itemsSignature: string | null;
       readonly status: AutocompleteStatus;
-      readonly event?: Event | undefined;
     }
   | {
       readonly type: "ITEMS_SYNC";
@@ -67,11 +63,7 @@ export type AutocompleteMachineEvent =
     }
   | { readonly type: "ACCEPT_INLINE" }
   | { readonly type: "EXTERNAL_VALUE" }
-  | {
-      readonly type: "COMMIT";
-      readonly key?: string | undefined;
-      readonly event?: Event | undefined;
-    }
+  | { readonly type: "COMMIT" }
   | {
       readonly type: "COMMIT_INPUT";
       readonly event?: Event | undefined;
@@ -84,10 +76,7 @@ export type AutocompleteMachineEvent =
       readonly type: "DISMISS";
       readonly reason: AutocompleteOpenChangeReason;
     }
-  | {
-      readonly type: "CLEAR";
-      readonly event?: Event | undefined;
-    };
+  | { readonly type: "CLEAR" };
 
 type Payload<Type extends AutocompleteMachineEvent["type"]> = Omit<
   Extract<AutocompleteMachineEvent, { type: Type }>,
@@ -177,7 +166,6 @@ function highlightTransition(
   context: AutocompleteMachineContext,
   event: Extract<AutocompleteMachineEvent, { type: "HIGHLIGHT" }>,
   enqueueLoadMore: () => void,
-  enqueueFillIn: (key: string) => void,
 ) {
   const lastLoadMoreSignature = maybeTriggerLoadMore(
     context,
@@ -193,8 +181,7 @@ function highlightTransition(
     highlightSource: event.source,
     lastLoadMoreSignature,
   };
-  if (event.fillInline && event.source === "user" && event.key !== null) {
-    enqueueFillIn(event.key);
+  if (event.previewed) {
     return { target: "#jokiAutocomplete.open.previewing" as const, context: nextContext };
   }
   return { context: nextContext };
@@ -219,23 +206,11 @@ export const autocompleteMachine = setup({
     },
   },
   actions: {
-    commit: (
-      { context }: { context: AutocompleteMachineContext },
-      params: { readonly key: string; readonly event?: Event | undefined },
-    ) => {
-      context.input.commit(params.key, params.event);
-    },
     submitInput: (
       { context }: { context: AutocompleteMachineContext },
       params: { readonly event?: Event | undefined },
     ) => {
       context.input.submitInput(params.event);
-    },
-    fillIn: (
-      { context }: { context: AutocompleteMachineContext },
-      params: { readonly key: string; readonly event?: Event | undefined },
-    ) => {
-      context.input.fillIn(params.key, params.event);
     },
     acceptInline: ({ context }: { context: AutocompleteMachineContext }) => {
       context.input.acceptInline();
@@ -245,12 +220,6 @@ export const autocompleteMachine = setup({
       params: { readonly event?: Event | undefined },
     ) => {
       context.input.revertToQuery(params.event);
-    },
-    clear: (
-      { context }: { context: AutocompleteMachineContext },
-      params: { readonly event?: Event | undefined },
-    ) => {
-      context.input.clear(params.event);
     },
     loadMore: ({ context }: { context: AutocompleteMachineContext }) => {
       context.input.loadMore();
@@ -300,22 +269,14 @@ export const autocompleteMachine = setup({
             lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.itemsSignature),
           },
         }),
-        CLEAR: (args, enq) => {
-          enq(args.actions.clear, args, { event: args.event.event });
-          return { context: closedContext(args.context, "clear-press") };
-        },
+        CLEAR: ({ context }) => ({ context: closedContext(context, "clear-press") }),
       },
     },
     open: {
       initial: "idle",
       on: {
         HIGHLIGHT: (args, enq) =>
-          highlightTransition(
-            args.context,
-            args.event,
-            () => enq(args.actions.loadMore, args),
-            (key) => enq(args.actions.fillIn, args, { key, event: args.event.event }),
-          ),
+          highlightTransition(args.context, args.event, () => enq(args.actions.loadMore, args)),
         ITEMS_SYNC: ({ context, event }) => ({
           context: {
             ...context,
@@ -324,17 +285,8 @@ export const autocompleteMachine = setup({
             lastLoadMoreSignature: syncedLoadMoreSignature(context.lastLoadMoreSignature, event.itemsSignature),
           },
         }),
-        COMMIT: (args, enq) => {
-          const key = args.event.key ?? args.context.highlightedKey;
-          if (key === null) return {};
-          return closeToClosed(args.context, "item-press", () =>
-            enq(args.actions.commit, args, { key, event: args.event.event }),
-          );
-        },
-        CLEAR: (args, enq) =>
-          closeToClosed(args.context, "clear-press", () =>
-            enq(args.actions.clear, args, { event: args.event.event }),
-          ),
+        COMMIT: ({ context }) => closeToClosed(context, "item-press"),
+        CLEAR: ({ context }) => closeToClosed(context, "clear-press"),
       },
       states: {
         idle: {

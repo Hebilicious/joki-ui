@@ -279,50 +279,23 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
 
   const actor = useActorRef(autocompleteMachine, {
     input: {
-      commit: (key, event) => {
-        const picked = visibleItems.value.find((item) => !item.disabled && item.value === key);
-        if (picked === undefined || !editable()) return;
-        const accepted = applyValue(picked.label, "item-press", {
-          event,
-          query: picked.label,
-          item: { value: picked.value, label: picked.label },
-          moveCaret: true,
-        });
-        if (!accepted) return;
-        if (options.submitOnSelect()) {
-          const allowed = emitSubmit(event);
-          if (event instanceof MouseEvent || event instanceof PointerEvent) {
-            if (allowed) submitImplicitly(elements.input.value?.form);
-          } else if (!allowed) {
-            event?.preventDefault();
-          }
-        } else if (event instanceof KeyboardEvent) {
-          event.preventDefault();
-        }
-      },
       submitInput: (event) => {
         if (!emitSubmit(event)) {
           event?.preventDefault();
         }
       },
-      fillIn: (key, event) => {
-        const target = visibleItems.value.find((item) => !item.disabled && item.value === key);
-        if (target === undefined) return;
-        const query = localQuery.value;
-        if (!applyValue(target.label, "list-navigation", { event, query })) return;
-        const inputEl = elements.input.value;
-        if (inputEl === null || inputEl.ownerDocument.activeElement !== inputEl) return;
-        const start = target.label.toLowerCase().startsWith(query.toLowerCase()) ? query.length : target.label.length;
-        inputEl.setSelectionRange(start, target.label.length);
-      },
       acceptInline: () => {
         writeQuery(currentValue.value, "accept-inline");
       },
       revertToQuery: (event) => {
-        applyValue(localQuery.value, "escape-key", { event, query: localQuery.value, moveCaret: true });
-      },
-      clear: (event) => {
-        applyValue("", "clear-press", { event, query: "", moveCaret: true });
+        const reverted = applyValue(localQuery.value, "escape-key", {
+          event,
+          query: localQuery.value,
+          moveCaret: true,
+        });
+        if (!reverted) {
+          writeQuery(currentValue.value, "sync");
+        }
       },
       loadMore: () => {
         options.onLoadMore();
@@ -348,6 +321,51 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     actor.send(event);
   }
 
+  function commitItem(item: Item | undefined, event?: Event): void {
+    if (item === undefined || item.disabled || !editable()) return;
+    const accepted = applyValue(item.label, "item-press", {
+      event,
+      query: item.label,
+      item: { value: item.value, label: item.label },
+      moveCaret: true,
+    });
+    if (!accepted) {
+      if (event instanceof KeyboardEvent) event.preventDefault();
+      return;
+    }
+    lastOpenEvent = event;
+    send({ type: "COMMIT" });
+    if (options.submitOnSelect()) {
+      const allowed = emitSubmit(event);
+      if (event instanceof MouseEvent || event instanceof PointerEvent) {
+        if (allowed) submitImplicitly(elements.input.value?.form);
+      } else if (!allowed) {
+        event?.preventDefault();
+      }
+    } else if (event instanceof KeyboardEvent) {
+      event.preventDefault();
+    }
+  }
+
+  function applyClear(reason: AutocompleteValueChangeReason, event?: Event): boolean {
+    if (!editable()) return false;
+    if (!applyValue("", reason, { event, query: "", moveCaret: true })) return false;
+    lastOpenEvent = event;
+    send({ type: "CLEAR" });
+    return true;
+  }
+
+  function previewItem(target: Item): boolean {
+    const query = localQuery.value;
+    if (!applyValue(target.label, "list-navigation", { query })) return false;
+    const inputEl = elements.input.value;
+    if (inputEl !== null && inputEl.ownerDocument.activeElement === inputEl) {
+      const start = target.label.toLowerCase().startsWith(query.toLowerCase()) ? query.length : target.label.length;
+      inputEl.setSelectionRange(start, target.label.length);
+    }
+    return currentValue.value !== query;
+  }
+
   const core = useListboxCore({
     id: elements.listId,
     options: () => visibleItems.value,
@@ -355,18 +373,19 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     onMove: (index) => {
       const target = visibleItems.value[index];
       if (target === undefined || target.disabled) return;
+      const previewed = options.inlineComplete() && previewItem(target);
       send({
         type: "HIGHLIGHT",
         key: target.value,
         source: "user",
-        fillInline: options.inlineComplete(),
+        previewed,
         lastItemKey: lastEnabledKeyOf(visibleItems.value),
         itemsSignature: signatureOf(visibleItems.value),
         status: options.status(),
       });
     },
     onCommit: (event) => {
-      send({ type: "COMMIT", event });
+      commitItem(visibleItems.value[activeIndex.value], event);
     },
     shown: () => isOpen.value,
     loop: options.loop,
@@ -642,10 +661,10 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     if (event.key === "Enter") {
       if (isInputMethodKeydown(event)) return;
       if (isOpen.value) {
-        lastOpenEvent = event;
         if (activeIndex.value >= 0) {
-          send({ type: "COMMIT", event });
+          commitItem(visibleItems.value[activeIndex.value], event);
         } else {
+          lastOpenEvent = event;
           send({ type: "COMMIT_INPUT", event });
         }
       } else if (!emitSubmit(event)) {
@@ -686,9 +705,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
   }
 
   function handleClearClick(event: MouseEvent): void {
-    if (!editable()) return;
-    lastOpenEvent = event;
-    send({ type: "CLEAR", event });
+    if (!applyClear("clear-press", event)) return;
     void nextTick(() => elements.input.value?.focus({ preventScroll: true }));
   }
 
@@ -699,7 +716,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
       type: "HIGHLIGHT",
       key: target.value,
       source: "user",
-      fillInline: false,
+      previewed: false,
       lastItemKey: lastEnabledKeyOf(visibleItems.value),
       itemsSignature: signatureOf(visibleItems.value),
       status: options.status(),
@@ -733,9 +750,8 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
     getValue: () => currentValue.value,
     setValue: (value: string) => applyValue(value, "imperative", { query: value }),
     clear: () => {
-      if (!editable() || currentValue.value === "") return false;
-      send({ type: "CLEAR" });
-      return true;
+      if (currentValue.value === "") return false;
+      return applyClear("imperative");
     },
     inputBindings: () => ({
       id: elements.triggerId,
@@ -805,9 +821,7 @@ export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
           if (pointerMoved(event)) highlightFromHover(index);
         },
         onClick: (event: MouseEvent) => {
-          if (item === undefined || item.disabled || !editable()) return;
-          lastOpenEvent = event;
-          send({ type: "COMMIT", key: item.value, event });
+          commitItem(item, event);
         },
       };
     },

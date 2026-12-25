@@ -301,17 +301,34 @@ describe("JokiAutocomplete choosing, keyboard navigation, Escape, outside-press,
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   });
 
-  test("valueChange cancel prevents changing the field value", async () => {
+  test("valueChange cancel prevents typing, item-press commits, and clear-press while keeping popup open", async () => {
     render(FruitAutocomplete, {
       props: {
         items: FRUITS,
-        defaultValue: "Apple",
-        cancelValueChange: (value: string) => /\d/.test(value),
+        defaultValue: "a",
+        cancelValueChange: (value: string, details: AutocompleteValueChangeDetails) =>
+          /\d/.test(value) ||
+          (details.reason === "item-press" && value === "Apricot") ||
+          details.reason === "clear-press",
       },
     });
     const field = input();
     await userEvent.type(field, "9");
-    expect(field.value).toBe("Apple");
+    expect(field.value).toBe("a");
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(field.value).toBe("a");
+
+    await userEvent.click(screen.getByRole("button", { name: "Show fruits" }));
+    await screen.findByRole("listbox");
+    await userEvent.click(option("Apricot"));
+    await nextTick();
+    expect(field.value).toBe("a");
+    expect(screen.queryByRole("listbox")).not.toBeNull();
+
+    await userEvent.click(option("Mango"));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(field.value).toBe("Mango");
   });
 });
 
