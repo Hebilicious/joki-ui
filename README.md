@@ -49,6 +49,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
 | 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
 | 🎛️ `JokiSegmentedControl` | Radio-group buttons with a moving indicator (`--joki-indicator-*`) | Radio group |
+| ➖ `JokiSeparator` | A horizontal or vertical divider with an optional decorative mode | Separator |
 | ☑️ `JokiCheckbox` | Tri-state checkbox and checkbox group with a parent checkbox | Checkbox |
 | 🎚️ `JokiSlider` | One or more draggable thumbs along a track with step, RTL, vertical, and form support | Slider / multi-thumb slider |
 | 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
