@@ -142,6 +142,29 @@ export type {
   NumberInputCommitDetails,
   NumberInputValueChangeReason,
 } from "./number-input/number-input-machine.js";
+export { default as JokiPagination } from "./pagination/JokiPagination.vue";
+export { default as JokiPaginationEllipsis } from "./pagination/JokiPaginationEllipsis.vue";
+export { default as JokiPaginationFirst } from "./pagination/JokiPaginationFirst.vue";
+export { default as JokiPaginationItem } from "./pagination/JokiPaginationItem.vue";
+export { default as JokiPaginationLast } from "./pagination/JokiPaginationLast.vue";
+export { default as JokiPaginationLink } from "./pagination/JokiPaginationLink.vue";
+export { default as JokiPaginationList } from "./pagination/JokiPaginationList.vue";
+export { default as JokiPaginationNext } from "./pagination/JokiPaginationNext.vue";
+export { default as JokiPaginationPrevious } from "./pagination/JokiPaginationPrevious.vue";
+export {
+  paginationRange,
+  type PaginationRangeItem,
+  type PaginationRangeOptions,
+} from "./pagination/pagination-range.js";
+export type {
+  PaginationLinkState,
+  PaginationPageChangeDetails,
+  PaginationPageChangeReason,
+  PaginationState,
+  PaginationStep,
+  PaginationStepState,
+} from "./pagination/pagination-context.js";
+export type { PaginationChangeOptions } from "./pagination/use-joki-pagination.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";
