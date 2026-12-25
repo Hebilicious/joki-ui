@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed, inject, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
+import { provideFamily } from "../shared/context.js";
+import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
+import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
+import type { NavigationMenuChangeDetails } from "./navigation-menu-machine.js";
+import { useJokiNavigationMenu } from "./use-joki-navigation-menu.js";
+
+const props = withDefaults(
+  defineProps<{
+    readonly modelValue?: string | null | undefined;
+    readonly defaultValue?: string | null;
+    readonly delay?: number;
+    readonly closeDelay?: number;
+    readonly openOnHover?: boolean;
+    readonly closeOnSelect?: boolean;
+    readonly orientation?: NavigationMenuOrientation;
+    readonly as?: string | undefined;
+  }>(),
+  {
+    modelValue: undefined,
+    defaultValue: null,
+    delay: 50,
+    closeDelay: 50,
+    openOnHover: true,
+    closeOnSelect: true,
+    orientation: "horizontal",
+    as: undefined,
+  },
+);
+
+const emit = defineEmits<{
+  "update:modelValue": [value: string | null];
+  valueChange: [value: string | null, details: NavigationMenuChangeDetails];
+  openChangeComplete: [open: boolean];
+}>();
+
+const parentMenu = inject(NAVIGATION_MENU, null);
+const parentItem = inject(NAVIGATION_MENU_ITEM, null);
+const parent =
+  parentMenu !== null && parentItem !== null && parentItem.menuId === parentMenu.id
+    ? {
+        value: () => parentMenu.value.value,
+        item: parentItem.value(),
+        closeForLink: parentMenu.closeForLink,
+      }
+    : undefined;
+
+const menu = useJokiNavigationMenu({
+  id: `joki-nav-${useId()}`,
+  modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
+  delay: () => props.delay,
+  closeDelay: () => props.closeDelay,
+  openOnHover: () => props.openOnHover,
+  closeOnSelect: () => props.closeOnSelect,
+  orientation: () => props.orientation,
+  onUpdateModelValue: (value) => emit("update:modelValue", value),
+  onValueChange: (value, details) => emit("valueChange", value, details),
+  onOpenChangeComplete: (open) => emit("openChangeComplete", open),
+  parent,
+});
+
+provideFamily(NAVIGATION_MENU, menu);
+
+const rootRef = useTemplateRef<HTMLElement>("root");
+watch(
+  rootRef,
+  (el) => {
+    menu.rootEl.value = el;
+  },
+  { immediate: true, flush: "sync" },
+);
+onBeforeUnmount(() => {
+  menu.rootEl.value = null;
+});
+
+const tag = computed(() => props.as ?? (menu.nested ? "div" : "nav"));
+</script>
+
+<template>
+  <component
+    :is="tag"
+    ref="root"
+    :data-joki-navigation-menu="menu.id"
+    :data-orientation="menu.orientation.value"
+    :data-state="menu.open.value ? 'open' : 'closed'"
+    :data-nested="menu.nested ? '' : undefined"
+    @keydown="menu.onRootKeydown"
+    @focusout="menu.onFocusOut"
+  >
+    <slot
+      :value="menu.value.value"
+      :open="menu.open.value"
+      :orientation="menu.orientation.value"
+      :nested="menu.nested"
+    />
+  </component>
+</template>
