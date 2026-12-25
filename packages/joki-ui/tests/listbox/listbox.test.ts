@@ -310,6 +310,11 @@ describe("JokiListbox", () => {
       await userEvent.keyboard("{Shift>}{ArrowDown}{/Shift}");
       await focused("Pepper");
       expect(selectedLabels()).toEqual(["Onion", "Pepper"]);
+
+      option("Olive").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" }));
+      await userEvent.click(option("Olive"), { force: true });
+      await userEvent.click(option("Basil"));
+      expect(selectedLabels()).toEqual(["Basil"]);
     });
   });
 
@@ -535,6 +540,17 @@ describe("JokiListbox", () => {
       await nextTick();
       expect(selectedLabels(container)).toEqual(["Onion"]);
       expect(new FormData(container.querySelector("form")!).get("toppings")).toBe("onion");
+    });
+
+    test("hydrates cleanly when the selected option is disabled and assigns the tab stop to the first enabled option", async () => {
+      const props = { initial: "olive", name: "toppings" };
+      const html = await renderToHtml("./fixtures/ToppingsListbox.vue", props);
+      const { container } = await hydrate(ToppingsListbox, { html, props });
+
+      const stops = container.querySelectorAll('[role="option"][tabindex="0"]');
+      expect(stops.length).toBe(1);
+      expect(stops[0]?.textContent).toContain("Basil");
+      expect(selectedLabels(container)).toEqual(["Olive"]);
     });
   });
 });

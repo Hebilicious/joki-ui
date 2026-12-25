@@ -250,6 +250,11 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
       if (nextKeys.length === 0) actor.send({ type: "SET_ANCHOR", anchor: null });
     }
     options.onUpdate(formatted);
+    if (requestedKeys === nextKeys) {
+      void nextTick(() => {
+        if (requestedKeys === nextKeys) requestedKeys = null;
+      });
+    }
     options.onValidityChange?.();
     if (meta.reason !== "reset") {
       dispatchNativeChange(
@@ -460,6 +465,8 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
   }
 
   function handleOptionClick(entry: RegisteredListboxOption, event: MouseEvent): void {
+    const pointerType = lastPointerType;
+    lastPointerType = "";
     if (listboxDisabled.value) return;
     const el = entry.el.value;
     if (el !== null && el.ownerDocument.activeElement !== el) {
@@ -472,8 +479,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
       choose(val, meta);
       return;
     }
-    const touchOrVirtual = lastPointerType === "touch" || event.detail === 0;
-    lastPointerType = "";
+    const touchOrVirtual = pointerType === "touch" || event.detail === 0;
     if (!touchOrVirtual && event.shiftKey) {
       extend(val, { from: null, additive: isAdditive(event) }, meta);
       return;
@@ -614,7 +620,7 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
         }
       },
       onPointerdown: (event: PointerEvent) => {
-        lastPointerType = event.pointerType;
+        if (!listboxDisabled.value && !entry.disabled()) lastPointerType = event.pointerType;
       },
       onMousedown: (event: MouseEvent) => {
         if (event.shiftKey && options.multiple()) event.preventDefault();
