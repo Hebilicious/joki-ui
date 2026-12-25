@@ -219,7 +219,6 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
   let measureQueued = false;
   let isRtl = false;
   let heading: 1 | -1 | undefined;
-  let held: { readonly heading?: 1 | -1 | undefined } | undefined;
   let snapAreas = false;
   let writtenProgress = -1;
   const writtenItemProgress = new WeakMap<HTMLElement, number>();
@@ -372,9 +371,6 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
     const clamped =
       count === null ? Math.max(1, Math.floor(targetPage)) : clamp(Math.floor(targetPage), 1, count);
 
-    if (USER_REASONS.has(reason) && currentPlaying()) {
-      setPlaying(false, { reason: reason as CarouselPlayingChangeReason, event });
-    }
     if (clamped === currentPage()) return false;
 
     let canceled = false;
@@ -394,6 +390,10 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
       heading = undefined;
       queueMicrotask(() => followPage());
       return false;
+    }
+
+    if (USER_REASONS.has(reason) && currentPlaying()) {
+      setPlaying(false, { reason: reason as CarouselPlayingChangeReason, event });
     }
 
     options.onUpdatePage(clamped);
@@ -417,8 +417,11 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
   }
 
   function followHeld(): void {
-    if (held === undefined) return;
-    heading = held.heading;
+    const snapshot = actor.getSnapshot();
+    if (!snapshot.matches({ interaction: { settling: "holding" } })) return;
+    const heldHeading = snapshot.context.heldHeading;
+    actor.send({ type: "CONSUME_HOLD" });
+    heading = heldHeading;
     followPage();
     heading = undefined;
   }
@@ -437,9 +440,11 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
     const index = currentPage() - 1;
     const pageEntry = layout[index];
     if (pageEntry === undefined) return;
-    held = undefined;
+    if (actor.getSnapshot().matches({ interaction: { settling: "holding" } })) {
+      actor.send({ type: "CONSUME_HOLD" });
+    }
     if (animate && !loop.rotateToward(index, heading) && motion.isMoving()) {
-      held = { heading };
+      actor.send({ type: "HOLD_FOLLOW", heading });
       return;
     }
     const position = clamp(pageEntry.position, 0, maxScroll);
@@ -730,7 +735,7 @@ export function useJokiCarousel(options: JokiCarouselOptions): CarouselFamily {
       },
       onScroll: () => {
         updateInView();
-        if (held !== undefined) {
+        if (actor.getSnapshot().matches({ interaction: { settling: "holding" } })) {
           queueMicrotask(followHeld);
         }
       },

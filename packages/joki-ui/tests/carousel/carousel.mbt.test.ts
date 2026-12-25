@@ -10,12 +10,13 @@ import CarouselPlayground from "./fixtures/CarouselPlayground.vue";
 
 interface CarouselObservation {
   readonly disabled: boolean;
+  readonly controlsHidden: boolean;
   readonly playbackState: string | null;
   readonly ariaLive: string | null;
   readonly activePage: number;
   readonly selectedIndicator: number;
-  readonly canPrevious: boolean;
-  readonly canNext: boolean;
+  readonly canPrevious: boolean | null;
+  readonly canNext: boolean | null;
 }
 
 const INTERVAL_MS = 1000;
@@ -142,12 +143,14 @@ function createCarouselSut() {
           const selectedIndex = indicators.findIndex((ind) => ind.getAttribute("aria-selected") === "true");
           return {
             disabled: isDisabled,
+            controlsHidden:
+              prevBtn().hasAttribute("hidden") && nextBtn().hasAttribute("hidden"),
             playbackState: root.getAttribute("data-state"),
             ariaLive: contentEl().getAttribute("aria-live"),
             activePage: activeIndex + 1,
             selectedIndicator: selectedIndex + 1,
-            canPrevious: prevBtn().getAttribute("aria-disabled") !== "true",
-            canNext: nextBtn().getAttribute("aria-disabled") !== "true",
+            canPrevious: isDisabled ? null : prevBtn().getAttribute("aria-disabled") !== "true",
+            canNext: isDisabled ? null : nextBtn().getAttribute("aria-disabled") !== "true",
           };
         },
         dispose: async () => {
@@ -163,12 +166,13 @@ function createCarouselSut() {
       const playbackState = !playing ? "idle" : !disabled && hovered ? "paused" : "playing";
       return {
         disabled,
+        controlsHidden: disabled,
         playbackState,
         ariaLive: disabled ? null : playing ? "off" : "polite",
         activePage: page,
         selectedIndicator: page,
-        canPrevious: disabled ? page > 1 || loop : loop || page > 1,
-        canNext: disabled ? true : loop || page < MODEL_SLIDE_COUNT,
+        canPrevious: disabled ? null : loop || page > 1,
+        canNext: disabled ? null : loop || page < MODEL_SLIDE_COUNT,
       };
     },
   });

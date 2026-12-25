@@ -1,5 +1,4 @@
 import { setup, types } from "xstate";
-import { stepPage } from "../../src/carousel/carousel-layout.ts";
 
 export const MODEL_SLIDE_COUNT = 4;
 
@@ -11,13 +10,24 @@ export interface CarouselModelContext {
   readonly disabled: boolean;
 }
 
-function navigateTo(context: CarouselModelContext, target: number): CarouselModelContext {
-  if (context.disabled) return context;
+function nextPageFor(page: number, delta: 1 | -1, loop: boolean): number {
+  const candidate = page + delta;
+  if (candidate >= 1 && candidate <= MODEL_SLIDE_COUNT) return candidate;
+  if (!loop) return page;
+  return candidate < 1 ? MODEL_SLIDE_COUNT : 1;
+}
+
+function navigateTo(context: CarouselModelContext, target: number) {
+  if (context.disabled) return {};
   const clamped = Math.min(Math.max(1, target), MODEL_SLIDE_COUNT);
+  if (clamped === context.page) return {};
   return {
-    ...context,
-    page: clamped,
-    playing: false,
+    target: ".idle" as const,
+    context: {
+      ...context,
+      page: clamped,
+      playing: false,
+    },
   };
 }
 
@@ -81,32 +91,11 @@ export const carouselModel = setup({
         context: next,
       };
     },
-    NEXT: ({ context }) => {
-      if (context.disabled) return {};
-      const next = stepPage(context.page, 1, MODEL_SLIDE_COUNT, context.loop);
-      if (next === context.page) return {};
-      return { target: ".idle", context: navigateTo(context, next) };
-    },
-    PREVIOUS: ({ context }) => {
-      if (context.disabled) return {};
-      const next = stepPage(context.page, -1, MODEL_SLIDE_COUNT, context.loop);
-      if (next === context.page) return {};
-      return { target: ".idle", context: navigateTo(context, next) };
-    },
-    SELECT_INDICATOR: ({ context, event }) => {
-      if (context.disabled) return {};
-      return { target: ".idle", context: navigateTo(context, event.page) };
-    },
-    KEY_NEXT: ({ context }) => {
-      if (context.disabled) return {};
-      const next = stepPage(context.page, 1, MODEL_SLIDE_COUNT, context.loop);
-      return { target: ".idle", context: navigateTo(context, next) };
-    },
-    KEY_PREV: ({ context }) => {
-      if (context.disabled) return {};
-      const next = stepPage(context.page, -1, MODEL_SLIDE_COUNT, context.loop);
-      return { target: ".idle", context: navigateTo(context, next) };
-    },
+    NEXT: ({ context }) => navigateTo(context, nextPageFor(context.page, 1, context.loop)),
+    PREVIOUS: ({ context }) => navigateTo(context, nextPageFor(context.page, -1, context.loop)),
+    SELECT_INDICATOR: ({ context, event }) => navigateTo(context, event.page),
+    KEY_NEXT: ({ context }) => navigateTo(context, nextPageFor(context.page, 1, context.loop)),
+    KEY_PREV: ({ context }) => navigateTo(context, nextPageFor(context.page, -1, context.loop)),
     FOCUS_IN_KEYBOARD: ({ context }) => {
       if (context.disabled || !context.playing) return {};
       return { target: ".idle", context: { ...context, playing: false } };
@@ -127,7 +116,7 @@ export const carouselModel = setup({
       return {
         context: {
           ...context,
-          page: stepPage(context.page, 1, MODEL_SLIDE_COUNT, true),
+          page: nextPageFor(context.page, 1, true),
         },
       };
     },

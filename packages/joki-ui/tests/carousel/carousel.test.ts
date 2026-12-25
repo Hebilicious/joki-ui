@@ -497,7 +497,7 @@ describe("JokiCarousel: seamless loop", () => {
     await expectShown(0);
 
     const viewport = document.querySelector<HTMLElement>(".carousel-viewport")!;
-    await dragViewport(viewport, 200);
+    await dragViewport(viewport, 220);
     await expectShown(4);
     expect(outputText("Last page")).toBe("5");
 
@@ -516,18 +516,18 @@ describe("JokiCarousel: drag and native scroll tracking", () => {
     await expectShown(0);
 
     const viewport = document.querySelector<HTMLElement>(".carousel-viewport")!;
-    await dragViewport(viewport, -200);
+    await dragViewport(viewport, -220);
     await expectShown(1);
     expect(outputText("Last reason")).toBe("swipe");
 
-    await dragViewport(viewport, 200);
+    await dragViewport(viewport, 220);
     await expectShown(0);
 
     await dragViewport(viewport, -30, { steps: 10, stepDelayMs: 25 });
     await expectShown(0);
 
     const link = screen.getByRole("link", { name: "View desk lamp" });
-    await dragViewport(viewport, -200);
+    await dragViewport(viewport, -220);
     link.click();
     await expectShown(1);
     expect(outputText("Clicked link")).toBe("");
@@ -583,7 +583,7 @@ describe("JokiCarousel: RTL", () => {
       await waitFor(() => expect(outputText("Rested on")).toBe("2"));
 
       const viewport = wrapper.querySelector<HTMLElement>(".carousel-viewport")!;
-      await dragViewport(viewport, 200);
+      await dragViewport(viewport, 220);
       await expectShown(2);
       await waitFor(() => expect(outputText("Rested on")).toBe("3"));
 
@@ -591,7 +591,7 @@ describe("JokiCarousel: RTL", () => {
       await userEvent.click(nextButton());
       await expectShown(3);
       await waitFor(() => expect(outputText("Rested on")).toBe("4"));
-      await dragViewport(viewport, -200);
+      await dragViewport(viewport, -220);
       await expectShown(4);
     } finally {
       cleanup();
@@ -607,7 +607,7 @@ describe("JokiCarousel: RTL", () => {
       render(CarouselPlayground, { container: wrapper, props: { loop: true } });
       await expectShown(0);
       const viewport = wrapper.querySelector<HTMLElement>(".carousel-viewport")!;
-      await dragViewport(viewport, -200);
+      await dragViewport(viewport, -220);
       await expectShown(4);
       expect(outputText("Last page")).toBe("5");
     } finally {
@@ -621,6 +621,7 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
   test("rotates automatically wrapping past the last slide, toggles aria-live, pauses on hover preserving remaining time, and stops on keyboard focus or user navigation", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     render(CarouselPlayground, { props: { defaultPlaying: true, interval: 1000 } });
+    await userEvent.hover(screen.getByRole("button", { name: "After" }));
     await expectShown(0);
 
     const content = document.querySelector<HTMLElement>(".carousel-content")!;
@@ -736,10 +737,12 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
         disabled: disabled.value,
       })),
     );
+    await userEvent.hover(screen.getByRole("button", { name: "After" }));
     await nextTick();
     await Promise.resolve();
     await nextTick();
     expect(visibleSlideIndices()).toEqual([0]);
+    expect(region().getAttribute("data-state")).toBe("playing");
 
     const viewport = document.querySelector<HTMLElement>(".carousel-viewport")!;
     viewport.dispatchEvent(new Event("touchstart"));
@@ -757,6 +760,44 @@ describe("JokiCarousel: autoplay, pause on hover/focus, and reduced motion", () 
     await vi.advanceTimersByTimeAsync(400);
     await nextTick();
     expect(visibleSlideIndices()).toEqual([1]);
+  });
+
+  test("a canceled or no-op navigation while playing keeps rotation active", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const originalMatchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => {
+      if (query === "(prefers-reduced-motion: reduce)") {
+        return {
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener: () => {},
+          removeListener: () => {},
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          dispatchEvent: () => false,
+        } as MediaQueryList;
+      }
+      return originalMatchMedia(query);
+    });
+
+    render(CarouselPlayground, { props: { playing: undefined, defaultPlaying: false, interval: 500, cancelPage: 2 } });
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+
+    playToggle(false).click();
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("playing");
+
+    indicator(1).click();
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("playing");
+
+    nextButton().click();
+    await nextTick();
+    expect(region().getAttribute("data-state")).toBe("playing");
+    expect(visibleSlideIndices()).toEqual([0]);
   });
 });
 

@@ -65,6 +65,7 @@ export interface CarouselMachineContext {
   readonly remainingMs: number;
   readonly armedAt: number | null;
   readonly pauseCauses: readonly CarouselPauseCause[];
+  readonly heldHeading: 1 | -1 | undefined;
 }
 
 export function normalizePage(page: number | undefined): number {
@@ -138,6 +139,8 @@ export const carouselMachine = setup({
       DRAG_END: types<{}>(),
       SPRING_START: types<{}>(),
       SETTLED: types<{}>(),
+      HOLD_FOLLOW: types<{ readonly heading?: 1 | -1 | undefined }>(),
+      CONSUME_HOLD: types<{}>(),
     },
   },
   delays: {
@@ -160,6 +163,7 @@ export const carouselMachine = setup({
       remainingMs: interval,
       armedAt: null,
       pauseCauses: [],
+      heldHeading: undefined,
     };
   },
   states: {
@@ -395,20 +399,42 @@ export const carouselMachine = setup({
           on: {
             DRAG_START: () => ({ target: "dragging" }),
             DRAG_END: () => ({}),
-            SPRING_START: () => ({ target: "settling" }),
+            SPRING_START: () => ({ target: "settling.running" }),
             SETTLED: () => ({}),
           },
         },
         dragging: {
           on: {
             DRAG_END: () => ({ target: "idle" }),
-            SPRING_START: () => ({ target: "settling" }),
+            SPRING_START: () => ({ target: "settling.running" }),
           },
         },
         settling: {
+          initial: "running",
           on: {
             DRAG_START: () => ({ target: "dragging" }),
             SETTLED: () => ({ target: "idle" }),
+          },
+          states: {
+            running: {
+              on: {
+                HOLD_FOLLOW: ({ context, event }) => ({
+                  target: "holding",
+                  context: { ...context, heldHeading: event.heading },
+                }),
+              },
+            },
+            holding: {
+              on: {
+                HOLD_FOLLOW: ({ context, event }) => ({
+                  context: { ...context, heldHeading: event.heading },
+                }),
+                CONSUME_HOLD: ({ context }) => ({
+                  target: "running",
+                  context: { ...context, heldHeading: undefined },
+                }),
+              },
+            },
           },
         },
       },
