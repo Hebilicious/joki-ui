@@ -11,8 +11,7 @@ import {
   inject,
   mergeProps,
   nextTick,
-  onBeforeUnmount,
-  onMounted,
+  onScopeDispose,
   shallowRef,
   watch,
   type ComputedRef,
@@ -45,10 +44,19 @@ export interface JokiInputOptions {
   readonly attrs: Record<string, unknown>;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onValueChange: (value: string, details: InputValueChangeDetails) => void;
+  readonly onFormReset?: () => void;
 }
 
 export interface JokiInputApi {
   readonly bindings: ComputedRef<Record<string, unknown>>;
+  readonly bindingsFor: (
+    callSiteAttrs: Record<string, unknown>,
+    extraBindings?: Record<string, unknown>,
+  ) => Record<string, unknown>;
+  readonly filled: ComputedRef<boolean>;
+  readonly disabled: ComputedRef<boolean>;
+  readonly readonly: ComputedRef<boolean>;
+  readonly required: ComputedRef<boolean>;
   readonly getValue: () => string;
   readonly setValue: (value: string) => boolean;
   readonly clear: () => boolean;
@@ -289,78 +297,82 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     );
   }
 
-  let cleanups: (() => void)[] = [];
+  watch(
+    options.element,
+    (el, _prev, onCleanup) => {
+      if (el === null) {
+        fieldsetDisabled.value = false;
+        return;
+      }
 
-  onMounted(() => {
-    const el = options.element.value;
-    if (el === null) return;
-
-    if (isControlled()) {
-      const controlled = options.modelValue()!;
-      const explicitDefault = options.defaultValue();
-      const targetDefault = explicitDefault ?? "";
-      const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
-      if (typedBeforeHydration) {
-        const adopted = el.value;
-        withWriting(() => {
-          if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
-          el.value = adopted;
-        });
-        if (emitChange(adopted, "input-change")) {
-          localValue.value = adopted;
-          scheduleControlledSync(el, adopted);
+      if (isControlled()) {
+        const controlled = options.modelValue()!;
+        const explicitDefault = options.defaultValue();
+        const targetDefault = explicitDefault ?? "";
+        const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
+        if (typedBeforeHydration) {
+          const adopted = el.value;
+          withWriting(() => {
+            if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
+            el.value = adopted;
+          });
+          if (emitChange(adopted, "input-change")) {
+            localValue.value = adopted;
+            scheduleControlledSync(el, adopted);
+          } else {
+            withWriting(() => {
+              el.value = controlled;
+            });
+            localValue.value = controlled;
+          }
         } else {
           withWriting(() => {
+            if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
             el.value = controlled;
           });
           localValue.value = controlled;
         }
       } else {
-        withWriting(() => {
-          if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
-          el.value = controlled;
-        });
-        localValue.value = controlled;
-      }
-    } else {
-      if (el.value === "" && el.defaultValue === "" && localValue.value !== "") {
-        withWriting(() => writeTextValue(el, localValue.value));
-      }
-      localValue.value = el.value;
-    }
-
-    textFieldClearTargets.set(el, (event) => write("", "clear-press", event));
-    field?.register(el);
-
-    const stopValueWatch = watchControlValue(el, () => {
-      if (!writing && !isControlled()) {
+        if (el.value === "" && el.defaultValue === "" && localValue.value !== "") {
+          withWriting(() => writeTextValue(el, localValue.value));
+        }
         localValue.value = el.value;
       }
-    });
-    const stopFieldsets = watchFieldsetDisabled(el, (nextDisabled) => {
-      fieldsetDisabled.value = nextDisabled;
-    });
-    resetWatcher = watchFormReset(el, () => el.form, handleReset, handleResetReconcile);
 
-    cleanups = [
-      () => {
+      textFieldClearTargets.set(el, (event) => write("", "clear-press", event));
+      field?.register(el);
+
+      const stopValueWatch = watchControlValue(el, () => {
+        if (!writing && !isControlled()) {
+          localValue.value = el.value;
+        }
+      });
+      const stopFieldsets = watchFieldsetDisabled(el, (nextDisabled) => {
+        fieldsetDisabled.value = nextDisabled;
+      });
+      resetWatcher = watchFormReset(
+        el,
+        () => el.form,
+        () => {
+          handleReset();
+          options.onFormReset?.();
+        },
+        handleResetReconcile,
+      );
+
+      onCleanup(() => {
         textFieldClearTargets.delete(el);
-      },
-      () => {
         field?.register(null);
-      },
-      stopValueWatch,
-      stopFieldsets,
-      () => {
+        stopValueWatch();
+        stopFieldsets();
         resetWatcher?.stop();
         resetWatcher = undefined;
-      },
-    ];
-  });
+      });
+    },
+    { flush: "sync" },
+  );
 
-  onBeforeUnmount(() => {
-    for (const cleanup of cleanups) cleanup();
-    cleanups = [];
+  onScopeDispose(() => {
     composition.stop();
   });
 
@@ -371,13 +383,16 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
     return options.defaultValue();
   });
 
-  const bindings = computed<Record<string, unknown>>(() => {
+  function bindingsFor(
+    callSiteAttrs: Record<string, unknown>,
+    extraBindings?: Record<string, unknown>,
+  ): Record<string, unknown> {
     const {
       "aria-describedby": rawDescribedBy,
       "aria-labelledby": rawLabelledBy,
       "aria-invalid": rawInvalid,
       ...restAttrs
-    } = options.attrs;
+    } = callSiteAttrs;
 
     const fieldAttrs = field?.attrs({
       id: options.id(),
@@ -410,11 +425,20 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       onCompositionend: handleCompositionEnd,
     };
 
-    return mergeProps(ownBindings, restAttrs);
-  });
+    return extraBindings === undefined
+      ? mergeProps(ownBindings, restAttrs)
+      : mergeProps(ownBindings, extraBindings, restAttrs);
+  }
+
+  const bindings = computed<Record<string, unknown>>(() => bindingsFor(options.attrs));
 
   return {
     bindings,
+    bindingsFor,
+    filled,
+    disabled,
+    readonly,
+    required,
     getValue: () => currentValue.value,
     setValue: (value: string) => write(value, "imperative"),
     clear: () => write("", "imperative"),

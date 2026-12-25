@@ -16,19 +16,15 @@ const attrs = useAttrs();
 const family = useFamily(PASSWORD_INPUT, "JokiPasswordInputControl", "JokiPasswordInput");
 const element = useTemplateRef<HTMLInputElement>("control");
 
-function asNonEmptyString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
 watch(
-  () => props.id ?? asNonEmptyString(attrs.id),
+  () => props.id,
   (id) => {
     family.syncControlId(id);
   },
   { immediate: true, flush: "sync" },
 );
 
-const bindings = computed(() => family.controlAttrs(attrs, props.id));
+const bindings = computed(() => family.controlAttrs(attrs));
 
 onMounted(() => {
   family.registerControl(element.value);

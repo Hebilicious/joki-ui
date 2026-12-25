@@ -12,7 +12,6 @@ import { useSelector } from "@xstate/vue";
 import {
   computed,
   mergeProps,
-  nextTick,
   onScopeDispose,
   shallowRef,
   useId,
@@ -22,32 +21,14 @@ import {
 } from "vue";
 import { createActor } from "xstate";
 import { useFieldControl } from "../field/field-context.js";
-import {
-  createValueChangeDetails,
-  textFieldClearTargets,
-  writeTextValue,
-  type InputModelModifiers,
-  type InputValueChangeDetails,
-  type InputValueChangeReason,
-} from "../input/input-context.js";
-import { inputCompositionMachine } from "../input/input-machine.js";
+import type { InputModelModifiers, InputValueChangeDetails } from "../input/input-context.js";
+import { useJokiInput } from "../input/use-joki-input.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
-import {
-  watchControlValue,
-  watchFieldsetDisabled,
-  watchFormReset,
-  type FormResetWatcher,
-} from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import {
-  attachPasswordInputController,
-  type PasswordInputAutoComplete,
-  type PasswordInputChangeOptions,
-  type PasswordInputContext,
-  type PasswordInputController,
-  type PasswordInputDataAttrs,
-  type PasswordInputPublicApi,
-  type PasswordInputState,
+import type {
+  PasswordInputAutoComplete,
+  PasswordInputContext,
+  PasswordInputState,
 } from "./password-input-context.js";
 import {
   createVisibleChangeDetails,
@@ -77,125 +58,81 @@ export interface JokiPasswordInputOptions {
   readonly required: () => boolean;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
-  readonly controller: () => PasswordInputController | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onValueChange: (value: string, details: InputValueChangeDetails) => void;
   readonly onUpdateVisible: (visible: boolean) => void;
   readonly onVisibleChange: (visible: boolean, details: PasswordInputVisibleChangeDetails) => void;
 }
 
-export interface JokiPasswordInputApi extends PasswordInputPublicApi {
+export interface JokiPasswordInputApi {
   readonly context: PasswordInputContext;
   readonly rootBindings: ComputedRef<Record<string, unknown>>;
   readonly state: ComputedRef<PasswordInputState>;
-}
-
-function asNonEmptyString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-function applyModelModifiers(value: string, modifiers: InputModelModifiers | undefined): string {
-  return modifiers?.trim ? value.trim() : value;
-}
-
-function restoreInputValue(el: HTMLInputElement, previous: string, next: string): void {
-  const selectionStart = el.selectionStart;
-  el.value = previous;
-  if (selectionStart !== null && el.ownerDocument.activeElement === el) {
-    const caret = Math.max(0, selectionStart - (next.length - previous.length));
-    el.setSelectionRange(caret, caret);
-  }
-}
-
-function watchDisabledAttr(
-  el: HTMLInputElement,
-  onChange: (disabled: boolean) => void,
-): () => void {
-  onChange(el.disabled);
-  if (typeof MutationObserver === "undefined") return () => {};
-  const observer = new MutationObserver(() => onChange(el.disabled));
-  observer.observe(el, { attributeFilter: ["disabled"] });
-  return () => observer.disconnect();
+  readonly getValue: () => string;
+  readonly setValue: (value: string) => boolean;
+  readonly clear: () => boolean;
+  readonly isVisible: () => boolean;
+  readonly setVisible: (visible: boolean) => boolean;
+  readonly toggleVisible: () => boolean;
+  readonly focus: () => void;
 }
 
 export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPasswordInputApi {
   const uid = useId();
   const field = useFieldControl();
-  const initialControlled = options.modelValue();
-  const initialVisible = options.visible() ?? options.defaultVisible();
-
   const controlElement = shallowRef<HTMLInputElement | null>(null);
   const explicitControlId = shallowRef<string | undefined>(undefined);
-  const localValue = shallowRef(initialControlled ?? options.defaultValue() ?? "");
   const capsLock = shallowRef(false);
-  const fieldsetDisabled = shallowRef(false);
-  const controlDisabled = shallowRef(false);
 
   const visibilityActor = createActor(passwordVisibilityMachine, {
-    input: { initialVisible },
+    input: { initialVisible: options.visible() ?? options.defaultVisible() },
   });
   visibilityActor.start();
-
-  const composition = createActor(inputCompositionMachine);
-  composition.start();
 
   const visible = useSelector(visibilityActor, isPasswordVisible);
   const domType = useSelector(visibilityActor, passwordDomType);
 
-  const isValueControlled = () => options.modelValue() !== undefined;
   const isVisibleControlled = () => options.visible() !== undefined;
-  const isComposingState = () => composition.getSnapshot().matches("composing");
-
-  const currentValue = computed(() => options.modelValue() ?? localValue.value);
-  const filled = computed(
-    () =>
-      currentValue.value !== "" ||
-      (Boolean(options.modelModifiers()?.trim) && localValue.value !== ""),
-  );
-  const disabled = computed(
-    () =>
-      options.disabled() ||
-      (field?.disabled() ?? false) ||
-      fieldsetDisabled.value ||
-      controlDisabled.value,
-  );
-  const readonly = computed(() => options.readonly());
-  const required = computed(() => options.required() || (field?.required() ?? false));
   const resolvedControlId = computed(
     () => explicitControlId.value ?? field?.id ?? `joki-password-input-${uid}-control`,
   );
 
+  const input = useJokiInput({
+    element: controlElement,
+    modelValue: options.modelValue,
+    modelModifiers: options.modelModifiers,
+    defaultValue: options.defaultValue,
+    disabled: options.disabled,
+    readonly: options.readonly,
+    required: options.required,
+    name: options.name,
+    id: () => resolvedControlId.value,
+    attrs: {},
+    onUpdateModelValue: options.onUpdateModelValue,
+    onValueChange: options.onValueChange,
+    onFormReset: () => hideForBrowserEvent("reset"),
+  });
+
   const state = computed<PasswordInputState>(() => ({
     visible: visible.value,
     capsLock: capsLock.value,
-    filled: filled.value,
-    disabled: disabled.value,
-    readonly: readonly.value,
-    required: required.value,
+    filled: input.filled.value,
+    disabled: input.disabled.value,
+    readonly: input.readonly.value,
+    required: input.required.value,
   }));
 
-  const dataAttrs = computed<PasswordInputDataAttrs>(() => ({
-    "data-state": visible.value ? "visible" : "hidden",
-    "data-capslock": capsLock.value ? "" : undefined,
-    "data-filled": filled.value ? "" : undefined,
-    "data-disabled": disabled.value ? "" : undefined,
-    "data-readonly": readonly.value ? "" : undefined,
-    "data-required": required.value ? "" : undefined,
+  const dataAttrs = computed(() => ({
+    "data-state": visible.value ? ("visible" as const) : ("hidden" as const),
+    "data-capslock": capsLock.value ? ("" as const) : undefined,
+    "data-filled": input.filled.value ? ("" as const) : undefined,
+    "data-disabled": input.disabled.value ? ("" as const) : undefined,
+    "data-readonly": input.readonly.value ? ("" as const) : undefined,
+    "data-required": input.required.value ? ("" as const) : undefined,
   }));
 
-  let writing = false;
   let selectionFrame: number | undefined;
   let savedSelection: SavedSelection | undefined;
-  let resetWatcher: FormResetWatcher | undefined;
-
-  function withWriting(fn: () => void): void {
-    writing = true;
-    try {
-      fn();
-    } finally {
-      writing = false;
-    }
-  }
 
   function cancelSelectionFrame(): void {
     if (selectionFrame !== undefined) {
@@ -242,17 +179,14 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     { flush: "sync" },
   );
 
-  function emitValueChange(
-    value: string,
-    reason: InputValueChangeReason,
-    event?: Event,
-  ): boolean {
-    const details = createValueChangeDetails(reason, event);
-    options.onValueChange(value, details);
-    if (details.canceled) return false;
-    options.onUpdateModelValue(applyModelModifiers(value, options.modelModifiers()));
-    return true;
-  }
+  watch(
+    () => options.visible(),
+    (next) => {
+      if (next === undefined) return;
+      visibilityActor.send({ type: next ? "SHOW" : "HIDE" });
+    },
+    { flush: "sync" },
+  );
 
   function emitVisibleChange(
     next: boolean,
@@ -266,23 +200,17 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     return true;
   }
 
-  function setVisible(
+  function commitVisible(
     next: boolean,
-    changeOptions: PasswordInputChangeOptions<PasswordInputVisibleChangeReason> = {},
+    reason: PasswordInputVisibleChangeReason,
+    event?: Event,
   ): boolean {
-    const reason = changeOptions.reason ?? "imperative";
     if (next === visible.value) return false;
-    if (!emitVisibleChange(next, reason, changeOptions.event)) return false;
+    if (!emitVisibleChange(next, reason, event)) return false;
     if (!isVisibleControlled()) {
       visibilityActor.send({ type: next ? "SHOW" : "HIDE" });
     }
     return true;
-  }
-
-  function toggleVisible(
-    changeOptions: PasswordInputChangeOptions<PasswordInputVisibleChangeReason> = {},
-  ): boolean {
-    return setVisible(!visible.value, changeOptions);
   }
 
   // Mask synchronously before the browser reads a submitted form or snapshots bfcache.
@@ -296,131 +224,6 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
       return;
     }
     visibilityActor.send({ type: "MASK_TEMPORARILY" });
-  }
-
-  function scheduleControlledValueSync(el: HTMLInputElement, attempted: string): void {
-    void nextTick(() => {
-      if (isComposingState()) return;
-      const controlled = options.modelValue();
-      if (controlled === undefined) return;
-      if (controlled === applyModelModifiers(attempted, options.modelModifiers())) return;
-      if (el.value !== controlled) {
-        withWriting(() => restoreInputValue(el, controlled, attempted));
-        localValue.value = controlled;
-      }
-    });
-  }
-
-  function writeValue(
-    value: string,
-    reason: InputValueChangeReason,
-    event?: Event,
-  ): boolean {
-    const el = controlElement.value;
-    const domMatches = el === null || el.value === value;
-    if (value === currentValue.value && domMatches) return false;
-    if (!emitValueChange(value, reason, event)) return false;
-    resetWatcher?.invalidate();
-    localValue.value = value;
-    if (el !== null && el.value !== value) {
-      withWriting(() => writeTextValue(el, value, { asUser: true }));
-    }
-    if (isValueControlled() && el !== null) {
-      scheduleControlledValueSync(el, value);
-    }
-    return true;
-  }
-
-  function preservesTrimmed(el: HTMLInputElement, controlled: string): boolean {
-    return (
-      Boolean(options.modelModifiers()?.trim) &&
-      el.ownerDocument.activeElement === el &&
-      el.value.trim() === controlled
-    );
-  }
-
-  function handleCompositionStart(): void {
-    if (isComposingState()) return;
-    const el = controlElement.value;
-    composition.send({ type: "START", value: el?.value ?? currentValue.value });
-  }
-
-  function handleInput(event: Event): void {
-    if (writing) return;
-    const el = controlElement.value;
-    if (el === null) return;
-    const composing = event instanceof InputEvent && event.isComposing;
-    if (composing && !isComposingState()) {
-      composition.send({ type: "START", value: currentValue.value });
-    }
-    const previous = currentValue.value;
-    const next = el.value;
-    if (next === previous && localValue.value === next) return;
-    resetWatcher?.invalidate();
-    if (emitValueChange(next, "input-change", event)) {
-      localValue.value = next;
-      if (composing || isComposingState()) {
-        composition.send({ type: "ACCEPTED_INPUT", value: next });
-      } else if (isValueControlled()) {
-        scheduleControlledValueSync(el, next);
-      }
-      return;
-    }
-    if (composing || isComposingState()) return;
-    withWriting(() => restoreInputValue(el, previous, next));
-  }
-
-  function handleCompositionEnd(event: Event): void {
-    const { composedValue } = composition.getSnapshot().context;
-    composition.send({ type: "END" });
-    const el = controlElement.value;
-    if (el === null) return;
-    const next = el.value;
-    if (composedValue !== null && next === composedValue) {
-      if (isValueControlled()) {
-        const controlled = options.modelValue()!;
-        if (!preservesTrimmed(el, controlled) && el.value !== controlled) {
-          withWriting(() => writeTextValue(el, controlled));
-          localValue.value = controlled;
-        }
-      }
-      return;
-    }
-    const previous = currentValue.value;
-    if (next === previous && localValue.value === next) return;
-    resetWatcher?.invalidate();
-    if (emitValueChange(next, "input-change", event)) {
-      localValue.value = next;
-      if (isValueControlled()) scheduleControlledValueSync(el, next);
-      return;
-    }
-    withWriting(() => restoreInputValue(el, previous, next));
-  }
-
-  function handleValueReset(): void {
-    const el = controlElement.value;
-    if (el === null) return;
-    const target = options.defaultValue() ?? el.value;
-    if (target === currentValue.value && el.value === target) {
-      localValue.value = target;
-      return;
-    }
-    if (!emitValueChange(target, "reset")) {
-      withWriting(() => writeTextValue(el, currentValue.value));
-      return;
-    }
-    localValue.value = target;
-    if (el.value !== target) withWriting(() => writeTextValue(el, target));
-    if (isValueControlled()) scheduleControlledValueSync(el, target);
-  }
-
-  function handleValueResetReconcile(): void {
-    const el = controlElement.value;
-    const controlled = options.modelValue();
-    if (el !== null && controlled !== undefined && el.value !== controlled) {
-      withWriting(() => writeTextValue(el, controlled));
-      localValue.value = controlled;
-    }
   }
 
   function handleCapsLock(event: KeyboardEvent | MouseEvent): void {
@@ -440,160 +243,41 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
   }
 
   function handleTogglePress(event: MouseEvent): void {
-    if (disabled.value) return;
-    setVisible(!visible.value, { reason: "toggle-press", event });
+    if (input.disabled.value) return;
+    commitVisible(!visible.value, "toggle-press", event);
     const el = controlElement.value;
-    const pointer = event.detail > 0;
-    if (!pointer || el === null || el.ownerDocument.activeElement === el) return;
+    if (event.detail <= 0 || el === null || el.ownerDocument.activeElement === el) return;
     el.focus({ preventScroll: true });
     if (savedSelection !== undefined) {
       const len = el.value.length;
-      const start = Math.min(savedSelection[0], len);
-      const end = Math.min(savedSelection[1], len);
-      el.setSelectionRange(start, end, savedSelection[2]);
+      el.setSelectionRange(
+        Math.min(savedSelection[0], len),
+        Math.min(savedSelection[1], len),
+        savedSelection[2],
+      );
     }
   }
 
   function handleRootClick(event: MouseEvent): void {
-    if (event.defaultPrevented || disabled.value) return;
+    if (event.defaultPrevented || input.disabled.value) return;
     const container = options.root.value;
     const el = controlElement.value;
-    if (container === null || el === null) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const interactive = target.closest(INTERACTIVE_SELECTOR);
+    if (container === null || el === null || !(event.target instanceof Element)) return;
+    const interactive = event.target.closest(INTERACTIVE_SELECTOR);
     if (interactive !== null && interactive !== container && container.contains(interactive)) return;
     el.focus();
-  }
-
-  watch(
-    () => options.defaultValue(),
-    (next) => {
-      const el = controlElement.value;
-      if (el === null) return;
-      if (isValueControlled()) {
-        const controlled = options.modelValue();
-        const targetDefault = next ?? "";
-        if (el.defaultValue !== targetDefault) {
-          withWriting(() => {
-            el.defaultValue = targetDefault;
-            if (controlled !== undefined) el.value = controlled;
-          });
-        }
-      } else if (el.value !== localValue.value) {
-        localValue.value = el.value;
-      }
-    },
-    { flush: "post" },
-  );
-
-  watch(
-    () => options.modelValue(),
-    (next) => {
-      if (next === undefined) return;
-      resetWatcher?.override();
-      if (isComposingState()) return;
-      const el = controlElement.value;
-      if (el === null) return;
-      if (el.value !== next) {
-        if (preservesTrimmed(el, next)) return;
-        withWriting(() => writeTextValue(el, next));
-      }
-      localValue.value = next;
-    },
-    { flush: "sync" },
-  );
-
-  watch(
-    () => options.visible(),
-    (next) => {
-      if (next === undefined) return;
-      visibilityActor.send({ type: next ? "SHOW" : "HIDE" });
-    },
-    { flush: "sync" },
-  );
-
-  if (field !== null) {
-    watch(
-      currentValue,
-      () => {
-        field.checkValidity();
-      },
-      { flush: "post" },
-    );
   }
 
   watch(
     controlElement,
     (el, _prev, onCleanup) => {
       if (el === null) {
-        fieldsetDisabled.value = false;
-        controlDisabled.value = false;
         capsLock.value = false;
         return;
       }
-
-      if (isValueControlled()) {
-        const controlled = options.modelValue()!;
-        const targetDefault = options.defaultValue() ?? "";
-        const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
-        if (typedBeforeHydration) {
-          const adopted = el.value;
-          withWriting(() => {
-            if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
-            el.value = adopted;
-          });
-          if (emitValueChange(adopted, "input-change")) {
-            localValue.value = adopted;
-            scheduleControlledValueSync(el, adopted);
-          } else {
-            withWriting(() => {
-              el.value = controlled;
-            });
-            localValue.value = controlled;
-          }
-        } else {
-          withWriting(() => {
-            if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
-            el.value = controlled;
-          });
-          localValue.value = controlled;
-        }
-      } else {
-        if (el.value === "" && el.defaultValue === "" && localValue.value !== "") {
-          withWriting(() => writeTextValue(el, localValue.value));
-        }
-        localValue.value = el.value;
-      }
-
       if (el.type !== domType.value) {
         applyInputType(el, domType.value);
       }
-
-      textFieldClearTargets.set(el, (event) => writeValue("", "clear-press", event));
-      field?.register(el);
-
-      const stopValueWatch = watchControlValue(el, () => {
-        if (!writing && !isValueControlled()) {
-          localValue.value = el.value;
-        }
-      });
-      const stopFieldsets = watchFieldsetDisabled(el, (nextDisabled) => {
-        fieldsetDisabled.value = nextDisabled;
-      });
-      const stopDisabledAttr = watchDisabledAttr(el, (nextDisabled) => {
-        controlDisabled.value = nextDisabled;
-      });
-
-      resetWatcher = watchFormReset(
-        el,
-        () => el.form,
-        () => {
-          handleValueReset();
-          hideForBrowserEvent("reset");
-        },
-        handleValueResetReconcile,
-      );
 
       const doc = el.ownerDocument;
       const view = doc.defaultView;
@@ -610,113 +294,41 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
 
       onCleanup(() => {
         cancelSelectionFrame();
-        textFieldClearTargets.delete(el);
-        field?.register(null);
-        stopValueWatch();
-        stopFieldsets();
-        stopDisabledAttr();
-        resetWatcher?.stop();
-        resetWatcher = undefined;
         doc.removeEventListener("submit", onSubmit, true);
         view?.removeEventListener("pagehide", onPageHide);
       });
     },
-    { flush: "post" },
-  );
-
-  const publicApi: PasswordInputPublicApi = {
-    getValue: () => currentValue.value,
-    setValue: (value, changeOptions) =>
-      writeValue(value, changeOptions?.reason ?? "imperative", changeOptions?.event),
-    clear: (changeOptions) =>
-      writeValue("", changeOptions?.reason ?? "imperative", changeOptions?.event),
-    isVisible: () => visible.value,
-    setVisible,
-    toggleVisible,
-    focus: () => controlElement.value?.focus(),
-  };
-
-  watch(
-    () => options.controller(),
-    (controller, _prev, onCleanup) => {
-      if (controller === undefined) return;
-      onCleanup(attachPasswordInputController(controller, publicApi));
-    },
-    { immediate: true, flush: "sync" },
+    { flush: "sync" },
   );
 
   onScopeDispose(() => {
     cancelSelectionFrame();
     visibilityActor.stop();
-    composition.stop();
   });
 
-  const defaultAttr = computed(() => {
-    if (initialControlled !== undefined) {
-      return initialControlled !== "" ? initialControlled : undefined;
-    }
-    return options.defaultValue();
-  });
-
-  function controlAttrs(
-    callSiteAttrs: Record<string, unknown>,
-    explicitId?: string,
-  ): Record<string, unknown> {
-    const {
-      "aria-describedby": rawDescribedBy,
-      "aria-labelledby": rawLabelledBy,
-      "aria-invalid": rawInvalid,
-      ...restAttrs
-    } = callSiteAttrs;
-
-    const fieldAttrs = field?.attrs({
-      id: explicitId ?? asNonEmptyString(callSiteAttrs.id),
-      name: options.name(),
-      disabled: options.disabled() ? true : undefined,
-      ariaLabel: asNonEmptyString(restAttrs["aria-label"]),
-      ariaLabelledBy: asNonEmptyString(rawLabelledBy),
-      ariaDescribedBy: asNonEmptyString(rawDescribedBy),
-    });
-
-    const ownBindings: Record<string, unknown> = {
+  function controlAttrs(callSiteAttrs: Record<string, unknown>): Record<string, unknown> {
+    return input.bindingsFor(callSiteAttrs, {
       type: domType.value,
-      id: resolvedControlId.value,
-      name: fieldAttrs ? fieldAttrs.name : options.name(),
       form: options.form(),
       autocomplete: options.autoComplete(),
       autocapitalize: "off",
       autocorrect: "off",
       spellcheck: "false",
-      disabled: options.disabled() || (fieldAttrs?.disabled ?? false) ? true : undefined,
-      readonly: readonly.value ? true : undefined,
-      required: options.required() ? true : undefined,
-      "aria-labelledby": fieldAttrs ? fieldAttrs["aria-labelledby"] : rawLabelledBy,
-      "aria-describedby": fieldAttrs ? fieldAttrs["aria-describedby"] : rawDescribedBy,
-      "aria-invalid": rawInvalid ?? fieldAttrs?.["aria-invalid"],
-      ...dataAttrs.value,
-      "data-focused": fieldAttrs?.["data-focused"],
-      "data-invalid": fieldAttrs?.["data-invalid"],
-      "data-valid": fieldAttrs?.["data-valid"],
-      "^value": defaultAttr.value,
-      onInput: handleInput,
-      onCompositionstart: handleCompositionStart,
-      onCompositionend: handleCompositionEnd,
+      "data-state": visible.value ? "visible" : "hidden",
+      "data-capslock": capsLock.value ? "" : undefined,
       onKeydown: handleCapsLock,
       onKeyup: handleCapsLock,
       onMousedown: handleCapsLock,
       onFocusout: handleControlFocusout,
-    };
-
-    return mergeProps(ownBindings, restAttrs);
+    });
   }
 
   function toggleAttrs(
     asTag: string,
-    getToggleElement: () => HTMLElement | null,
     callSiteAttrs: Record<string, unknown>,
   ): Record<string, unknown> {
     const isNativeButton = asTag.toLowerCase() === "button";
-    const isDisabled = disabled.value;
+    const isDisabled = input.disabled.value;
     const ownBindings: Record<string, unknown> = {
       type: isNativeButton ? "button" : undefined,
       role: isNativeButton ? undefined : "button",
@@ -732,7 +344,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
         }
       },
       onClick: (event: MouseEvent) => {
-        if (disabled.value) {
+        if (input.disabled.value) {
           event.preventDefault();
           event.stopPropagation();
           return;
@@ -743,7 +355,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
       },
       onKeydown: (event: KeyboardEvent) => {
         if (isInputMethodKeydown(event)) return;
-        if (disabled.value) {
+        if (input.disabled.value) {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             return;
@@ -753,10 +365,14 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
         }
         callEventHandler(callSiteAttrs.onKeydown, event);
         if (event.defaultPrevented) return;
-        if (!isNativeButton && event.target === event.currentTarget) {
+        if (
+          !isNativeButton &&
+          event.target === event.currentTarget &&
+          event.currentTarget instanceof HTMLElement
+        ) {
           if (event.key === "Enter") {
             event.preventDefault();
-            if (!event.repeat) getToggleElement()?.click();
+            if (!event.repeat) event.currentTarget.click();
             return;
           }
           if (event.key === " ") {
@@ -766,7 +382,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
       },
       onKeyup: (event: KeyboardEvent) => {
         if (isInputMethodKeydown(event)) return;
-        if (disabled.value) {
+        if (input.disabled.value) {
           if (event.key === " ") {
             event.preventDefault();
             return;
@@ -779,9 +395,10 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
           !event.defaultPrevented &&
           !isNativeButton &&
           event.target === event.currentTarget &&
+          event.currentTarget instanceof HTMLElement &&
           event.key === " "
         ) {
-          getToggleElement()?.click();
+          event.currentTarget.click();
         }
       },
     };
@@ -796,10 +413,8 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
 
   const context: PasswordInputContext = {
     state: () => state.value,
-    dataAttrs: () => dataAttrs.value,
-    controlId: () => resolvedControlId.value,
     syncControlId: (id) => {
-      explicitControlId.value = id;
+      explicitControlId.value = id && id.length > 0 ? id : undefined;
     },
     registerControl: (el) => {
       controlElement.value = el;
@@ -809,9 +424,15 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
   };
 
   return {
-    ...publicApi,
     context,
     rootBindings,
     state,
+    getValue: input.getValue,
+    setValue: input.setValue,
+    clear: input.clear,
+    isVisible: () => visible.value,
+    setVisible: (next) => commitVisible(next, "imperative"),
+    toggleVisible: () => commitVisible(!visible.value, "imperative"),
+    focus: input.focus,
   };
 }

@@ -9,7 +9,6 @@ import {
   JokiPasswordInput,
   JokiPasswordInputControl,
   JokiPasswordInputToggle,
-  createPasswordInputController,
   type InputValueChangeDetails,
   type PasswordInputAutoComplete,
   type PasswordInputVisibleChangeDetails,
@@ -54,7 +53,6 @@ const props = withDefaults(
   },
 );
 
-const controller = createPasswordInputController();
 const rootRef = useTemplateRef<InstanceType<typeof JokiPasswordInput>>("passwordRoot");
 
 const passwordModel = shallowRef(props.initialValue);
@@ -127,7 +125,6 @@ function onSubmit(event: SubmitEvent): void {
           :disabled="props.disabled"
           :readonly="props.readonly"
           :required="props.required"
-          :controller="controller"
           @update:model-value="onUpdateValue"
           @value-change="onValueChange"
           @update:visible="onUpdateVisible"
@@ -162,10 +159,10 @@ function onSubmit(event: SubmitEvent): void {
   </form>
 
   <button type="button">After</button>
-  <button type="button" @click="controller.toggleVisible()">Controller toggle</button>
-  <button type="button" @click="controller.setValue('secret123')">Controller set</button>
-  <button type="button" @click="controller.clear()">Controller clear</button>
-  <button type="button" @click="controller.focus()">Controller focus</button>
+  <button type="button" @click="rootRef?.toggleVisible()">Expose toggle</button>
+  <button type="button" @click="rootRef?.setValue('secret123')">Expose set</button>
+  <button type="button" @click="rootRef?.clear()">Expose clear</button>
+  <button type="button" @click="rootRef?.focus()">Expose focus</button>
   <button type="button" @click="rootRef?.setVisible(true)">Expose show</button>
   <button type="button" @click="fieldDisabled = !fieldDisabled">Toggle field disabled</button>
   <button type="button" @click="fieldsetDisabled = !fieldsetDisabled">Toggle fieldset disabled</button>

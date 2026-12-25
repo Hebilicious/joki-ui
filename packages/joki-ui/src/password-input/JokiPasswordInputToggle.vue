@@ -20,7 +20,7 @@ const attrs = useAttrs();
 const family = useFamily(PASSWORD_INPUT, "JokiPasswordInputToggle", "JokiPasswordInput");
 const element = useTemplateRef<HTMLElement>("toggle");
 
-const bindings = computed(() => family.toggleAttrs(props.as, () => element.value, attrs));
+const bindings = computed(() => family.toggleAttrs(props.as, attrs));
 const state = computed(() => family.state());
 
 defineExpose({

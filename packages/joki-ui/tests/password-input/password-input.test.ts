@@ -347,7 +347,7 @@ describe("JokiPasswordInput form submit, reset, pagehide, Caps Lock, and validat
   });
 });
 
-describe("JokiPasswordInput controlled, cancelable, disabled, readonly, and controller", () => {
+describe("JokiPasswordInput controlled, cancelable, disabled, readonly, and exposed methods", () => {
   test("controlled v-model and v-model:visible follow owner and respect rejection/cancellation", async () => {
     const view = render(PasswordInputForm, {
       props: { controlled: true, controlledVisible: true },
@@ -391,25 +391,25 @@ describe("JokiPasswordInput controlled, cancelable, disabled, readonly, and cont
     expect(toggle().getAttribute("aria-pressed")).toBe("false");
   });
 
-  test("controller and exposed methods control value, visibility, and focus", async () => {
+  test("exposed methods control value, visibility, and focus", async () => {
     render(PasswordInputForm);
     const input = control();
 
-    await userEvent.click(screen.getByRole("button", { name: "Controller set" }));
+    await userEvent.click(screen.getByRole("button", { name: "Expose set" }));
     expect(input.value).toBe("secret123");
     expect(screen.getByTestId("last-action").textContent).toBe("value:secret123:imperative");
 
-    await userEvent.click(screen.getByRole("button", { name: "Controller toggle" }));
+    await userEvent.click(screen.getByRole("button", { name: "Expose toggle" }));
     expect(input.type).toBe("text");
     expect(screen.getByTestId("last-action").textContent).toBe("visible:true:imperative");
 
-    await userEvent.click(screen.getByRole("button", { name: "Controller clear" }));
+    await userEvent.click(screen.getByRole("button", { name: "Expose clear" }));
     expect(input.value).toBe("");
 
-    await userEvent.click(screen.getByRole("button", { name: "Controller focus" }));
+    await userEvent.click(screen.getByRole("button", { name: "Expose focus" }));
     expect(document.activeElement).toBe(input);
 
-    await userEvent.click(screen.getByRole("button", { name: "Controller toggle" }));
+    await userEvent.click(screen.getByRole("button", { name: "Expose toggle" }));
     expect(input.type).toBe("password");
 
     await userEvent.click(screen.getByRole("button", { name: "Expose show" }));

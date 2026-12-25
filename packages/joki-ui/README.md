@@ -1092,7 +1092,6 @@ non-interactive container clicks to focus the input, and wires automatically int
 | `required`        | `boolean`                                                                  | `false`              | Marks the input and its `JokiFieldLabel` required for constraint validation                                |
 | `disabled`        | `boolean`                                                                  | `false`              | Disables both the input and toggle (also inherited from `JokiField` and `<fieldset disabled>`)             |
 | `readonly`        | `boolean`                                                                  | `false`              | Makes the input read-only while still allowing the toggle to show and hide it                              |
-| `controller`      | `PasswordInputController`                                                  |                      | External controller from `createPasswordInputController()`                                                 |
 | `as`              | `string`                                                                   | `"div"`              | Element rendered for the root (`JokiPasswordInputToggle` defaults to `"button"`)                           |
 | `@value-change`   | `(value: string, details: InputValueChangeDetails) => void`                |                      | Fires before value changes with `details.reason` and `details.cancel()`                                    |
 | `@visible-change` | `(visible: boolean, details: PasswordInputVisibleChangeDetails) => void`   |                      | Fires before visibility changes (`"toggle-press"`, `"form-submit"`, `"reset"`, `"page-hide"`, `"imperative"`) |
@@ -1122,8 +1121,7 @@ non-interactive container clicks to focus the input, and wires automatically int
   rendered with a non-button `as` tag) and `aria-pressed`. Pointer clicks keep focus and selection in the input (or
   restore them if blurred), while Space, Enter, and synthetic clicks keep focus on the toggle.
 - Exposes `getValue()`, `setValue()`, `clear()`, `isVisible()`, `setVisible()`, `toggleVisible()`, and `focus()` on
-  `JokiPasswordInput` (and via `createPasswordInputController()`), and `focus()` on `JokiPasswordInputControl` and
-  `JokiPasswordInputToggle`.
+  `JokiPasswordInput`, and `focus()` on `JokiPasswordInputControl` and `JokiPasswordInputToggle`.
 
 ### `JokiProgress`
 

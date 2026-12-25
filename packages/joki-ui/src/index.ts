@@ -243,13 +243,9 @@ export type {
 export { default as JokiPasswordInput } from "./password-input/JokiPasswordInput.vue";
 export { default as JokiPasswordInputControl } from "./password-input/JokiPasswordInputControl.vue";
 export { default as JokiPasswordInputToggle } from "./password-input/JokiPasswordInputToggle.vue";
-export {
-  createPasswordInputController,
-  type PasswordInputAutoComplete,
-  type PasswordInputChangeOptions,
-  type PasswordInputController,
-  type PasswordInputPublicApi,
-  type PasswordInputState,
+export type {
+  PasswordInputAutoComplete,
+  PasswordInputState,
 } from "./password-input/password-input-context.js";
 export type {
   PasswordInputVisibleChangeDetails,
