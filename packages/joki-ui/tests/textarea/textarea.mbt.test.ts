@@ -23,6 +23,7 @@ function createTextareaSut() {
       const mode = shallowRef<ParentMode>("accept");
       const submitOn = shallowRef<TextareaSubmitOn>("none");
       const disabled = shallowRef(false);
+      let composing = false;
 
       const view = render(
         withProps(ControlledTextarea, () => ({
@@ -52,17 +53,36 @@ function createTextareaSut() {
         events: {
           TYPE_APPEND: async ({ text }) => {
             const el = control();
-            if (el.disabled) return;
+            if (el.disabled || composing) return;
             el.focus();
             el.setSelectionRange(el.value.length, el.value.length);
             await userEvent.keyboard(text);
           },
-          PRESS_ENTER: async ({ shift, mod, composing }) => {
+          COMPOSITION_START: async () => {
+            const el = control();
+            if (el.disabled) return;
+            el.focus();
+            composing = true;
+            el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+          },
+          COMPOSITION_UPDATE: async ({ text }) => {
+            const el = control();
+            if (el.disabled || !composing) return;
+            el.value = `${el.value}${text}`;
+            el.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true, data: text }));
+          },
+          COMPOSITION_END: async () => {
+            const el = control();
+            if (!composing) return;
+            composing = false;
+            el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: el.value }));
+          },
+          PRESS_ENTER: async ({ shift, mod, composing: composingKey }) => {
             const el = control();
             if (el.disabled) return;
             el.focus();
             el.setSelectionRange(el.value.length, el.value.length);
-            if (composing) {
+            if (composing || composingKey) {
               el.dispatchEvent(
                 new KeyboardEvent("keydown", {
                   key: "Enter",
@@ -100,6 +120,7 @@ function createTextareaSut() {
             await nextTick();
           },
           FORM_RESET: async () => {
+            composing = false;
             const expectedModel = mode.value === "reject" ? model.value : "";
             form().reset();
             await waitFor(() => {
@@ -138,7 +159,7 @@ function createTextareaSut() {
 }
 
 describe("JokiTextarea model-based tests", () => {
-  test("covers controlled accept/reject/uppercase/trim, submit shortcuts, composition, and reset interleavings", async () => {
+  test("covers controlled accept/reject/uppercase/trim, IME composition, submit shortcuts, and reset interleavings", async () => {
     const { coverage } = await testPaths(textareaModel, {
       samples: 1,
       serializeState: (snapshot) =>
@@ -148,12 +169,16 @@ describe("JokiTextarea model-based tests", () => {
           snapshot.context.mode,
           snapshot.context.submitOn,
           snapshot.context.disabled,
+          snapshot.context.composing,
         ]),
       events: {
         TYPE_APPEND: [
           { case: "word", generate: fc.constant({ text: "hi" }) },
           { case: "trailing-space", generate: fc.constant({ text: " " }) },
         ],
+        COMPOSITION_START: [{ case: "start", generate: fc.constant({}) }],
+        COMPOSITION_UPDATE: [{ case: "kana", generate: fc.constant({ text: "ka" }) }],
+        COMPOSITION_END: [{ case: "end", generate: fc.constant({}) }],
         PRESS_ENTER: [
           { case: "plain", generate: fc.constant({}) },
           { case: "shift", generate: fc.constant({ shift: true }) },
@@ -188,11 +213,12 @@ describe("JokiTextarea model-based tests", () => {
             ({ event }) => event.type === "TYPE_APPEND" && event.text === " ",
             ({ event }) => event.type === "FORM_RESET",
           ],
-          "uppercase transforms typed input and enter submits without adding newline": [
+          "parent transform and external model write during IME composition wait until compositionend": [
             ({ event }) => event.type === "SET_MODE" && event.mode === "uppercase",
-            ({ event }) => event.type === "SET_SUBMIT_ON" && event.submitOn === "enter",
-            ({ event }) => event.type === "TYPE_APPEND" && event.text === "hi",
-            ({ event }) => event.type === "PRESS_ENTER" && !event.shift && !event.mod && !event.composing,
+            ({ event }) => event.type === "COMPOSITION_START",
+            ({ event }) => event.type === "COMPOSITION_UPDATE",
+            ({ event }) => event.type === "MODEL_SET" && event.value === "from-code",
+            ({ event }) => event.type === "COMPOSITION_END",
           ],
           "reject restores DOM after input and after form reset": [
             ({ event }) => event.type === "MODEL_SET" && event.value === "from-code",
@@ -212,13 +238,16 @@ describe("JokiTextarea model-based tests", () => {
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random interleavings of typing, v-model modes, submit shortcuts, and form reset match the model", async () => {
+  test("random interleavings of typing, composition, v-model modes, submit shortcuts, and form reset match the model", async () => {
     const { coverage } = await propertyTest(textareaModel, {
       seed: 2026,
       numRuns: 15,
       maxCommands: 10,
       events: {
         TYPE_APPEND: fc.constantFrom({ text: "a" }, { text: " " }),
+        COMPOSITION_START: fc.constant({}),
+        COMPOSITION_UPDATE: fc.constant({ text: "n" }),
+        COMPOSITION_END: fc.constant({}),
         PRESS_ENTER: fc.constantFrom({}, { shift: true }, { mod: true }, { composing: true }),
         MODEL_SET: fc.constantFrom({ value: "" }, { value: "note" }),
         SET_MODE: fc.constantFrom(

@@ -192,7 +192,7 @@ describe("JokiTextarea autoResize", () => {
 });
 
 describe("JokiTextarea controlled editing edge cases", () => {
-  test("v-model.trim keeps whitespace while typing and backspacing, and parent transforms preserve mid-text caret", async () => {
+  test("v-model.trim keeps whitespace while typing, trims DOM on blur, and parent transforms preserve mid-text caret", async () => {
     const trimmed = shallowRef("hello w");
     const trimView = render(
       withProps(ControlledTextarea, () => ({
@@ -210,10 +210,13 @@ describe("JokiTextarea controlled editing edge cases", () => {
     await nextTick();
     expect(trimmed.value).toBe("hello");
     expect(trimEl.value).toBe("hello ");
+    trimEl.blur();
+    await waitFor(() => expect(trimEl.value).toBe("hello"));
+    expect(new FormData(trimView.container.querySelector("form")!).get("message")).toBe("hello");
     trimView.unmount();
 
     const upper = shallowRef("AC");
-    render(
+    const upperView = render(
       withProps(ControlledTextarea, () => ({
         modelValue: upper.value,
         "onUpdate:modelValue": (next: string) => {
@@ -227,6 +230,46 @@ describe("JokiTextarea controlled editing edge cases", () => {
     await userEvent.keyboard("b");
     await waitFor(() => expect(upperEl.value).toBe("ABC"));
     expect(upperEl.selectionStart).toBe(2);
+    upperView.unmount();
+
+    const capped = shallowRef("abc");
+    render(
+      withProps(ControlledTextarea, () => ({
+        modelValue: capped.value,
+        "onUpdate:modelValue": (next: string) => {
+          capped.value = next.slice(0, 3);
+        },
+      })),
+    );
+    const cappedEl = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+    cappedEl.focus();
+    cappedEl.setSelectionRange(1, 1);
+    await userEvent.keyboard("X");
+    await waitFor(() => expect(cappedEl.value).toBe("aXb"));
+    expect(cappedEl.selectionStart).toBe(2);
+  });
+
+  test("mount does not overwrite a controlled model on CRLF normalization or SSR leading newline", async () => {
+    const crlfUpdates: string[] = [];
+    const crlf = shallowRef("a\r\nb");
+    const crlfView = render(
+      withProps(ControlledTextarea, () => ({
+        modelValue: crlf.value,
+        "onUpdate:modelValue": (next: string) => {
+          crlfUpdates.push(next);
+          crlf.value = next;
+        },
+      })),
+    );
+    await nextTick();
+    expect(crlfUpdates).toEqual([]);
+    expect(crlf.value).toBe("a\r\nb");
+    crlfView.unmount();
+
+    const html = await renderToHtml("./fixtures/SsrTextareaFixture.vue", { initialText: "\nleading" });
+    await hydrate(SsrTextareaFixture, { html, props: { initialText: "\nleading" } });
+    expect(screen.getByTestId("ssr-model").textContent).toBe("\nleading");
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Summary" }).value).toBe("\nleading");
   });
 });
 

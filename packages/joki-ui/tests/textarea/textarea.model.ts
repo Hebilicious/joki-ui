@@ -9,6 +9,7 @@ export interface TextareaModelContext {
   readonly mode: ParentMode;
   readonly submitOn: TextareaSubmitOn;
   readonly disabled: boolean;
+  readonly composing: boolean;
   readonly submits: number;
 }
 
@@ -25,11 +26,22 @@ function applyUserText(context: TextareaModelContext, next: string): TextareaMod
   return { ...context, model: next, domValue: next };
 }
 
+function applyComposingText(context: TextareaModelContext, next: string): TextareaModelContext {
+  if (context.disabled) return context;
+  if (context.mode === "reject") return { ...context, domValue: next };
+  if (context.mode === "uppercase") return { ...context, model: next.toUpperCase(), domValue: next };
+  if (context.mode === "trim") return { ...context, model: next.trim(), domValue: next };
+  return { ...context, model: next, domValue: next };
+}
+
 export const textareaModel = setup({
   schemas: {
     context: types<TextareaModelContext>(),
     events: {
       TYPE_APPEND: types<{ text: string }>(),
+      COMPOSITION_START: types<{}>(),
+      COMPOSITION_UPDATE: types<{ text: string }>(),
+      COMPOSITION_END: types<{}>(),
       PRESS_ENTER: types<{ shift?: boolean; mod?: boolean; composing?: boolean }>(),
       MODEL_SET: types<{ value: string }>(),
       SET_MODE: types<{ mode: ParentMode }>(),
@@ -47,17 +59,28 @@ export const textareaModel = setup({
     mode: "accept",
     submitOn: "none",
     disabled: false,
+    composing: false,
     submits: 0,
   },
   states: {
     ready: {
       on: {
         TYPE_APPEND: ({ context, event }) => ({
-          context: applyUserText(context, `${context.domValue}${event.text}`),
+          context: context.composing ? context : applyUserText(context, `${context.domValue}${event.text}`),
+        }),
+        COMPOSITION_START: ({ context }) => ({
+          context: context.disabled ? context : { ...context, composing: true },
+        }),
+        COMPOSITION_UPDATE: ({ context, event }) => ({
+          context: !context.composing || context.disabled ? context : applyComposingText(context, `${context.domValue}${event.text}`),
+        }),
+        COMPOSITION_END: ({ context }) => ({
+          context: !context.composing
+            ? context
+            : { ...applyUserText(context, context.domValue), composing: false },
         }),
         PRESS_ENTER: ({ context, event }) => {
-          if (context.disabled) return { context };
-          if (event.composing) return { context };
+          if (context.disabled || context.composing || event.composing) return { context };
           const submits =
             (context.submitOn === "enter" && !event.shift && !event.mod) ||
             (context.submitOn === "mod+enter" && Boolean(event.mod) && !event.shift);
@@ -72,7 +95,9 @@ export const textareaModel = setup({
             ...context,
             model: event.value,
             domValue:
-              context.mode === "trim" && context.domValue.trim() === event.value ? context.domValue : event.value,
+              context.composing || (context.mode === "trim" && context.domValue.trim() === event.value)
+                ? context.domValue
+                : event.value,
           },
         }),
         SET_MODE: ({ context, event }) => ({
@@ -87,8 +112,8 @@ export const textareaModel = setup({
         FORM_RESET: ({ context }) => ({
           context:
             context.mode === "reject"
-              ? context
-              : { ...context, model: "", domValue: "" },
+              ? { ...context, composing: false }
+              : { ...context, model: "", domValue: "", composing: false },
         }),
       },
     },

@@ -6,9 +6,11 @@
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import { createActor } from "xstate";
 import { useFieldControl, type FieldControlAttrs } from "../field/field-context.js";
 import { watchControlValue, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { textareaEditMachine } from "./textarea-edit-machine.js";
 
 export type TextareaSubmitOn = "none" | "enter" | "mod+enter";
 
@@ -77,7 +79,9 @@ function asNonEmptyString(value: unknown): string | undefined {
 }
 
 function adjustedCaret(next: string, typed: string, selectionEnd: number): number {
-  return Math.max(0, Math.min(next.length, selectionEnd + (next.length - typed.length)));
+  if (next.length === typed.length) return selectionEnd;
+  if (next.slice(0, selectionEnd) === typed.slice(0, selectionEnd)) return Math.min(selectionEnd, next.length);
+  return Math.max(0, Math.min(next.length, next.length - (typed.length - selectionEnd)));
 }
 
 export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState {
@@ -95,11 +99,12 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   const isReadonly = computed(() => options.readonly());
   const isRequired = computed(() => options.required() || Boolean(field?.required()));
 
+  const editActor = createActor(textareaEditMachine);
+  editActor.start();
+
   let stopFallbackResize: (() => void) | undefined;
   let fitFallback: (() => void) | undefined;
   let syncingControlled = false;
-  let composing = false;
-  let pendingInput: { readonly typed: string; readonly selectionEnd: number } | null = null;
   let resetWatcher: ReturnType<typeof watchFormReset> | undefined;
 
   function writeElementValue(el: HTMLTextAreaElement, value: string, caret?: number): void {
@@ -161,28 +166,14 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     startFallbackResize(el);
   }
 
-  function commitElementValue(el: HTMLTextAreaElement, isComposingEvent: boolean): void {
-    const typed = el.value;
-    if (!isControlled()) {
-      uncontrolledValue.value = typed;
-      fitFallback?.();
-      return;
-    }
-    const selectionEnd = el.selectionStart ?? typed.length;
-    if (!composing && !isComposingEvent) {
-      pendingInput = { typed, selectionEnd };
-    }
-    if (typed !== options.modelValue()) {
-      options.onUpdateModelValue(typed);
-    }
-    fitFallback?.();
-    if (composing || isComposingEvent) return;
-
+  function scheduleSettle(el: HTMLTextAreaElement): void {
     void nextTick().then(() => {
-      const pending = pendingInput;
-      pendingInput = null;
+      const snapshot = editActor.getSnapshot();
+      if (!snapshot.matches("reconciling") || snapshot.context.pending === null) return;
+      const pending = snapshot.context.pending;
+      editActor.send({ type: "SETTLE" });
       const controlled = options.modelValue();
-      if (controlled === undefined || composing || pending === null) return;
+      if (controlled === undefined) return;
       if (controlled === pending.typed || matchesTrimmed(el.value, controlled)) return;
       const caret = adjustedCaret(controlled, pending.typed, pending.selectionEnd);
       writeElementValue(el, controlled, caret);
@@ -190,23 +181,53 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     });
   }
 
+  function commitElementValue(el: HTMLTextAreaElement, source: "input" | "compositionend", isComposingEvent: boolean): void {
+    const typed = el.value;
+    if (!isControlled()) {
+      uncontrolledValue.value = typed;
+      fitFallback?.();
+      return;
+    }
+    const selectionEnd = el.selectionStart ?? typed.length;
+    if (source === "compositionend") {
+      editActor.send({ type: "COMPOSITION_END", typed, selectionEnd });
+    } else if (!isComposingEvent) {
+      editActor.send({ type: "INPUT", typed, selectionEnd });
+    }
+    if (typed !== options.modelValue()) {
+      options.onUpdateModelValue(typed);
+    }
+    fitFallback?.();
+    if (editActor.getSnapshot().matches("reconciling")) {
+      scheduleSettle(el);
+    }
+  }
+
   function onInput(event: Event): void {
     const el = options.element.value;
     if (el === null) return;
     resetWatcher?.invalidate();
-    commitElementValue(el, Boolean((event as InputEvent).isComposing));
+    commitElementValue(el, "input", Boolean((event as InputEvent).isComposing));
   }
 
   function onCompositionStart(): void {
-    composing = true;
-    pendingInput = null;
+    editActor.send({ type: "COMPOSITION_START" });
   }
 
   function onCompositionEnd(): void {
-    composing = false;
     const el = options.element.value;
     if (el === null) return;
-    commitElementValue(el, false);
+    commitElementValue(el, "compositionend", false);
+  }
+
+  function onBlur(): void {
+    const el = options.element.value;
+    if (el === null || !isControlled() || !options.modelModifiers()?.trim) return;
+    const controlled = options.modelValue();
+    if (controlled !== undefined && el.value !== controlled && matchesTrimmed(el.value, controlled)) {
+      writeElementValue(el, controlled);
+      fitFallback?.();
+    }
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -239,6 +260,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     onInput,
     onCompositionstart: onCompositionStart,
     onCompositionend: onCompositionEnd,
+    onBlur,
     onKeydown,
   }));
 
@@ -262,7 +284,9 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
 
     field?.register(el);
 
-    if (el.value !== initialText) {
+    // Normalize `defaultValue` newlines to match the HTML textarea `value` getter's CRLF -> LF conversion so
+    // `el.value !== normalizedDefault` is true only when the user or browser modified the textarea before hydration.
+    if (el.value !== el.defaultValue.replace(/\r\n?/g, "\n")) {
       if (isControlled()) {
         options.onUpdateModelValue(el.value);
       } else {
@@ -270,7 +294,9 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       }
     } else if (isControlled()) {
       const controlled = options.modelValue()!;
-      writeElementValue(el, controlled);
+      if (el.value !== controlled.replace(/\r\n?/g, "\n")) {
+        writeElementValue(el, controlled);
+      }
     }
 
     syncAutoResize(el);
@@ -288,7 +314,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       el,
       () => el.form,
       () => {
-        pendingInput = null;
+        editActor.send({ type: "RESET" });
         const target = options.defaultValue() ?? el.value;
         if (isControlled()) {
           if (target !== options.modelValue()) {
@@ -312,20 +338,19 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     const stopModelWatch = watch(
       () => options.modelValue(),
       (next) => {
-        if (next === undefined || composing) return;
+        if (next === undefined) return;
+        const snapshot = editActor.getSnapshot();
+        if (snapshot.matches("composing")) return;
+        const pending = snapshot.context.pending;
+        editActor.send({ type: "MODEL_SYNC" });
         if (matchesTrimmed(el.value, next)) {
-          pendingInput = null;
           field?.checkValidity();
           return;
         }
         if (el.value !== next) {
-          const pending = pendingInput;
-          pendingInput = null;
           const caret = pending !== null ? adjustedCaret(next, pending.typed, pending.selectionEnd) : undefined;
           writeElementValue(el, next, caret);
           fitFallback?.();
-        } else {
-          pendingInput = null;
         }
         field?.checkValidity();
       },
@@ -358,6 +383,7 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
   onBeforeUnmount(() => {
     for (const cleanup of cleanups) cleanup();
     cleanups = [];
+    editActor.stop();
   });
 
   return {
