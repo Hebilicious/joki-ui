@@ -7,7 +7,7 @@
    the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's
    code is its own, written for Vue Vapor. */
 
-import { shallowRef, toValue, watch, type ShallowRef } from "vue";
+import { onScopeDispose, shallowRef, toValue, type ShallowRef } from "vue";
 import { useJokiPopover, type JokiPopoverOptions } from "../popover/use-joki-popover.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus } from "../shared/roving-focus.js";
@@ -23,6 +23,31 @@ export interface JokiMenuItemOptions {
   readonly disabled?: boolean;
   readonly closeOnSelect?: boolean;
   readonly onSelect?: () => void;
+}
+
+function createUncontrolledStore<T>() {
+  const states = new Map<string, ShallowRef<T>>();
+  const active = new Set<string>();
+  return (key: string | undefined, initial: T): ShallowRef<T> => {
+    let stateKey: string;
+    if (key !== undefined) {
+      stateKey = `k:${key}`;
+    } else {
+      let index = 0;
+      while (active.has(`i:${index}`)) index += 1;
+      stateKey = `i:${index}`;
+    }
+    active.add(stateKey);
+    onScopeDispose(() => {
+      active.delete(stateKey);
+    });
+    let state = states.get(stateKey);
+    if (state === undefined) {
+      state = shallowRef(initial);
+      states.set(stateKey, state);
+    }
+    return state;
+  };
 }
 
 export function useJokiMenu(options: Omit<JokiPopoverOptions, "role" | "focusPanel">) {
@@ -45,41 +70,8 @@ export function useJokiMenu(options: Omit<JokiPopoverOptions, "role" | "focusPan
   });
   const typeahead = createTypeahead();
 
-  const checkboxStates = new Map<string, ShallowRef<boolean>>();
-  const radioStates = new Map<string, ShallowRef<string | null>>();
-  let checkboxOrdinal = 0;
-  let radioGroupOrdinal = 0;
-
-  watch(
-    () => options.open.value,
-    (open) => {
-      if (!open) {
-        checkboxOrdinal = 0;
-        radioGroupOrdinal = 0;
-      }
-    },
-    { flush: "sync" },
-  );
-
-  function checkboxState(value: string | undefined, defaultChecked: boolean): ShallowRef<boolean> {
-    const stateKey = value !== undefined ? `v:${value}` : `i:${checkboxOrdinal++}`;
-    let state = checkboxStates.get(stateKey);
-    if (state === undefined) {
-      state = shallowRef(defaultChecked);
-      checkboxStates.set(stateKey, state);
-    }
-    return state;
-  }
-
-  function radioState(name: string | undefined, defaultValue: string | null): ShallowRef<string | null> {
-    const stateKey = name !== undefined ? `n:${name}` : `i:${radioGroupOrdinal++}`;
-    let state = radioStates.get(stateKey);
-    if (state === undefined) {
-      state = shallowRef(defaultValue);
-      radioStates.set(stateKey, state);
-    }
-    return state;
-  }
+  const checkboxState = createUncontrolledStore<boolean>();
+  const radioState = createUncontrolledStore<string | null>();
 
   function findTyped(key: string): void {
     const choices = roving.enabled();

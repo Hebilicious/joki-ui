@@ -234,12 +234,14 @@ and carries `aria-disabled`.
 Checkable menu items:
 
 - `JokiMenuCheckboxItem` renders a `role="menuitemcheckbox"` item with `aria-checked` and
-  `data-state="checked" | "unchecked"`. Bind `v-model` to control it or pass `defaultChecked` (and optional `value`
-  key) when uncontrolled; uncontrolled state persists across menu close and reopen. `closeOnSelect` defaults to `false`
-  so the menu stays open while toggling filters, and the default slot receives `{ checked, disabled }`.
+  `data-state="checked" | "unchecked"`. Bind `v-model` to control it or pass `defaultChecked` when uncontrolled;
+  uncontrolled state persists across menu close and reopen (by position unless you pass a stable `value` key for
+  items that are added, removed, or reordered). `closeOnSelect` defaults to `false` so the menu stays open while
+  toggling filters, and the default slot receives `{ checked, disabled }`.
 - `JokiMenuRadioGroup` renders a `role="group"` container for single-choice `JokiMenuRadioItem` options. Bind
-  `v-model` (`string | null`) to control it or pass `defaultValue` (and optional `name` key) when uncontrolled;
-  `disabled` disables every radio in the group, and the default slot receives `{ value, disabled }`.
+  `v-model` (`string | null`) to control it or pass `defaultValue` when uncontrolled (pass a stable `name` key when
+  groups are added, removed, or reordered); `disabled` disables every radio in the group, and the default slot receives
+  `{ value, disabled }`.
 - `JokiMenuRadioItem` requires `value` and renders a `role="menuitemradio"` item with `aria-checked` and
   `data-state="checked" | "unchecked"`. `closeOnSelect` defaults to `false`, and the default slot receives
   `{ checked, disabled }`.
