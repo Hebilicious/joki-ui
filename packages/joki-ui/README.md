@@ -49,6 +49,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiSlider`      | `JokiSliderControl`, `JokiSliderTrack`, `JokiSliderRange`, `JokiSliderThumb`, `JokiSliderValue`                                                | WAI-ARIA slider and multi-thumb slider          |
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
+| `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
 
@@ -227,9 +228,10 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
 
 Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter, Space, or a click activates it,
-and Escape or Tab closes the menu. `JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and
-emits `select`; choosing an item closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable
-and carries `aria-disabled`.
+and Escape or Tab closes the menu. `JokiMenuTrigger` accepts `as` (`"button"`), `disabled`, and `focusableWhenDisabled`
+(defaults to `false` standalone and `true` inside `JokiToolbar`, where it joins the toolbar's roving focus).
+`JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and emits `select`; choosing an item
+closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable and carries `aria-disabled`.
 
 Checkable menu items:
 
@@ -657,7 +659,7 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `defaultPressed`          | `boolean` | `false`    | Initial pressed state when uncontrolled and standalone                        |
 | `value`                   | `string`  |            | Item key when used inside `JokiToggleGroup`                                   |
 | `disabled`                | `boolean` | `false`    | Prevents toggling; respects enclosing disabled `<fieldset>`                   |
-| `focusableWhenDisabled`   | `boolean` | `false`    | Keeps a disabled standalone toggle in tab order with `aria-disabled="true"`   |
+| `focusableWhenDisabled`   | `boolean` | `false` (`true` in group/toolbar) | Keeps a disabled toggle focusable with `aria-disabled="true"` instead of native `disabled` |
 | `as`                      | `string`  | `"button"` | Rendered element; non-buttons receive `role="button"` and Space/Enter support |
 
 | `JokiToggleGroup` prop / event | Type                         | Default        | Meaning                                                                    |
@@ -670,7 +672,7 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `orientation`                  | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` RTL-aware, or `ArrowUp`/`ArrowDown`) |
 | `loop`                         | `boolean`                    | `true`         | Wraps arrow navigation at both ends                                        |
 
-Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle.
+Inside `JokiToggleGroup`, one toggle holds `tabindex="0"`, arrows and `Home`/`End` move focus without pressing, `Space`/`Enter` toggle the focused button, and `Tab` returns to the last focused toggle. When placed inside `JokiToolbar` (or `JokiToolbarGroup`), `JokiToggleGroup` delegates roving navigation, `orientation`, and `loop` to the enclosing toolbar and inherits its disabled state.
 
 ### `JokiCheckbox` and `JokiCheckboxGroup`
 
@@ -835,6 +837,51 @@ Parts: `JokiTooltipTrigger` (`as="button"` by default, exposes `focus()`) and `J
 - Opening and closing never move focus. Pressing Escape closes an open tooltip without closing an enclosing popover or dialog.
 - Touch hover and taps are ignored so touch users press the trigger directly.
 - Avoid native `disabled` on `JokiTooltipTrigger`: keyboard users cannot focus a disabled button, so a dev warning is logged. Use `aria-disabled="true"` and ignore clicks instead.
+
+### `JokiToolbar`
+
+A composite bar (`role="toolbar"`) of buttons, links, text inputs, toggles, toggle groups, and menu triggers that shares one tab stop and moves focus with arrow keys, Home, and End.
+
+| Prop          | Type                         | Default        | Meaning                                                                             |
+| ------------- | ---------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow axis; swaps `ArrowLeft` and `ArrowRight` right to left                        |
+| `loop`        | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first and back                     |
+| `disabled`    | `boolean`                    | `false`        | Disables every item in the toolbar while keeping one tab stop (`aria-disabled`)     |
+| `as`          | `string`                     | `"div"`        | Element rendered for the toolbar container                                          |
+
+Parts:
+
+- `JokiToolbarButton` (`as="button"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarLink` (`as="a"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarInput` (`as="input"`, `v-model`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarGroup` (`as="div"`, `role="group"`, `disabled` propagates to controls inside)
+- `JokiToolbarSeparator` (`as="div"`, `role="separator"`, `aria-orientation` perpendicular to the toolbar)
+
+`JokiToggle`, `JokiToggleGroup`, and `JokiMenuTrigger` placed inside `JokiToolbar` (or `JokiToolbarGroup`) automatically join the toolbar's single tab stop and roving navigation.
+
+```vue
+<JokiToolbar aria-label="Formatting">
+  <JokiToggleGroup v-model="styles" multiple aria-label="Text style">
+    <JokiToggle value="bold">Bold</JokiToggle>
+    <JokiToggle value="italic">Italic</JokiToggle>
+  </JokiToggleGroup>
+  <JokiToolbarSeparator />
+  <JokiToolbarButton @click="undo">Undo</JokiToolbarButton>
+  <JokiMenu>
+    <JokiMenuTrigger>Font</JokiMenuTrigger>
+    <JokiMenuContent aria-label="Font">
+      <JokiMenuItem @select="setFont('sans')">Sans</JokiMenuItem>
+      <JokiMenuItem @select="setFont('serif')">Serif</JokiMenuItem>
+    </JokiMenuContent>
+  </JokiMenu>
+  <JokiToolbarInput v-model="comment" aria-label="Comment" />
+  <JokiToolbarLink href="#help">Help</JokiToolbarLink>
+</JokiToolbar>
+```
+
+- Keeps a single tab stop on the last focused control (or the first enabled control before focus enters); call `focus()` on the toolbar ref to move focus to it.
+- Text inputs keep `Home`, `End`, `Shift`-selection, and internal arrow keys for caret movement, releasing roving focus only at the text edge and placing the caret at the entry edge when roving into the input.
+- Follows ancestor `<fieldset disabled>` state automatically.
 
 ## Before hydration: `joki-ui/early`
 

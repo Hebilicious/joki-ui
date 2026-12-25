@@ -199,6 +199,21 @@ describe("checkPattern", () => {
     expect(failure).toContain("ArrowRight should move focus to the next toggle");
   });
 
+  test("a toolbar with two tab stops, unnamed alongside another toolbar, and no arrow navigation fails", async () => {
+    const view = render(
+      markup(
+        '<div><div role="toolbar"><button type="button" tabindex="0">Cut</button><button type="button" tabindex="0">Copy</button></div><div role="toolbar" aria-label="Secondary"><button type="button">Paste</button></div></div>',
+      ),
+    );
+    const failure = await checkPattern(view.container, "toolbar").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has 2 tab stops");
+    expect(failure).toContain("ArrowRight should move focus to the next control");
+  });
+
   test("a slider without aria-valuenow, name, or keyboard movement fails", async () => {
     const view = render(
       markup(
