@@ -8,8 +8,7 @@
 // the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code
 // is its own, written for Vue Vapor.
 import { computed, onBeforeUnmount, onMounted, shallowRef, type ComputedRef, type ShallowRef } from "vue";
-import { watchControlValue } from "../field/field-dom.js";
-import { watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
+import { watchControlValue, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import {
   textFieldClearTargets,
