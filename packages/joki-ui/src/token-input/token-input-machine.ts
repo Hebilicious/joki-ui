@@ -99,11 +99,11 @@ export const tokenInputMachine = setup({
         PENDING_REPLACE: ({ context, event }) => ({
           context: {
             ...context,
-            pendingTokens: context.pendingTokens.flatMap((entry) => {
-              if (!entry.tokens.includes(event.from)) return [entry];
+            pendingTokens: context.pendingTokens.map((entry) => {
+              if (!entry.tokens.includes(event.from)) return entry;
               return event.to.status === "pending"
-                ? [{ handle: entry.handle, tokens: [...entry.tokens, event.to] }]
-                : [];
+                ? { handle: entry.handle, tokens: [...entry.tokens, event.to] }
+                : entry;
             }),
           },
         }),
