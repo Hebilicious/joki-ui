@@ -386,18 +386,24 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
       typeof iframeWin !== "object" ||
       !("KeyboardEvent" in iframeWin) ||
       !("FocusEvent" in iframeWin) ||
+      !("PointerEvent" in iframeWin) ||
       typeof iframeWin.KeyboardEvent !== "function" ||
-      typeof iframeWin.FocusEvent !== "function"
+      typeof iframeWin.FocusEvent !== "function" ||
+      typeof iframeWin.PointerEvent !== "function"
     ) {
-      throw new Error("expected iframe window with KeyboardEvent and FocusEvent constructors");
+      throw new Error("expected iframe window with KeyboardEvent, FocusEvent, and PointerEvent constructors");
     }
     const IframeKeyboardEvent = iframeWin.KeyboardEvent as typeof KeyboardEvent;
     const IframeFocusEvent = iframeWin.FocusEvent as typeof FocusEvent;
+    const IframePointerEvent = iframeWin.PointerEvent as typeof PointerEvent;
     const harness = createHarnessEditor({ tokens: true, doc: iframeDoc });
+    const replacementHarness = createHarnessEditor({ tokens: true });
     let resolveAsyncInsert!: () => void;
     const asyncInsertDone = new Promise<void>((resolve) => {
       resolveAsyncInsert = resolve;
     });
+    const lateInserts: (() => void)[] = [];
+    let selectCount = 0;
 
     const view = render(AdapterTriggerMenuFixture, {
       props: {
@@ -405,11 +411,16 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
         adapter: harness.adapter,
         triggers: TRIGGERS,
         onSelect: (item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => {
+          selectCount += 1;
           details.preventDefault();
-          void Promise.resolve().then(() => {
-            details.insert({ type: "async", value: item.value, label: `Async ${item.label}` });
-            resolveAsyncInsert();
-          });
+          if (selectCount === 1) {
+            void Promise.resolve().then(() => {
+              details.insert({ type: "async", value: item.value, label: `Async ${item.label}` });
+              resolveAsyncInsert();
+            });
+          } else {
+            lateInserts.push(() => details.insert({ type: "stale", value: item.value, label: "Stale" }));
+          }
         },
       },
     });
@@ -438,8 +449,31 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
     harness.element.dispatchEvent(new IframeFocusEvent("focusout", { bubbles: true, relatedTarget: null }));
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 
+    const iframeOutside = iframeDoc.createElement("button");
+    iframeDoc.body.append(iframeOutside);
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    iframeOutside.dispatchEvent(new IframePointerEvent("pointerdown", { bubbles: true }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    screen.getByRole("button", { name: "After" }).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    harness.element.dispatchEvent(new IframeKeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await view.rerender({ adapter: replacementHarness.adapter });
+    await nextTick();
+    expect(lateInserts).toHaveLength(1);
+    lateInserts[0]!();
+    expect(replacementHarness.replacements).toHaveLength(0);
+
     view.unmount();
     harness.dispose();
+    replacementHarness.dispose();
     iframe.remove();
   });
 

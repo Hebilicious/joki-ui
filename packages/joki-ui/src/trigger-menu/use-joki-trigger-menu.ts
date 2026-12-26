@@ -179,6 +179,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     return toValue(options.editor) ?? injectedEditor?.();
   });
 
+  let disposed = false;
   let previousValue = "";
   let composing = false;
   let programmatic = false;
@@ -238,6 +239,8 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     const item = rawItem as Item;
     const rule = rules()[ruleIndex];
     const adapter = externalAdapter.value;
+    const originField = fieldEl.value;
+    const originAdapter = externalAdapter.value;
     const at = caret() ?? match.end;
     const range: TextRange = { start: match.start, end: at };
     const resolvedMatch: TriggerMatch = { ...match, end: at };
@@ -252,6 +255,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       event,
       insert: (content: string | TokenInsert) => {
         if (settledSync) {
+          if (disposed || fieldEl.value !== originField || externalAdapter.value !== originAdapter) return;
           writeContent(range, content);
           return;
         }
@@ -769,17 +773,20 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     if (isSettling.value) actor.send({ type: "SETTLED" });
   });
 
-  let outsideDoc: Document | null = null;
+  const outsideDocs = new Set<Document>();
 
   function setOutsideListener(open: boolean): void {
-    if (outsideDoc !== null) {
-      outsideDoc.removeEventListener("pointerdown", dismissFromOutside, true);
-      outsideDoc = null;
+    for (const doc of outsideDocs) {
+      doc.removeEventListener("pointerdown", dismissFromOutside, true);
     }
+    outsideDocs.clear();
     if (!open || typeof document === "undefined") return;
-    const hostEl = fieldEl.value ?? externalAdapter.value?.element;
-    outsideDoc = hostEl?.ownerDocument ?? document;
-    outsideDoc.addEventListener("pointerdown", dismissFromOutside, true);
+    outsideDocs.add(document);
+    const hostDoc = (fieldEl.value ?? externalAdapter.value?.element)?.ownerDocument;
+    if (hostDoc !== undefined && hostDoc !== null) outsideDocs.add(hostDoc);
+    for (const doc of outsideDocs) {
+      doc.addEventListener("pointerdown", dismissFromOutside, true);
+    }
   }
 
   watch(isOpen, setOutsideListener);
@@ -831,6 +838,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   });
 
   onBeforeUnmount(() => {
+    disposed = true;
     detachFieldListeners?.();
     detachFieldListeners = null;
     detachAdapterListeners?.();

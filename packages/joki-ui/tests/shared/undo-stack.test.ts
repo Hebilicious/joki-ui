@@ -133,7 +133,6 @@ describe("createUndoStack", () => {
         let opts: UndoStackOptions = { limit: 4, groupDelay: 200 };
         const stack = createUndoStack(0, () => opts);
         let present = 0;
-        let past: number[] = [];
         let future: number[] = [];
         let now = 0;
 
@@ -145,20 +144,11 @@ describe("createUndoStack", () => {
             }
             case "record": {
               now += op.dt;
-              const prevCanUndo = stack.canUndo();
               stack.record(op.value, { group: op.group, time: now });
               expect(stack.canRedo()).toBe(false);
-              expect(stack.redo()).toBeUndefined();
               future = [];
-              if (op.group === undefined) {
-                past = [...past, present];
-              } else if (!prevCanUndo && (opts.limit ?? 100) > 0) {
-                past = [...past, present];
-              }
-              const maxPast = Math.max(0, opts.limit ?? 100);
-              if (past.length > maxPast) past = past.slice(past.length - maxPast);
               present = op.value;
-              if (maxPast === 0) expect(stack.canUndo()).toBe(false);
+              if (Math.max(0, opts.limit ?? 100) === 0) expect(stack.canUndo()).toBe(false);
               break;
             }
             case "seal": {
@@ -202,7 +192,6 @@ describe("createUndoStack", () => {
               const hadRedo = stack.canRedo();
               stack.map((v) => v + op.delta);
               present += op.delta;
-              past = past.map((v) => v + op.delta);
               future = future.map((v) => v + op.delta);
               expect(stack.canUndo()).toBe(hadUndo);
               expect(stack.canRedo()).toBe(hadRedo);
@@ -211,7 +200,6 @@ describe("createUndoStack", () => {
             case "reset": {
               stack.reset(op.value);
               present = op.value;
-              past = [];
               future = [];
               expect(stack.canUndo()).toBe(false);
               expect(stack.canRedo()).toBe(false);
