@@ -471,6 +471,33 @@ export type { TimelineOrientation, TimelineStatus } from "./timeline/timeline-co
 export { default as JokiToggle } from "./toggle/JokiToggle.vue";
 export { default as JokiToggleGroup } from "./toggle/JokiToggleGroup.vue";
 export type { ToggleGroupOrientation } from "./toggle/toggle-context.js";
+export { default as JokiTokenInput } from "./token-input/JokiTokenInput.vue";
+export { default as JokiTokenInputEditor } from "./token-input/JokiTokenInputEditor.vue";
+export { default as JokiTokenInputToken } from "./token-input/JokiTokenInputToken.vue";
+export { default as JokiTokenInputTokenRemove } from "./token-input/JokiTokenInputTokenRemove.vue";
+export {
+  createTokenInputController,
+  type TokenDeletion,
+  type TokenInputChangeOptions,
+  type TokenInputController,
+  type TokenInputCopyMode,
+  type TokenInputEditorState,
+  type TokenInputInsertOptions,
+  type TokenInputPublicApi,
+  type TokenInputSubmitDetails,
+  type TokenInputSubmitShortcut,
+  type TokenInputTokenState,
+  type TokenInputValueChangeDetails,
+  type TokenInputValueChangeReason,
+} from "./token-input/token-input-context.js";
+export {
+  defaultCodec,
+  fromText,
+  toLabel,
+  toText,
+  type TokenCodec,
+  type TokenInputValue,
+} from "./token-input/token-input-model.js";
 export { default as JokiToolbar } from "./toolbar/JokiToolbar.vue";
 export { default as JokiToolbarButton } from "./toolbar/JokiToolbarButton.vue";
 export { default as JokiToolbarGroup } from "./toolbar/JokiToolbarGroup.vue";

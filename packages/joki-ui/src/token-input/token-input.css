@@ -1,0 +1,8 @@
+:where([data-joki-token-editor]) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:where([data-joki-token-host]) {
+  user-select: all;
+}
