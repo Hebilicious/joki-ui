@@ -425,9 +425,17 @@ describe("JokiCalendar core behavior", () => {
     expect(selectedValues(cancelVal.container)).toEqual([]);
 
     cleanup();
-    const cancelMo = render(CalendarPlayground, { props: { cancelMonth: true } });
+    const cancelMo = render(CalendarPlayground, {
+      props: { cancelMonth: true, initialValue: "2026-10-31" },
+    });
     await userEvent.click(within(cancelMo.container).getByRole("button", { name: "Next month" }));
     expect(headingEl(cancelMo.container).textContent?.trim()).toBe("October 2026");
+    dayCell(cancelMo.container, "2026-10-31", { outside: false }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(headingEl(cancelMo.container).textContent?.trim()).toBe("October 2026");
+    expect(document.activeElement).toBe(dayCell(cancelMo.container, "2026-10-31", { outside: false }));
+    await userEvent.keyboard("{Enter}");
+    expect(selectedValues(cancelMo.container)).toEqual(["2026-10-31"]);
 
     cleanup();
     const cancelFoc = render(CalendarPlayground, { props: { cancelFocus: true } });
@@ -439,6 +447,41 @@ describe("JokiCalendar core behavior", () => {
     const cancelAnc = render(CalendarPlayground, { props: { mode: "range", cancelAnchor: true } });
     await userEvent.click(dayCell(cancelAnc.container, "2026-10-16"));
     expect(selectedValues(cancelAnc.container)).toEqual([]);
+  });
+
+  test("range validation terminates at the 9999-12-31 ISO ceiling and controlled range replacement clears active preview", async () => {
+    const maxRange = render(CalendarPlayground, {
+      props: { mode: "range", initialMonth: "9999-12", today: "9999-12-30" },
+    });
+    await userEvent.click(dayCell(maxRange.container, "9999-12-30"));
+    await userEvent.click(dayCell(maxRange.container, "9999-12-31"));
+    expect(statusText(maxRange.container)).toBe("value:9999-12-30,9999-12-31:item-press");
+
+    cleanup();
+    const controlledRange = render(CalendarPlayground, {
+      props: {
+        mode: "range",
+        controlled: true,
+        initialValue: ["2026-10-05", "2026-10-07"],
+      },
+    });
+    await userEvent.click(dayCell(controlledRange.container, "2026-10-12"));
+    await userEvent.hover(dayCell(controlledRange.container, "2026-10-15"));
+    expect(dayCell(controlledRange.container, "2026-10-13").hasAttribute("data-preview")).toBe(true);
+
+    await controlledRange.rerender({
+      mode: "range",
+      controlled: true,
+      initialValue: ["2026-10-02", "2026-10-04"],
+    });
+    expect(dayCell(controlledRange.container, "2026-10-13").hasAttribute("data-preview")).toBe(false);
+    expect(selectedValues(controlledRange.container)).toEqual([
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+    ]);
+    await userEvent.click(dayCell(controlledRange.container, "2026-10-20"));
+    expect(selectedValues(controlledRange.container)).toEqual(["2026-10-20"]);
   });
 
   test("custom composed slots render every part and preserve custom labels and classes", async () => {
@@ -518,6 +561,22 @@ describe("JokiCalendar month and year selects", () => {
       expect(selected?.textContent?.trim()).toBe("Oktober");
     });
   });
+
+  test("canceled month or year select changes restore the displayed option", async () => {
+    const view = render(CalendarPlayground, { props: { selects: true, cancelMonth: true } });
+    const monthSelect = within(view.container).getByRole<HTMLSelectElement>("combobox", {
+      name: "Month",
+    });
+    const yearSelect = within(view.container).getByRole<HTMLSelectElement>("combobox", {
+      name: "Year",
+    });
+    await userEvent.selectOptions(monthSelect, "2");
+    expect(monthSelect.value).toBe("10");
+    expect(headingEl(view.container).textContent?.trim()).toBe("October 2026");
+    await userEvent.selectOptions(yearSelect, "2020");
+    expect(yearSelect.value).toBe("2026");
+    expect(headingEl(view.container).textContent?.trim()).toBe("October 2026");
+  });
 });
 
 describe("JokiCalendar RTL", () => {
@@ -554,9 +613,12 @@ describe("JokiCalendar RTL", () => {
 describe("JokiCalendar enhancements", () => {
   test("keys pressed without waiting still land on the right day", async () => {
     const view = render(CalendarPlayground);
-    dayCell(view.container, "2026-10-16").focus();
+    const start = dayCell(view.container, "2026-10-16");
+    start.focus();
     for (const key of ["PageDown", "PageDown", "ArrowRight", "ArrowDown", "PageUp"]) {
-      await userEvent.keyboard(`{${key}}`);
+      (document.activeElement ?? start).dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
     }
     await waitFor(() =>
       expect(document.activeElement).toBe(dayCell(view.container, "2026-11-24", { outside: false })),
@@ -564,16 +626,25 @@ describe("JokiCalendar enhancements", () => {
   });
 
   test("a day of next month takes focus even when its month renders after the key", async () => {
-    const view = render(CalendarPlayground, { props: { initialValue: "2026-10-31" } });
+    const view = render(CalendarPlayground, {
+      props: {
+        controlled: true,
+        initialValue: "2026-10-31",
+        initialMonth: "2026-10",
+        delayMonthMs: 15,
+      },
+    });
     dayCell(view.container, "2026-10-31", { outside: false }).focus();
     await userEvent.keyboard("{ArrowDown}");
-    await waitFor(() =>
-      expect(document.activeElement).toBe(dayCell(view.container, "2026-11-07", { outside: false })),
-    );
+    await waitFor(() => {
+      expect(headingEl(view.container).textContent?.trim()).toBe("November 2026");
+      expect(document.activeElement).toBe(dayCell(view.container, "2026-11-07", { outside: false }));
+    });
     await userEvent.keyboard("{ArrowUp}");
-    await waitFor(() =>
-      expect(document.activeElement).toBe(dayCell(view.container, "2026-10-31", { outside: false })),
-    );
+    await waitFor(() => {
+      expect(headingEl(view.container).textContent?.trim()).toBe("October 2026");
+      expect(document.activeElement).toBe(dayCell(view.container, "2026-10-31", { outside: false }));
+    });
   });
 });
 
@@ -585,6 +656,30 @@ describe("JokiCalendar accessibility and WAI-ARIA pattern", () => {
     ).toBeTruthy();
     expect(within(view.container).getByRole("button", { name: "Previous month" })).toBeTruthy();
     expect(within(view.container).getByRole("button", { name: "Next month" })).toBeTruthy();
+  });
+
+  test("exposes the complete semantic accessibility tree for February 2026", () => {
+    const view = render(CalendarPlayground, {
+      props: { initialMonth: "2026-02", initialValue: "2026-02-10", today: "2026-02-10" },
+    });
+    expect(within(view.container).getByRole("heading", { level: 2, name: "February 2026" })).toBeTruthy();
+    const grid = within(view.container).getByRole("grid", { name: "February 2026" });
+    const headers = within(grid).getAllByRole("columnheader");
+    expect(headers.map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ]);
+    const rows = within(grid).getAllByRole("row");
+    expect(rows).toHaveLength(5);
+    const feb10 = within(grid).getByRole("gridcell", { name: "Tuesday, February 10, 2026" });
+    expect(feb10.getAttribute("aria-selected")).toBe("true");
+    expect(feb10.getAttribute("aria-current")).toBe("date");
+    expect(within(grid).getAllByRole("gridcell")).toHaveLength(28);
   });
 
   test("passes the calendar WAI-ARIA pattern in both LTR and RTL across modes", async () => {
@@ -682,5 +777,13 @@ describe("JokiCalendar on the server", () => {
     const { container } = await hydrate(CalendarSsr, { html, props });
     await waitFor(() => expect(headingEl(container).textContent?.trim()).toBe("Oktober 2026"));
     expect(dayCell(container, TODAY).getAttribute("aria-label")).toContain("Oktober");
+  });
+
+  test("omits aria-current on the server when today is not passed and hydrates without mismatch", async () => {
+    const props = { defaultMonth: "2026-10" };
+    const html = await renderToHtml("./fixtures/CalendarSsr.vue", props);
+    expect(html).not.toContain('aria-current="date"');
+    const { container } = await hydrate(CalendarSsr, { html, props });
+    expect(gridStops(container)).toHaveLength(1);
   });
 });

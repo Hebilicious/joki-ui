@@ -12,6 +12,7 @@ import {
   MODEL_MIN,
   MODEL_NAV_KEYS,
   MODEL_TODAY,
+  modelFirstOutsideNext,
   modelShownSelected,
   modelTabStop,
   type CalendarModelInput,
@@ -22,6 +23,7 @@ import CalendarMbtFixture from "./fixtures/CalendarMbtFixture.vue";
 interface CalendarObservation {
   readonly month: ISOMonth;
   readonly tabStop: ISODate | null;
+  readonly activeDate: ISODate | null;
   readonly selectedInMonth: readonly ISODate[];
   readonly previewing: boolean;
   readonly disabled: boolean;
@@ -69,20 +71,43 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
           `[role="gridcell"][data-value="${date}"]:not([data-outside])`,
         );
 
+      const activeGridCell = () => {
+        const active = document.activeElement;
+        return active instanceof HTMLElement &&
+          view.container.contains(active) &&
+          active.getAttribute("role") === "gridcell"
+          ? active
+          : null;
+      };
+
       const tabStopCell = () =>
         view.container.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]');
 
       const sendKey = (key: string) => {
-        const stop = tabStopCell();
-        if (!stop) return;
-        stop.focus();
-        stop.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+        let target = activeGridCell();
+        if (target === null) {
+          target = tabStopCell();
+          if (target === null) return;
+          target.focus();
+        }
+        target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       };
 
       return {
         events: {
           CLICK_DAY: async ({ date }: { readonly date: ISODate }) => {
             inMonthDay(date)?.click();
+          },
+          CLICK_OUTSIDE_NEXT: async () => {
+            const firstInMonth = view.container.querySelector<HTMLElement>(
+              '[role="gridcell"]:not([data-outside])',
+            );
+            const month = (firstInMonth?.dataset.value ?? "1970-01-01").slice(0, 7);
+            const target = modelFirstOutsideNext(month);
+            if (target === null) return;
+            view.container
+              .querySelector<HTMLElement>(`[role="gridcell"][data-value="${target}"][data-outside]`)
+              ?.click();
           },
           HOVER_DAY: async ({ date }: { readonly date: ISODate }) => {
             inMonthDay(date)?.dispatchEvent(
@@ -99,17 +124,26 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
             sendKey("Escape");
           },
           CLICK_NEXT: async () => {
-            view.container
-              .querySelector<HTMLButtonElement>('button[aria-label="Next month"]')
-              ?.click();
+            const btn = view.container.querySelector<HTMLButtonElement>(
+              'button[aria-label="Next month"]',
+            );
+            if (!btn || btn.getAttribute("aria-disabled") === "true") return;
+            btn.focus();
+            btn.click();
           },
           CLICK_PREV: async () => {
-            view.container
-              .querySelector<HTMLButtonElement>('button[aria-label="Previous month"]')
-              ?.click();
+            const btn = view.container.querySelector<HTMLButtonElement>(
+              'button[aria-label="Previous month"]',
+            );
+            if (!btn || btn.getAttribute("aria-disabled") === "true") return;
+            btn.focus();
+            btn.click();
           },
           TOGGLE_DISABLED: async () => {
             disabled.value = !disabled.value;
+            if (disabled.value && activeGridCell() !== null) {
+              activeGridCell()?.blur();
+            }
           },
           TOGGLE_READONLY: async () => {
             readonly.value = !readonly.value;
@@ -128,6 +162,7 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
           );
           const month = (firstInMonth?.dataset.value ?? "1970-01-01").slice(0, 7);
           const stop = tabStopCell();
+          const active = activeGridCell();
           const selectedInMonth = [
             ...view.container.querySelectorAll<HTMLElement>(
               '[role="gridcell"][aria-selected="true"]:not([data-outside])',
@@ -138,6 +173,7 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
           return {
             month,
             tabStop: stop?.dataset.value ?? null,
+            activeDate: active?.dataset.value ?? null,
             selectedInMonth,
             previewing,
             disabled: root.hasAttribute("data-disabled"),
@@ -152,9 +188,11 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
     },
     projectModel: (snapshot): CalendarObservation => {
       const ctx = snapshot.context;
+      const stop = modelTabStop(ctx);
       return {
         month: ctx.month,
-        tabStop: modelTabStop(ctx),
+        tabStop: stop,
+        activeDate: ctx.gridHasFocus ? stop : null,
         selectedInMonth: modelShownSelected(ctx),
         previewing: ctx.mode === "range" && ctx.anchor !== null && modelShownSelected(ctx).length > 0,
         disabled: ctx.disabled,
@@ -171,6 +209,7 @@ describe("JokiCalendar model-based tests", () => {
 
   const events = {
     CLICK_DAY: { generate: fc.record({ date: dateArb }), offModel: "ignored" as const },
+    CLICK_OUTSIDE_NEXT: { generate: fc.constant({}), offModel: "ignored" as const },
     HOVER_DAY: { generate: fc.record({ date: dateArb }), offModel: "ignored" as const },
     KEY_NAV: { generate: fc.record({ key: navKeyArb }), offModel: "ignored" as const },
     KEY_SELECT: { generate: fc.record({ key: selectKeyArb }), offModel: "ignored" as const },
@@ -181,22 +220,46 @@ describe("JokiCalendar model-based tests", () => {
     TOGGLE_READONLY: { generate: fc.constant({}), offModel: "ignored" as const },
   };
 
-  test("covers range selection, hover preview, Escape anchor drop, bounds, disabled, and readonly", async () => {
+  test("covers range selection, hover preview, Escape anchor drop, outside-day turns, bounds, disabled, and readonly", async () => {
     const input: CalendarModelInput = {
       mode: "range",
       minDays: 2,
       maxDays: 5,
       weekendUnavailable: true,
     };
+    const planEvents = {
+      CLICK_DAY: {
+        generate: fc.record({ date: fc.constantFrom("2026-10-12" as const, "2026-10-15" as const) }),
+        offModel: "ignored" as const,
+      },
+      CLICK_OUTSIDE_NEXT: { generate: fc.constant({}), offModel: "ignored" as const },
+      HOVER_DAY: {
+        generate: fc.record({ date: fc.constant("2026-10-15" as const) }),
+        offModel: "ignored" as const,
+      },
+      KEY_NAV: {
+        generate: fc.record({ key: fc.constantFrom("ArrowRight" as const, "PageDown" as const) }),
+        offModel: "ignored" as const,
+      },
+      KEY_SELECT: {
+        generate: fc.record({ key: fc.constant("Enter" as const) }),
+        offModel: "ignored" as const,
+      },
+      KEY_ESCAPE: { generate: fc.constant({}), offModel: "ignored" as const },
+      CLICK_NEXT: { generate: fc.constant({}), offModel: "ignored" as const },
+      CLICK_PREV: { generate: fc.constant({}), offModel: "ignored" as const },
+      TOGGLE_DISABLED: { generate: fc.constant({}), offModel: "ignored" as const },
+      TOGGLE_READONLY: { generate: fc.constant({}), offModel: "ignored" as const },
+    };
     const { coverage } = await testPaths(calendarModel, {
       input,
-      events,
+      events: planEvents,
       serializeState: (snapshot) =>
         JSON.stringify({
           state: snapshot.value,
           month: snapshot.context.month,
-          value: snapshot.context.value,
-          anchor: snapshot.context.anchor,
+          hasValue: snapshot.context.value !== null,
+          anchor: snapshot.context.anchor !== null,
           disabled: snapshot.context.disabled,
           readonly: snapshot.context.readonly,
         }),
@@ -207,11 +270,12 @@ describe("JokiCalendar model-based tests", () => {
             ({ event }) => event.type === "HOVER_DAY",
             ({ event }) => event.type === "KEY_ESCAPE",
           ],
-          "keyboard navigation crosses months and selects": [
+          "keyboard navigation and outside-day click cross months while preserving focus": [
             ({ event }) => event.type === "KEY_NAV",
             ({ event }) => event.type === "KEY_SELECT",
-            ({ event }) => event.type === "CLICK_NEXT",
+            ({ event }) => event.type === "CLICK_OUTSIDE_NEXT",
             ({ event }) => event.type === "CLICK_PREV",
+            ({ event }) => event.type === "CLICK_NEXT",
           ],
           "disabled and readonly block selection": [
             ({ event }) => event.type === "TOGGLE_DISABLED",

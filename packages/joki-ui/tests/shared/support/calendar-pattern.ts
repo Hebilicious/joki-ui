@@ -223,20 +223,22 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
 
   const isReadonly = gridsOf(run).some((grid) => grid.getAttribute("aria-readonly") === "true");
   if (!isReadonly) {
-    const current = activeGridCell(run);
-    if (current && !isDisabled(current)) {
-      if (current.getAttribute("aria-selected") === "true") {
-        await run.press(nextDay);
-      }
-      const target = activeGridCell(run);
-      if (target && !isDisabled(target) && target.getAttribute("aria-selected") !== "true") {
-        await run.press("Enter");
-        const afterSelect = activeGridCell(run);
-        if (!afterSelect || afterSelect.getAttribute("aria-selected") !== "true") {
-          run.problem(
-            target,
-            'Enter on an enabled day did not set aria-selected="true" (APG date picker dialog).',
-          );
+    for (const selectKey of ["Enter", "Space"] as const) {
+      const current = activeGridCell(run);
+      if (current && !isDisabled(current)) {
+        if (current.getAttribute("aria-selected") === "true") {
+          await run.press(nextDay);
+        }
+        const target = activeGridCell(run);
+        if (target && !isDisabled(target) && target.getAttribute("aria-selected") !== "true") {
+          await run.press(selectKey);
+          const afterSelect = activeGridCell(run);
+          if (!afterSelect || afterSelect.getAttribute("aria-selected") !== "true") {
+            run.problem(
+              target,
+              `${selectKey} on an enabled day did not set aria-selected="true" (APG date picker dialog).`,
+            );
+          }
         }
       }
     }

@@ -1,21 +1,5 @@
 import { setup, types } from "xstate";
-import {
-  addDays,
-  addMonthsTo,
-  clampDate,
-  monthOf,
-  weekday,
-  type ISODate,
-  type ISOMonth,
-} from "../../src/shared/date/index.ts";
-import {
-  moveDate,
-  pressRange,
-  rangeTo,
-  visibleRange,
-  type CalendarMode,
-  type CalendarValue,
-} from "../../src/calendar/calendar-model.ts";
+import type { CalendarMode, CalendarValue, ISODate, ISOMonth } from "../../src/index.ts";
 
 export const MODEL_MIN: ISODate = "2026-09-25";
 export const MODEL_MAX: ISODate = "2026-11-10";
@@ -58,6 +42,7 @@ export interface CalendarModelContext {
   readonly value: CalendarValue;
   readonly month: ISOMonth;
   readonly focused: ISODate | null;
+  readonly gridHasFocus: boolean;
   readonly anchor: ISODate | null;
   readonly hover: ISODate | null;
   readonly disabled: boolean;
@@ -68,9 +53,86 @@ export interface CalendarModelContext {
   readonly weekendUnavailable: boolean;
 }
 
+// Independent oracle date arithmetic via standard JS Date.UTC (never imports production calendar/date code).
+function parseUtc(iso: ISODate): Date {
+  const [y = 2026, m = 1, d = 1] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+function formatUtc(date: Date): ISODate {
+  const y = String(date.getUTCFullYear()).padStart(4, "0");
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function oracleAddDays(iso: ISODate, delta: number): ISODate {
+  const d = parseUtc(iso);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return formatUtc(d);
+}
+
+function oracleAddMonths(iso: ISODate, delta: number): ISODate {
+  const [y = 2026, m = 1, day = 1] = iso.split("-").map(Number);
+  const total = y * 12 + (m - 1) + delta;
+  const nextY = Math.floor(total / 12);
+  const nextM = total - nextY * 12 + 1;
+  const maxDay = new Date(Date.UTC(nextY, nextM, 0)).getUTCDate();
+  return `${String(nextY).padStart(4, "0")}-${String(nextM).padStart(2, "0")}-${String(Math.min(day, maxDay)).padStart(2, "0")}`;
+}
+
+function oracleMonthStart(month: ISOMonth): ISODate {
+  return `${month}-01`;
+}
+
+function oracleMonthEnd(month: ISOMonth): ISODate {
+  const [y = 2026, m = 1] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${month}-${String(lastDay).padStart(2, "0")}`;
+}
+
+function oracleAddMonthStr(month: ISOMonth, delta: number): ISOMonth {
+  return oracleAddMonths(`${month}-01`, delta).slice(0, 7);
+}
+
+function oracleWeekday(iso: ISODate): number {
+  return parseUtc(iso).getUTCDay();
+}
+
+function oracleDaysBetween(a: ISODate, b: ISODate): number {
+  return Math.round((parseUtc(b).getTime() - parseUtc(a).getTime()) / 86_400_000);
+}
+
+function oracleClamp(iso: ISODate): ISODate {
+  if (iso < MODEL_MIN) return MODEL_MIN;
+  if (iso > MODEL_MAX) return MODEL_MAX;
+  return iso;
+}
+
+function oracleMoveKey(key: ModelNavKey, from: ISODate): ISODate {
+  switch (key) {
+    case "ArrowLeft":
+      return oracleClamp(oracleAddDays(from, -1));
+    case "ArrowRight":
+      return oracleClamp(oracleAddDays(from, 1));
+    case "ArrowUp":
+      return oracleClamp(oracleAddDays(from, -7));
+    case "ArrowDown":
+      return oracleClamp(oracleAddDays(from, 7));
+    case "Home":
+      return oracleClamp(oracleAddDays(from, -oracleWeekday(from)));
+    case "End":
+      return oracleClamp(oracleAddDays(from, 6 - oracleWeekday(from)));
+    case "PageUp":
+      return oracleClamp(oracleAddMonths(from, -1));
+    case "PageDown":
+      return oracleClamp(oracleAddMonths(from, 1));
+  }
+}
+
 function isUnavailable(ctx: CalendarModelContext, date: ISODate): boolean {
   if (!ctx.weekendUnavailable) return false;
-  const day = weekday(date);
+  const day = oracleWeekday(date);
   return day === 0 || day === 6;
 }
 
@@ -82,29 +144,40 @@ function isBlocked(ctx: CalendarModelContext, date: ISODate): boolean {
   return isOutOfBounds(date) || isUnavailable(ctx, date);
 }
 
-function rangeRulesOf(ctx: CalendarModelContext) {
-  return {
-    minDays: ctx.minDays,
-    maxDays: ctx.maxDays,
-    allowUnavailable: false,
-    isUnavailable: (date: ISODate) => isUnavailable(ctx, date),
-  };
+function oracleRangeTo(
+  ctx: CalendarModelContext,
+  anchor: ISODate,
+  target: ISODate,
+): [ISODate, ISODate] | null {
+  const [start, end]: [ISODate, ISODate] = target < anchor ? [target, anchor] : [anchor, target];
+  const span = oracleDaysBetween(start, end);
+  const length = span + 1;
+  if (ctx.minDays !== undefined && length < ctx.minDays) return null;
+  if (ctx.maxDays !== undefined && length > ctx.maxDays) return null;
+  for (let i = 0; i <= span; i += 1) {
+    if (isUnavailable(ctx, oracleAddDays(start, i))) return null;
+  }
+  return [start, end];
+}
+
+export function modelFirstOutsideNext(month: ISOMonth): ISODate | null {
+  const end = oracleMonthEnd(month);
+  return oracleWeekday(end) === 6 ? null : oracleAddDays(end, 1);
 }
 
 export function modelPreferredDate(ctx: CalendarModelContext): ISODate {
-  const { start, end } = visibleRange(ctx.month, 1);
+  const start = oracleMonthStart(ctx.month);
+  const end = oracleMonthEnd(ctx.month);
   const shows = (date: ISODate) => date >= start && date <= end && !isBlocked(ctx, date);
   const selected =
-    typeof ctx.value === "string"
-      ? [ctx.value]
-      : Array.isArray(ctx.value)
-        ? ctx.value
-        : [];
+    typeof ctx.value === "string" ? [ctx.value] : Array.isArray(ctx.value) ? ctx.value : [];
   const fromSelection = selected.find(shows);
   if (fromSelection !== undefined) return fromSelection;
   if (shows(MODEL_TODAY)) return MODEL_TODAY;
-  const first = clampDate(start, MODEL_MIN, MODEL_MAX);
-  for (let day = first; day <= end; day = addDays(day, 1)) {
+  const first = oracleClamp(start);
+  const span = oracleDaysBetween(first, end);
+  for (let i = 0; i <= span; i += 1) {
+    const day = oracleAddDays(first, i);
     if (!isBlocked(ctx, day)) return day;
   }
   return first;
@@ -112,7 +185,8 @@ export function modelPreferredDate(ctx: CalendarModelContext): ISODate {
 
 export function modelTabStop(ctx: CalendarModelContext): ISODate | null {
   if (ctx.disabled) return null;
-  const { start, end } = visibleRange(ctx.month, 1);
+  const start = oracleMonthStart(ctx.month);
+  const end = oracleMonthEnd(ctx.month);
   if (ctx.focused !== null && ctx.focused >= start && ctx.focused <= end && !isOutOfBounds(ctx.focused)) {
     return ctx.focused;
   }
@@ -120,20 +194,22 @@ export function modelTabStop(ctx: CalendarModelContext): ISODate | null {
 }
 
 export function modelShownSelected(ctx: CalendarModelContext): ISODate[] {
-  const { start, end } = visibleRange(ctx.month, 1);
+  const start = oracleMonthStart(ctx.month);
+  const end = oracleMonthEnd(ctx.month);
   const inMonth = (date: ISODate) => date >= start && date <= end;
   if (ctx.mode === "range") {
     let range: readonly [ISODate, ISODate] | null = null;
     if (ctx.anchor !== null) {
-      const preview =
-        ctx.hover === null ? null : rangeTo(ctx.anchor, ctx.hover, rangeRulesOf(ctx));
+      const preview = ctx.hover === null ? null : oracleRangeTo(ctx, ctx.anchor, ctx.hover);
       range = preview ?? [ctx.anchor, ctx.anchor];
     } else if (Array.isArray(ctx.value) && ctx.value.length === 2) {
       range = [ctx.value[0]!, ctx.value[1]!];
     }
     if (range === null) return [];
+    const span = oracleDaysBetween(range[0], range[1]);
     const result: ISODate[] = [];
-    for (let day = range[0]; day <= range[1]; day = addDays(day, 1)) {
+    for (let i = 0; i <= span; i += 1) {
+      const day = oracleAddDays(range[0], i);
       if (inMonth(day)) result.push(day);
     }
     return result;
@@ -154,13 +230,13 @@ function applyPick(ctx: CalendarModelContext, date: ISODate): CalendarModelConte
     return { ...ctx, value: next };
   }
   if (ctx.mode === "range") {
-    const pressed = pressRange(ctx.anchor, date, rangeRulesOf(ctx));
-    return {
-      ...ctx,
-      anchor: pressed.anchor,
-      hover: pressed.anchor === null ? null : date,
-      value: pressed.value ?? ctx.value,
-    };
+    if (ctx.anchor === null) {
+      return { ...ctx, anchor: date, hover: date };
+    }
+    const completed = oracleRangeTo(ctx, ctx.anchor, date);
+    return completed !== null
+      ? { ...ctx, anchor: null, hover: null, value: completed }
+      : { ...ctx, hover: date };
   }
   if (ctx.deselectable && ctx.value === date) {
     return { ...ctx, value: null };
@@ -179,6 +255,7 @@ export const calendarModel = setup({
     context: types<CalendarModelContext>(),
     events: {
       CLICK_DAY: types<{ readonly date: ISODate }>(),
+      CLICK_OUTSIDE_NEXT: types<{}>(),
       HOVER_DAY: types<{ readonly date: ISODate }>(),
       KEY_NAV: types<{ readonly key: ModelNavKey }>(),
       KEY_SELECT: types<{ readonly key: "Enter" | " " }>(),
@@ -197,6 +274,7 @@ export const calendarModel = setup({
     value: input.mode === "multiple" ? [] : null,
     month: MODEL_INITIAL_MONTH,
     focused: null,
+    gridHasFocus: false,
     anchor: null,
     hover: null,
     disabled: false,
@@ -209,18 +287,34 @@ export const calendarModel = setup({
   on: {
     CLICK_DAY: ({ context, event }) => {
       if (context.disabled) return {};
-      const { start, end } = visibleRange(context.month, 1);
-      const outside = event.date < start || event.date > end;
-      if (outside) return {};
+      const start = oracleMonthStart(context.month);
+      const end = oracleMonthEnd(context.month);
+      if (event.date < start || event.date > end) return {};
       let next = applyPick(context, event.date);
       if (!isOutOfBounds(event.date)) {
-        next = { ...next, focused: event.date };
+        next = { ...next, focused: event.date, gridHasFocus: true };
+      }
+      return { target: stateTarget(next), context: next };
+    },
+    CLICK_OUTSIDE_NEXT: ({ context }) => {
+      if (context.disabled) return {};
+      const target = modelFirstOutsideNext(context.month);
+      if (target === null) return {};
+      let next = applyPick(context, target);
+      if (!isOutOfBounds(target)) {
+        next = {
+          ...next,
+          month: target.slice(0, 7),
+          focused: target,
+          gridHasFocus: true,
+        };
       }
       return { target: stateTarget(next), context: next };
     },
     HOVER_DAY: ({ context, event }) => {
       if (context.disabled || context.anchor === null) return {};
-      const { start, end } = visibleRange(context.month, 1);
+      const start = oracleMonthStart(context.month);
+      const end = oracleMonthEnd(context.month);
       if (event.date < start || event.date > end) return {};
       return { context: { ...context, hover: event.date } };
     },
@@ -228,18 +322,12 @@ export const calendarModel = setup({
       if (context.disabled) return {};
       const from = modelTabStop(context);
       if (from === null) return {};
-      const to = moveDate({ key: event.key }, from, {
-        rtl: false,
-        weekStartsOn: 0,
-        min: MODEL_MIN,
-        max: MODEL_MAX,
-      });
-      if (to === undefined) return {};
-      const nextMonth = monthOf(to);
+      const to = oracleMoveKey(event.key, from);
       const next: CalendarModelContext = {
         ...context,
         focused: to,
-        month: nextMonth,
+        gridHasFocus: true,
+        month: to.slice(0, 7),
         hover: context.anchor !== null && to !== from ? to : context.hover,
       };
       return { target: stateTarget(next), context: next };
@@ -248,28 +336,54 @@ export const calendarModel = setup({
       if (context.disabled) return {};
       const current = modelTabStop(context);
       if (current === null) return {};
-      const next = applyPick({ ...context, focused: current }, current);
+      const next = applyPick({ ...context, focused: current, gridHasFocus: true }, current);
       return { target: stateTarget(next), context: next };
     },
     KEY_ESCAPE: ({ context }) => {
-      if (context.disabled || context.anchor === null) return {};
-      const next: CalendarModelContext = { ...context, anchor: null, hover: null };
+      if (context.disabled) return {};
+      const current = modelTabStop(context);
+      if (current === null) return {};
+      if (context.anchor === null) {
+        return { context: { ...context, focused: current, gridHasFocus: true } };
+      }
+      const next: CalendarModelContext = {
+        ...context,
+        focused: current,
+        gridHasFocus: true,
+        anchor: null,
+        hover: null,
+      };
       return { target: stateTarget(next), context: next };
     },
     CLICK_NEXT: ({ context }) => {
-      if (context.disabled || monthOf(MODEL_MAX) <= context.month) return {};
-      const nextMonth = addMonthsTo(context.month, 1);
-      const next: CalendarModelContext = { ...context, month: nextMonth, focused: null };
+      if (context.disabled || MODEL_MAX.slice(0, 7) <= context.month) return {};
+      const nextMonth = oracleAddMonthStr(context.month, 1);
+      const next: CalendarModelContext = {
+        ...context,
+        month: nextMonth,
+        focused: null,
+        gridHasFocus: false,
+      };
       return { target: stateTarget(next), context: next };
     },
     CLICK_PREV: ({ context }) => {
-      if (context.disabled || monthOf(MODEL_MIN) >= context.month) return {};
-      const nextMonth = addMonthsTo(context.month, -1);
-      const next: CalendarModelContext = { ...context, month: nextMonth, focused: null };
+      if (context.disabled || MODEL_MIN.slice(0, 7) >= context.month) return {};
+      const nextMonth = oracleAddMonthStr(context.month, -1);
+      const next: CalendarModelContext = {
+        ...context,
+        month: nextMonth,
+        focused: null,
+        gridHasFocus: false,
+      };
       return { target: stateTarget(next), context: next };
     },
     TOGGLE_DISABLED: ({ context }) => {
-      const next: CalendarModelContext = { ...context, disabled: !context.disabled };
+      const disabled = !context.disabled;
+      const next: CalendarModelContext = {
+        ...context,
+        disabled,
+        gridHasFocus: disabled ? false : context.gridHasFocus,
+      };
       return { target: stateTarget(next), context: next };
     },
     TOGGLE_READONLY: ({ context }) => {

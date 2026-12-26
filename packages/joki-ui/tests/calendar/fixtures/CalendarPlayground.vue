@@ -56,6 +56,7 @@ const props = withDefaults(
     readonly cancelMonth?: boolean;
     readonly cancelFocus?: boolean;
     readonly cancelAnchor?: boolean;
+    readonly delayMonthMs?: number | undefined;
   }>(),
   {
     mode: "single",
@@ -87,6 +88,7 @@ const props = withDefaults(
     cancelMonth: false,
     cancelFocus: false,
     cancelAnchor: false,
+    delayMonthMs: undefined,
   },
 );
 
@@ -138,7 +140,13 @@ function onMonthChange(
   }
   status.value = formatAction("month", next, details.reason);
   if (props.controlled) {
-    controlledMonth.value = next;
+    if (props.delayMonthMs !== undefined) {
+      window.setTimeout(() => {
+        controlledMonth.value = next;
+      }, props.delayMonthMs);
+    } else {
+      controlledMonth.value = next;
+    }
   }
 }
 
@@ -163,6 +171,15 @@ function onAnchorChange(
 function jumpToFuture(): void {
   controller.focus("2027-01-15");
 }
+
+function replaceControlledRange(): void {
+  controlledValue.value = ["2026-10-02", "2026-10-04"];
+}
+
+defineExpose({
+  controller,
+  replaceControlledRange,
+});
 </script>
 
 <template>

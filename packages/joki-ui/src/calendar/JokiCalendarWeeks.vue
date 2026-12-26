@@ -25,8 +25,15 @@ useFamily(CALENDAR, "JokiCalendarWeeks", "JokiCalendar");
 
 <template>
   <component :is="props.as" v-bind="attrs">
-    <tr v-for="week in grid.state.value.weeks" :key="week[0]!.date" role="row">
-      <template v-for="cell in week" :key="`${grid.state.value.month}-${cell.date}`">
+    <tr
+      v-for="(week, weekIndex) in grid.state.value.weeks"
+      :key="`${grid.state.value.month}-${weekIndex}-${week[0]!.date}`"
+      role="row"
+    >
+      <template
+        v-for="(cell, cellIndex) in week"
+        :key="`${grid.state.value.month}-${weekIndex}-${cellIndex}-${cell.date}`"
+      >
         <td v-if="cell.hidden" />
         <slot v-else :cell="cell">
           <JokiCalendarDay :value="cell.date" />

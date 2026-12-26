@@ -47,6 +47,8 @@ const bindings = computed(() => {
       const target = event.currentTarget;
       if (target instanceof HTMLSelectElement) {
         calendar.selectChange("month", Number(target.value), event);
+        const expected = String(state.value.value);
+        if (target.value !== expected) target.value = expected;
       }
     },
   };

@@ -17,6 +17,7 @@ export const calendarMachine = setup({
       START_RANGE: types<{ readonly anchor: ISODate }>(),
       HOVER_DAY: types<{ readonly date: ISODate }>(),
       CLEAR_RANGE: types<{}>(),
+      SYNC_VALUE: types<{}>(),
       NAVIGATE_TO: types<{ readonly date: ISODate }>(),
       FOCUS_LANDED: types<{ readonly date: ISODate }>(),
       FOCUS_SETTLED: types<{ readonly date: ISODate }>(),
@@ -48,6 +49,7 @@ export const calendarMachine = setup({
             }),
             HOVER_DAY: () => ({}),
             CLEAR_RANGE: () => ({}),
+            SYNC_VALUE: () => ({}),
           },
         },
         pickingRange: {
@@ -58,6 +60,10 @@ export const calendarMachine = setup({
             HOVER_DAY: ({ context, event }) =>
               context.hover === event.date ? {} : { context: { ...context, hover: event.date } },
             CLEAR_RANGE: ({ context }) => ({
+              target: "idle",
+              context: { ...context, anchor: null, hover: null },
+            }),
+            SYNC_VALUE: ({ context }) => ({
               target: "idle",
               context: { ...context, anchor: null, hover: null },
             }),

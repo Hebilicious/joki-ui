@@ -21,6 +21,7 @@ import {
   addMonthsTo,
   clampDate,
   dateFormatter,
+  daysBetween,
   firstDayOfWeek,
   formatDate,
   formatDateRange,
@@ -141,7 +142,7 @@ export interface UseCalendarCoreReturn<
     date: ISODate,
     reason: MonthReason | CalendarMonthChangeReason,
     event?: Event,
-  ) => void;
+  ) => boolean;
 }
 
 function dateOrNull(value: unknown): ISODate | null {
@@ -288,6 +289,23 @@ export function useCalendarCore<
     }
   });
 
+  watch(
+    () => {
+      const controlled = options.modelValue();
+      return controlled === undefined ? undefined : normalizeValue(mode.value, controlled);
+    },
+    (next, prev) => {
+      if (
+        next !== undefined &&
+        prev !== undefined &&
+        !sameCalendarValue(next, prev) &&
+        snapshot.value.context.anchor !== null
+      ) {
+        send({ type: "SYNC_VALUE" });
+      }
+    },
+  );
+
   onMounted(() => {
     if (options.today() === undefined) {
       mountedToday.value = todayDate(options.timeZone());
@@ -371,7 +389,9 @@ export function useCalendarCore<
     const currentToday = today.value;
     if (currentToday !== null && shows(currentToday)) return currentToday;
     const first = clampDate(start, min.value, max.value);
-    for (let day = first; day <= end; day = addDays(day, 1)) {
+    const span = daysBetween(first, end);
+    for (let offset = 0; offset <= span; offset += 1) {
+      const day = addDays(first, offset);
       if (!isBlockedDate(day)) return day;
     }
     return first;
@@ -504,11 +524,10 @@ export function useCalendarCore<
     return true;
   }
 
-  function reveal(date: ISODate, reason: FullMonthReason, event?: Event): void {
+  function reveal(date: ISODate, reason: FullMonthReason, event?: Event): boolean {
     const first = monthToShow(date, month.value, months.value, pageBy.value);
-    if (first !== month.value) {
-      commitMonth(first, reason, event);
-    }
+    if (first === month.value) return true;
+    return commitMonth(first, reason, event);
   }
 
   function stepState(direction: -1 | 1): CalendarStepState {
@@ -809,9 +828,10 @@ export function useCalendarCore<
     send({ type: "CLEAR_REFUSED" });
     pick(date, event);
     if (outside && !outOfBounds && requestFocusChange(date, "item-press", event)) {
-      send({ type: "NAVIGATE_TO", date });
-      reveal(date, "item-press", event);
-      tryFocusDateElement(date);
+      if (reveal(date, "item-press", event)) {
+        send({ type: "NAVIGATE_TO", date });
+        tryFocusDateElement(date);
+      }
     }
   }
 
@@ -848,8 +868,8 @@ export function useCalendarCore<
     event.preventDefault();
     if (to === from) return;
     if (!requestFocusChange(to, "list-navigation", event)) return;
+    if (!reveal(to, "list-navigation", event)) return;
     send({ type: "NAVIGATE_TO", date: to });
-    reveal(to, "list-navigation", event);
     if (snapshot.value.context.anchor !== null) {
       send({ type: "HOVER_DAY", date: to });
     }
@@ -866,8 +886,8 @@ export function useCalendarCore<
     if (!isISODate(target)) return;
     const clamped = clampDate(target, min.value, max.value);
     if (!requestFocusChange(clamped, "imperative")) return;
+    if (!reveal(clamped, "imperative")) return;
     send({ type: "NAVIGATE_TO", date: clamped });
-    reveal(clamped, "imperative");
     tryFocusDateElement(clamped);
   }
 
@@ -910,10 +930,7 @@ export function useCalendarCore<
       () => options.controller?.(),
       (controller, _, onCleanup) => {
         if (controller === undefined) return;
-        const detach = attachCalendarController(
-          controller,
-          publicApi as unknown as CalendarPublicApi,
-        );
+        const detach = attachCalendarController(controller, publicApi);
         onCleanup(detach);
       },
       { immediate: true },
@@ -925,7 +942,7 @@ export function useCalendarCore<
   });
 
   const family: CalendarFamily = {
-    ...(publicApi as unknown as CalendarPublicApi),
+    ...publicApi,
     id,
     state,
     months,

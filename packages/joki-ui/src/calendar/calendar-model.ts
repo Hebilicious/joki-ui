@@ -130,12 +130,13 @@ export function sameCalendarValue(a: CalendarValue, b: CalendarValue): boolean {
 }
 
 export function isAllowedRange(start: ISODate, end: ISODate, rules: RangeRules): boolean {
-  const length = daysBetween(start, end) + 1;
+  const span = daysBetween(start, end);
+  const length = span + 1;
   if (rules.minDays !== undefined && length < rules.minDays) return false;
   if (rules.maxDays !== undefined && length > rules.maxDays) return false;
   if (rules.allowUnavailable) return true;
-  for (let date = start; date <= end; date = addDays(date, 1)) {
-    if (rules.isUnavailable(date)) return false;
+  for (let offset = 0; offset <= span; offset += 1) {
+    if (rules.isUnavailable(addDays(start, offset))) return false;
   }
   return true;
 }
