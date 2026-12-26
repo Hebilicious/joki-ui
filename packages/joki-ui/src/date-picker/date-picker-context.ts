@@ -5,7 +5,6 @@
 
 import { shallowRef, type ComputedRef, type InjectionKey } from "vue";
 import type {
-  CalendarChangeDetails,
   CalendarChangeOptions,
   CalendarMonthChangeReason,
 } from "../calendar/calendar-context.js";
@@ -25,7 +24,6 @@ export type DatePickerValueChangeReason =
   | "preset-press"
   | "clear-press"
   | "reset"
-  | "restore"
   | "imperative";
 
 export type DatePickerMonthChangeReason =
@@ -39,7 +37,6 @@ export type DatePickerOpenChangeReason =
   | "preset-press"
   | "outside-press"
   | "escape-key"
-  | "focus-out"
   | "imperative";
 
 export type DatePickerDismissReason = "escape-key" | "outside-press";
@@ -56,12 +53,6 @@ export interface DatePickerState {
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly invalid: boolean;
-}
-
-export interface DatePickerInputState {
-  readonly invalid: boolean;
-  readonly disabled: boolean;
-  readonly readonly: boolean;
 }
 
 export interface DatePickerTriggerState {
@@ -124,7 +115,6 @@ export interface DatePickerFamily {
   readonly clearState: ComputedRef<DatePickerClearState>;
   readonly triggerLabel: ComputedRef<string>;
   readonly dialogLabel: ComputedRef<string>;
-  readonly inputState: (index: DatePickerSlotIndex) => DatePickerInputState;
   readonly inputAttrs: (index: DatePickerSlotIndex) => Record<string, unknown>;
   readonly presetState: (value: DatePickerValue) => DatePickerPresetState;
   readonly registerInput: (index: DatePickerSlotIndex, el: HTMLInputElement | null) => void;
@@ -215,5 +205,3 @@ export function createDatePickerController(): DatePickerController {
     focus: (date) => api.value?.focus(date),
   };
 }
-
-export type { CalendarChangeDetails, CalendarChangeOptions };

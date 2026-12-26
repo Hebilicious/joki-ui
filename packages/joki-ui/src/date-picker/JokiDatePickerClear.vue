@@ -31,7 +31,6 @@ const bindings = computed(() => {
     disabled: isButton && current.disabled ? "" : undefined,
     "aria-disabled": !isButton && current.disabled ? "true" : undefined,
     "data-state": current.empty ? "empty" : "filled",
-    "data-empty": current.empty ? "" : undefined,
     "data-disabled": current.disabled ? "" : undefined,
     onClick: (event: MouseEvent) => {
       if (current.disabled) {

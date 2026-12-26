@@ -13,16 +13,13 @@ import {
   JokiDatePickerPreset,
   JokiDatePickerTrigger,
   type CalendarChangeDetails,
-  type DateMatchers,
   type DatePickerController,
   type DatePickerDismissAttemptDetails,
   type DatePickerMode,
-  type DatePickerMonthChangeReason,
   type DatePickerOpenChangeReason,
   type DatePickerValue,
   type DatePickerValueChangeReason,
   type ISODate,
-  type ISOMonth,
 } from "../../../src/index.ts";
 
 const props = withDefaults(
@@ -31,59 +28,39 @@ const props = withDefaults(
     readonly initialValue?: DatePickerValue | undefined;
     readonly controlled?: boolean;
     readonly controlledOpen?: boolean;
-    readonly defaultOpen?: boolean;
-    readonly defaultMonth?: ISOMonth | undefined;
     readonly today?: ISODate;
     readonly min?: ISODate | undefined;
     readonly max?: ISODate | undefined;
-    readonly unavailable?: DateMatchers | undefined;
     readonly closeOnSelect?: boolean;
     readonly dismissible?: boolean;
     readonly keepMounted?: boolean;
     readonly required?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
     readonly lang?: string | undefined;
-    readonly name?: string;
-    readonly startName?: string;
-    readonly endName?: string;
     readonly presetValue?: DatePickerValue;
     readonly presetLabel?: string;
     readonly controller?: DatePickerController | undefined;
-    readonly cancelValueChange?: boolean;
-    readonly cancelOpenChange?: boolean;
   }>(),
   {
     mode: "single",
     initialValue: undefined,
     controlled: false,
     controlledOpen: false,
-    defaultOpen: false,
-    defaultMonth: undefined,
     today: "2026-10-16",
     min: undefined,
     max: undefined,
-    unavailable: undefined,
     closeOnSelect: true,
     dismissible: true,
     keepMounted: false,
     required: false,
-    disabled: false,
-    readonly: false,
     lang: undefined,
-    name: "dueDate",
-    startName: "start",
-    endName: "end",
     presetValue: "2026-12-25",
     presetLabel: "Christmas 2026",
     controller: undefined,
-    cancelValueChange: false,
-    cancelOpenChange: false,
   },
 );
 
 const modelValue = ref<DatePickerValue>(props.initialValue ?? null);
-const openModel = ref<boolean>(props.defaultOpen);
+const openModel = ref<boolean>(false);
 const status = ref("");
 const submitted = ref("");
 const dismissLog = ref<string[]>([]);
@@ -97,28 +74,13 @@ function onValueChange(
   next: DatePickerValue,
   details: CalendarChangeDetails<DatePickerValueChangeReason>,
 ) {
-  if (props.cancelValueChange) {
-    details.cancel();
-    return;
-  }
   status.value = formatAction("value", next, details.reason);
-}
-
-function onMonthChange(
-  next: ISOMonth,
-  details: CalendarChangeDetails<DatePickerMonthChangeReason>,
-) {
-  status.value = formatAction("month", next, details.reason);
 }
 
 function onOpenChange(
   next: boolean,
   details: CalendarChangeDetails<DatePickerOpenChangeReason>,
 ) {
-  if (props.cancelOpenChange) {
-    details.cancel();
-    return;
-  }
   status.value = formatAction("open", next, details.reason);
 }
 
@@ -146,25 +108,19 @@ function onSubmit(event: Event) {
         :model-value="props.controlled ? modelValue : undefined"
         :default-value="props.controlled ? undefined : props.initialValue"
         :open="props.controlledOpen ? openModel : undefined"
-        :default-open="props.controlledOpen ? undefined : props.defaultOpen"
-        :default-month="props.defaultMonth"
         :today="props.today"
         :min="props.min"
         :max="props.max"
-        :unavailable="props.unavailable"
         :close-on-select="props.closeOnSelect"
         :dismissible="props.dismissible"
         :required="props.required"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :name="props.mode === 'single' ? props.name : undefined"
-        :start-name="props.mode === 'range' ? props.startName : undefined"
-        :end-name="props.mode === 'range' ? props.endName : undefined"
+        :name="props.mode === 'single' ? 'dueDate' : undefined"
+        :start-name="props.mode === 'range' ? 'start' : undefined"
+        :end-name="props.mode === 'range' ? 'end' : undefined"
         :controller="props.controller"
         @update:model-value="(v) => (modelValue = v)"
         @update:open="(o) => (openModel = o)"
         @value-change="onValueChange"
-        @month-change="onMonthChange"
         @open-change="onOpenChange"
         @open-change-complete="onOpenChangeComplete"
         @dismiss-attempt="onDismissAttempt"

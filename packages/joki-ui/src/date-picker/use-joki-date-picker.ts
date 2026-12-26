@@ -51,7 +51,6 @@ import {
   type DatePickerDismissReason,
   type DatePickerFamily,
   type DatePickerHintState,
-  type DatePickerInputState,
   type DatePickerMode,
   type DatePickerMonthChangeReason,
   type DatePickerOpenChangeReason,
@@ -137,23 +136,6 @@ export interface UseJokiDatePickerReturn extends DatePickerPublicApi {
   readonly rootAttrs: ComputedRef<Record<string, string | undefined>>;
   readonly startHiddenAttrs: ComputedRef<Record<string, string | undefined> | null>;
   readonly endHiddenAttrs: ComputedRef<Record<string, string | undefined> | null>;
-}
-
-function makeDetails<Reason extends string>(
-  reason: Reason,
-  event?: Event,
-): CalendarChangeDetails<Reason> {
-  let isCanceled = false;
-  return {
-    reason,
-    event,
-    cancel() {
-      isCanceled = true;
-    },
-    get canceled() {
-      return isCanceled;
-    },
-  };
 }
 
 function asDatePickerValue(mode: DatePickerMode, raw: CalendarValue): DatePickerValue {
@@ -491,22 +473,14 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     }
 
     const locale = calendar.locale.value;
-    const nextStartDraft =
-      start !== null && start !== undefined
-        ? shortDate(start, locale)
-        : start === null
+    const draftFor = (slot: DatePickerSlotIndex, parsedEnd: ISODate | null | undefined) =>
+      parsedEnd !== null && parsedEnd !== undefined
+        ? shortDate(parsedEnd, locale)
+        : parsedEnd === null
           ? ""
-          : otherIndex === 0
-            ? otherDraft
-            : slotDraft(0);
-    const nextEndDraft =
-      end !== null && end !== undefined
-        ? shortDate(end, locale)
-        : end === null
-          ? ""
-          : otherIndex === 1
-            ? otherDraft
-            : slotDraft(1);
+          : slotDraft(slot);
+    const nextStartDraft = draftFor(0, start);
+    const nextEndDraft = draftFor(1, end);
     const otherStillInvalid = otherValidDate === undefined;
     const partialAnchor = start !== null && start !== undefined ? start : null;
 
@@ -593,7 +567,17 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   ): boolean {
     if (next === isOpen.value) return false;
     if (next && disabled.value) return false;
-    const details = makeDetails(reason, event);
+    let canceled = false;
+    const details: CalendarChangeDetails<DatePickerOpenChangeReason> = {
+      reason,
+      event,
+      cancel() {
+        canceled = true;
+      },
+      get canceled() {
+        return canceled;
+      },
+    };
     options.onOpenChange(next, details);
     if (details.canceled) return false;
     if (!next) {
@@ -700,7 +684,6 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
       const shouldRestore =
         wasOpen &&
         closeReason !== "outside-press" &&
-        closeReason !== "focus-out" &&
         panel !== null &&
         panel.contains(document.activeElement);
       if (shouldRestore) {
@@ -856,14 +839,6 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     };
   });
 
-  function inputState(index: DatePickerSlotIndex): DatePickerInputState {
-    return {
-      invalid: isSlotInvalid(index),
-      disabled: disabled.value,
-      readonly: readonly.value,
-    };
-  }
-
   function inputAttrs(index: DatePickerSlotIndex): Record<string, unknown> {
     const invalid = isSlotInvalid(index);
     return {
@@ -970,7 +945,6 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     clearState,
     triggerLabel,
     dialogLabel,
-    inputState,
     inputAttrs,
     presetState,
     registerInput,

@@ -10,6 +10,18 @@ export interface DatePickerSlotContext {
   readonly awaitingNull: boolean;
 }
 
+function syncDraftValue(context: DatePickerSlotContext, valueKey: string) {
+  if (context.awaitingNull && valueKey === "null") {
+    return { context: { ...context, draftFor: valueKey, awaitingNull: false } };
+  }
+  return context.draftFor !== valueKey
+    ? {
+        target: "#jokiDatePickerSlot.clean",
+        context: { draft: null, draftFor: valueKey, awaitingNull: false },
+      }
+    : {};
+}
+
 export const datePickerSlotMachine = setup({
   schemas: {
     context: types<DatePickerSlotContext>(),
@@ -35,6 +47,28 @@ export const datePickerSlotMachine = setup({
     draftFor: "",
     awaitingNull: false,
   },
+  on: {
+    COMMIT_PARTIAL: ({ event }) =>
+      event.draft === null
+        ? {
+            target: "#jokiDatePickerSlot.clean",
+            context: { draft: null, draftFor: event.valueKey, awaitingNull: event.awaitingNull },
+          }
+        : {
+            target: event.invalid ? "#jokiDatePickerSlot.invalid" : "#jokiDatePickerSlot.drafting",
+            context: {
+              draft: event.draft,
+              draftFor: event.valueKey,
+              awaitingNull: event.awaitingNull,
+            },
+          },
+    CLEAR: ({ event }) => ({
+      target: "#jokiDatePickerSlot.clean",
+      context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+    }),
+    SETTLE_PENDING: ({ context }) =>
+      context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+  },
   states: {
     clean: {
       on: {
@@ -43,32 +77,10 @@ export const datePickerSlotMachine = setup({
           context: { draft: event.text, draftFor: event.valueKey, awaitingNull: false },
         }),
         MARK_INVALID: () => ({}),
-        COMMIT_PARTIAL: ({ event }) =>
-          event.draft !== null
-            ? {
-                target: event.invalid ? "invalid" : "drafting",
-                context: {
-                  draft: event.draft,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              }
-            : {
-                context: {
-                  draft: null,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              },
-        CLEAR: ({ event }) => ({
-          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
-        }),
         SYNC_VALUE: ({ context, event }) =>
           context.draftFor === event.valueKey && !context.awaitingNull
             ? {}
             : { context: { draft: null, draftFor: event.valueKey, awaitingNull: false } },
-        SETTLE_PENDING: ({ context }) =>
-          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
       },
     },
     drafting: {
@@ -78,41 +90,7 @@ export const datePickerSlotMachine = setup({
         }),
         MARK_INVALID: ({ context, event }) =>
           context.draftFor === event.valueKey ? { target: "invalid" } : {},
-        COMMIT_PARTIAL: ({ event }) =>
-          event.draft === null
-            ? {
-                target: "clean",
-                context: {
-                  draft: null,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              }
-            : {
-                target: event.invalid ? "invalid" : "drafting",
-                context: {
-                  draft: event.draft,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              },
-        CLEAR: ({ event }) => ({
-          target: "clean",
-          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
-        }),
-        SYNC_VALUE: ({ context, event }) => {
-          if (context.awaitingNull && event.valueKey === "null") {
-            return { context: { ...context, draftFor: event.valueKey, awaitingNull: false } };
-          }
-          return context.draftFor !== event.valueKey
-            ? {
-                target: "clean",
-                context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
-              }
-            : {};
-        },
-        SETTLE_PENDING: ({ context }) =>
-          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+        SYNC_VALUE: ({ context, event }) => syncDraftValue(context, event.valueKey),
       },
     },
     invalid: {
@@ -125,41 +103,7 @@ export const datePickerSlotMachine = setup({
                 target: "drafting",
                 context: { draft: event.text, draftFor: event.valueKey, awaitingNull: false },
               },
-        COMMIT_PARTIAL: ({ event }) =>
-          event.draft === null
-            ? {
-                target: "clean",
-                context: {
-                  draft: null,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              }
-            : {
-                target: event.invalid ? "invalid" : "drafting",
-                context: {
-                  draft: event.draft,
-                  draftFor: event.valueKey,
-                  awaitingNull: event.awaitingNull,
-                },
-              },
-        CLEAR: ({ event }) => ({
-          target: "clean",
-          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
-        }),
-        SYNC_VALUE: ({ context, event }) => {
-          if (context.awaitingNull && event.valueKey === "null") {
-            return { context: { ...context, draftFor: event.valueKey, awaitingNull: false } };
-          }
-          return context.draftFor !== event.valueKey
-            ? {
-                target: "clean",
-                context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
-              }
-            : {};
-        },
-        SETTLE_PENDING: ({ context }) =>
-          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+        SYNC_VALUE: ({ context, event }) => syncDraftValue(context, event.valueKey),
       },
     },
   },

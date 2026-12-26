@@ -2,7 +2,7 @@ import { cleanup, render, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/test";
 import * as fc from "fast-check";
 import { afterEach, describe, expect, test } from "vite-plus/test";
-import { nextTick, shallowRef } from "vue";
+import { nextTick } from "vue";
 import type { DatePickerValue, ISODate } from "../../src/index.ts";
 import DatePickerPlayground from "./fixtures/DatePickerPlayground.vue";
 import {
@@ -34,7 +34,8 @@ afterEach(() => {
   cleanup();
 });
 
-function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
+function createDatePickerSut(input: DatePickerModelInput) {
+  const controlled = Boolean(input.controlled);
   return createSut(datePickerModel, {
     create: async () => {
       const presetValue: DatePickerValue =
@@ -78,19 +79,6 @@ function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
         await Promise.resolve();
         await nextTick();
       };
-
-      const hiddenStart = shallowRef<HTMLInputElement | null>(null);
-      const hiddenEnd = shallowRef<HTMLInputElement | null>(null);
-      const syncHiddens = () => {
-        hiddenStart.value = view.container.querySelector<HTMLInputElement>(
-          `input[type="hidden"][name="${input.mode === "range" ? "start" : "dueDate"}"]`,
-        );
-        hiddenEnd.value =
-          input.mode === "range"
-            ? view.container.querySelector<HTMLInputElement>('input[type="hidden"][name="end"]')
-            : null;
-      };
-      syncHiddens();
 
       return {
         events: {
@@ -206,10 +194,16 @@ function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
         },
         settle: settleFrame,
         read: (): DatePickerObservation => {
-          syncHiddens();
           const root = view.container.querySelector<HTMLElement>(".date-picker-root")!;
           const start = startInput();
           const end = endInput();
+          const hiddenStart = view.container.querySelector<HTMLInputElement>(
+            `input[type="hidden"][name="${input.mode === "range" ? "start" : "dueDate"}"]`,
+          );
+          const hiddenEnd =
+            input.mode === "range"
+              ? view.container.querySelector<HTMLInputElement>('input[type="hidden"][name="end"]')
+              : null;
           return {
             open: dialog() !== null,
             startText: start.value,
@@ -217,8 +211,8 @@ function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
             startInvalid: start.getAttribute("aria-invalid") === "true",
             endInvalid: end ? end.getAttribute("aria-invalid") === "true" : false,
             rootInvalid: root.hasAttribute("data-invalid"),
-            submittedStart: hiddenStart.value?.value ?? "",
-            submittedEnd: input.mode === "range" ? (hiddenEnd.value?.value ?? "") : null,
+            submittedStart: hiddenStart?.value ?? "",
+            submittedEnd: input.mode === "range" ? (hiddenEnd?.value ?? "") : null,
           };
         },
         dispose: async () => {
@@ -332,16 +326,14 @@ describe("JokiDatePicker model-based tests", () => {
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
-  const cases: readonly (readonly [string, DatePickerModelInput, boolean])[] = [
+  const cases: readonly (readonly [string, DatePickerModelInput])[] = [
     [
       "single mode (uncontrolled, closeOnSelect: true)",
       { mode: "single", closeOnSelect: true, defaultValue: "2026-10-16", controlled: false },
-      false,
     ],
     [
       "single mode (controlled, closeOnSelect: false)",
       { mode: "single", closeOnSelect: false, defaultValue: null, controlled: true },
-      true,
     ],
     [
       "range mode (uncontrolled, closeOnSelect: true)",
@@ -351,16 +343,14 @@ describe("JokiDatePicker model-based tests", () => {
         defaultValue: ["2026-10-12", "2026-10-15"],
         controlled: false,
       },
-      false,
     ],
     [
       "range mode (controlled, closeOnSelect: false)",
       { mode: "range", closeOnSelect: false, defaultValue: null, controlled: true },
-      true,
     ],
   ];
 
-  for (const [label, input, controlled] of cases) {
+  for (const [label, input] of cases) {
     test(`random interleavings match the model in ${label}`, async () => {
       const { coverage } = await propertyTest(datePickerModel, {
         input,
@@ -368,7 +358,7 @@ describe("JokiDatePicker model-based tests", () => {
         numRuns: 15,
         maxCommands: 14,
         events,
-        sut: createDatePickerSut(input, controlled),
+        sut: createDatePickerSut(input),
       });
 
       assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });

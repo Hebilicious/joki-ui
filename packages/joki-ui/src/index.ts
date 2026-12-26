@@ -214,7 +214,6 @@ export {
   type DatePickerDismissAttemptDetails,
   type DatePickerDismissReason,
   type DatePickerHintState,
-  type DatePickerInputState,
   type DatePickerMode,
   type DatePickerMonthChangeReason,
   type DatePickerOpenChangeReason,

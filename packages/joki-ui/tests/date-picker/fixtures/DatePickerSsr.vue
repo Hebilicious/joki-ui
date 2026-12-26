@@ -16,26 +16,18 @@ const props = withDefaults(
     readonly defaultValue?: DatePickerValue | undefined;
     readonly today?: ISODate;
     readonly required?: boolean;
-    readonly lang?: string | undefined;
-    readonly name?: string;
-    readonly startName?: string;
-    readonly endName?: string;
   }>(),
   {
     mode: "single",
     defaultValue: undefined,
     today: "2026-10-16",
     required: false,
-    lang: undefined,
-    name: "dueDate",
-    startName: "start",
-    endName: "end",
   },
 );
 </script>
 
 <template>
-  <div :lang="props.lang">
+  <div>
     <form>
       <JokiDatePicker
         class="date-picker-ssr"
@@ -43,9 +35,9 @@ const props = withDefaults(
         :default-value="props.defaultValue"
         :today="props.today"
         :required="props.required"
-        :name="props.mode === 'single' ? props.name : undefined"
-        :start-name="props.mode === 'range' ? props.startName : undefined"
-        :end-name="props.mode === 'range' ? props.endName : undefined"
+        :name="props.mode === 'single' ? 'dueDate' : undefined"
+        :start-name="props.mode === 'range' ? 'start' : undefined"
+        :end-name="props.mode === 'range' ? 'end' : undefined"
       >
         <JokiDatePickerInput :aria-label="props.mode === 'range' ? 'Start date' : 'Due date'" />
         <JokiDatePickerInput v-if="props.mode === 'range'" end aria-label="End date" />

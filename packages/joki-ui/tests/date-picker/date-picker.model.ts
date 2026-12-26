@@ -220,15 +220,38 @@ export const datePickerModel = setup({
     drafts: [null, null],
     invalid: [false, false],
   }),
+  on: {
+    TYPE_AND_COMMIT: ({ context, event }) => {
+      const index: 0 | 1 = context.mode === "range" ? event.index : 0;
+      const drafts: [string | null, string | null] = [context.drafts[0], context.drafts[1]];
+      drafts[index] = event.text;
+      return { context: applyCommit({ ...context, drafts }, index) };
+    },
+    CLICK_CLEAR: ({ context }) => ({
+      context: {
+        ...context,
+        value: null,
+        anchor: null,
+        drafts: [null, null],
+        invalid: [false, false],
+      },
+    }),
+    RESET_FORM: ({ context }) =>
+      context.controlled
+        ? {}
+        : {
+            context: {
+              ...context,
+              value: context.initialValue,
+              anchor: null,
+              drafts: [null, null],
+              invalid: [false, false],
+            },
+          },
+  },
   states: {
     closed: {
       on: {
-        TYPE_AND_COMMIT: ({ context, event }) => {
-          const index: 0 | 1 = context.mode === "range" ? event.index : 0;
-          const drafts: [string | null, string | null] = [context.drafts[0], context.drafts[1]];
-          drafts[index] = event.text;
-          return { context: applyCommit({ ...context, drafts }, index) };
-        },
         ALT_ARROW_DOWN: ({ context }) => ({
           target: "open",
           context: { ...context, open: true },
@@ -237,37 +260,10 @@ export const datePickerModel = setup({
           target: "open",
           context: { ...context, open: true },
         }),
-        CLICK_CLEAR: ({ context }) => ({
-          context: {
-            ...context,
-            value: null,
-            anchor: null,
-            drafts: [null, null],
-            invalid: [false, false],
-          },
-        }),
-        RESET_FORM: ({ context }) =>
-          context.controlled
-            ? {}
-            : {
-                context: {
-                  ...context,
-                  value: context.initialValue,
-                  anchor: null,
-                  drafts: [null, null],
-                  invalid: [false, false],
-                },
-              },
       },
     },
     open: {
       on: {
-        TYPE_AND_COMMIT: ({ context, event }) => {
-          const index: 0 | 1 = context.mode === "range" ? event.index : 0;
-          const drafts: [string | null, string | null] = [context.drafts[0], context.drafts[1]];
-          drafts[index] = event.text;
-          return { context: applyCommit({ ...context, drafts }, index) };
-        },
         TOGGLE_TRIGGER: ({ context }) => ({
           target: "closed",
           context: { ...context, open: false },
@@ -303,27 +299,6 @@ export const datePickerModel = setup({
           };
           return nextOpen ? { context: next } : { target: "closed", context: next };
         },
-        CLICK_CLEAR: ({ context }) => ({
-          context: {
-            ...context,
-            value: null,
-            anchor: null,
-            drafts: [null, null],
-            invalid: [false, false],
-          },
-        }),
-        RESET_FORM: ({ context }) =>
-          context.controlled
-            ? {}
-            : {
-                context: {
-                  ...context,
-                  value: context.initialValue,
-                  anchor: null,
-                  drafts: [null, null],
-                  invalid: [false, false],
-                },
-              },
       },
     },
   },

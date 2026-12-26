@@ -10,28 +10,16 @@ import {
   JokiFieldDescription,
   JokiFieldError,
   JokiFieldLabel,
-  type DatePickerValue,
-  type ISODate,
 } from "../../../src/index.ts";
 
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
     readonly required?: boolean;
-    readonly initialValue?: DatePickerValue | undefined;
-    readonly today?: ISODate;
-    readonly name?: string;
-    readonly label?: string;
-    readonly description?: string;
   }>(),
   {
     disabled: false,
     required: false,
-    initialValue: undefined,
-    today: "2026-10-16",
-    name: "dueDate",
-    label: "Due date",
-    description: "When the task must be finished.",
   },
 );
 
@@ -48,13 +36,12 @@ function onSubmit(event: Event) {
 <template>
   <div style="padding: 40px">
     <form @submit="onSubmit">
-      <JokiField class="field" :name="props.name" :disabled="props.disabled">
-        <JokiFieldLabel>{{ props.label }}</JokiFieldLabel>
+      <JokiField class="field" name="dueDate" :disabled="props.disabled">
+        <JokiFieldLabel>Due date</JokiFieldLabel>
         <JokiDatePicker
           v-if="mounted"
           class="date-picker"
-          :default-value="props.initialValue"
-          :today="props.today"
+          today="2026-10-16"
           :required="props.required"
         >
           <JokiDatePickerInput />
@@ -62,7 +49,7 @@ function onSubmit(event: Event) {
           <JokiDatePickerHint />
           <JokiDatePickerContent />
         </JokiDatePicker>
-        <JokiFieldDescription>{{ props.description }}</JokiFieldDescription>
+        <JokiFieldDescription>When the task must be finished.</JokiFieldDescription>
         <JokiFieldError class="field-error" />
       </JokiField>
       <button type="submit">Submit</button>
