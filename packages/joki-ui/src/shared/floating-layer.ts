@@ -11,21 +11,21 @@ type ElementBindings = Parameters<typeof mergeProps>[number];
 export function useFloatingLayer(options: {
   readonly panel: ShallowRef<HTMLElement | null>;
   readonly active: () => boolean;
-  readonly dismiss: () => void;
+  readonly dismiss: (event?: KeyboardEvent) => void;
   readonly bindings: () => ElementBindings;
 }) {
   watch(
-    options.panel,
-    (element) => {
-      if (element !== null && options.active()) promoteToTopLayer(element);
+    [options.panel, options.active],
+    ([element, isActive]) => {
+      if (element !== null && isActive) promoteToTopLayer(element);
     },
     { immediate: true, flush: "post" },
   );
   function dismissOnEscape(event: KeyboardEvent): void {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape" || !options.active()) return;
     event.preventDefault();
     event.stopPropagation();
-    options.dismiss();
+    options.dismiss(event);
   }
   return {
     bindings: () =>

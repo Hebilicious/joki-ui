@@ -35,6 +35,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
 | `JokiColorPicker` | `JokiColorPickerArea`, `JokiColorPickerAreaThumb`, `JokiColorPickerAreaCanvas`, `JokiColorPickerSlider`, `JokiColorPickerSliderThumb` | Color picker with 2D channel area, gamut-aware canvas, and channel sliders |
 | `JokiDateInput`   | `JokiDateInputSegment`                                                                                                                         | Locale-ordered segmented date/date-time spinbuttons |
+| `JokiDatePicker`  | `JokiDatePickerInput`, `JokiDatePickerTrigger`, `JokiDatePickerContent`, `JokiDatePickerHint`, `JokiDatePickerClear`, `JokiDatePickerPreset`, plus all inner `JokiCalendar*` parts | WAI-ARIA date picker dialog with locale input, range, presets |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
@@ -246,6 +247,50 @@ Multi-mode WAI-ARIA calendar grid (`role="grid"`, `columnheader`, `gridcell`) us
 - Without slot content, `JokiCalendar` renders Previous/Heading/Next and one `JokiCalendarGrid` per visible month. Compose `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, and `JokiCalendarDay` inside the default slot for custom markup.
 - Each `JokiCalendarDay` carries `data-state="selected" | "unselected"`, `data-value`, and optional `data-today`, `data-outside`, `data-disabled`, `data-unavailable`, `data-range-start`, `data-range-end`, `data-range-middle`, and `data-preview`.
 - Keyboard navigation maintains one roving tab stop across visible grids: arrow keys move by day/week (Left and Right swap in RTL), `Home`/`End` jump to week boundaries, `PageUp`/`PageDown` move by month (`Shift` by year), `Enter`/`Space` select, and `Escape` cancels an in-progress range start.
+
+### `JokiDatePicker`
+
+Locale-aware text input(s) paired with a top-layer WAI-ARIA `role="dialog"` calendar popover. Provides both the `DATE_PICKER` and `CALENDAR` contexts so every inner `JokiCalendar*` part works directly inside `JokiDatePickerContent`. Supports single and range modes, presets, clear button, format hint, native hidden ISO form submission, form reset, `JokiField` integration, `createDatePickerController()`, and pre-hydration typed text adoption.
+
+| Prop / event          | Type                                                                            | Default    | Meaning                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `mode`                | `"single" \| "range"`                                                           | `"single"` | Single ISO date (`ISODate \| null`) or inclusive date range (`[ISODate, ISODate] \| null`) |
+| `v-model`             | `DatePickerValue`                                                               |            | Controlled selected date or range                                                         |
+| `defaultValue`        | `DatePickerValue`                                                               |            | Initial selected date or range when uncontrolled                                          |
+| `v-model:month`       | `ISOMonth`                                                                      |            | Controlled first visible calendar month (`YYYY-MM`)                                       |
+| `defaultMonth`        | `ISOMonth`                                                                      |            | Initial visible calendar month when uncontrolled                                          |
+| `v-model:open`        | `boolean`                                                                       |            | Controlled dialog open state                                                              |
+| `defaultOpen`         | `boolean`                                                                       | `false`    | Initial dialog open state when uncontrolled                                               |
+| `closeOnSelect`       | `boolean`                                                                       | `true`     | Close the dialog after picking a date, completing a range, or clicking a preset           |
+| `dismissible`         | `boolean`                                                                       | `true`     | Whether Escape and outside pointerdown close the dialog (else emits `@dismiss-attempt`)   |
+| `placement`           | `PlacementOptions`                                                              | `{ side: "bottom", align: "start", offset: 4 }` | Popover anchor placement (overridable on `JokiDatePickerContent`) |
+| `min` / `max`         | `ISODate`                                                                       |            | Earliest and latest accepted/pickable dates                                               |
+| `unavailable`         | `DateMatchers`                                                                  |            | Unpickable dates (rejects both typing and calendar selection)                             |
+| `disabled` / `readonly` | `boolean`                                                                     | `false`    | Disables (also inherits `JokiField` and `<fieldset disabled>`) or makes read-only         |
+| `required`            | `boolean`                                                                       | `false`    | Marks the visible input(s) `required` for native form validation                          |
+| `name` / `startName` / `endName` / `form` | `string`                                                    |            | Form field name(s) (inherits `JokiField` `name`) and target form id for hidden ISO inputs |
+| `months` / `pageBy` / `locale` / `weekStartsOn` / `weekdayFormat` / `monthFormat` / `fixedWeeks` / `showOutsideDays` / `today` / `timeZone` / `minDays` / `maxDays` / `allowUnavailable` | same as `JokiCalendar` | same as `JokiCalendar` | Calendar display, locale, and range rules |
+| `controller`          | `DatePickerController`                                                          |            | External controller from `createDatePickerController()`                                   |
+| `as`                  | `string`                                                                        | `"div"`    | Root element rendered for the picker                                                      |
+| `@value-change`       | `(value: DatePickerValue, details: CalendarChangeDetails<DatePickerValueChangeReason>) => void` | | Cancelable value change (`"item-press" \| "input-commit" \| "preset-press" \| "clear-press" \| "reset" \| "restore" \| "imperative"`) |
+| `@month-change`       | `(month: ISOMonth, details: CalendarChangeDetails<DatePickerMonthChangeReason>) => void` | | Cancelable calendar month change |
+| `@open-change`        | `(open: boolean, details: CalendarChangeDetails<DatePickerOpenChangeReason>) => void` | | Cancelable dialog open/close change |
+| `@open-change-complete` | `(open: boolean) => void`                                                     |            | Fires after opening or after exit animations finish on close                              |
+| `@dismiss-attempt`    | `(details: DatePickerDismissAttemptDetails) => void`                            |            | Fires on Escape or outside pointerdown when `dismissible` is `false`                      |
+
+```vue
+<JokiDatePicker v-model="dueDate" name="dueDate">
+  <JokiDatePickerInput aria-label="Due date" />
+  <JokiDatePickerTrigger />
+  <JokiDatePickerHint />
+  <JokiDatePickerClear>Clear</JokiDatePickerClear>
+  <JokiDatePickerContent />
+</JokiDatePicker>
+```
+
+- Typing a date in the page's locale (with any separator, month names, or bare digits) commits on `Enter` or blur and submits ISO `YYYY-MM-DD` via hidden `<input type="hidden">` elements. Invalid or out-of-range text stays as typed, sets `aria-invalid="true"` / `data-invalid`, and sets native custom validity (preserving any caller-set custom validity once fixed).
+- `Alt+ArrowDown` in an input opens the calendar dialog; `Escape` first cancels an in-progress range anchor before closing the dialog and returning focus to the trigger.
+- Root, Trigger, and Content carry `data-state="open" | "closed"`; `JokiDatePickerClear` carries `data-state="empty" | "filled"`; `JokiDatePickerPreset` carries `data-state="selected" | "unselected"` and `aria-pressed`; `JokiDatePickerContent` carries `data-side`, `data-joki-panel`, and `--joki-*` placement variables (`keepMounted` retains the DOM node when closed).
 
 ### `JokiCarousel`
 

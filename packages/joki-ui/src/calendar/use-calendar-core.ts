@@ -136,8 +136,24 @@ export interface UseCalendarCoreReturn<
 > {
   readonly family: CalendarFamily;
   readonly rootAttrs: ComputedRef<Record<string, string | undefined>>;
+  readonly locale: ComputedRef<string>;
+  readonly today: ComputedRef<ISODate | null>;
+  readonly min: ComputedRef<ISODate | null>;
+  readonly max: ComputedRef<ISODate | null>;
+  readonly preferredDate: ComputedRef<ISODate>;
   readonly resetFocus: () => void;
   readonly clearAnchor: () => void;
+  readonly startRange: (anchor: ISODate) => void;
+  readonly forceValue: (
+    nextValue: CalendarValue,
+    reason: ValueReason | CalendarValueChangeReason,
+    event?: Event,
+  ) => boolean;
+  readonly isBlockedDate: (date: ISODate) => boolean;
+  readonly isAllowedRange: (start: ISODate, end: ISODate) => boolean;
+  readonly isPickable: (candidate: unknown) => boolean;
+  readonly getDayElement: (date: ISODate) => HTMLElement | undefined;
+  readonly syncPageLocale: (el: HTMLElement) => void;
   readonly reveal: (
     date: ISODate,
     reason: MonthReason | CalendarMonthChangeReason,
@@ -989,8 +1005,25 @@ export function useCalendarCore<
     ...publicApi,
     family,
     rootAttrs,
+    locale: effectiveLocale,
+    today,
+    min,
+    max,
+    preferredDate,
     resetFocus: () => send({ type: "RESET_FOCUS" }),
     clearAnchor: () => send({ type: "CLEAR_RANGE" }),
+    startRange: (nextAnchor: ISODate) => send({ type: "START_RANGE", anchor: nextAnchor }),
+    forceValue: commitValue,
+    isBlockedDate,
+    isAllowedRange: (start: ISODate, end: ISODate) =>
+      isAllowedRange(start, end, currentRangeRules()),
+    isPickable,
+    getDayElement: (date: ISODate) => inMonthDayElements.get(date),
+    syncPageLocale: (el: HTMLElement) => {
+      if (pageLocale.value === null) {
+        pageLocale.value = resolvePageLocale(el) ?? null;
+      }
+    },
     reveal,
   };
 }

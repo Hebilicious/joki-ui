@@ -199,6 +199,32 @@ export type {
   CommandPagesChangeDetails,
   CommandPagesChangeReason,
 } from "./command/command-pages-machine.js";
+export { default as JokiDatePicker } from "./date-picker/JokiDatePicker.vue";
+export { default as JokiDatePickerClear } from "./date-picker/JokiDatePickerClear.vue";
+export { default as JokiDatePickerContent } from "./date-picker/JokiDatePickerContent.vue";
+export { default as JokiDatePickerHint } from "./date-picker/JokiDatePickerHint.vue";
+export { default as JokiDatePickerInput } from "./date-picker/JokiDatePickerInput.vue";
+export { default as JokiDatePickerPreset } from "./date-picker/JokiDatePickerPreset.vue";
+export { default as JokiDatePickerTrigger } from "./date-picker/JokiDatePickerTrigger.vue";
+export {
+  createDatePickerController,
+  type DatePickerClearState,
+  type DatePickerContentState,
+  type DatePickerController,
+  type DatePickerDismissAttemptDetails,
+  type DatePickerDismissReason,
+  type DatePickerHintState,
+  type DatePickerInputState,
+  type DatePickerMode,
+  type DatePickerMonthChangeReason,
+  type DatePickerOpenChangeReason,
+  type DatePickerPresetState,
+  type DatePickerPublicApi,
+  type DatePickerState,
+  type DatePickerTriggerState,
+  type DatePickerValue,
+  type DatePickerValueChangeReason,
+} from "./date-picker/date-picker-context.js";
 export { default as JokiDialog } from "./dialog/JokiDialog.vue";
 export { default as JokiDialogClose } from "./dialog/JokiDialogClose.vue";
 export { default as JokiDialogContent } from "./dialog/JokiDialogContent.vue";
