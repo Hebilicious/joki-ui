@@ -412,7 +412,9 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, engine: Token
     const content =
       source !== null
         ? sliceValue(current, source.start, source.end).map((segment) =>
-            isCopy && isToken(segment) ? { ...segment, id: undefined } : segment,
+            isCopy && isToken(segment)
+              ? { ...segment, id: undefined, ...(segment.status === "pending" ? { status: undefined } : {}) }
+              : segment,
           )
         : readClipboard(event.dataTransfer);
     if (content.length === 0) return;

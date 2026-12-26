@@ -13,12 +13,17 @@ export interface TokenInputMachineInput {
   readonly onAcceptHistory: (records: readonly PendingHistoryRecord[]) => void;
 }
 
+export interface PendingTokenEntry {
+  readonly handle: symbol;
+  readonly token: Token;
+}
+
 export interface TokenInputMachineContext {
   readonly armedTokenId: string | null;
   readonly draggedRange: TextRange | null;
   readonly pendingValue: TokenInputValue | null;
   readonly pendingHistory: readonly PendingHistoryRecord[];
-  readonly pendingTokens: readonly Token[];
+  readonly pendingTokens: readonly PendingTokenEntry[];
   readonly onReconcile: (pendingValue: TokenInputValue) => void;
   readonly onAcceptHistory: (records: readonly PendingHistoryRecord[]) => void;
 }
@@ -43,8 +48,9 @@ export const tokenInputMachine = setup({
         readonly historyRecord: PendingHistoryRecord | null;
       }>(),
       EXTERNAL_SYNC: types<{ readonly matchedPending: boolean }>(),
-      PENDING_START: types<{ readonly token: Token }>(),
-      PENDING_DONE: types<{ readonly token: Token }>(),
+      PENDING_START: types<{ readonly handle: symbol; readonly token: Token }>(),
+      PENDING_REPLACE: types<{ readonly from: Token; readonly to: Token }>(),
+      PENDING_DONE: types<{ readonly handle: symbol }>(),
       DISPOSE: types<{}>(),
     },
   },
@@ -88,12 +94,21 @@ export const tokenInputMachine = setup({
           },
         }),
         PENDING_START: ({ context, event }) => ({
-          context: { ...context, pendingTokens: [...context.pendingTokens, event.token] },
+          context: { ...context, pendingTokens: [...context.pendingTokens, { handle: event.handle, token: event.token }] },
+        }),
+        PENDING_REPLACE: ({ context, event }) => ({
+          context: {
+            ...context,
+            pendingTokens: context.pendingTokens.flatMap((entry) => {
+              if (entry.token !== event.from) return [entry];
+              return event.to.status === "pending" ? [{ handle: entry.handle, token: event.to }] : [];
+            }),
+          },
         }),
         PENDING_DONE: ({ context, event }) => ({
           context: {
             ...context,
-            pendingTokens: context.pendingTokens.filter((candidate) => candidate !== event.token),
+            pendingTokens: context.pendingTokens.filter((entry) => entry.handle !== event.handle),
           },
         }),
       },
@@ -315,6 +330,7 @@ export const tokenInputMachine = setup({
         EDIT_COMMITTED: () => ({}),
         EXTERNAL_SYNC: () => ({}),
         PENDING_START: () => ({}),
+        PENDING_REPLACE: () => ({}),
         PENDING_DONE: () => ({}),
         DISPOSE: () => ({}),
       },

@@ -219,7 +219,8 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
 
   const isDisposed = () => actor.getSnapshot().matches("disposed");
   const isComposing = () => actor.getSnapshot().matches({ active: { interaction: "composing" } });
-  const isPendingTracked = (token: Token) => actor.getSnapshot().context.pendingTokens.includes(token);
+  const trackedPendingToken = (handle: symbol) =>
+    actor.getSnapshot().context.pendingTokens.find((entry) => entry.handle === handle)?.token;
   const armedTokenId = () => actor.getSnapshot().context.armedTokenId;
   const draggedRange = () => actor.getSnapshot().context.draggedRange;
 
@@ -369,18 +370,23 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     }
     const pendingToken = tokenAt(next, range.start);
     if (pendingToken === undefined) return true;
-    actor.send({ type: "PENDING_START", token: pendingToken });
+    const handle = Symbol("pending-token");
+    actor.send({ type: "PENDING_START", handle, token: pendingToken });
     pending.then(
       (patch) => {
-        if (isDisposed() || !isPendingTracked(pendingToken)) return;
-        actor.send({ type: "PENDING_DONE", token: pendingToken });
+        if (isDisposed()) return;
+        const target = trackedPendingToken(handle);
+        if (target === undefined) return;
+        actor.send({ type: "PENDING_DONE", handle });
         const nextPatch: Partial<Omit<Token, "id">> = patch ? { ...patch, status: patch.status } : { status: undefined };
-        settlePendingToken(pendingToken, nextPatch);
+        settlePendingToken(target, nextPatch);
       },
       () => {
-        if (isDisposed() || !isPendingTracked(pendingToken)) return;
-        actor.send({ type: "PENDING_DONE", token: pendingToken });
-        failPendingToken(pendingToken);
+        if (isDisposed()) return;
+        const target = trackedPendingToken(handle);
+        if (target === undefined) return;
+        actor.send({ type: "PENDING_DONE", handle });
+        failPendingToken(target);
       },
     );
     return true;
@@ -407,12 +413,25 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
   }
 
   function updateToken(tokenId: string, patch: Partial<Omit<Token, "id">>): boolean {
+    const replacements = new Map<Token, Token>();
     const rewrite = (list: TokenInputValue): TokenInputValue =>
-      list.map((segment) => (isToken(segment) && segment.id === tokenId ? { ...segment, ...patch } : segment));
+      list.map((segment) => {
+        if (!isToken(segment) || segment.id !== tokenId) return segment;
+        let updated = replacements.get(segment);
+        if (updated === undefined) {
+          updated = { ...segment, ...patch };
+          replacements.set(segment, updated);
+        }
+        return updated;
+      });
     history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
     const before = tokensOf(committed).find((candidate) => candidate.id === tokenId);
-    if (!before) return false;
-    const changed = commit(rewrite(committed), { reason: "imperative", record: false });
+    const nextCommitted = before !== undefined ? rewrite(committed) : undefined;
+    for (const [from, to] of replacements) {
+      actor.send({ type: "PENDING_REPLACE", from, to });
+    }
+    if (before === undefined || nextCommitted === undefined) return false;
+    const changed = commit(nextCommitted, { reason: "imperative", record: false });
     if (before.status === "pending" && !patch.status) {
       say(`${patch.label ?? before.label} ready`);
     }
@@ -507,15 +526,15 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
       const next = normalizedOnce(incoming);
       if (next === valueRef.value) return;
       valueRef.value = next;
-      if (next !== committed) {
-        actor.send({ type: "EXTERNAL_SYNC", matchedPending: false });
-        if (!sameValue(next, committed)) {
-          history.record({ value: next, selection: null });
-          syncHistoryFlags();
-        }
+      const matched = next === committed || sameValue(next, committed);
+      if (matched) {
+        actor.send({ type: "EXTERNAL_SYNC", matchedPending: true });
         committed = next;
       } else {
-        actor.send({ type: "EXTERNAL_SYNC", matchedPending: true });
+        actor.send({ type: "EXTERNAL_SYNC", matchedPending: false });
+        history.record({ value: next, selection: null });
+        syncHistoryFlags();
+        committed = next;
       }
       selectedIdsRef.value = selectedTokenIds(next, selection);
       renderView();

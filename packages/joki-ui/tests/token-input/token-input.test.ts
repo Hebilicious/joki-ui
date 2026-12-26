@@ -467,11 +467,19 @@ describe("JokiTokenInput history and pending tokens", () => {
     ).toEqual(["b.ts"]);
   });
 
-  test("late pending settlement or rejection after id reuse does not modify the replacement token, and ignores unmount", async () => {
+  test("late pending settlement or rejection after id reuse leaves replacement untouched, updateToken preserves pending settlement, and unmount suppresses late emissions", async () => {
     const fileA: Token = { type: "file", value: "src/a.ts", label: "a.ts", id: "dup" };
     const replacement: Token = { type: "file", value: "src/other.ts", label: "other.ts", id: "dup" };
+    const changes: string[] = [];
     const controller = createTokenInputController();
-    render(TokenInputFixture, { props: { controller } });
+    render(TokenInputFixture, {
+      props: {
+        controller,
+        onValueChangeSpy: (value: TokenInputValue, details: TokenInputValueChangeDetails) => {
+          changes.push(`${details.reason}:${toText(value)}`);
+        },
+      },
+    });
     await nextTick();
 
     let rejectFirst!: (err: Error) => void;
@@ -511,23 +519,39 @@ describe("JokiTokenInput history and pending tokens", () => {
         .map((t) => t.label),
     ).toEqual(["other.ts"]);
 
+    let resolveEdited!: (patch: Partial<TokenInsert>) => void;
+    const editedPending = new Promise<Partial<TokenInsert>>((resolve) => {
+      resolveEdited = resolve;
+    });
+    controller.clear();
+    controller.insert({ type: "file", value: "src/e.ts", label: "e.ts", id: "ed" }, { resolve: editedPending });
+    controller.updateToken("ed", { label: "Draft" });
+    resolveEdited({});
+    await editedPending;
+    await nextTick();
+    const [settledEdited] = controller.getValue().filter((s): s is Token => typeof s !== "string");
+    expect(settledEdited?.label).toBe("Draft");
+    expect(settledEdited?.status).toBeUndefined();
+
     let resolveAfterUnmount!: (patch: Partial<TokenInsert>) => void;
     const unmountPending = new Promise<Partial<TokenInsert>>((resolve) => {
       resolveAfterUnmount = resolve;
     });
     controller.insert({ type: "file", value: "src/u.ts", label: "u.ts" }, { resolve: unmountPending });
+    const changesBeforeUnmount = changes.length;
     cleanup();
     resolveAfterUnmount({ label: "Ghost" });
     await unmountPending;
     await nextTick();
-    expect(controller.getValue()).toEqual([]);
+    expect(changes).toHaveLength(changesBeforeUnmount);
   });
 
-  test("a rejected controlled edit does not enter undo history", async () => {
+  test("controlled parent accepting cloned arrays keeps undo history and rejecting edits excludes them from undo", async () => {
     const view = render(TokenInputFixture, {
       props: {
         initialText: "start",
         controlled: true,
+        cloneControlledUpdates: true,
         rejectControlledUpdates: true,
       },
     });
@@ -539,6 +563,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     await view.rerender({
       initialText: "start",
       controlled: true,
+      cloneControlledUpdates: true,
       rejectControlledUpdates: false,
     });
     await nextTick();
@@ -550,7 +575,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     await waitFor(() => expect(formText()).toBe("start"));
   });
 
-  test("internal drag move preserves pending token identity and revert trigger metadata", async () => {
+  test("internal drag move preserves pending token identity and revert trigger, while drag copy clears pending status", async () => {
     const controller = createTokenInputController();
     render(TokenInputFixture, { props: { controller, tokenDeletion: "revert" } });
     await nextTick();
@@ -575,6 +600,31 @@ describe("JokiTokenInput history and pending tokens", () => {
     sel.removeAllRanges();
     sel.addRange(range);
 
+    const copyTransfer = new DataTransfer();
+    el.dispatchEvent(new DragEvent("dragstart", { dataTransfer: copyTransfer, bubbles: true, cancelable: true }));
+    el.dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: copyTransfer,
+        ctrlKey: true,
+        clientX: 9999,
+        clientY: 9999,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    el.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
+    await waitFor(() => expect(chips()).toHaveLength(2));
+    expect(chips()[0]?.hasAttribute("data-pending")).toBe(true);
+    expect(chips()[1]?.hasAttribute("data-pending")).toBe(false);
+
+    controller.undo();
+    await waitFor(() => expect(chips()).toHaveLength(1));
+
+    const moveRange = document.createRange();
+    moveRange.setStart(el, 0);
+    moveRange.setEnd(el, 2);
+    sel.removeAllRanges();
+    sel.addRange(moveRange);
     const dataTransfer = new DataTransfer();
     el.dispatchEvent(new DragEvent("dragstart", { dataTransfer, bubbles: true, cancelable: true }));
     el.dispatchEvent(new DragEvent("drop", { dataTransfer, clientX: 9999, clientY: 9999, bubbles: true, cancelable: true }));
