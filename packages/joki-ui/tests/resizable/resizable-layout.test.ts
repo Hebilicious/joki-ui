@@ -300,6 +300,13 @@ describe("resizable-layout: fitting, initial, dynamic carry, resizePanel, toggle
     expect(fitLayout([50, 50], [panel({ max: 30 }), panel()])).toEqual([30, 70]);
     expect(fitLayout([0, 50, 50], [panel({ min: 20, collapsible: true }), panel(), panel()])).toEqual([0, 50, 50]);
     expect(fitLayout([0, 100], [panel({ min: 20, collapsible: true }), panel({ max: 80 })])).toEqual([20, 80]);
+    expect(fitLayout([0, 100], [panel({ min: 20, collapsible: true }), panel({ max: 90 })])).toEqual([20, 80]);
+    expect(
+      fitLayout(
+        [0, 0],
+        [panel({ min: 20, max: 85, collapsible: true }), panel({ min: 20, max: 100, collapsible: true })],
+      ),
+    ).toEqual([80, 20]);
     expect(fitLayout([50, 50], [panel({ max: 30 }), panel({ max: 30 })])).toEqual([30, 70]);
   });
 
@@ -382,28 +389,29 @@ describe("resizable-storage", () => {
     expect(loadLayout("proto", ["toString"], storage)).toBeUndefined();
     expect(loadLayout("proto", ["constructor"], storage)).toBeUndefined();
 
-    const blocked: ResizableStorage = {
+    let readFailureWrites = 0;
+    const flakyRead: ResizableStorage = {
       getItem: () => {
         throw new Error("SecurityError");
       },
       setItem: () => {
+        readFailureWrites++;
+      },
+    };
+    expect(loadLayout("editor", ["a"], flakyRead)).toBeUndefined();
+    expect(() => saveLayout("editor", ["a", "b"], [30, 70], flakyRead)).not.toThrow();
+    expect(readFailureWrites).toBe(0);
+
+    let writeAttempts = 0;
+    const fullStorage: ResizableStorage = {
+      getItem: () => null,
+      setItem: () => {
+        writeAttempts++;
         throw new Error("QuotaExceededError");
       },
     };
-    expect(loadLayout("editor", ["a"], blocked)).toBeUndefined();
-    expect(() => saveLayout("editor", ["a"], [100], blocked)).not.toThrow();
-
-    let writes = 0;
-    const flakyRead: ResizableStorage = {
-      getItem: () => {
-        throw new Error("transient read failure");
-      },
-      setItem: () => {
-        writes++;
-      },
-    };
-    saveLayout("editor", ["a", "b"], [30, 70], flakyRead);
-    expect(writes).toBe(0);
+    expect(() => saveLayout("editor", ["a"], [100], fullStorage)).not.toThrow();
+    expect(writeAttempts).toBe(1);
   });
 });
 

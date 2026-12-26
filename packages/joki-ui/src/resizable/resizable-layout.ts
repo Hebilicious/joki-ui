@@ -254,6 +254,19 @@ export function allHandleBounds(
   });
 }
 
+function distribute(next: number[], panels: readonly PanelConstraints[], left: number): number {
+  let remaining = left;
+  for (let index = 0; index < next.length && Math.abs(remaining) > EPSILON; index++) {
+    const panel = panels[index];
+    const current = next[index];
+    if (panel === undefined || current === undefined || isCollapsed(panel, current)) continue;
+    const change = remaining > 0 ? Math.min(remaining, panel.max - current) : Math.max(remaining, panel.min - current);
+    next[index] = current + change;
+    remaining -= change;
+  }
+  return remaining;
+}
+
 export function fitLayout(layout: readonly number[], panels: readonly PanelConstraints[]): number[] {
   const total = sum(layout);
   const scale = total > EPSILON && !sameSize(total, 100) ? 100 / total : 1;
@@ -261,23 +274,23 @@ export function fitLayout(layout: readonly number[], panels: readonly PanelConst
     const scaled = (layout[index] ?? 0) * scale;
     return settle(panel, scaled, scaled);
   });
-  let left = 100 - sum(next);
-  for (let index = 0; index < next.length && Math.abs(left) > EPSILON; index++) {
-    const panel = panels[index];
-    const current = next[index];
-    if (panel === undefined || current === undefined || isCollapsed(panel, current)) continue;
-    const change = left > 0 ? Math.min(left, panel.max - current) : Math.max(left, panel.min - current);
-    next[index] = current + change;
-    left -= change;
-  }
+  let left = distribute(next, panels, 100 - sum(next));
   for (let index = 0; index < next.length && left > EPSILON; index++) {
     const panel = panels[index];
     const current = next[index];
     if (panel === undefined || current === undefined || !isCollapsed(panel, current)) continue;
-    if (left + EPSILON < panel.min - current) continue;
-    const change = Math.min(left, panel.max - current);
-    next[index] = current + change;
-    left -= change;
+    const openCost = panel.min - current;
+    let shrinkRoom = 0;
+    for (let other = 0; other < next.length; other++) {
+      const otherPanel = panels[other];
+      const otherSize = next[other];
+      if (otherPanel !== undefined && otherSize !== undefined && !isCollapsed(otherPanel, otherSize)) {
+        shrinkRoom += Math.max(0, otherSize - otherPanel.min);
+      }
+    }
+    if (openCost - left > shrinkRoom + EPSILON) continue;
+    next[index] = panel.min;
+    left = distribute(next, panels, left - openCost);
   }
   const lastIndex = next.length - 1;
   if (Math.abs(left) > EPSILON && lastIndex >= 0) {
