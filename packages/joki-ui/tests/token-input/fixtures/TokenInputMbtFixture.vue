@@ -63,6 +63,7 @@ function onSubmit(): void {
       :default-value="props.defaultValue"
       :token-deletion="props.tokenDeletion"
       :submit-shortcut="props.submitShortcut"
+      :history="{ groupDelay: 0 }"
       :disabled="props.disabled"
       :readonly="props.readonly"
       :controller="props.controller"

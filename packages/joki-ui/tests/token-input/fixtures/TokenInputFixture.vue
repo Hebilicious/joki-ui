@@ -28,6 +28,7 @@ const props = withDefaults(
     readonly initialText?: string | undefined;
     readonly defaultValue?: TokenInputValue | undefined;
     readonly controlled?: boolean;
+    readonly rejectControlledUpdates?: boolean;
     readonly submitShortcut?: TokenInputSubmitShortcut;
     readonly tokenDeletion?: TokenDeletion;
     readonly copy?: TokenInputCopyMode;
@@ -52,6 +53,7 @@ const props = withDefaults(
     initialText: undefined,
     defaultValue: undefined,
     controlled: false,
+    rejectControlledUpdates: false,
     submitShortcut: "enter",
     tokenDeletion: "whole",
     copy: "codec",
@@ -97,7 +99,7 @@ function handleValueChange(value: TokenInputValue, details: TokenInputValueChang
 }
 
 function handleUpdateModelValue(value: TokenInputValue): void {
-  if (props.controlled) {
+  if (props.controlled && !props.rejectControlledUpdates) {
     controlledValue.value = value;
   }
 }

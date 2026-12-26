@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from "@joki-ui/vapor-testing";
+import { cleanup, render, screen, waitFor } from "@joki-ui/vapor-testing";
 import { assertTestCoverage, createSut, propertyTest } from "@xstate/test";
 import * as fc from "fast-check";
 import { userEvent } from "vite-plus/test/browser";
-import { describe, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { nextTick } from "vue";
 import type { SnapshotFrom } from "xstate";
 import { createTokenInputController, toLabel, toText, type TokenDeletion } from "../../src/index.js";
@@ -116,7 +116,10 @@ function createTokenInputSut(options: { readonly policy: TokenDeletion; readonly
             },
             FORM_RESET: async () => {
               formEl().reset();
-              await new Promise((resolve) => setTimeout(resolve, 10));
+              await waitFor(() => {
+                expect(editorEl().getAttribute("data-state")).toBe("empty");
+                expect(String(new FormData(formEl()).get("prompt") ?? "")).toBe("");
+              });
             },
             TOGGLE_READONLY: async () => {
               readonlyState = !readonlyState;

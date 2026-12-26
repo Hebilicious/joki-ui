@@ -32,7 +32,6 @@ export const TOKEN_INPUT_MODEL_FILE_B: Token = {
   type: "file",
   value: "src/b.ts",
   label: "b.ts",
-  data: { trigger: "@" },
 };
 
 function recordHistory(ctx: TokenInputMbtContext, next: TokenInputValue, nextCaret: number): TokenInputMbtContext {

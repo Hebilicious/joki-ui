@@ -67,4 +67,26 @@ describe("JokiTokenInput SSR and hydration", () => {
     const formData = new FormData(container.querySelector("form")!);
     expect(formData.get("prompt")).toBe("Summarize [@a.ts](file:src/a.ts) please now");
   });
+
+  test("clearing a non-empty server-rendered editor before hydration stays empty after hydration", async () => {
+    const props = { initialText: "Summarize [@a.ts](file:src/a.ts)" };
+    const html = await renderToHtml("./fixtures/TokenInputSsrFixture.vue", props);
+
+    const { container } = await hydrate(TokenInputSsrFixture, {
+      html,
+      props,
+      beforeHydrate(root) {
+        const editor = within(root).getByRole<HTMLElement>("textbox", { name: "Prompt" });
+        editor.replaceChildren();
+      },
+    });
+
+    const editor = within(container).getByRole("textbox", { name: "Prompt" });
+    await waitFor(() => {
+      expect(editor.getAttribute("data-state")).toBe("empty");
+      expect(container.querySelectorAll("[data-joki-token]")).toHaveLength(0);
+    });
+    const formData = new FormData(container.querySelector("form")!);
+    expect(formData.get("prompt")).toBe("");
+  });
 });

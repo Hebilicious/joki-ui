@@ -388,7 +388,7 @@ export function createTokenView(el: HTMLElement, options: TokenViewOptions) {
   function typedBeforeBind(value: readonly (string | Token)[]): TokenInputValue | undefined {
     const server = doc.createElement("template");
     server.innerHTML = renderStaticHtml(value, options.describe);
-    if (el.firstChild === null || el.querySelector(`[${HOST_ID_ATTR}]`) !== null || el.innerHTML === server.innerHTML) {
+    if (el.querySelector(`[${HOST_ID_ATTR}]`) !== null || el.innerHTML === server.innerHTML) {
       return undefined;
     }
     return read(value.filter(isToken));

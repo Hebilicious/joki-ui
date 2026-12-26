@@ -12,6 +12,7 @@ import type { TextRange, Token } from "../shared/text-editor.js";
 import type { TokenDeletion, TokenInputCopyMode, TokenInputSubmitShortcut } from "./token-input-context.js";
 import {
   fromText,
+  isToken,
   lineBoundary,
   offsetText,
   replaceRange,
@@ -405,10 +406,17 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, engine: Token
     engine.finishDrop();
     if (!engine.editable()) return;
     const point = pointFrom(event);
-    let at = point ? view.offsetAt(point[0], point[1]) : valueLength(value());
-    const content = readClipboard(event.dataTransfer);
     let current = value();
-    if (source !== null && !(event.ctrlKey || event.altKey)) {
+    let at = point ? view.offsetAt(point[0], point[1]) : valueLength(current);
+    const isCopy = event.ctrlKey || event.altKey;
+    const content =
+      source !== null
+        ? sliceValue(current, source.start, source.end).map((segment) =>
+            isCopy && isToken(segment) ? { ...segment, id: undefined } : segment,
+          )
+        : readClipboard(event.dataTransfer);
+    if (content.length === 0) return;
+    if (source !== null && !isCopy) {
       if (at > source.start && at < source.end) return;
       current = replaceRange(current, source, []);
       if (at >= source.end) {

@@ -35,7 +35,7 @@ import {
   type TokenInputValueChangeReason,
 } from "./token-input-context.js";
 import { bindTokenEditing, type TokenEditingEngine } from "./token-input-editing.js";
-import { tokenInputMachine } from "./token-input-machine.js";
+import { tokenInputMachine, type PendingHistoryRecord } from "./token-input-machine.js";
 import {
   defaultCodec,
   isToken,
@@ -207,11 +207,19 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
         committed = valueRef.value;
         renderView();
       },
+      onAcceptHistory: (records) => {
+        for (const entry of records) {
+          history.record({ value: entry.value, selection: entry.selection }, { group: entry.group });
+        }
+        syncHistoryFlags();
+      },
     },
   });
   actor.start();
 
-  const isComposing = () => actor.getSnapshot().matches({ interaction: "composing" });
+  const isDisposed = () => actor.getSnapshot().matches("disposed");
+  const isComposing = () => actor.getSnapshot().matches({ active: { interaction: "composing" } });
+  const isPendingTracked = (token: Token) => actor.getSnapshot().context.pendingTokens.includes(token);
   const armedTokenId = () => actor.getSnapshot().context.armedTokenId;
   const draggedRange = () => actor.getSnapshot().context.draggedRange;
 
@@ -294,18 +302,21 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
       return true;
     }
 
-    if (record) {
-      history.record({ value: normalized, selection: after ?? null }, { group });
-      syncHistoryFlags();
-    }
+    const historyRecord: PendingHistoryRecord | null = record
+      ? { value: normalized, selection: after ?? null, group }
+      : null;
 
     if (isControlled) {
+      actor.send({ type: "EDIT_COMMITTED", value: normalized, controlled: true, historyRecord });
       options.onUpdateModelValue(normalized);
-      actor.send({ type: "EDIT_COMMITTED", value: normalized, controlled: true });
     } else {
+      if (historyRecord !== null) {
+        history.record({ value: historyRecord.value, selection: historyRecord.selection }, { group: historyRecord.group });
+        syncHistoryFlags();
+      }
       valueRef.value = normalized;
       options.onUpdateModelValue(normalized);
-      actor.send({ type: "EDIT_COMMITTED", value: normalized, controlled: false });
+      actor.send({ type: "EDIT_COMMITTED", value: normalized, controlled: false, historyRecord: null });
       selectedIdsRef.value = selectedTokenIds(normalized, selection);
       renderView();
       syncFormInputValue();
@@ -356,19 +367,43 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     if (token === undefined || pending === undefined) {
       return true;
     }
-    const tokenId = tokenAt(next, range.start)?.id;
-    if (tokenId === undefined) return true;
+    const pendingToken = tokenAt(next, range.start);
+    if (pendingToken === undefined) return true;
+    actor.send({ type: "PENDING_START", token: pendingToken });
     pending.then(
       (patch) => {
+        if (isDisposed() || !isPendingTracked(pendingToken)) return;
+        actor.send({ type: "PENDING_DONE", token: pendingToken });
         const nextPatch: Partial<Omit<Token, "id">> = patch ? { ...patch, status: patch.status } : { status: undefined };
-        updateToken(tokenId, nextPatch);
+        settlePendingToken(pendingToken, nextPatch);
       },
       () => {
-        say(`Couldn't add ${token.label}`);
-        removeTokenInternal(tokenId, { reason: "imperative", record: false });
+        if (isDisposed() || !isPendingTracked(pendingToken)) return;
+        actor.send({ type: "PENDING_DONE", token: pendingToken });
+        failPendingToken(pendingToken);
       },
     );
     return true;
+  }
+
+  function settlePendingToken(target: Token, patch: Partial<Omit<Token, "id">>): boolean {
+    const rewrite = (list: TokenInputValue): TokenInputValue =>
+      list.map((segment) => (segment === target ? { ...segment, ...patch } : segment));
+    history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
+    if (!committed.includes(target)) return false;
+    const changed = commit(rewrite(committed), { reason: "imperative", record: false });
+    if (target.status === "pending" && !patch.status) {
+      say(`${patch.label ?? target.label} ready`);
+    }
+    return changed;
+  }
+
+  function failPendingToken(target: Token): boolean {
+    const filterOut = (list: TokenInputValue): TokenInputValue => list.filter((segment) => segment !== target);
+    history.map((entry) => ({ ...entry, value: filterOut(entry.value) }));
+    if (!committed.includes(target)) return false;
+    say(`Couldn't add ${target.label}`);
+    return commit(filterOut(committed), { reason: "imperative", record: false });
   }
 
   function updateToken(tokenId: string, patch: Partial<Omit<Token, "id">>): boolean {
@@ -473,13 +508,14 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
       if (next === valueRef.value) return;
       valueRef.value = next;
       if (next !== committed) {
+        actor.send({ type: "EXTERNAL_SYNC", matchedPending: false });
         if (!sameValue(next, committed)) {
           history.record({ value: next, selection: null });
           syncHistoryFlags();
         }
         committed = next;
       } else {
-        actor.send({ type: "EXTERNAL_SYNC" });
+        actor.send({ type: "EXTERNAL_SYNC", matchedPending: true });
       }
       selectedIdsRef.value = selectedTokenIds(next, selection);
       renderView();
@@ -699,6 +735,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
 
   onBeforeUnmount(() => {
     detachController?.();
+    actor.send({ type: "DISPOSE" });
     actor.stop();
   });
 
