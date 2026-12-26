@@ -445,6 +445,14 @@ describe("mixing", () => {
       mixColor(color("color(display-p3 none 0 0)"), color("red"), 0.5, { space: "srgb" }).coords,
       [1, 0, 0],
     );
+    expectCoords(
+      mixColor(color("color(xyz-d65 none 0 0)"), color("red"), 0.5, { space: "srgb" }).coords,
+      [1, 0, 0],
+    );
+    expectCoords(
+      mixColor(color("lab(50% none none)"), color("lch(50% 60 120)"), 0.5, { space: "lch" }).coords,
+      [50, 60, 120],
+    );
     expect(
       mixColor(color("hsl(none 50% 50%)"), color("oklch(0.5 0.2 120)"), 0.5, { space: "oklch" }).coords[2],
     ).toBeCloseTo(120, 4);

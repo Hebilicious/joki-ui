@@ -89,12 +89,15 @@ type AnalogousCategory =
   | "opponent-a"
   | "opponent-b";
 
-const ANALOGOUS_CHANNELS: Partial<
-  Record<ColorSpace, readonly [AnalogousCategory | null, AnalogousCategory | null, AnalogousCategory | null]>
+const ANALOGOUS_CHANNELS: Record<
+  ColorSpace,
+  readonly [AnalogousCategory | null, AnalogousCategory | null, AnalogousCategory | null]
 > = {
   srgb: ["red", "green", "blue"],
   "srgb-linear": ["red", "green", "blue"],
   "display-p3": ["red", "green", "blue"],
+  "xyz-d65": ["red", "green", "blue"],
+  "xyz-d50": ["red", "green", "blue"],
   hsl: ["hue", "colorfulness", "lightness"],
   hsv: ["hue", "colorfulness", null],
   hwb: ["hue", null, null],
@@ -104,12 +107,15 @@ const ANALOGOUS_CHANNELS: Partial<
   oklch: ["lightness", "colorfulness", "hue"],
 };
 
+function hasChromaticityPair(space: ColorSpace): boolean {
+  return space === "lab" || space === "lch" || space === "oklab" || space === "oklch";
+}
+
 function convertForMix(color: Color, space: ColorSpace): Color {
   const converted = convertColor(color, space);
   if (color.space === space) return converted;
   const sourceCategories = ANALOGOUS_CHANNELS[color.space];
   const targetCategories = ANALOGOUS_CHANNELS[space];
-  if (!sourceCategories || !targetCategories) return converted;
   const missing = new Set<AnalogousCategory>();
   for (let i = 0; i < 3; i++) {
     const category = sourceCategories[i];
@@ -117,11 +123,20 @@ function convertForMix(color: Color, space: ColorSpace): Color {
       missing.add(category);
     }
   }
-  if (missing.size === 0) return converted;
+  const missingChromaPair =
+    hasChromaticityPair(color.space) &&
+    hasChromaticityPair(space) &&
+    color.coords[1] === null &&
+    color.coords[2] === null;
+  if (missing.size === 0 && !missingChromaPair) return converted;
   const coords: Color["coords"] = [
     targetCategories[0] !== null && missing.has(targetCategories[0]) ? null : converted.coords[0],
-    targetCategories[1] !== null && missing.has(targetCategories[1]) ? null : converted.coords[1],
-    targetCategories[2] !== null && missing.has(targetCategories[2]) ? null : converted.coords[2],
+    missingChromaPair || (targetCategories[1] !== null && missing.has(targetCategories[1]))
+      ? null
+      : converted.coords[1],
+    missingChromaPair || (targetCategories[2] !== null && missing.has(targetCategories[2]))
+      ? null
+      : converted.coords[2],
   ];
   return { space: converted.space, coords, alpha: converted.alpha };
 }
