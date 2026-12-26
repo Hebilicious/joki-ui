@@ -464,10 +464,12 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     sidebarHandle().focus();
     sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     sidebarHandle().dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+    expect(ignoredChanges.map((layout) => Math.round(layout[0]!))).toEqual([26, 26]);
     ignoredModel.value = [32, 43, 25];
     await nextTick();
     await vi.advanceTimersByTimeAsync(150);
-    expect(ignoredChanges).toHaveLength(1);
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("32");
     expect(ignoredCommits).toHaveLength(0);
 
@@ -477,6 +479,18 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     sidebarHandle().dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
     await vi.advanceTimersByTimeAsync(150);
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("28");
+    expect(ignoredCommits).toHaveLength(0);
+
+    const start = centerOf(sidebarHandle());
+    const dragChanges: number[][] = [];
+    const pointerId = await pointerDrag(start, { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
+    const countBeforeEscape = ignoredChanges.length;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
+    await nextTick();
+    dragChanges.push(...ignoredChanges.slice(countBeforeEscape));
+    expect(dragChanges).toHaveLength(1);
+    expect(Math.round(dragChanges[0]![0]!)).toBe(28);
     expect(ignoredCommits).toHaveLength(0);
   });
 

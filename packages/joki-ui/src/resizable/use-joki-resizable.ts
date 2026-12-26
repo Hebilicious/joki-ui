@@ -384,7 +384,10 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   const isDragging = computed(() => snapshot.value.matches("dragging"));
 
   const vertical = () => orientation.value === "vertical";
-  const current = (): readonly number[] => commitActor.getSnapshot().context.requested ?? layoutRef.value;
+  const current = (): readonly number[] => {
+    const snap = commitActor.getSnapshot();
+    return snap.matches("requested") && snap.context.requested !== null ? snap.context.requested : layoutRef.value;
+  };
 
   function handleDisabled(key: string): boolean {
     return isDisabled.value || Boolean(dom.handleEntries.get(key)?.disabled());
@@ -706,7 +709,6 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     actor.send({ type: restore ? "DRAG_CANCEL" : "DRAG_END" });
     if (start === null) return;
     if (restore) {
-      commitActor.send({ type: "RESET" });
       request(fitLayout(start, constraintsRef.value), "drag", event);
       commitActor.send({ type: "RESET" });
       return;
