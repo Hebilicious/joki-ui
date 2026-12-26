@@ -301,6 +301,7 @@ describe("JokiOtpInput model-based tests", () => {
         PASTE: [
           { case: "full-dashed", generate: fc.constant({ text: "48-29" }) },
           { case: "unicode-fullwidth", generate: fc.constant({ text: "１２" }) },
+          { case: "canceled-full", generate: fc.constant({ text: "5555" }) },
         ],
         CONTROLLER_SET: [{ case: "fill", generate: fc.constant({ value: "9012" }) }],
         SET_DISABLED: [
@@ -340,6 +341,7 @@ describe("JokiOtpInput model-based tests", () => {
             ({ event }) => event.type === "FOCUS",
             ({ event }) => event.type === "TYPE_CHAR" && event.char === "5",
             ({ event }) => event.type === "PASTE" && event.text === "１２",
+            ({ event }) => event.type === "PASTE" && event.text === "5555",
             ({ event }) => event.type === "SET_RTL" && event.value,
             ({ event }) => event.type === "PRESS_KEY" && event.key === "ArrowRight",
             ({ event }) => event.type === "FORM_RESET",

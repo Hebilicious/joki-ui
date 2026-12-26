@@ -31,20 +31,9 @@ function expectedEndSelection(valueLength: number, maxLength: number): OtpModelS
     : { start: valueLength, end: valueLength };
 }
 
-function expectedSnapSelection(
-  caret: number,
-  previous: OtpModelSelection,
-  valueLength: number,
-  maxLength: number,
-): OtpModelSelection {
-  if (valueLength === 0) return { start: 0, end: 0 };
-  if (caret === valueLength && valueLength < maxLength) return { start: caret, end: caret };
-  if (caret >= maxLength) return { start: maxLength - 1, end: maxLength };
-  if (caret === 0) return { start: 0, end: 1 };
-  const backward = caret < previous.end;
-  const wasInserting = previous.start === previous.end && previous.start < maxLength;
-  const index = backward && !wasInserting ? caret - 1 : caret;
-  return { start: index, end: index + 1 };
+function slotAtCaret(caret: number, valueLength: number, maxLength: number): OtpModelSelection {
+  if (caret < valueLength) return { start: caret, end: caret + 1 };
+  return expectedEndSelection(valueLength, maxLength);
 }
 
 function normalizeModelDigits(raw: string): string | null {
@@ -90,28 +79,20 @@ function applyTypeChar(context: OtpInputMbtContext, char: string): OtpInputMbtCo
   ).slice(0, context.length);
 
   if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
-    const snapped = expectedSnapSelection(
-      start,
-      context.selection,
-      context.value.length,
-      context.length,
-    );
-    return { ...context, afterDelete: false, selection: snapped };
+    return {
+      ...context,
+      afterDelete: false,
+      selection: slotAtCaret(start, context.value.length, context.length),
+    };
   }
 
   const nextCaret = Math.min(context.length, start + 1);
-  const nextSelection = expectedSnapSelection(
-    nextCaret,
-    context.selection,
-    nextValue.length,
-    context.length,
-  );
   const completed = nextValue.length === context.length && nextValue !== context.value;
   return {
     ...context,
     value: nextValue,
     afterDelete: false,
-    selection: nextSelection,
+    selection: slotAtCaret(nextCaret, nextValue.length, context.length),
     completeCount: completed ? context.completeCount + 1 : context.completeCount,
   };
 }
@@ -199,13 +180,12 @@ function applyPaste(context: OtpInputMbtContext, rawText: string): OtpInputMbtCo
         ).slice(0, context.length);
   if (nextValue === context.value) return context;
   if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
-    const restored = expectedSnapSelection(
-      0,
-      context.selection,
-      context.value.length,
-      context.length,
-    );
-    return { ...context, afterDelete: false, selection: restored };
+    const caret = Math.min(nextValue.length, context.value.length);
+    return {
+      ...context,
+      afterDelete: false,
+      selection: slotAtCaret(caret, context.value.length, context.length),
+    };
   }
   const completed = nextValue.length === context.length;
   return {
