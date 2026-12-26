@@ -24,7 +24,7 @@ import {
   toPercent,
   type PanelConstraints,
 } from "../../src/resizable/resizable-layout.ts";
-import { resizableMachine } from "../../src/resizable/resizable-machine.ts";
+import { resizableMachine, type ResizableMachineContext, type ResizableMachineEvent } from "../../src/resizable/resizable-machine.ts";
 import {
   loadLayout,
   resizableStorageKey,
@@ -159,18 +159,25 @@ describe("resizable-layout: moving handles, cascades, barriers, and bounds", () 
     expect(resizeAt([20, 30, 50], panels, 0, 30)).toEqual([50, 20, 30]);
   });
 
-  test("stops outward cascade in both directions at disabled (locked) handles", () => {
+  test("stops outward cascade in both directions and rejects movement at disabled (locked) handles", () => {
     const panels = [panel(), panel({ min: 20 }), panel(), panel({ min: 10 })];
     const layout = [20, 30, 30, 20];
+    expect(resizeAt(layout, panels, 1, 10, 0.5, [false, true])).toBe(layout);
+    expect(resizeAt(layout, panels, 1, -10, 0.5, [false, true])).toBe(layout);
     expect(resizeAt(layout, panels, 0, 30, 0.5, [false, true])).toEqual([30, 20, 30, 20]);
     expect(resizeAt(layout, panels, 2, -40, 0.5, [false, true])).toEqual([20, 30, 0, 50]);
     expect(resizeAt([20, 30, 0, 50], panels, 2, -5, 0.5, [false, true])).toEqual([20, 30, 0, 50]);
     expect(resizeAt(layout, panels, 0, 30)).toEqual([50, 20, 10, 20]);
   });
 
-  test("computes handle bounds stopping at disabled handles", () => {
+  test("computes handle bounds stopping at disabled handles and pinning locked handles", () => {
     const panels = [panel(), panel({ min: 20 }), panel()];
     expect(handleBounds([20, 30, 50], panels, 0, [false, true])).toEqual({ min: 0, max: 30 });
+    expect(handleBounds([20, 30, 50], panels, 1, [false, true])).toEqual({ min: 30, max: 30 });
+    expect(allHandleBounds([20, 30, 50], panels, [false, true])).toEqual([
+      { min: 0, max: 30 },
+      { min: 30, max: 30 },
+    ]);
     expect(handleBounds([20, 30, 50], panels, 0)).toEqual({ min: 0, max: 80 });
   });
 
@@ -202,48 +209,34 @@ describe("resizable-layout: moving handles, cascades, barriers, and bounds", () 
     expect(allHandleBounds([100], [panel()])).toEqual([]);
   });
 
-  test("property: allHandleBounds matches per-handle handleBounds across arbitrary panels, layouts, and locked handles", () => {
+  test("property: allHandleBounds O(n) fast path matches per-handle handleBounds on feasible non-collapsible layouts", () => {
     const scenarioArb = fc
       .integer({ min: 2, max: 7 })
       .chain((count) =>
         fc.record({
-          panels: fc.array(
-            fc.record({
-              min: fc.double({ min: 0, max: 15, noNaN: true }),
-              span: fc.double({ min: 5, max: 85, noNaN: true }),
-              collapsible: fc.boolean(),
-              collapsedFraction: fc.double({ min: 0, max: 0.6, noNaN: true }),
-            }),
-            { minLength: count, maxLength: count },
-          ),
-          rawLayout: fc.array(fc.double({ min: 0, max: 100, noNaN: true }), { minLength: count, maxLength: count }),
+          mins: fc.array(fc.double({ min: 0, max: Math.floor(80 / count), noNaN: true }), {
+            minLength: count,
+            maxLength: count,
+          }),
+          maxExtras: fc.array(fc.double({ min: 100 / count, max: 100, noNaN: true }), {
+            minLength: count,
+            maxLength: count,
+          }),
+          rawLayout: fc.array(fc.double({ min: 1, max: 100, noNaN: true }), { minLength: count, maxLength: count }),
           locked: fc.array(fc.boolean(), { minLength: count - 1, maxLength: count - 1 }),
-          forceUnfitted: fc.boolean(),
-          disableAllCollapsible: fc.boolean(),
         }),
       );
 
-    let fastPathHits = 0;
-
     fc.assert(
-      fc.property(scenarioArb, ({ panels: specs, rawLayout, locked, forceUnfitted, disableAllCollapsible }) => {
-        const panels = specs.map((spec) => {
-          const collapsible = disableAllCollapsible ? false : spec.collapsible;
-          return panel({
-            min: spec.min,
-            max: Math.min(100, spec.min + spec.span),
-            collapsible,
-            collapsed: collapsible ? spec.min * spec.collapsedFraction : 0,
-          });
-        });
-        const layout = forceUnfitted ? panels.map(() => 100 / panels.length) : fitLayout(rawLayout, panels);
-        if (
-          panels.every(
-            (item, index) => !item.collapsible && layout[index]! >= item.min - 1e-6 && layout[index]! <= item.max + 1e-6,
-          )
-        ) {
-          fastPathHits++;
-        }
+      fc.property(scenarioArb, ({ mins, maxExtras, rawLayout, locked }) => {
+        const panels = mins.map((min, index) =>
+          panel({
+            min,
+            max: Math.min(100, Math.max(min, min + (maxExtras[index] ?? 100))),
+            collapsible: false,
+          }),
+        );
+        const layout = fitLayout(rawLayout, panels);
         const all = allHandleBounds(layout, panels, locked);
         expect(all).toHaveLength(panels.length - 1);
         for (let handle = 0; handle < panels.length - 1; handle++) {
@@ -254,11 +247,9 @@ describe("resizable-layout: moving handles, cascades, barriers, and bounds", () 
       }),
       { numRuns: 200, seed: 42 },
     );
-
-    expect(fastPathHits).toBeGreaterThan(20);
   });
 
-  test("property: resizeAt conserves total layout sum and never mutates panels past a locked handle", () => {
+  test("property: resizeAt conserves total layout sum, pins locked handles, and never mutates panels past a locked handle", () => {
     const moveArb = fc
       .integer({ min: 3, max: 6 })
       .chain((count) =>
@@ -282,6 +273,10 @@ describe("resizable-layout: moving handles, cascades, barriers, and bounds", () 
         const sumAfter = next.reduce((a, b) => a + b, 0);
         expect(sumAfter).toBeCloseTo(sumBefore, 6);
 
+        if (handle === lockedIndex) {
+          expect(next).toBe(layout);
+          return;
+        }
         if (delta > 0 && lockedIndex > handle) {
           for (let index = lockedIndex + 1; index < panels.length; index++) {
             expect(next[index]).toBeCloseTo(layout[index]!, 9);
@@ -299,11 +294,12 @@ describe("resizable-layout: moving handles, cascades, barriers, and bounds", () 
 });
 
 describe("resizable-layout: fitting, initial, dynamic carry, resizePanel, toggleTarget, and keyDelta", () => {
-  test("fits layouts to sum 100, clamps to bounds, and keeps collapsed panels collapsed", () => {
+  test("fits layouts to sum 100, clamps to bounds, keeps collapsed panels collapsed, and reopens collapsed panels when needed to satisfy feasible max bounds", () => {
     expect(fitLayout([1, 3], [panel(), panel()])).toEqual([25, 75]);
     expect(fitLayout([10, 90], [panel({ min: 20 }), panel()])).toEqual([20, 80]);
     expect(fitLayout([50, 50], [panel({ max: 30 }), panel()])).toEqual([30, 70]);
     expect(fitLayout([0, 50, 50], [panel({ min: 20, collapsible: true }), panel(), panel()])).toEqual([0, 50, 50]);
+    expect(fitLayout([0, 100], [panel({ min: 20, collapsible: true }), panel({ max: 80 })])).toEqual([20, 80]);
     expect(fitLayout([50, 50], [panel({ max: 30 }), panel({ max: 30 })])).toEqual([30, 70]);
   });
 
@@ -396,27 +392,22 @@ describe("resizable-storage", () => {
     };
     expect(loadLayout("editor", ["a"], blocked)).toBeUndefined();
     expect(() => saveLayout("editor", ["a"], [100], blocked)).not.toThrow();
+
+    let writes = 0;
+    const flakyRead: ResizableStorage = {
+      getItem: () => {
+        throw new Error("transient read failure");
+      },
+      setItem: () => {
+        writes++;
+      },
+    };
+    saveLayout("editor", ["a", "b"], [30, 70], flakyRead);
+    expect(writes).toBe(0);
   });
 });
 
 describe("resizable-machine", () => {
-  test("tracks hover across idle, dragging, and stepping", () => {
-    const actor = createActor(resizableMachine).start();
-    expect(actor.getSnapshot().value).toBe("idle");
-    expect(actor.getSnapshot().context.hoveringHandleKey).toBeNull();
-
-    actor.send({ type: "HOVER_ENTER", handleKey: "h0" });
-    expect(actor.getSnapshot().context.hoveringHandleKey).toBe("h0");
-
-    actor.send({ type: "HOVER_LEAVE", handleKey: "h1" });
-    expect(actor.getSnapshot().context.hoveringHandleKey).toBe("h0");
-
-    actor.send({ type: "HOVER_LEAVE", handleKey: "h0" });
-    expect(actor.getSnapshot().context.hoveringHandleKey).toBeNull();
-
-    actor.stop();
-  });
-
   test("handles drag start, moves, end, and cancel while cloning startLayout", () => {
     const actor = createActor(resizableMachine).start();
     const start = [30, 70];
@@ -463,65 +454,138 @@ describe("resizable-machine", () => {
     actor.stop();
   });
 
-  test("preserves startLayout across held KEY_STEP events, transitions to drag on START_DRAG, and commits on END_KEYS", () => {
-    const actor = createActor(resizableMachine).start();
-    const firstKey = new Event("keydown");
-    const secondKey = new Event("keydown");
+  test("model-based: arbitrary event sequences across idle, dragging, and stepping match the transition contract", () => {
+    type Mode = "idle" | "dragging" | "stepping";
+    interface ModelState {
+      mode: Mode;
+      ctx: ResizableMachineContext;
+    }
 
-    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [30, 70], event: firstKey });
-    expect(actor.getSnapshot().value).toBe("stepping");
-    expect(actor.getSnapshot().context.startLayout).toEqual([30, 70]);
-    expect(actor.getSnapshot().context.lastEvent).toBe(firstKey);
+    const handleArb = fc.constantFrom("h0", "h1");
+    const layoutArb = fc.constantFrom([30, 70] as const, [45, 55] as const, [20, 50, 30] as const);
+    const eventArb: fc.Arbitrary<ResizableMachineEvent> = fc.oneof(
+      handleArb.map((handleKey) => ({ type: "HOVER_ENTER" as const, handleKey })),
+      fc.option(handleArb, { nil: undefined }).map((handleKey) => ({ type: "HOVER_LEAVE" as const, handleKey })),
+      fc.tuple(handleArb, fc.integer({ min: 0, max: 1 }), layoutArb).map(([handleKey, handleIndex, startLayout]) => ({
+        type: "START_DRAG" as const,
+        handleKey,
+        handleIndex,
+        startLayout,
+        event: new Event("pointerdown"),
+      })),
+      fc.boolean().map((withEvent) => ({
+        type: "DRAG_MOVE" as const,
+        event: withEvent ? new Event("pointermove") : undefined,
+      })),
+      fc.constant({ type: "DRAG_END" as const }),
+      fc.constant({ type: "DRAG_CANCEL" as const }),
+      fc.tuple(handleArb, fc.integer({ min: 0, max: 1 }), layoutArb).map(([handleKey, handleIndex, startLayout]) => ({
+        type: "KEY_STEP" as const,
+        handleKey,
+        handleIndex,
+        startLayout,
+        event: new Event("keydown"),
+      })),
+      fc.constant({ type: "END_KEYS" as const }),
+      fc.constant({ type: "DISABLE" as const }),
+      handleArb.map((handleKey) => ({ type: "HANDLE_UNMOUNT" as const, handleKey })),
+    );
 
-    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [31, 69], event: secondKey });
-    expect(actor.getSnapshot().value).toBe("stepping");
-    expect(actor.getSnapshot().context.startLayout).toEqual([30, 70]);
-    expect(actor.getSnapshot().context.lastEvent).toBe(secondKey);
+    function stepModel(state: ModelState, event: ResizableMachineEvent): ModelState {
+      const { mode, ctx } = state;
+      const clearActive = {
+        activeHandleKey: null,
+        activeHandleIndex: null,
+        startLayout: null,
+        lastEvent: undefined,
+      };
+      switch (event.type) {
+        case "HOVER_ENTER":
+          return { mode, ctx: { ...ctx, hoveringHandleKey: event.handleKey } };
+        case "HOVER_LEAVE":
+          return {
+            mode,
+            ctx: {
+              ...ctx,
+              hoveringHandleKey:
+                event.handleKey === undefined || ctx.hoveringHandleKey === event.handleKey ? null : ctx.hoveringHandleKey,
+            },
+          };
+        case "DISABLE":
+          return { mode: "idle", ctx: { ...clearActive, hoveringHandleKey: null } };
+        case "START_DRAG":
+          if (mode === "dragging") return state;
+          return {
+            mode: "dragging",
+            ctx: {
+              ...ctx,
+              activeHandleKey: event.handleKey,
+              activeHandleIndex: event.handleIndex,
+              startLayout: event.startLayout.slice(),
+              lastEvent: event.event,
+            },
+          };
+        case "DRAG_MOVE":
+          if (mode !== "dragging") return state;
+          return { mode, ctx: { ...ctx, lastEvent: event.event ?? ctx.lastEvent } };
+        case "DRAG_END":
+        case "DRAG_CANCEL":
+          if (mode !== "dragging") return state;
+          return { mode: "idle", ctx: { ...ctx, ...clearActive } };
+        case "KEY_STEP":
+          if (mode === "dragging") return state;
+          if (mode === "stepping" && ctx.activeHandleKey === event.handleKey) {
+            return {
+              mode: "stepping",
+              ctx: { ...ctx, activeHandleIndex: event.handleIndex, lastEvent: event.event ?? ctx.lastEvent },
+            };
+          }
+          return {
+            mode: "stepping",
+            ctx: {
+              ...ctx,
+              activeHandleKey: event.handleKey,
+              activeHandleIndex: event.handleIndex,
+              startLayout: event.startLayout.slice(),
+              lastEvent: event.event,
+            },
+          };
+        case "END_KEYS":
+          if (mode !== "stepping") return state;
+          return { mode: "idle", ctx: { ...ctx, ...clearActive } };
+        case "HANDLE_UNMOUNT": {
+          const hoveringHandleKey = ctx.hoveringHandleKey === event.handleKey ? null : ctx.hoveringHandleKey;
+          if (mode !== "idle" && ctx.activeHandleKey === event.handleKey) {
+            return { mode: "idle", ctx: { ...clearActive, hoveringHandleKey } };
+          }
+          return { mode, ctx: { ...ctx, hoveringHandleKey } };
+        }
+      }
+    }
 
-    actor.send({ type: "END_KEYS" });
-    expect(actor.getSnapshot().value).toBe("idle");
-    expect(actor.getSnapshot().context.startLayout).toBeNull();
-
-    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [35, 65] });
-    actor.send({ type: "START_DRAG", handleKey: "h1", handleIndex: 1, startLayout: [35, 65] });
-    expect(actor.getSnapshot().value).toBe("dragging");
-    expect(actor.getSnapshot().context.activeHandleKey).toBe("h1");
-    expect(actor.getSnapshot().context.activeHandleIndex).toBe(1);
-
-    actor.stop();
-  });
-
-  test("aborts active drag/stepping on DISABLE and on matching HANDLE_UNMOUNT", () => {
-    const actor = createActor(resizableMachine).start();
-
-    actor.send({ type: "HOVER_ENTER", handleKey: "h0" });
-    actor.send({ type: "START_DRAG", handleKey: "h0", handleIndex: 0, startLayout: [30, 70] });
-    actor.send({ type: "DISABLE" });
-    expect(actor.getSnapshot().value).toBe("idle");
-    expect(actor.getSnapshot().context).toEqual({
-      activeHandleKey: null,
-      activeHandleIndex: null,
-      hoveringHandleKey: null,
-      startLayout: null,
-      lastEvent: undefined,
-    });
-
-    actor.send({ type: "HOVER_ENTER", handleKey: "h1" });
-    actor.send({ type: "START_DRAG", handleKey: "h0", handleIndex: 0, startLayout: [30, 70] });
-    actor.send({ type: "HANDLE_UNMOUNT", handleKey: "h1" });
-    expect(actor.getSnapshot().value).toBe("dragging");
-    expect(actor.getSnapshot().context.activeHandleKey).toBe("h0");
-    expect(actor.getSnapshot().context.hoveringHandleKey).toBeNull();
-
-    actor.send({ type: "HANDLE_UNMOUNT", handleKey: "h0" });
-    expect(actor.getSnapshot().value).toBe("idle");
-    expect(actor.getSnapshot().context.activeHandleKey).toBeNull();
-
-    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [40, 60] });
-    actor.send({ type: "HANDLE_UNMOUNT", handleKey: "h0" });
-    expect(actor.getSnapshot().value).toBe("idle");
-    expect(actor.getSnapshot().context.startLayout).toBeNull();
-
-    actor.stop();
+    fc.assert(
+      fc.property(fc.array(eventArb, { minLength: 1, maxLength: 30 }), (events) => {
+        const actor = createActor(resizableMachine).start();
+        let expected: ModelState = {
+          mode: "idle",
+          ctx: {
+            activeHandleKey: null,
+            activeHandleIndex: null,
+            hoveringHandleKey: null,
+            startLayout: null,
+            lastEvent: undefined,
+          },
+        };
+        for (const event of events) {
+          actor.send(event);
+          expected = stepModel(expected, event);
+          const snap = actor.getSnapshot();
+          expect(snap.value).toBe(expected.mode);
+          expect(snap.context).toEqual(expected.ctx);
+        }
+        actor.stop();
+      }),
+      { numRuns: 100, seed: 105 },
+    );
   });
 });

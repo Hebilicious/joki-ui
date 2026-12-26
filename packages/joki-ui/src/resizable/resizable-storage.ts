@@ -27,10 +27,15 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readEntries(storage: ResizableStorage, key: string): Record<string, unknown> {
+function readEntries(storage: ResizableStorage, key: string): Record<string, unknown> | undefined {
+  let raw: string | null;
   try {
-    const raw = storage.getItem(key);
-    if (raw === null) return {};
+    raw = storage.getItem(key);
+  } catch {
+    return undefined;
+  }
+  if (raw === null) return {};
+  try {
     const parsed: unknown = JSON.parse(raw);
     return isPlainRecord(parsed) ? parsed : {};
   } catch {
@@ -45,6 +50,7 @@ export function loadLayout(
 ): number[] | undefined {
   if (storage === undefined) return undefined;
   const entries = readEntries(storage, resizableStorageKey(autoSaveId));
+  if (entries === undefined) return undefined;
   const entryKey = ids.join(",");
   if (!Object.hasOwn(entries, entryKey)) return undefined;
   const candidate = entries[entryKey];
@@ -65,7 +71,9 @@ export function saveLayout(
 ): void {
   if (storage === undefined) return;
   const key = resizableStorageKey(autoSaveId);
-  const saved: Record<string, unknown> = Object.assign(Object.create(null) as Record<string, unknown>, readEntries(storage, key));
+  const existing = readEntries(storage, key);
+  if (existing === undefined) return;
+  const saved: Record<string, unknown> = Object.assign(Object.create(null) as Record<string, unknown>, existing);
   saved[ids.join(",")] = layout.map((size) => Math.round(size * 1000) / 1000);
   try {
     storage.setItem(key, JSON.stringify(saved));

@@ -7,6 +7,7 @@ export type SplitterFault =
   | "moves-cross-axis"
   | "inert-home-end"
   | "inert-enter"
+  | "partial-enter"
   | "broken-enter-restore"
   | "disabled-tab-stop";
 
@@ -64,7 +65,9 @@ function onKeydown(event: KeyboardEvent): void {
     if (!has("inert-home-end")) size.value = maxSize;
   } else if (event.key === "Enter" && props.collapsible) {
     if (!has("inert-enter")) {
-      if (size.value === 0) {
+      if (has("partial-enter")) {
+        size.value = size.value === 40 ? 45 : 40;
+      } else if (size.value === 0) {
         size.value = has("broken-enter-restore") ? minSize : restoredSize.value;
       } else {
         restoredSize.value = size.value;

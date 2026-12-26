@@ -143,7 +143,8 @@ export function resizeAt(
     Math.abs(delta) < EPSILON ||
     handle < 0 ||
     handle >= layout.length - 1 ||
-    layout.length !== panels.length
+    layout.length !== panels.length ||
+    locked[handle]
   ) {
     return layout;
   }
@@ -243,7 +244,7 @@ export function allHandleBounds(
     const before = panels[handle];
     const after = panels[handle + 1];
     const afterSize = layout[handle + 1] ?? 0;
-    if (before === undefined || after === undefined) return { min: size, max: size };
+    if (before === undefined || after === undefined || locked[handle]) return { min: size, max: size };
     const shrink = Math.min(size - before.min, after.max - afterSize);
     const grow = Math.min(before.max - size, spare[handle + 1] ?? 0);
     return {
@@ -266,6 +267,15 @@ export function fitLayout(layout: readonly number[], panels: readonly PanelConst
     const current = next[index];
     if (panel === undefined || current === undefined || isCollapsed(panel, current)) continue;
     const change = left > 0 ? Math.min(left, panel.max - current) : Math.max(left, panel.min - current);
+    next[index] = current + change;
+    left -= change;
+  }
+  for (let index = 0; index < next.length && left > EPSILON; index++) {
+    const panel = panels[index];
+    const current = next[index];
+    if (panel === undefined || current === undefined || !isCollapsed(panel, current)) continue;
+    if (left + EPSILON < panel.min - current) continue;
+    const change = Math.min(left, panel.max - current);
     next[index] = current + change;
     left -= change;
   }

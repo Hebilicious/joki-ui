@@ -419,5 +419,8 @@ describe("checkPattern", () => {
 
     const restoreFailure = await checkSplitter(["broken-enter-restore"], true);
     expect(restoreFailure).toContain("second Enter should restore aria-valuenow to 40, but it's 20");
+
+    const partialEnterFailure = await checkSplitter(["partial-enter"], true);
+    expect(partialEnterFailure).toContain("Enter should collapse or expand to an endpoint (0 or 80), not 45");
   });
 });

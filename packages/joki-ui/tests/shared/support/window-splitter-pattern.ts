@@ -68,10 +68,23 @@ async function checkSplitterKeys(
   await expectStep(atMax ? increase : decrease, atMax);
 
   const beforeToggle = now();
+  const minBeforeToggle = min();
+  const maxBeforeToggle = max();
   await run.press("Enter");
   const afterFirstEnter = now();
   if (beforeToggle !== undefined && afterFirstEnter !== undefined) {
     if (afterFirstEnter !== beforeToggle) {
+      const reachedEndpoint =
+        minBeforeToggle !== undefined && beforeToggle <= minBeforeToggle
+          ? afterFirstEnter > minBeforeToggle
+          : (minBeforeToggle !== undefined && afterFirstEnter === minBeforeToggle) ||
+            (maxBeforeToggle !== undefined && afterFirstEnter === maxBeforeToggle);
+      if (!reachedEndpoint) {
+        run.problem(
+          separator,
+          `Enter should collapse or expand to an endpoint (${minBeforeToggle} or ${maxBeforeToggle}), not ${afterFirstEnter} (APG window splitter).`,
+        );
+      }
       await run.press("Enter");
       const afterSecondEnter = now();
       if (afterSecondEnter !== beforeToggle) {
