@@ -6,9 +6,7 @@
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { textDiff, type TextRange } from "../shared/text-editor.js";
-
-export { textDiff };
+import type { TextRange } from "../shared/text-editor.js";
 
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
 

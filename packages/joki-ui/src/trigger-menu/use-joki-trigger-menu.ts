@@ -240,7 +240,6 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     const rule = rules()[ruleIndex];
     const adapter = externalAdapter.value;
     const originField = fieldEl.value;
-    const originAdapter = externalAdapter.value;
     const at = caret() ?? match.end;
     const range: TextRange = { start: match.start, end: at };
     const resolvedMatch: TriggerMatch = { ...match, end: at };
@@ -255,7 +254,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       event,
       insert: (content: string | TokenInsert) => {
         if (settledSync) {
-          if (disposed || fieldEl.value !== originField || externalAdapter.value !== originAdapter) return;
+          if (disposed || fieldEl.value !== originField || externalAdapter.value !== adapter) return;
           writeContent(range, content);
           return;
         }
@@ -843,8 +842,6 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     detachFieldListeners = null;
     detachAdapterListeners?.();
     detachAdapterListeners = null;
-    releaseAdapterDomListeners();
-    adapterAttrs.release();
     setOutsideListener(false);
   });
 

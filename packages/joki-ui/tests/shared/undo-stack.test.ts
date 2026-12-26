@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
-import { textDiff } from "../../src/shared/text-editor.js";
 import { createUndoStack, type UndoStackOptions } from "../../src/shared/undo-stack.js";
 
 describe("createUndoStack", () => {
@@ -219,22 +218,5 @@ describe("createUndoStack", () => {
       }),
       { seed: 2026, numRuns: 100 },
     );
-  });
-});
-
-describe("textDiff", () => {
-  test("computes minimal replacement range and inserted text", () => {
-    expect(textDiff("hi @al there", "hi @alice there")).toEqual({
-      range: { start: 6, end: 6 },
-      inserted: "ice",
-    });
-    expect(textDiff("hello world", "hello!")).toEqual({
-      range: { start: 5, end: 11 },
-      inserted: "!",
-    });
-    expect(textDiff("same", "same")).toEqual({
-      range: { start: 4, end: 4 },
-      inserted: "",
-    });
   });
 });

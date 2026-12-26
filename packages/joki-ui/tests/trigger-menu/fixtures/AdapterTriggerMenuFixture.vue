@@ -3,10 +3,8 @@ import { computed, provide } from "vue";
 import {
   JokiTriggerMenu,
   JokiTriggerMenuContent,
-  JokiTriggerMenuEmpty,
   JokiTriggerMenuInput,
   JokiTriggerMenuItem,
-  JokiTriggerMenuList,
   type TextEditorAdapter,
   type TokenInsert,
   type TriggerDefinition,
@@ -22,8 +20,6 @@ const props = withDefaults(
     readonly triggers: readonly TriggerDefinition<DemoItem>[];
     readonly showMenu?: boolean;
     readonly showInput?: boolean;
-    readonly showEmpty?: boolean;
-    readonly useListWrapper?: boolean;
     readonly onSelect?:
       | ((item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => void | PromiseLike<void | Partial<TokenInsert>>)
       | undefined;
@@ -33,8 +29,6 @@ const props = withDefaults(
     adapter: undefined,
     showMenu: true,
     showInput: false,
-    showEmpty: false,
-    useListWrapper: false,
     onSelect: undefined,
   },
 );
@@ -56,25 +50,15 @@ const explicitEditor = computed(() => (props.mode === "prop" ? props.adapter : u
     >
       <template #default="{ items }">
         <JokiTriggerMenuInput v-if="props.showInput" aria-label="Native" />
-        <slot />
         <JokiTriggerMenuContent
           style="background: white; border: 1px solid #ccc; min-width: 160px; max-height: 200px; overflow: auto"
         >
-          <JokiTriggerMenuList v-if="props.useListWrapper">
-            <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
-              {{ item.label }}
-            </JokiTriggerMenuItem>
-          </JokiTriggerMenuList>
-          <template v-else>
-            <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
-              {{ item.label }}
-            </JokiTriggerMenuItem>
-          </template>
-          <JokiTriggerMenuEmpty v-if="props.showEmpty">No matches</JokiTriggerMenuEmpty>
+          <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
+            {{ item.label }}
+          </JokiTriggerMenuItem>
         </JokiTriggerMenuContent>
       </template>
     </JokiTriggerMenu>
-    <slot v-else />
     <button type="button">After</button>
   </div>
 </template>
