@@ -1,0 +1,125 @@
+import { shallowRef, type ComputedRef, type InjectionKey } from "vue";
+import type { ISODate, ISOMonth } from "../shared/date/index.js";
+import type {
+  CalendarDayState,
+  CalendarGridState,
+  CalendarHeadingState,
+  CalendarSelectState,
+  CalendarState,
+  CalendarStepState,
+  CalendarValue,
+  CalendarWeekdayState,
+} from "./calendar-model.js";
+
+export type CalendarValueChangeReason = "item-press" | "imperative";
+
+export type CalendarMonthChangeReason =
+  | "previous-press"
+  | "next-press"
+  | "list-navigation"
+  | "item-press"
+  | "select-change"
+  | "imperative";
+
+export type CalendarFocusedChangeReason =
+  | "list-navigation"
+  | "item-press"
+  | "focus-in"
+  | "imperative";
+
+export type CalendarAnchorChangeReason = "item-press" | "escape-key";
+
+export interface CalendarChangeDetails<Reason extends string = string> {
+  readonly reason: Reason;
+  readonly event?: Event | undefined;
+  readonly canceled: boolean;
+  cancel(): void;
+}
+
+export interface CalendarChangeOptions<Reason extends string = string> {
+  readonly reason?: Reason | undefined;
+  readonly event?: Event | undefined;
+}
+
+export interface CalendarPublicApi<
+  ValueReason extends string = CalendarValueChangeReason,
+  MonthReason extends string = CalendarMonthChangeReason,
+> {
+  readonly getValue: () => CalendarValue;
+  readonly setValue: (
+    value: CalendarValue,
+    options?: CalendarChangeOptions<ValueReason>,
+  ) => boolean;
+  readonly getMonth: () => ISOMonth;
+  readonly setMonth: (
+    month: ISOMonth,
+    options?: CalendarChangeOptions<MonthReason>,
+  ) => boolean;
+  readonly previous: (options?: CalendarChangeOptions<MonthReason>) => boolean;
+  readonly next: (options?: CalendarChangeOptions<MonthReason>) => boolean;
+  readonly focus: (date?: ISODate) => void;
+}
+
+export interface CalendarFamily {
+  readonly id: string;
+  readonly state: ComputedRef<CalendarState>;
+  readonly months: ComputedRef<number>;
+  readonly headingState: ComputedRef<CalendarHeadingState>;
+  readonly stepState: (direction: -1 | 1) => CalendarStepState;
+  readonly pressStep: (direction: -1 | 1, event: Event) => void;
+  readonly selectState: (kind: "month" | "year") => CalendarSelectState;
+  readonly selectChange: (kind: "month" | "year", value: number, event: Event) => void;
+  readonly gridState: (offset: number) => CalendarGridState;
+  readonly gridAttrs: (offset: number) => Record<string, string | undefined>;
+  readonly weekdayState: (index: number) => CalendarWeekdayState;
+  readonly dayState: (date: ISODate, offset: number) => CalendarDayState;
+  readonly dayAttrs: (date: ISODate, offset: number) => Record<string, string | number | undefined>;
+  readonly registerDay: (date: ISODate, outside: boolean, el: HTMLElement) => () => void;
+  readonly onDayClick: (date: ISODate, offset: number, event: MouseEvent, el: HTMLElement | null) => void;
+  readonly onDayKeydown: (date: ISODate, event: KeyboardEvent, el: HTMLElement | null) => void;
+  readonly onDayPointerdown: (event: PointerEvent) => void;
+  readonly onDayMousedown: (date: ISODate, event: MouseEvent) => void;
+  readonly onDayPointerenter: (date: ISODate) => void;
+  readonly onDayFocus: (date: ISODate, event: FocusEvent) => void;
+}
+
+export interface CalendarGridContext {
+  readonly offset: () => number;
+  readonly state: ComputedRef<CalendarGridState>;
+}
+
+export const CALENDAR: InjectionKey<CalendarFamily> = Symbol("joki-calendar");
+
+export const CALENDAR_GRID: InjectionKey<CalendarGridContext> = Symbol("joki-calendar-grid");
+
+const CONTROLLER_API = Symbol("joki-calendar-controller-api");
+
+export interface CalendarController extends CalendarPublicApi {
+  readonly [CONTROLLER_API]: { value: CalendarPublicApi | null };
+}
+
+export function attachCalendarController(
+  controller: CalendarController,
+  api: CalendarPublicApi,
+): () => void {
+  controller[CONTROLLER_API].value = api;
+  return () => {
+    if (controller[CONTROLLER_API].value === api) {
+      controller[CONTROLLER_API].value = null;
+    }
+  };
+}
+
+export function createCalendarController(): CalendarController {
+  const api = shallowRef<CalendarPublicApi | null>(null);
+  return {
+    [CONTROLLER_API]: api,
+    getValue: () => api.value?.getValue() ?? null,
+    setValue: (value, options) => api.value?.setValue(value, options) ?? false,
+    getMonth: () => api.value?.getMonth() ?? "1970-01",
+    setMonth: (month, options) => api.value?.setMonth(month, options) ?? false,
+    previous: (options) => api.value?.previous(options) ?? false,
+    next: (options) => api.value?.next(options) ?? false,
+    focus: (date) => api.value?.focus(date),
+  };
+}

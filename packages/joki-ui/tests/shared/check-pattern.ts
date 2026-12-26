@@ -11,6 +11,7 @@ import { cleanup } from "@joki-ui/vapor-testing";
 import { accordion, combobox, dialog, disclosure, listbox, menu, tabs } from "./support/pattern-checks.ts";
 import { alertdialog } from "./support/alertdialog-pattern.ts";
 import { buttonPattern } from "./support/button-pattern.ts";
+import { calendarPattern } from "./support/calendar-pattern.ts";
 import { carouselPattern } from "./support/carousel-pattern.ts";
 import { checkboxPattern } from "./support/checkbox-pattern.ts";
 import { feedPattern } from "./support/feed-pattern.ts";
@@ -36,6 +37,7 @@ export type Pattern =
   | "accordion"
   | "alertdialog"
   | "button"
+  | "calendar"
   | "carousel"
   | "checkbox"
   | "dialog"
@@ -66,6 +68,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   accordion,
   alertdialog,
   button: buttonPattern,
+  calendar: calendarPattern,
   carousel: carouselPattern,
   checkbox: checkboxPattern,
   dialog,

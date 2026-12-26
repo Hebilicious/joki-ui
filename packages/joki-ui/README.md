@@ -31,6 +31,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiAutocomplete` | `JokiAutocompleteInput`, `JokiAutocompleteTrigger`, `JokiAutocompleteClear`, `JokiAutocompleteContent`, `JokiAutocompleteList`, `JokiAutocompleteItem`, `JokiAutocompleteGroup`, `JokiAutocompleteGroupLabel`, `JokiAutocompleteEmpty`, `JokiAutocompleteStatus` | WAI-ARIA editable combobox for free-text suggestions |
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
+| `JokiCalendar`    | `JokiCalendarHeading`, `JokiCalendarPrevious`, `JokiCalendarNext`, `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarGrid`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, `JokiCalendarDay` | WAI-ARIA calendar grid (single, multiple, range) |
 | `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
@@ -200,6 +201,47 @@ the accessibility tree (`aria-hidden="true"`) until loaded.
   fallback never flashes.
 - Changing `src` on an already-loaded image keeps showing the previous image (without flashing the fallback) until the
   new source loads or fails. Removing `JokiAvatarImage` returns the status to `"idle"` and brings the fallback back.
+
+### `JokiCalendar`
+
+Multi-mode WAI-ARIA calendar grid (`role="grid"`, `columnheader`, `gridcell`) using pure ISO 8601 date strings (`YYYY-MM-DD`) and `Intl` formatting with zero date-library dependencies. Supports single, multiple, and range selection, side-by-side multi-month grids, month/year selects, `min`/`max` bounds, focusable `unavailable` matchers, RTL arrow swapping, `<fieldset disabled>`, external `createCalendarController()`, and SSR hydration.
+
+| Prop / event          | Type                                                                       | Default    | Meaning                                                                                        |
+| --------------------- | -------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `mode`                | `"single" \| "multiple" \| "range"`                                        | `"single"` | Selection mode (`ISODate \| null`, `ISODate[]`, or `[ISODate, ISODate] \| null`)               |
+| `v-model`             | `CalendarValue`                                                            |            | Controlled selected date(s)                                                                    |
+| `defaultValue`        | `CalendarValue`                                                            |            | Initial selected date(s) when uncontrolled                                                     |
+| `v-model:month`       | `ISOMonth`                                                                 |            | Controlled first visible month (`YYYY-MM`)                                                     |
+| `defaultMonth`        | `ISOMonth`                                                                 |            | Initial visible month when uncontrolled                                                        |
+| `min` / `max`         | `ISODate`                                                                  |            | Earliest and latest pickable/focusable dates                                                   |
+| `unavailable`         | `DateMatchers`                                                             |            | Unpickable dates (ISO string, `{ from, to }`, `{ weekday }`, `{ before }`, `{ after }`, or fn) |
+| `disabled`            | `boolean`                                                                  | `false`    | Removes tab stops and prevents selection (also inherits `<fieldset disabled>`)                 |
+| `readonly`            | `boolean`                                                                  | `false`    | Keeps keyboard navigation active while blocking selection                                      |
+| `deselectable`        | `boolean`                                                                  | `false`    | Lets pressing the selected date in `"single"` mode clear it to `null`                          |
+| `months` / `pageBy`   | `number` / `"month" \| "page"`                                             | `1` / `"month"` | Number of side-by-side months and step size for Previous/Next/keys                        |
+| `locale`              | `string`                                                                   | page `[lang]` | Locale for labels, digits, and default week start                                           |
+| `weekStartsOn`        | `number`                                                                   | locale     | First day of the week (`0` Sunday through `6` Saturday)                                        |
+| `weekdayFormat`       | `"narrow" \| "short" \| "long"`                                            | `"short"`  | Weekday column header format                                                                   |
+| `monthFormat`         | `"narrow" \| "short" \| "long"`                                            | `"long"`   | Heading and month-select format                                                                |
+| `fixedWeeks`          | `boolean`                                                                  | `false`    | Always render 6 weeks per grid                                                                 |
+| `showOutsideDays`     | `boolean`                                                                  | `true`     | Show leading/trailing adjacent-month days at the outer edges                                   |
+| `today` / `timeZone`  | `ISODate` / `string`                                                       | client     | Explicit today date, or time zone used to compute today on mount                               |
+| `minDays` / `maxDays` | `number`                                                                   |            | Inclusive minimum and maximum day span in `"range"` mode                                       |
+| `allowUnavailable`    | `boolean`                                                                  | `false`    | Allow a picked range to span across `unavailable` dates                                        |
+| `controller`          | `CalendarController`                                                       |            | External controller from `createCalendarController()`                                          |
+| `as`                  | `string`                                                                   | `"div"`    | Root element rendered for the calendar                                                         |
+| `@value-change`       | `(value: CalendarValue, details: CalendarChangeDetails) => void`           |            | Cancelable selection change (`"item-press" \| "imperative"`)                                   |
+| `@month-change`       | `(month: ISOMonth, details: CalendarChangeDetails) => void`                |            | Cancelable month change (`"previous-press" \| "next-press" \| "list-navigation" \| "item-press" \| "select-change" \| "imperative"`) |
+| `@focused-change`     | `(date: ISODate, details: CalendarChangeDetails) => void`                  |            | Cancelable focus move (`"list-navigation" \| "item-press" \| "focus-in" \| "imperative"`)      |
+| `@anchor-change`      | `(anchor: ISODate \| null, details: CalendarChangeDetails) => void`        |            | Cancelable range start/cancel (`"item-press" \| "escape-key"`)                                 |
+
+```vue
+<JokiCalendar v-model="selected" mode="range" :months="2" />
+```
+
+- Without slot content, `JokiCalendar` renders Previous/Heading/Next and one `JokiCalendarGrid` per visible month. Compose `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, and `JokiCalendarDay` inside the default slot for custom markup.
+- Each `JokiCalendarDay` carries `data-state="selected" | "unselected"`, `data-value`, and optional `data-today`, `data-outside`, `data-disabled`, `data-unavailable`, `data-range-start`, `data-range-end`, `data-range-middle`, and `data-preview`.
+- Keyboard navigation maintains one roving tab stop across visible grids: arrow keys move by day/week (Left and Right swap in RTL), `Home`/`End` jump to week boundaries, `PageUp`/`PageDown` move by month (`Shift` by year), `Enter`/`Space` select, and `Escape` cancels an in-progress range start.
 
 ### `JokiCarousel`
 
