@@ -7,7 +7,7 @@ import {
   createDateInputController,
 } from "../../src/index.ts";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
-import { accessibleName, danglingReferences } from "../shared/support/pattern-dom.ts";
+import { accessibleName, danglingReferences, tabStops } from "../shared/support/pattern-dom.ts";
 import DateInputPlayground from "./fixtures/DateInputPlayground.vue";
 import DateInputSsr from "./fixtures/DateInputSsr.vue";
 
@@ -297,6 +297,22 @@ describe("JokiDateInput core behavior", () => {
     expect(segmentEl(second24.container, "minute").value).toBe("05");
     expect(segmentEl(second24.container, "second").value).toBe("39");
     expect(second24.container.querySelector('[data-type="dayPeriod"]')).toBeNull();
+    second24.unmount();
+
+    const hourOnly = render(DateInputPlayground, {
+      props: {
+        granularity: "hour",
+        hourCycle: 12,
+        defaultValue: "2026-11-02T14:30",
+        locale: "en-US",
+      },
+    });
+    expect(segmentEl(hourOnly.container, "hour").value).toBe("02");
+    expect(segmentEl(hourOnly.container, "dayPeriod").value).toBe("PM");
+    expect(hourOnly.container.querySelector('[data-type="minute"]')).toBeNull();
+    await userEvent.click(segmentEl(hourOnly.container, "hour"));
+    await userEvent.keyboard("{ArrowUp}");
+    expect(lastChangeText(hourOnly.container)).toBe("2026-11-02T15:00:step-key");
   });
 
   test("a controller sets and clears the date, and a canceled change keeps the date", async () => {
@@ -359,6 +375,25 @@ describe("JokiDateInput form, validation, JokiField, and states", () => {
     await userEvent.keyboard("4{Enter}");
     await waitFor(() =>
       expect(submittedText(view.container)).toBe(JSON.stringify([["start", "2026-11-02T09:04"]])),
+    );
+    view.unmount();
+
+    const controlled = render(DateInputPlayground, {
+      props: {
+        controlled: true,
+        initialValue: "2026-11-02T09:30",
+        granularity: "minute",
+        hourCycle: 12,
+        locale: "en-US",
+        withSubmitButton: false,
+      },
+    });
+    await userEvent.click(segmentEl(controlled.container, "minute"));
+    await userEvent.keyboard("4{Enter}");
+    await waitFor(() =>
+      expect(submittedText(controlled.container)).toBe(
+        JSON.stringify([["start", "2026-11-02T09:04"]]),
+      ),
     );
   });
 
@@ -540,13 +575,26 @@ describe("JokiDateInput RTL, accessibility, and WAI-ARIA pattern", () => {
     for (const props of [
       { defaultValue: "2026-11-02", locale: "en-US" },
       { defaultValue: "2026-11-02T09:30", granularity: "minute" as const, locale: "en-US" },
+      { defaultValue: "2026-11-02T09:00", granularity: "hour" as const, locale: "en-US" },
+      { defaultValue: "2026-12-02", max: "2026-11-30", locale: "en-US" },
       { defaultValue: "2026-11-02", readonly: true, locale: "en-US" },
+      { defaultValue: "2026-11-02", disabled: true, locale: "en-US" },
     ]) {
       await checkPatternInBothDirections("spinbutton", async (container) => {
         render(DateInputPlayground, { container, props });
-        return groupEl(container);
+        const root = groupEl(container);
+        if (props.disabled) expect(tabStops(root)).toEqual([]);
+        return root;
       });
     }
+
+    await checkPatternInBothDirections("spinbutton", async (container) => {
+      render(DateInputPlayground, { container, props: { defaultValue: "2026-11-02", locale: "en-US" } });
+      await userEvent.click(segmentEl(container, "month"));
+      await userEvent.keyboard("1");
+      expect(danglingReferences(container)).toEqual([]);
+      return groupEl(container);
+    });
   });
 
   test("JokiDateInputSegment throws a clear family error when used outside JokiDateInput", () => {
@@ -607,11 +655,24 @@ describe("JokiDateInput SSR and hydration", () => {
     );
   });
 
-  test("hydrates in another page language and adapts segment order on mount", async () => {
+  test("hydrates in another page language and preserves partial pre-hydration edits", async () => {
     const props = { defaultValue: "2026-11-02", lang: "de-DE" };
     const html = await renderToHtml("./fixtures/DateInputSsr.vue", props);
     const { container } = await hydrate(DateInputSsr, { html, props });
 
     await waitFor(() => expect(shownText(container)).toBe("02.11.2026"));
+    cleanup();
+
+    const emptyProps = { defaultValue: null, lang: "de-DE" };
+    const emptyHtml = await renderToHtml("./fixtures/DateInputSsr.vue", emptyProps);
+    const partialView = await hydrate(DateInputSsr, {
+      html: emptyHtml,
+      props: emptyProps,
+      beforeHydrate(host) {
+        host.querySelector<HTMLInputElement>('[data-type="month"]')!.value = "11";
+      },
+    });
+    expect(segmentEl(partialView.container, "month").value).toBe("11");
+    expect(groupEl(partialView.container).getAttribute("data-state")).toBe("partial");
   });
 });

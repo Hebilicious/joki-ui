@@ -240,6 +240,7 @@ describe("JokiDateInput model-based tests", () => {
           { case: "year", generate: fc.constant({ segment: "year" as const }) },
         ],
         TYPE_DIGIT: [
+          { case: "0", generate: fc.constant({ digit: "0" }) },
           { case: "1", generate: fc.constant({ digit: "1" }) },
           { case: "2", generate: fc.constant({ digit: "2" }) },
           { case: "4", generate: fc.constant({ digit: "4" }) },
@@ -279,6 +280,11 @@ describe("JokiDateInput model-based tests", () => {
       },
       cover: {
         requirements: {
+          "leading zero in empty month marks partial before completing": [
+            ({ event }) => event.type === "FOCUS" && event.segment === "month",
+            ({ event }) => event.type === "TYPE_DIGIT" && event.digit === "0",
+            ({ event }) => event.type === "TYPE_DIGIT" && event.digit === "4",
+          ],
           "type with auto-advance, swallow trailing separator, backspace, and commit via Enter": [
             ({ event }) => event.type === "FOCUS" && event.segment === "month",
             ({ event }) => event.type === "TYPE_DIGIT" && event.digit === "4",

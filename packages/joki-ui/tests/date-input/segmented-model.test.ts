@@ -156,6 +156,12 @@ describe("segmented-date-time model (date and time)", () => {
     const t1 = typeDigit(leapFields, null, "year", "2", 12);
     expect(t1.done).toBe(false);
     expect(t1.fields.day).toBe(29);
+    const midYearSegs = segmentsOf(
+      { kind: "date", granularity: "day", hourCycle: 12, locale: "en-US" },
+      t1.fields,
+      t1.buffer,
+    );
+    expect(midYearSegs.find((s) => s.type === "day")).toMatchObject({ value: 29, max: 29 });
     const t2 = typeDigit(t1.fields, t1.buffer, "year", "0", 12);
     const t3 = typeDigit(t2.fields, t2.buffer, "year", "2", 12);
     expect(t3.fields.day).toBe(29);
@@ -163,6 +169,12 @@ describe("segmented-date-time model (date and time)", () => {
     expect(t4.done).toBe(true);
     expect(t4.fields.year).toBe(2026);
     expect(t4.fields.day).toBe(28);
+    const committedSegs = segmentsOf(
+      { kind: "date", granularity: "day", hourCycle: 12, locale: "en-US" },
+      t4.fields,
+      t4.buffer,
+    );
+    expect(committedSegs.find((s) => s.type === "day")).toMatchObject({ value: 28, max: 28 });
 
     const month4 = typeDigit(emptyFields(), null, "month", "4", 12);
     expect(month4.done).toBe(true);
@@ -198,6 +210,14 @@ describe("segmented-date-time model (date and time)", () => {
         null,
         { ...emptyFields(), month: 11 },
         { kind: "date", granularity: "day", hourCycle: 12 },
+      ),
+    ).toBe(true);
+    expect(
+      isPartialFields(
+        null,
+        emptyFields(),
+        { kind: "date", granularity: "day", hourCycle: 12 },
+        { type: "month", text: "0" },
       ),
     ).toBe(true);
 

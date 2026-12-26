@@ -291,7 +291,9 @@ export function segmentsOf(
       };
     }
     const value = fields[type];
-    const [min, max] = boundsOf(type, fields, format.hourCycle);
+    const boundFields =
+      type === "day" && buffer?.type === "year" ? { ...fields, year: null } : fields;
+    const [min, max] = boundsOf(type, boundFields, format.hourCycle);
     const typing = buffer?.type === type ? buffer.text : null;
     return {
       key: type,
@@ -543,9 +545,10 @@ export function isPartialFields(
   value: string | null,
   fields: SegmentedFields,
   format: Omit<SegmentedFormat, "locale">,
+  buffer: SegmentedBuffer | null = null,
 ): boolean {
   if (value !== null) return false;
-  return typesOf(format).some((type) => fields[type] !== null);
+  return typesOf(format).some((type) => fields[type] !== null || buffer?.type === type);
 }
 
 export function problemOf(

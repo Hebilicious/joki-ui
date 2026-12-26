@@ -9,7 +9,6 @@
 import {
   computed,
   mergeProps,
-  nextTick,
   onBeforeUnmount,
   onMounted,
   onScopeDispose,
@@ -50,6 +49,7 @@ import {
   stepToEnd,
   typeDigit,
   typePeriod,
+  typesOf,
   valueOf,
   type DateInputGranularity,
   type DateInputSegmentData,
@@ -322,12 +322,25 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
   );
 
   let disposed = false;
-  let optimisticControlled: { readonly requested: string | null } | null = null;
   let mounted = false;
   let carrier: HTMLInputElement | undefined;
   let resetWatcher: FormResetWatcher | undefined;
 
-  const actor = createActor(segmentedMachine);
+  function handleControlledReconcile(requested: string | null): void {
+    if (disposed || options.modelValue() === undefined) return;
+    const propNow = normalize(options.modelValue());
+    if (propNow !== requested) {
+      localValue.value = propNow;
+      send({ type: "SYNC_EXTERNAL" });
+      syncHiddenDom(propNow);
+      syncAllSegmentInputs();
+      validateCarrier();
+    }
+  }
+
+  const actor = createActor(segmentedMachine, {
+    input: { onControlledReconcile: handleControlledReconcile },
+  });
   actor.start();
   const snapshot = shallowRef(actor.getSnapshot());
   const subscription = actor.subscribe((next) => {
@@ -347,7 +360,10 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
   const value = computed<string | null>(() => {
     const controlled = options.modelValue();
     if (controlled !== undefined) {
-      return optimisticControlled !== null ? optimisticControlled.requested : normalize(controlled);
+      const snap = snapshot.value;
+      return snap.matches({ controlledSync: "pending" })
+        ? snap.context.pendingValue
+        : normalize(controlled);
     }
     return localValue.value;
   });
@@ -368,7 +384,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   const isEditing = computed(() => {
     const snap = snapshot.value;
-    return snap.matches("editing") && snap.context.fieldsFor === keyOf(value.value);
+    return snap.matches({ editing: "active" }) && snap.context.fieldsFor === keyOf(value.value);
   });
 
   const shownFields = computed<SegmentedFields>(() => {
@@ -378,7 +394,10 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   const activeBuffer = computed<SegmentedBuffer | null>(() => {
     const snap = snapshot.value;
-    if (snap.matches({ editing: "buffering" }) && snap.context.fieldsFor === keyOf(value.value)) {
+    if (
+      snap.matches({ editing: { active: "buffering" } }) &&
+      snap.context.fieldsFor === keyOf(value.value)
+    ) {
       return snap.context.buffer;
     }
     return null;
@@ -392,7 +411,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     segments.value.find((segment) => segment.key === key);
 
   const partial = computed(() =>
-    isPartialFields(value.value, shownFields.value, format.value),
+    isPartialFields(value.value, shownFields.value, format.value, activeBuffer.value),
   );
   const problem = computed(() =>
     problemOf(value.value, {
@@ -487,21 +506,8 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     localValue.value = next;
     const isControlled = options.modelValue() !== undefined;
     if (isControlled) {
-      optimisticControlled = { requested: next };
+      send({ type: "REQUEST_CONTROLLED", value: next });
       options.onUpdateModelValue(next);
-      void nextTick().then(() => {
-        if (disposed) return;
-        if (optimisticControlled?.requested !== next) return;
-        optimisticControlled = null;
-        const propNow = normalize(options.modelValue());
-        if (propNow !== next) {
-          localValue.value = propNow;
-          send({ type: "SYNC_EXTERNAL" });
-          syncHiddenDom(propNow);
-          syncAllSegmentInputs();
-          validateCarrier();
-        }
-      });
     } else {
       options.onUpdateModelValue(next);
     }
@@ -539,7 +545,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   function finish(event?: Event): void {
     const snap = snapshot.value;
-    if (snap.matches({ editing: "buffering" })) {
+    if (snap.matches({ editing: { active: "buffering" } })) {
       if (snap.context.fieldsFor !== keyOf(value.value)) {
         send({ type: "SYNC_EXTERNAL" });
         return;
@@ -547,7 +553,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
       edit(clampDay(snap.context.fields), null, "input-change", event);
       return;
     }
-    if (snap.matches({ editing: "justAdvanced" })) {
+    if (snap.matches({ editing: { active: "justAdvanced" } })) {
       send({ type: "CLEAR_ADVANCED" });
     }
   }
@@ -630,7 +636,8 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
       const buffer = activeBuffer.value;
       const snap = snapshot.value;
       const wasAdvanced =
-        snap.matches({ editing: "justAdvanced" }) && snap.context.advancedTo === current;
+        snap.matches({ editing: { active: "justAdvanced" } }) &&
+        snap.context.advancedTo === current;
 
       if (/\d/.test(char) && current !== "dayPeriod") {
         const typed = typeDigit(fields, buffer, current, char, format.value.hourCycle);
@@ -823,11 +830,11 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   function handleFocusOut(event: FocusEvent): void {
     const snap = snapshot.value;
-    if (snap.matches({ editing: "buffering" })) {
+    if (snap.matches({ editing: { active: "buffering" } })) {
       finish(event);
       return;
     }
-    if (snap.matches({ editing: "justAdvanced" })) {
+    if (snap.matches({ editing: { active: "justAdvanced" } })) {
       const target = snap.context.advancedTo;
       const related = event.relatedTarget;
       const movedToAdvanced =
@@ -856,12 +863,18 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     (next) => {
       if (next === undefined) return;
       const normalized = normalize(next);
-      if (optimisticControlled !== null && optimisticControlled.requested === normalized) {
-        optimisticControlled = null;
+      const snap = snapshot.value;
+      if (
+        snap.matches({ controlledSync: "pending" }) &&
+        snap.context.pendingValue === normalized
+      ) {
         localValue.value = normalized;
+        send({ type: "SETTLE_CONTROLLED" });
         return;
       }
-      optimisticControlled = null;
+      if (snap.matches({ controlledSync: "pending" })) {
+        send({ type: "SETTLE_CONTROLLED" });
+      }
       if (normalized !== localValue.value) {
         localValue.value = normalized;
         send({ type: "SYNC_EXTERNAL" });
@@ -871,12 +884,22 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
   );
 
   watch(
-    [resolvedGranularity, resolvedHourCycle],
+    resolvedGranularity,
     () => {
       if (options.modelValue() === undefined) {
         localValue.value = normalize(localValue.value);
       }
       send({ type: "SYNC_EXTERNAL" });
+    },
+    { flush: "sync" },
+  );
+
+  watch(
+    resolvedHourCycle,
+    () => {
+      if (typesOf(format.value).includes("hour")) {
+        send({ type: "SYNC_EXTERNAL" });
+      }
     },
     { flush: "sync" },
   );
@@ -992,13 +1015,14 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
         type: entry.getType(),
         initial: entry.initialDomValue,
       }));
-    for (const item of preHydrationSnapshots) {
-      adopt(item.type, item.entry.el, item.initial, undefined, false);
-    }
 
     if (rootEl !== null) {
       pageLocale.value = resolvePageLocale(rootEl) ?? null;
       field?.register(rootEl);
+    }
+
+    for (const item of preHydrationSnapshots) {
+      adopt(item.type, item.entry.el, item.initial, undefined, false);
     }
 
     syncAllSegmentInputs();
