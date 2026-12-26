@@ -11,9 +11,7 @@ import {
   JokiOtpInputSlot,
   createOtpInputController,
   type OtpInputCompleteDetails,
-  type OtpInputMode,
   type OtpInputPattern,
-  type OtpInputTextAlign,
   type OtpInputValueChangeDetails,
 } from "../../../src/index.js";
 
@@ -25,21 +23,14 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly length?: number;
     readonly pattern?: OtpInputPattern;
-    readonly inputMode?: OtpInputMode | undefined;
-    readonly textAlign?: OtpInputTextAlign;
     readonly mask?: boolean | string;
-    readonly autoComplete?: string;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
     readonly required?: boolean;
-    readonly name?: string;
     readonly externalForm?: boolean;
     readonly withField?: boolean;
-    readonly fieldInvalid?: boolean | undefined;
     readonly cancelChar?: string | undefined;
     readonly dir?: "ltr" | "rtl";
-    readonly badgeSpace?: string | undefined;
-    readonly customId?: string | undefined;
     readonly customAriaDescribedBy?: string | undefined;
   }>(),
   {
@@ -49,21 +40,14 @@ const props = withDefaults(
     defaultValue: undefined,
     length: 6,
     pattern: "digits",
-    inputMode: undefined,
-    textAlign: "start",
     mask: false,
-    autoComplete: "one-time-code",
     disabled: false,
     readonly: false,
     required: false,
-    name: "code",
     externalForm: false,
     withField: false,
-    fieldInvalid: undefined,
     cancelChar: undefined,
     dir: "ltr",
-    badgeSpace: undefined,
-    customId: undefined,
     customAriaDescribedBy: undefined,
   },
 );
@@ -80,15 +64,37 @@ const exposedRead = shallowRef("");
 const controller = createOtpInputController();
 const otpRef = useTemplateRef<InstanceType<typeof JokiOtpInput>>("otp");
 
-const firstHalf = computed(() => {
-  const split = Math.floor(props.length / 2);
-  return Array.from({ length: split }, (_, index) => index);
-});
-
+const firstHalf = computed(() =>
+  Array.from({ length: Math.floor(props.length / 2) }, (_, index) => index),
+);
 const secondHalf = computed(() => {
   const split = Math.floor(props.length / 2);
   return Array.from({ length: props.length - split }, (_, index) => split + index);
 });
+
+const otpProps = computed(() => ({
+  "data-testid": "otp-root",
+  "aria-label": props.withField ? undefined : "Verification code",
+  "aria-describedby": props.customAriaDescribedBy,
+  modelValue: props.controlled ? model.value : undefined,
+  defaultValue: props.defaultValue,
+  length: props.length,
+  pattern: props.pattern,
+  mask: props.mask,
+  disabled: props.disabled,
+  readonly: props.readonly,
+  required: props.required,
+  name: props.withField ? undefined : "code",
+  form: props.externalForm ? "otp-form" : undefined,
+  controller,
+  style: { display: "inline-flex", gap: "8px" },
+  "onUpdate:modelValue": handleUpdateModel,
+  onValueChange: handleValueChange,
+  onComplete: handleComplete,
+}));
+
+const slotStyle =
+  "width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center";
 
 function handleValueChange(value: string, details: OtpInputValueChangeDetails): void {
   changeCount.value += 1;
@@ -111,9 +117,8 @@ function handleComplete(value: string, details: OtpInputCompleteDetails): void {
 
 function handleSubmit(event: Event): void {
   event.preventDefault();
-  const form = event.currentTarget as HTMLFormElement;
-  const data = new FormData(form);
-  const entry = data.get(props.name);
+  const data = new FormData(event.currentTarget as HTMLFormElement);
+  const entry = data.get("code");
   submitted.value = typeof entry === "string" ? entry : "";
 }
 </script>
@@ -122,52 +127,18 @@ function handleSubmit(event: Event): void {
   <div :dir="props.dir" style="padding: 16px">
     <button type="button">Before</button>
 
-    <form
-      id="otp-form"
-      aria-label="Verify"
-      @submit="handleSubmit"
-    >
+    <form id="otp-form" aria-label="Verify" @submit="handleSubmit">
       <fieldset :disabled="fieldsetDisabled">
-        <JokiField
-          v-if="props.withField"
-          :name="props.name"
-          :disabled="fieldDisabled"
-          :invalid="props.fieldInvalid"
-        >
+        <JokiField v-if="props.withField" name="code" :disabled="fieldDisabled">
           <JokiFieldLabel data-testid="otp-label">Verification code</JokiFieldLabel>
-          <JokiOtpInput
-            ref="otp"
-            data-testid="otp-root"
-            :id="props.customId"
-            :aria-describedby="props.customAriaDescribedBy"
-            :model-value="props.controlled ? model : undefined"
-            :default-value="props.defaultValue"
-            :length="props.length"
-            :pattern="props.pattern"
-            :input-mode="props.inputMode"
-            :text-align="props.textAlign"
-            :mask="props.mask"
-            :auto-complete="props.autoComplete"
-            :disabled="props.disabled"
-            :readonly="props.readonly"
-            :required="props.required"
-            :controller="controller"
-            :style="
-              props.badgeSpace !== undefined
-                ? { display: 'inline-flex', gap: '8px', '--joki-otp-badge-space': props.badgeSpace }
-                : { display: 'inline-flex', gap: '8px' }
-            "
-            @update:model-value="handleUpdateModel"
-            @value-change="handleValueChange"
-            @complete="handleComplete"
-          >
+          <JokiOtpInput ref="otp" v-bind="otpProps">
             <JokiOtpInputGroup data-testid="otp-group" style="display: inline-flex; gap: 4px">
               <JokiOtpInputSlot
                 v-for="index in firstHalf"
                 :key="index"
                 :index="index"
                 data-testid="otp-slot"
-                style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center"
+                :style="slotStyle"
               />
             </JokiOtpInputGroup>
             <JokiOtpInputSeparator data-testid="otp-separator">-</JokiOtpInputSeparator>
@@ -177,7 +148,7 @@ function handleSubmit(event: Event): void {
                 :key="index"
                 :index="index"
                 data-testid="otp-slot"
-                style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center"
+                :style="slotStyle"
               />
             </JokiOtpInputGroup>
           </JokiOtpInput>
@@ -185,45 +156,16 @@ function handleSubmit(event: Event): void {
           <JokiFieldError match="valueMissing">Code is required.</JokiFieldError>
           <JokiFieldError match="tooShort">Code is too short.</JokiFieldError>
           <JokiFieldError match="patternMismatch">Enter all 6 digits.</JokiFieldError>
-          <JokiFieldError :match="props.fieldInvalid">Invalid code.</JokiFieldError>
         </JokiField>
 
-        <JokiOtpInput
-          v-else-if="!props.externalForm"
-          ref="otp"
-          data-testid="otp-root"
-          aria-label="Verification code"
-          :id="props.customId"
-          :aria-describedby="props.customAriaDescribedBy"
-          :model-value="props.controlled ? model : undefined"
-          :default-value="props.defaultValue"
-          :length="props.length"
-          :pattern="props.pattern"
-          :input-mode="props.inputMode"
-          :text-align="props.textAlign"
-          :mask="props.mask"
-          :auto-complete="props.autoComplete"
-          :disabled="props.disabled"
-          :readonly="props.readonly"
-          :required="props.required"
-          :name="props.name"
-          :controller="controller"
-          :style="
-            props.badgeSpace !== undefined
-              ? { display: 'inline-flex', gap: '8px', '--joki-otp-badge-space': props.badgeSpace }
-              : { display: 'inline-flex', gap: '8px' }
-          "
-          @update:model-value="handleUpdateModel"
-          @value-change="handleValueChange"
-          @complete="handleComplete"
-        >
+        <JokiOtpInput v-else-if="!props.externalForm" ref="otp" v-bind="otpProps">
           <JokiOtpInputGroup data-testid="otp-group" style="display: inline-flex; gap: 4px">
             <JokiOtpInputSlot
               v-for="index in firstHalf"
               :key="index"
               :index="index"
               data-testid="otp-slot"
-              style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center"
+              :style="slotStyle"
             />
           </JokiOtpInputGroup>
           <JokiOtpInputSeparator data-testid="otp-separator">-</JokiOtpInputSeparator>
@@ -233,7 +175,7 @@ function handleSubmit(event: Event): void {
               :key="index"
               :index="index"
               data-testid="otp-slot"
-              style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center"
+              :style="slotStyle"
             />
           </JokiOtpInputGroup>
         </JokiOtpInput>
@@ -243,27 +185,14 @@ function handleSubmit(event: Event): void {
       <button type="reset">Reset</button>
     </form>
 
-    <JokiOtpInput
-      v-if="props.externalForm"
-      ref="otp"
-      data-testid="otp-root"
-      aria-label="Verification code"
-      form="otp-form"
-      :name="props.name"
-      :length="props.length"
-      :default-value="props.defaultValue"
-      :controller="controller"
-      style="display: inline-flex; gap: 4px"
-      @value-change="handleValueChange"
-      @complete="handleComplete"
-    >
+    <JokiOtpInput v-if="props.externalForm" ref="otp" v-bind="otpProps">
       <JokiOtpInputGroup data-testid="otp-group" style="display: inline-flex; gap: 4px">
         <JokiOtpInputSlot
           v-for="index in props.length"
           :key="index - 1"
           :index="index - 1"
           data-testid="otp-slot"
-          style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center"
+          :style="slotStyle"
         />
       </JokiOtpInputGroup>
     </JokiOtpInput>
@@ -272,7 +201,6 @@ function handleSubmit(event: Event): void {
 
     <button type="button" @click="controller.setValue('654321')">Fill code</button>
     <button type="button" @click="controller.clear()">Clear code</button>
-    <button type="button" @click="controller.focus()">Focus code</button>
     <button type="button" @click="exposedRead = otpRef?.getValue() ?? ''">Read expose</button>
     <button type="button" @click="otpRef?.setValue('112233')">Expose set</button>
     <button type="button" @click="otpRef?.clear()">Expose clear</button>

@@ -119,46 +119,18 @@ function createOtpInputSut(mode: "controlled" | "uncontrolled") {
           CLICK_SLOT: async ({ index }) => {
             const el = input();
             if (el.disabled) return;
-            const slot = slotEls()[index]!;
-            const box = slot.getBoundingClientRect();
-            const clientX = box.left + box.width / 2;
-            const clientY = box.top + box.height / 2;
-            el.dispatchEvent(
-              new PointerEvent("pointerdown", {
-                bubbles: true,
-                cancelable: true,
-                pointerType: "mouse",
-                clientX,
-                clientY,
-              }),
-            );
-            el.dispatchEvent(
-              new MouseEvent("mousedown", {
-                bubbles: true,
-                cancelable: true,
-                button: 0,
-                clientX,
-                clientY,
-              }),
-            );
-            el.dispatchEvent(
-              new MouseEvent("mouseup", {
-                bubbles: true,
-                cancelable: true,
-                button: 0,
-                clientX,
-                clientY,
-              }),
-            );
-            el.dispatchEvent(
-              new MouseEvent("click", {
-                bubbles: true,
-                cancelable: true,
-                button: 0,
-                clientX,
-                clientY,
-              }),
-            );
+            const box = slotEls()[index]!.getBoundingClientRect();
+            const init = {
+              bubbles: true,
+              cancelable: true,
+              button: 0,
+              clientX: box.left + box.width / 2,
+              clientY: box.top + box.height / 2,
+            };
+            el.dispatchEvent(new PointerEvent("pointerdown", { ...init, pointerType: "mouse" }));
+            for (const type of ["mousedown", "mouseup", "click"] as const) {
+              el.dispatchEvent(new MouseEvent(type, init));
+            }
             await nextTick();
           },
           PASTE: async ({ text }) => {
@@ -278,7 +250,6 @@ describe("JokiOtpInput model-based tests", () => {
         JSON.stringify([
           snapshot.context.value.length,
           snapshot.context.focused,
-          snapshot.context.afterDelete,
           snapshot.context.disabled,
           snapshot.context.readonly,
           snapshot.context.rtl,

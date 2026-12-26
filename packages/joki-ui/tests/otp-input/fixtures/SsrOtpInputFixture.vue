@@ -16,12 +16,10 @@ const props = withDefaults(
   defineProps<{
     readonly defaultValue?: string | undefined;
     readonly length?: number;
-    readonly mask?: boolean | string;
   }>(),
   {
     defaultValue: "12",
     length: 6,
-    mask: false,
   },
 );
 
@@ -44,7 +42,6 @@ function handleComplete(_value: string, _details: OtpInputCompleteDetails): void
       data-testid="ssr-root"
       :default-value="props.defaultValue"
       :length="props.length"
-      :mask="props.mask"
       @value-change="handleValueChange"
       @complete="handleComplete"
     >

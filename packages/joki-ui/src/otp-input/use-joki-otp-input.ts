@@ -145,13 +145,6 @@ function reasonOf(event: Event): OtpInputValueChangeReason {
   return "input-change";
 }
 
-function keepsValueOnReset(
-  modelValue: string | undefined,
-  defaultValue: string | undefined,
-): boolean {
-  return modelValue !== undefined && defaultValue === undefined;
-}
-
 function readBadgeSpace(root: HTMLElement): number {
   const raw = root.ownerDocument.defaultView
     ?.getComputedStyle(root)
@@ -180,12 +173,15 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     length.value,
   );
 
+  const uncontrolledValue = shallowRef(initialCleanValue);
+  const selection = shallowRef<OtpSelection>({ start: 0, end: 0 });
   const fieldsetDisabled = shallowRef(false);
   const tooShort = shallowRef(false);
   const pushBadge = shallowRef(false);
   const registeredSlots = new Map<HTMLElement, () => number>();
 
   let writing = false;
+  let lastPointerType = "";
   let inserting:
     | { readonly reason: OtpInputValueChangeReason; readonly event: Event; handled: boolean }
     | undefined;
@@ -194,7 +190,6 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
 
   const actor = createActor(otpInputMachine, {
     input: {
-      initialValue: initialCleanValue,
       onOwnerSettled: () => syncElement(true),
     },
   });
@@ -216,8 +211,6 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     actor.stop();
   });
 
-  const uncontrolledValue = computed(() => snapshot.value.context.uncontrolledValue);
-  const selection = computed(() => snapshot.value.context.selection);
   const focused = computed(() => snapshot.value.matches({ interaction: "focused" }));
 
   const isAfterDelete = () =>
@@ -266,9 +259,9 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   }
 
   function setSelection(next: OtpSelection): void {
-    const current = actor.getSnapshot().context.selection;
+    const current = selection.value;
     if (current.start === next.start && current.end === next.end) return;
-    send({ type: "SET_SELECTION", selection: next });
+    selection.value = next;
   }
 
   function select(
@@ -335,12 +328,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     const deleted = isAfterDelete() && current.start === current.end;
     const next = deleted
       ? null
-      : slotSelection(
-          current,
-          actor.getSnapshot().context.selection,
-          el.value.length,
-          length.value,
-        );
+      : slotSelection(current, selection.value, el.value.length, length.value);
     if (next !== null) {
       select(el, next, next.direction);
     } else {
@@ -364,25 +352,14 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   ): boolean {
     const code = cleanCode(value, pattern.value, length.value);
     const previous = currentValue.value;
-    const el = options.control.value;
-    const domMatches = el === null || el.value === code;
-    if (code === previous && domMatches) {
-      checkLength();
-      return false;
-    }
-    if (code === previous) {
-      syncElement(true);
-      checkLength();
-      return false;
-    }
-    if (!emitChange(code, reason, event)) {
+    if (code === previous || !emitChange(code, reason, event)) {
       syncElement(true);
       checkLength();
       return false;
     }
     resetWatcher?.invalidate();
     if (!isControlled()) {
-      send({ type: "SET_UNCONTROLLED_VALUE", value: code });
+      uncontrolledValue.value = code;
       syncElement(true, true);
     } else {
       send({ type: "AWAIT_OWNER" });
@@ -444,7 +421,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     if (inputType.startsWith("delete")) {
       send({ type: "DELETE_INPUT" });
     } else if (inputType !== "") {
-      send({ type: "NON_DELETE_INPUT" });
+      send({ type: "CLEAR_DELETE" });
     }
 
     const previous = currentValue.value;
@@ -460,7 +437,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
       resetWatcher?.invalidate();
       if (emitChange(next, reason, cause)) {
         if (!isControlled()) {
-          send({ type: "SET_UNCONTROLLED_VALUE", value: next });
+          uncontrolledValue.value = next;
         } else {
           send({ type: "AWAIT_OWNER" });
         }
@@ -484,7 +461,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   }
 
   function pressSlot(el: HTMLInputElement, event: MouseEvent): void {
-    send({ type: "PRESS_SLOT" });
+    send({ type: "CLEAR_DELETE" });
     if (disabled.value) return;
     const index = slotIndexAt(el, event);
     if (index === null) return;
@@ -556,9 +533,8 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   function handleFocus(): void {
     const el = options.control.value;
     if (el === null) return;
-    const initialSelection = focusSelection(el.value.length, length.value);
-    send({ type: "FOCUS", selection: initialSelection });
-    select(el, initialSelection);
+    send({ type: "FOCUS" });
+    select(el, focusSelection(el.value.length, length.value));
     cancelBadgeFrame();
     if (typeof requestAnimationFrame === "function") {
       badgeFrame = requestAnimationFrame(() => {
@@ -578,13 +554,13 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     const el = options.control.value;
     if (el === null) return;
     if (event.key !== "Backspace" && event.key !== "Delete") {
-      send({ type: "KEY_MOVE" });
+      send({ type: "CLEAR_DELETE" });
     }
     if (isInputMethodKeydown(event)) return;
     if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     const next = keySelection(
       event.key,
-      actor.getSnapshot().context.selection,
+      selection.value,
       el.value.length,
       length.value,
       isRtl(el),
@@ -595,13 +571,13 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   }
 
   function handlePointerDown(event: PointerEvent): void {
-    send({ type: "SET_POINTER_TYPE", pointerType: event.pointerType });
+    lastPointerType = event.pointerType;
   }
 
   function handleMouseDown(event: MouseEvent): void {
     const el = options.control.value;
     if (el === null) return;
-    if (actor.getSnapshot().context.lastPointerType === "mouse" && event.button === 0) {
+    if (lastPointerType === "mouse" && event.button === 0) {
       pressSlot(el, event);
     }
   }
@@ -609,7 +585,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   function handleClick(event: MouseEvent): void {
     const el = options.control.value;
     if (el === null) return;
-    if (actor.getSnapshot().context.lastPointerType !== "mouse") {
+    if (lastPointerType !== "mouse") {
       pressSlot(el, event);
     }
   }
@@ -622,7 +598,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   function handleFormReset(): void {
     const el = options.control.value;
     if (el === null) return;
-    if (keepsValueOnReset(options.modelValue(), options.defaultValue())) {
+    if (isControlled() && options.defaultValue() === undefined) {
       syncElement(true, true);
       checkLength();
       return;
@@ -746,9 +722,8 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
       field?.register(el);
 
       if (isFocused(el)) {
-        const initialSelection = focusSelection(el.value.length, length.value);
-        send({ type: "FOCUS", selection: initialSelection });
-        select(el, initialSelection);
+        send({ type: "FOCUS" });
+        select(el, focusSelection(el.value.length, length.value));
       }
 
       const doc = el.ownerDocument;

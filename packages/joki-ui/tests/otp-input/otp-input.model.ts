@@ -11,7 +11,6 @@ export interface OtpInputMbtContext {
   readonly length: number;
   readonly focused: boolean;
   readonly selection: OtpModelSelection;
-  readonly afterDelete: boolean;
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly rtl: boolean;
@@ -66,12 +65,11 @@ function stripToAsciiDigits(raw: string, maxLength: number): string {
 function applyTypeChar(context: OtpInputMbtContext, char: string): OtpInputMbtContext {
   if (context.disabled || context.readonly || !context.focused) return context;
   const normalized = normalizeModelDigits(char);
-  if (normalized === null || normalized.length !== 1) return { ...context, afterDelete: false };
+  if (normalized === null || normalized.length !== 1) return context;
 
   const { start, end } = context.selection;
-  if (start === end && context.value.length >= context.length) {
-    return { ...context, afterDelete: false };
-  }
+  if (start === end && context.value.length >= context.length) return context;
+
   const nextValue = (
     context.value.slice(0, start) +
     normalized +
@@ -79,11 +77,7 @@ function applyTypeChar(context: OtpInputMbtContext, char: string): OtpInputMbtCo
   ).slice(0, context.length);
 
   if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
-    return {
-      ...context,
-      afterDelete: false,
-      selection: slotAtCaret(start, context.value.length, context.length),
-    };
+    return { ...context, selection: slotAtCaret(start, context.value.length, context.length) };
   }
 
   const nextCaret = Math.min(context.length, start + 1);
@@ -91,50 +85,26 @@ function applyTypeChar(context: OtpInputMbtContext, char: string): OtpInputMbtCo
   return {
     ...context,
     value: nextValue,
-    afterDelete: false,
     selection: slotAtCaret(nextCaret, nextValue.length, context.length),
     completeCount: completed ? context.completeCount + 1 : context.completeCount,
   };
 }
 
-function applyBackspace(context: OtpInputMbtContext): OtpInputMbtContext {
+function applyRemove(context: OtpInputMbtContext, forward: boolean): OtpInputMbtContext {
   if (context.disabled || context.readonly || !context.focused) return context;
   const { start, end } = context.selection;
-  if (start === 0 && end === 0) return context;
+  if (!forward && start === 0 && end === 0) return context;
+  if (forward && start === end && start >= context.value.length) return context;
 
-  const removeStart = start === end ? start - 1 : start;
-  const removeEnd = start === end ? start : end;
+  const removeStart = start === end && !forward ? start - 1 : start;
+  const removeEnd = start === end ? (forward ? start + 1 : start) : end;
   const nextValue = context.value.slice(0, removeStart) + context.value.slice(removeEnd);
+  const caret = { start: removeStart, end: removeStart };
 
   if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
-    return { ...context, afterDelete: true, selection: { start: removeStart, end: removeStart } };
+    return { ...context, selection: caret };
   }
-  return {
-    ...context,
-    value: nextValue,
-    afterDelete: true,
-    selection: { start: removeStart, end: removeStart },
-  };
-}
-
-function applyDelete(context: OtpInputMbtContext): OtpInputMbtContext {
-  if (context.disabled || context.readonly || !context.focused) return context;
-  const { start, end } = context.selection;
-  if (start === end && start >= context.value.length) return context;
-
-  const removeStart = start;
-  const removeEnd = start === end ? start + 1 : end;
-  const nextValue = context.value.slice(0, removeStart) + context.value.slice(removeEnd);
-
-  if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
-    return { ...context, afterDelete: true, selection: { start: removeStart, end: removeStart } };
-  }
-  return {
-    ...context,
-    value: nextValue,
-    afterDelete: true,
-    selection: { start: removeStart, end: removeStart },
-  };
+  return { ...context, value: nextValue, selection: caret };
 }
 
 function applyKeyMove(
@@ -163,7 +133,7 @@ function applyKeyMove(
   } else {
     next = context.selection;
   }
-  return { ...context, afterDelete: false, selection: next };
+  return { ...context, selection: next };
 }
 
 function applyPaste(context: OtpInputMbtContext, rawText: string): OtpInputMbtContext {
@@ -181,17 +151,12 @@ function applyPaste(context: OtpInputMbtContext, rawText: string): OtpInputMbtCo
   if (nextValue === context.value) return context;
   if (context.cancelChar !== null && nextValue.includes(context.cancelChar)) {
     const caret = Math.min(nextValue.length, context.value.length);
-    return {
-      ...context,
-      afterDelete: false,
-      selection: slotAtCaret(caret, context.value.length, context.length),
-    };
+    return { ...context, selection: slotAtCaret(caret, context.value.length, context.length) };
   }
   const completed = nextValue.length === context.length;
   return {
     ...context,
     value: nextValue,
-    afterDelete: false,
     selection: expectedEndSelection(nextValue.length, context.length),
     completeCount: completed ? context.completeCount + 1 : context.completeCount,
   };
@@ -244,7 +209,6 @@ export function createOtpInputMbtModel(initialValue = "") {
       length: DEFAULT_LENGTH,
       focused: false,
       selection: { start: 0, end: 0 },
-      afterDelete: false,
       disabled: false,
       readonly: false,
       rtl: false,
@@ -266,16 +230,16 @@ export function createOtpInputMbtModel(initialValue = "") {
                   },
           }),
           BLUR: ({ context }) => ({
-            context: { ...context, focused: false, afterDelete: false },
+            context: { ...context, focused: false },
           }),
           TYPE_CHAR: ({ context, event }) => ({
             context: applyTypeChar(context, event.char),
           }),
           BACKSPACE: ({ context }) => ({
-            context: applyBackspace(context),
+            context: applyRemove(context, false),
           }),
           DELETE: ({ context }) => ({
-            context: applyDelete(context),
+            context: applyRemove(context, true),
           }),
           PRESS_KEY: ({ context, event }) => ({
             context: applyKeyMove(context, event.key),
@@ -286,14 +250,7 @@ export function createOtpInputMbtModel(initialValue = "") {
               event.index >= context.value.length
                 ? expectedEndSelection(context.value.length, context.length)
                 : { start: event.index, end: event.index + 1 };
-            return {
-              context: {
-                ...context,
-                focused: true,
-                afterDelete: false,
-                selection,
-              },
-            };
+            return { context: { ...context, focused: true, selection } };
           },
           PASTE: ({ context, event }) => ({
             context: applyPaste(context, event.text),
@@ -306,32 +263,14 @@ export function createOtpInputMbtModel(initialValue = "") {
           }),
           FORM_RESET: ({ context }) => {
             const target = context.defaultValue;
-            if (target === context.value) {
-              return {
-                context: context.focused
-                  ? {
-                      ...context,
-                      selection: expectedEndSelection(target.length, context.length),
-                    }
-                  : context,
-              };
-            }
-            if (context.cancelChar !== null && target.includes(context.cancelChar)) {
-              return {
-                context: context.focused
-                  ? {
-                      ...context,
-                      selection: expectedEndSelection(context.value.length, context.length),
-                    }
-                  : context,
-              };
-            }
+            const canceled = context.cancelChar !== null && target.includes(context.cancelChar);
+            const value = canceled ? context.value : target;
             return {
               context: {
                 ...context,
-                value: target,
+                value,
                 selection: context.focused
-                  ? expectedEndSelection(target.length, context.length)
+                  ? expectedEndSelection(value.length, context.length)
                   : context.selection,
               },
             };
@@ -341,7 +280,6 @@ export function createOtpInputMbtModel(initialValue = "") {
               ...context,
               disabled: event.value,
               focused: event.value ? false : context.focused,
-              afterDelete: event.value ? false : context.afterDelete,
             },
           }),
           SET_READONLY: ({ context, event }) => ({
