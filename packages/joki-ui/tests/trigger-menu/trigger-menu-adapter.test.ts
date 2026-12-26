@@ -1,0 +1,333 @@
+import { render, screen, waitFor } from "@joki-ui/vapor-testing";
+import { userEvent } from "vite-plus/test/browser";
+import { describe, expect, test } from "vite-plus/test";
+import { nextTick, shallowRef } from "vue";
+import type {
+  EditorChange,
+  EditorReplaceOptions,
+  TextEditorAdapter,
+  TextRange,
+  TextRect,
+  TokenInsert,
+  TriggerDefinition,
+} from "../../src/index.js";
+import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import AdapterTriggerMenuFixture from "./fixtures/AdapterTriggerMenuFixture.vue";
+import type { DemoItem } from "./fixtures/demo-data.js";
+
+interface ReplaceCall {
+  readonly range: TextRange;
+  readonly content: string | TokenInsert;
+  readonly options: EditorReplaceOptions | undefined;
+}
+
+interface HarnessEditor {
+  readonly adapter: TextEditorAdapter;
+  readonly element: HTMLDivElement;
+  readonly replacements: ReplaceCall[];
+  readonly submits: (Event | undefined)[];
+  readonly editorEnters: number[];
+  mount(parent: HTMLElement): void;
+  setText(next: string, options?: { readonly user?: boolean; readonly caret?: number }): void;
+  setCaret(offset: number | null): void;
+  setComposing(value: boolean): void;
+  setRect(rect: TextRect): void;
+  dispose(): void;
+}
+
+function createHarnessEditor(options: { readonly tokens?: boolean; readonly role?: "textbox" | "combobox" } = {}): HarnessEditor {
+  const listeners = new Set<(change: EditorChange) => void>();
+  const el = document.createElement("div");
+  el.setAttribute("contenteditable", "true");
+  el.setAttribute("role", options.role ?? "textbox");
+  el.setAttribute("tabindex", "0");
+  el.setAttribute("aria-label", "Prompt");
+  el.setAttribute("data-state", "empty");
+  el.style.width = "300px";
+  el.style.minHeight = "40px";
+
+  const mountedEl = shallowRef<HTMLElement | undefined>(undefined);
+  let text = "";
+  let sel: TextRange | null = null;
+  let composing = false;
+  let rect: TextRect = { x: 140, y: 80, width: 0, height: 20 };
+  const replacements: ReplaceCall[] = [];
+  const submits: (Event | undefined)[] = [];
+  const editorEnters: number[] = [];
+
+  const emit = (change: EditorChange) => {
+    for (const listener of listeners) listener(change);
+  };
+
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !event.defaultPrevented) {
+      editorEnters.push(1);
+    }
+  };
+  el.addEventListener("keydown", onKeydown);
+
+  const adapter: TextEditorAdapter = {
+    get element() {
+      return mountedEl.value;
+    },
+    textBefore(length) {
+      if (sel === null) return null;
+      const offset = Math.max(0, sel.end - length);
+      return { text: text.slice(offset, sel.end), offset };
+    },
+    selection: () => sel,
+    rectAt: () => rect,
+    replace(range, content, replaceOptions) {
+      replacements.push({ range, content, options: replaceOptions });
+      const inserted = typeof content === "string" ? content : "\uFFFC ";
+      text = text.slice(0, range.start) + inserted + text.slice(range.end);
+      const nextCaret = range.start + inserted.length;
+      sel = { start: nextCaret, end: nextCaret };
+      el.textContent = text;
+      el.setAttribute("data-state", text.length > 0 ? "filled" : "empty");
+      emit({ type: "input", range, inserted, user: false });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    composing: () => composing,
+    tokens: options.tokens,
+    submit: (event) => {
+      submits.push(event);
+    },
+  };
+
+  return {
+    adapter,
+    element: el,
+    replacements,
+    submits,
+    editorEnters,
+    mount(parent) {
+      parent.prepend(el);
+      mountedEl.value = el;
+    },
+    setText(next, opts = {}) {
+      const prev = text;
+      const start = Math.min(prev.length, next.length);
+      let prefix = 0;
+      while (prefix < start && prev[prefix] === next[prefix]) prefix += 1;
+      let suffix = 0;
+      while (suffix < start - prefix && prev[prev.length - 1 - suffix] === next[next.length - 1 - suffix]) suffix += 1;
+      const range: TextRange = { start: prefix, end: prev.length - suffix };
+      const inserted = next.slice(prefix, next.length - suffix);
+      text = next;
+      const caret = opts.caret ?? next.length;
+      sel = { start: caret, end: caret };
+      el.textContent = text;
+      el.setAttribute("data-state", text.length > 0 ? "filled" : "empty");
+      emit({ type: "input", range, inserted, user: opts.user ?? true });
+    },
+    setCaret(offset) {
+      sel = offset === null ? null : { start: offset, end: offset };
+      emit({ type: "selection" });
+    },
+    setComposing(value) {
+      composing = value;
+      emit({ type: value ? "compositionstart" : "compositionend" });
+    },
+    setRect(next) {
+      rect = next;
+    },
+    dispose() {
+      el.removeEventListener("keydown", onKeydown);
+      el.remove();
+      mountedEl.value = undefined;
+    },
+  };
+}
+
+const TRIGGERS: readonly TriggerDefinition<DemoItem>[] = [
+  {
+    char: "@",
+    items: [
+      { value: "alice", label: "Alice" },
+      { value: "bob", label: "Bob" },
+    ],
+  },
+  {
+    char: "#",
+    type: "file",
+    items: [
+      { value: "readme", label: "README.md" },
+      { value: "pkg", label: "package.json" },
+    ],
+  },
+  {
+    char: "/",
+    boundary: "start",
+    items: [
+      { value: "send", label: "send", after: "submit" },
+      { value: "draft", label: "draft", after: "compose" },
+    ],
+  },
+];
+
+describe("JokiTriggerMenu with TextEditorAdapter", () => {
+  test("binds via injected TEXT_EDITOR, anchors at rectAt, manages ARIA without aria-expanded, and inserts tokens with data.trigger", async () => {
+    const harness = createHarnessEditor({ tokens: true });
+    const view = render(AdapterTriggerMenuFixture, {
+      props: { mode: "injected", adapter: harness.adapter, triggers: TRIGGERS },
+    });
+    harness.mount(view.container);
+    await nextTick();
+
+    expect(harness.element.getAttribute("aria-autocomplete")).toBe("list");
+    expect(harness.element.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(harness.element.hasAttribute("aria-expanded")).toBe(false);
+    expect(harness.element.hasAttribute("aria-controls")).toBe(false);
+    expect(harness.element.getAttribute("data-state")).toBe("empty");
+
+    harness.element.focus();
+    harness.setRect({ x: 220, y: 110, width: 0, height: 22 });
+
+    harness.setText("hi @a", { user: false });
+    await nextTick();
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    harness.setComposing(true);
+    harness.setText("hi @a", { user: true });
+    await nextTick();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    harness.setComposing(false);
+
+    harness.setText("hi @", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+
+    const listbox = screen.getByRole("listbox", { name: "Prompt" });
+    expect(harness.element.getAttribute("aria-controls")).toBe(listbox.id);
+    expect(harness.element.hasAttribute("aria-expanded")).toBe(false);
+    expect(harness.element.getAttribute("data-state")).toBe("filled");
+
+    await waitFor(() => {
+      const box = listbox.getBoundingClientRect();
+      expect(Math.abs(box.left - 220)).toBeLessThanOrEqual(2);
+      expect(box.top).toBeGreaterThanOrEqual(130);
+    });
+
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(harness.element.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option", { name: "Bob" }).id),
+    );
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.editorEnters).toHaveLength(0);
+    expect(harness.replacements[0]).toEqual({
+      range: { start: 3, end: 4 },
+      content: {
+        type: "mention",
+        value: "bob",
+        label: "Bob",
+        data: { trigger: "@" },
+      },
+      options: undefined,
+    });
+
+    await userEvent.keyboard("{Enter}");
+    expect(harness.editorEnters).toHaveLength(1);
+
+    harness.setText("check #re", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.replacements[1]).toEqual({
+      range: { start: 6, end: 9 },
+      content: {
+        type: "file",
+        value: "readme",
+        label: "README.md",
+        data: { trigger: "#" },
+      },
+      options: undefined,
+    });
+
+    await view.rerender({ showMenu: false });
+    await nextTick();
+    expect(harness.element.hasAttribute("aria-autocomplete")).toBe(false);
+    expect(harness.element.hasAttribute("aria-haspopup")).toBe(false);
+    expect(harness.element.hasAttribute("aria-controls")).toBe(false);
+    harness.dispose();
+  });
+
+  test("binds via explicit editor prop, forwards pending promises from onSelect, handles after: submit, and honors combobox aria-expanded", async () => {
+    const harness = createHarnessEditor({ tokens: true, role: "combobox" });
+    let resolvePending!: (patch: Partial<TokenInsert>) => void;
+    const pendingPromise = new Promise<Partial<TokenInsert>>((resolve) => {
+      resolvePending = resolve;
+    });
+
+    const view = render(AdapterTriggerMenuFixture, {
+      props: {
+        mode: "prop",
+        adapter: harness.adapter,
+        triggers: TRIGGERS,
+        onSelect: (item: DemoItem) => (item.value === "alice" ? pendingPromise : undefined),
+      },
+    });
+    harness.mount(view.container);
+    await nextTick();
+
+    expect(harness.element.getAttribute("aria-expanded")).toBe("false");
+    harness.element.focus();
+    harness.setText("@al", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    expect(harness.element.getAttribute("aria-expanded")).toBe("true");
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.element.getAttribute("aria-expanded")).toBe("false");
+    expect(harness.replacements[0]?.options?.pending).toBe(pendingPromise);
+    resolvePending({ label: "Alice Resolved" });
+    await pendingPromise;
+
+    harness.setText("/se", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    await userEvent.keyboard("{Tab}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.submits).toHaveLength(0);
+
+    harness.setText("/se", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.submits).toHaveLength(1);
+    expect(harness.submits[0]).toBeInstanceOf(KeyboardEvent);
+
+    harness.setText("@al", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    harness.setCaret(0);
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    harness.dispose();
+  });
+
+  test("passes the trigger-menu WAI-ARIA pattern check on a contenteditable role=textbox host in both directions", async () => {
+    const cleanups: (() => void)[] = [];
+    try {
+      await checkPatternInBothDirections("trigger-menu", async (container) => {
+        const harness = createHarnessEditor({ tokens: true });
+        cleanups.push(() => harness.dispose());
+        render(AdapterTriggerMenuFixture, {
+          container,
+          props: { mode: "injected", adapter: harness.adapter, triggers: TRIGGERS },
+        });
+        harness.mount(container);
+        await nextTick();
+        harness.element.focus();
+        harness.setText("@", { user: true });
+        await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+      });
+    } finally {
+      for (const cleanup of cleanups) cleanup();
+    }
+  });
+});

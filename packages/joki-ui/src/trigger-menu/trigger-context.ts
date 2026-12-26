@@ -1,5 +1,6 @@
 import type { InjectionKey } from "vue";
 import type { PartElements } from "../shared/context.js";
+import type { TokenInsert } from "../shared/text-editor.js";
 import type { TextField } from "./caret.js";
 import type { TriggerFilter, TriggerMatch, TriggerRule } from "./trigger-match.js";
 import type {
@@ -14,8 +15,10 @@ export type { JokiTriggerMenuItemData };
 
 export interface TriggerDefinitionBase<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
   extends TriggerRule {
-  /** Formats the replacement text. Defaults to `${match.trigger}${item.label} `. */
-  readonly insert?: (item: Item, details: { readonly match: TriggerMatch }) => string;
+  /** Token kind inserted when attached to a token-capable editor. Defaults to `"mention"`. */
+  readonly type?: string | undefined;
+  /** Formats the replacement text or token. Defaults to a token for token-capable editors, else `${match.trigger}${item.label} `. */
+  readonly insert?: ((item: Item, details: { readonly match: TriggerMatch }) => string | TokenInsert) | undefined;
 }
 
 export interface StaticTriggerDefinition<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
@@ -50,8 +53,8 @@ export interface TriggerMenuSelectDetails<Item extends JokiTriggerMenuItemData =
   readonly match: TriggerMatch;
   readonly item: Item;
   readonly event?: Event | undefined;
-  /** Replaces the matched range with custom text instead of the default insertion. */
-  readonly insert: (content: string) => void;
+  /** Replaces the matched range with custom text or a token instead of the default insertion. */
+  readonly insert: (content: string | TokenInsert) => void;
   /** Skips the default insertion. */
   readonly preventDefault: () => void;
   readonly defaultPrevented: boolean;

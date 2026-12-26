@@ -20,6 +20,7 @@ export interface JokiTriggerMenuItemData {
   readonly label: string;
   readonly keywords?: readonly string[];
   readonly disabled?: boolean;
+  readonly after?: "compose" | "submit" | undefined;
 }
 
 export type TriggerItemsLoader<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> = (

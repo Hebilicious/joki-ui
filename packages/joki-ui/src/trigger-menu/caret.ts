@@ -6,7 +6,9 @@
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import type { TextRange } from "./trigger-match.js";
+import { textDiff, type TextRange } from "../shared/text-editor.js";
+
+export { textDiff };
 
 export type TextField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -105,22 +107,6 @@ export function createCaretRects(field: TextField): (offset: number) => DOMRect 
       0,
       cache.rect.height,
     );
-  };
-}
-
-export function textDiff(before: string, after: string): { readonly range: TextRange; readonly inserted: string } {
-  let start = 0;
-  const shortest = Math.min(before.length, after.length);
-  while (start < shortest && before[start] === after[start]) {
-    start += 1;
-  }
-  let end = 0;
-  while (end < shortest - start && before[before.length - 1 - end] === after[after.length - 1 - end]) {
-    end += 1;
-  }
-  return {
-    range: { start, end: before.length - end },
-    inserted: after.slice(start, after.length - end),
   };
 }
 

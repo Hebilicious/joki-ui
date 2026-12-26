@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Item extends JokiTriggerMenuItemData">
-import type { PlacementOptions } from "../shared/placement.js";
 import { provideFamily } from "../shared/context.js";
+import type { PlacementOptions } from "../shared/placement.js";
+import type { TextEditorAdapter, TokenInsert } from "../shared/text-editor.js";
 import {
   TRIGGER_MENU,
   type JokiTriggerMenuItemData,
@@ -14,15 +15,22 @@ import { useJokiTriggerMenu } from "./use-joki-trigger-menu.js";
 const props = withDefaults(
   defineProps<{
     readonly triggers: readonly TriggerDefinition<Item>[];
+    readonly editor?: TextEditorAdapter | undefined;
     readonly open?: boolean | undefined;
     readonly loop?: boolean;
     /** Where the popup opens beside the trigger character. */
     readonly placement?: PlacementOptions;
+    /** Runs when an item is chosen. Returning a Promise forwards it as `{ pending }` for token insertions. Binds to `@select`. */
+    readonly onSelect?:
+      | ((item: Item, details: TriggerMenuSelectDetails<Item>) => void | PromiseLike<void | Partial<TokenInsert>>)
+      | undefined;
   }>(),
   {
+    editor: undefined,
     open: undefined,
     loop: true,
     placement: () => ({}),
+    onSelect: undefined,
   },
 );
 
@@ -30,18 +38,18 @@ const emit = defineEmits<{
   "update:open": [open: boolean];
   openChange: [open: boolean, details: TriggerMenuOpenChangeDetails];
   queryChange: [query: string, details: TriggerMenuQueryChangeDetails];
-  select: [item: Item, details: TriggerMenuSelectDetails<Item>];
 }>();
 
 const menu = useJokiTriggerMenu<Item>({
   triggers: () => props.triggers,
+  editor: () => props.editor,
   open: () => props.open,
   loop: () => props.loop,
   placement: () => props.placement,
   onUpdateOpen: (open) => emit("update:open", open),
   onOpenChange: (open, details) => emit("openChange", open, details),
   onQueryChange: (query, details) => emit("queryChange", query, details),
-  onSelect: (item, details) => emit("select", item, details),
+  onSelect: (item, details) => props.onSelect?.(item, details),
 });
 
 provideFamily(TRIGGER_MENU, menu.family);

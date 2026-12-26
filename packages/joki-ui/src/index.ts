@@ -450,3 +450,13 @@ export { isInputMethodKeydown } from "./shared/input-method.js";
 export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
 export type { CheckedState } from "./shared/toggle-control.js";
 export { leaveTopLayer, promoteToTopLayer } from "./shared/top-layer.js";
+export type {
+  EditorChange,
+  EditorReplaceOptions,
+  TextEditorAdapter,
+  TextRange,
+  TextRect,
+  Token,
+  TokenInsert,
+} from "./shared/text-editor.js";
+export type { UndoStackOptions } from "./shared/undo-stack.js";
