@@ -1,7 +1,7 @@
-import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
-import { nextTick } from "vue";
+import { nextTick, shallowRef } from "vue";
 
 import JokiColorPickerArea from "../../src/color-picker/JokiColorPickerArea.vue";
 import JokiColorPickerAreaCanvas from "../../src/color-picker/JokiColorPickerAreaCanvas.vue";
@@ -648,7 +648,30 @@ describe("JokiColorPicker core", () => {
     expect(input.value).toBe(screen.getByTestId("value").textContent);
   });
 
-  test("controlled form reset without defaultValue reconciles visible text and channel inputs to modelValue", async () => {
+  test("controlled form reset without defaultValue discards active draft and reconciles visible inputs to modelValue", async () => {
+    const controlledModel = shallowRef("#ff0000");
+    const controlledDraftDrag = render(
+      withProps(ColorPickerShowcase, () => ({
+        modelValue: controlledModel.value,
+        "onUpdate:modelValue": (next: string) => {
+          controlledModel.value = next;
+        },
+        inForm: true,
+        channelInputChannel: "alpha" as const,
+      })),
+    );
+    const draftInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    await userEvent.clear(draftInput);
+    await userEvent.type(draftInput, "#00ff00");
+    const hueBox = sliderTrack("hue").getBoundingClientRect();
+    const huePid = pointerDown(sliderTrack("hue"), hueBox.left, hueBox.top + hueBox.height / 2);
+    await nextTick();
+    await pointerUp(hueBox.left, hueBox.top + hueBox.height / 2, huePid);
+    await nextTick();
+    expect(controlledModel.value).toBe("#ff0000");
+    expect(draftInput.value).toBe("#ff0000");
+    controlledDraftDrag.unmount();
+
     const view = render(ColorPickerShowcase, {
       props: { modelValue: "#3b82f6", inForm: true, channelInputChannel: "alpha" },
     });
@@ -661,11 +684,16 @@ describe("JokiColorPicker core", () => {
     expect(textInput.value).toBe("#ef444480");
     expect(alphaInput.value).toBe("50");
 
-    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await userEvent.clear(textInput);
+    await userEvent.type(textInput, "#00ff00");
+    document.querySelector<HTMLFormElement>("form")!.reset();
     await waitFor(() => {
       expect(textInput.value).toBe("#ef444480");
       expect(alphaInput.value).toBe("50");
     });
+    await userEvent.tab();
+    expect(textInput.value).toBe("#ef444480");
+    expect(screen.getByTestId("commits").textContent).toBe("");
     view.unmount();
   });
 

@@ -2,76 +2,108 @@ import { setup, types } from "xstate";
 
 export type LockKind = "none" | "disabled" | "readonly";
 export type SwatchHex = "#ef4444" | "#22c55e" | "#3b82f6";
-export type SliderKey = "Home" | "End";
-export type AreaKey = "Home" | "End";
+export type SliderKey = "ArrowRight" | "Shift+ArrowLeft" | "Home" | "End";
+export type AreaKey = "ArrowUp" | "ArrowLeft" | "Home" | "End";
 export type DragSource = "area" | "slider";
 
 export const SWATCHES: readonly SwatchHex[] = ["#ef4444", "#22c55e", "#3b82f6"];
 export const INITIAL_HEX = "#3b82f6";
 export const INITIAL_OKLCH = "oklch(0.7 0.1 150)";
 
-interface ColorPoint {
+interface HsvPoint {
   readonly hue: number;
   readonly sat: number;
   readonly val: number;
 }
 
-const KNOWN_COLORS: Readonly<Record<string, { readonly hex: string; readonly hsv: ColorPoint }>> = {
-  "#3b82f6": { hex: "#3b82f6", hsv: { hue: 217, sat: 76, val: 96 } },
-  "#ef4444": { hex: "#ef4444", hsv: { hue: 0, sat: 72, val: 94 } },
-  "#22c55e": { hex: "#22c55e", hsv: { hue: 142, sat: 83, val: 77 } },
-  "#663399": { hex: "#663399", hsv: { hue: 270, sat: 67, val: 60 } },
-  rebeccapurple: { hex: "#663399", hsv: { hue: 270, sat: 67, val: 60 } },
+function rgbToHsv(r: number, g: number, b: number): HsvPoint {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const hue =
+    delta === 0
+      ? 0
+      : max === r
+        ? (((g - b) / delta) % 6 + 6) % 6 * 60
+        : max === g
+          ? ((b - r) / delta + 2) * 60
+          : ((r - g) / delta + 4) * 60;
+  return {
+    hue,
+    sat: max === 0 ? 0 : (delta / max) * 100,
+    val: (max / 255) * 100,
+  };
+}
+
+const KNOWN_COLORS: Readonly<Record<string, { readonly hex: string; readonly hsv: HsvPoint }>> = {
+  "#3b82f6": { hex: "#3b82f6", hsv: rgbToHsv(0x3b, 0x82, 0xf6) },
+  "#ef4444": { hex: "#ef4444", hsv: rgbToHsv(0xef, 0x44, 0x44) },
+  "#22c55e": { hex: "#22c55e", hsv: rgbToHsv(0x22, 0xc5, 0x5e) },
+  "#663399": { hex: "#663399", hsv: rgbToHsv(0x66, 0x33, 0x99) },
+  rebeccapurple: { hex: "#663399", hsv: rgbToHsv(0x66, 0x33, 0x99) },
 };
 
-const INITIAL_HSV: ColorPoint = KNOWN_COLORS[INITIAL_HEX]!.hsv;
+const INITIAL_HSV: HsvPoint = KNOWN_COLORS[INITIAL_HEX]!.hsv;
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(Math.max(n, min), max);
+}
+
+function hsvToHex(hsv: HsvPoint): string {
+  const h = ((hsv.hue % 360) + 360) % 360;
+  const s = clamp(hsv.sat, 0, 100) / 100;
+  const v = clamp(hsv.val, 0, 100) / 100;
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  const byte = (n: number) =>
+    Math.round(clamp(n + m, 0, 1) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${byte(r)}${byte(g)}${byte(b)}`;
+}
+
+export function expectedSwatch(hex: string): SwatchHex | null {
+  return hex === "#ef4444" || hex === "#22c55e" || hex === "#3b82f6" ? hex : null;
+}
 
 export interface ColorPickerModelContext {
-  readonly hsv: ColorPoint;
-  readonly exactHex: string | null;
+  readonly hsv: HsvPoint;
+  readonly value: string;
   readonly draftText: string | null;
   readonly dragSource: DragSource | null;
-  readonly dragStartKey: string | null;
-  readonly dragChanged: boolean;
+  readonly dragStartValue: string | null;
+  readonly dragChangedValue: string | null;
   readonly cancelChanges: boolean;
   readonly lockKind: LockKind;
   readonly committedOnLastEvent: boolean;
 }
 
-function pointKey(hsv: ColorPoint): string {
-  return hsv.sat === 0 || hsv.val === 0
-    ? `gray:${hsv.val}`
-    : `${hsv.hue % 360}:${hsv.sat}:${hsv.val}`;
-}
-
-export function expectedSwatch(exactHex: string | null): SwatchHex | null {
-  return exactHex === "#ef4444" || exactHex === "#22c55e" || exactHex === "#3b82f6" ? exactHex : null;
-}
-
-function applyPoint(
+function applyHsv(
   context: ColorPickerModelContext,
-  nextHsv: ColorPoint,
-  exactHex: string | null,
+  nextHsv: HsvPoint,
+  explicitHex: string | null,
   commit: boolean,
-): { readonly next: ColorPickerModelContext; readonly changed: boolean } {
-  const changed = pointKey(nextHsv) !== pointKey(context.hsv);
-  if (!changed) {
-    return {
-      next: { ...context, hsv: nextHsv, committedOnLastEvent: false },
-      changed: false,
-    };
+): { readonly next: ColorPickerModelContext; readonly changedValue: string | null } {
+  const nextValue = explicitHex ?? hsvToHex(nextHsv);
+  if (nextValue === context.value) {
+    return { next: { ...context, hsv: nextHsv, committedOnLastEvent: false }, changedValue: null };
   }
   if (context.cancelChanges) {
-    return { next: { ...context, committedOnLastEvent: false }, changed: false };
+    return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
   }
   return {
-    next: {
-      ...context,
-      hsv: nextHsv,
-      exactHex,
-      committedOnLastEvent: commit,
-    },
-    changed: true,
+    next: { ...context, hsv: nextHsv, value: nextValue, committedOnLastEvent: commit },
+    changedValue: nextValue,
   };
 }
 
@@ -79,21 +111,33 @@ function applyDragPoint(
   context: ColorPickerModelContext,
   source: DragSource,
   fraction: number,
-): { readonly next: ColorPickerModelContext; readonly changed: boolean } {
-  const nextHsv: ColorPoint =
+): { readonly next: ColorPickerModelContext; readonly changedValue: string | null } {
+  const nextHsv: HsvPoint =
     source === "slider"
-      ? { ...context.hsv, hue: Math.round(fraction * 360) }
-      : { ...context.hsv, sat: Math.round(fraction * 100), val: Math.round((1 - fraction) * 100) };
-  return applyPoint(context, nextHsv, null, false);
+      ? { ...context.hsv, hue: Math.round(clamp(fraction, 0, 1) * 360) }
+      : {
+          ...context.hsv,
+          sat: Math.round(clamp(fraction, 0, 1) * 100),
+          val: Math.round(clamp(1 - fraction, 0, 1) * 100),
+        };
+  if (
+    nextHsv.hue === context.hsv.hue &&
+    nextHsv.sat === context.hsv.sat &&
+    nextHsv.val === context.hsv.val
+  ) {
+    return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
+  }
+  return applyHsv(context, nextHsv, null, false);
 }
 
 function finishDrag(context: ColorPickerModelContext): ColorPickerModelContext {
-  const didCommit = context.dragChanged && context.dragStartKey !== null && context.dragStartKey !== pointKey(context.hsv);
+  const committed = context.dragChangedValue ?? context.value;
+  const didCommit = context.dragStartValue !== null && context.dragStartValue !== committed;
   return {
     ...context,
     dragSource: null,
-    dragStartKey: null,
-    dragChanged: false,
+    dragStartValue: null,
+    dragChangedValue: null,
     committedOnLastEvent: didCommit,
   };
 }
@@ -103,7 +147,7 @@ function commitDraft(context: ColorPickerModelContext): ColorPickerModelContext 
   const cleared: ColorPickerModelContext = { ...context, draftText: null, committedOnLastEvent: false };
   const known = draft === null ? undefined : KNOWN_COLORS[draft];
   if (known === undefined) return cleared;
-  return applyPoint(cleared, known.hsv, known.hex, true).next;
+  return applyHsv(cleared, known.hsv, known.hex, true).next;
 }
 
 export const colorPickerModel = setup({
@@ -132,11 +176,11 @@ export const colorPickerModel = setup({
   initial: "idle",
   context: {
     hsv: INITIAL_HSV,
-    exactHex: INITIAL_HEX,
+    value: INITIAL_HEX,
     draftText: null,
     dragSource: null,
-    dragStartKey: null,
-    dragChanged: false,
+    dragStartValue: null,
+    dragChangedValue: null,
     cancelChanges: false,
     lockKind: "none" as LockKind,
     committedOnLastEvent: false,
@@ -150,28 +194,48 @@ export const colorPickerModel = setup({
     idle: {
       on: {
         SLIDER_KEY: ({ context, event }) => {
-          const nextHue = event.key === "Home" ? 0 : 360;
+          const cur = context.hsv.hue;
+          const target =
+            event.key === "ArrowRight"
+              ? cur + 1
+              : event.key === "Shift+ArrowLeft"
+                ? cur - 10
+                : event.key === "Home"
+                  ? 0
+                  : 360;
+          const nextHue = Math.round(clamp(target, 0, 360));
+          if (nextHue === cur) return { context: { ...context, committedOnLastEvent: false } };
           return {
-            context: applyPoint(context, { ...context.hsv, hue: nextHue }, null, true).next,
+            context: applyHsv(context, { ...context.hsv, hue: nextHue }, null, true).next,
           };
         },
         AREA_KEY: ({ context, event }) => {
-          const nextSat = event.key === "Home" ? 0 : 100;
+          let nextSat = context.hsv.sat;
+          let nextVal = context.hsv.val;
+          if (event.key === "ArrowUp") nextVal = Math.round(clamp(nextVal + 1, 0, 100));
+          else if (event.key === "ArrowLeft") nextSat = Math.round(clamp(nextSat - 1, 0, 100));
+          else if (event.key === "Home") nextSat = 0;
+          else nextSat = 100;
+          if (event.key === "ArrowUp") nextSat = Math.round(clamp(nextSat, 0, 100));
+          else nextVal = Math.round(clamp(nextVal, 0, 100));
+          if (nextSat === context.hsv.sat && nextVal === context.hsv.val) {
+            return { context: { ...context, committedOnLastEvent: false } };
+          }
           return {
-            context: applyPoint(context, { ...context.hsv, sat: nextSat }, null, true).next,
+            context: applyHsv(context, { ...context.hsv, sat: nextSat, val: nextVal }, null, true).next,
           };
         },
         DRAG_START: ({ context, event }) => {
-          const startKey = pointKey(context.hsv);
-          const { next, changed } = applyDragPoint(context, event.source, event.fraction);
+          const startValue = context.value;
+          const { next, changedValue } = applyDragPoint(context, event.source, event.fraction);
           return {
             target: "dragging",
             context: {
               ...next,
               draftText: null,
               dragSource: event.source,
-              dragStartKey: startKey,
-              dragChanged: changed,
+              dragStartValue: startValue,
+              dragChangedValue: changedValue,
               committedOnLastEvent: false,
             },
           };
@@ -182,15 +246,15 @@ export const colorPickerModel = setup({
         }),
         PICK_SWATCH: ({ context, event }) => {
           const known = KNOWN_COLORS[event.value]!;
-          return { context: applyPoint(context, known.hsv, known.hex, true).next };
+          return { context: applyHsv(context, known.hsv, known.hex, true).next };
         },
         CONTROLLER_SET: ({ context, event }) => {
           const known = KNOWN_COLORS[event.value];
           if (known === undefined) return { context: { ...context, committedOnLastEvent: false } };
-          return { context: applyPoint(context, known.hsv, known.hex, false).next };
+          return { context: applyHsv(context, known.hsv, known.hex, false).next };
         },
         FORM_RESET: ({ context }) => ({
-          context: applyPoint(context, INITIAL_HSV, INITIAL_HEX, false).next,
+          context: applyHsv(context, INITIAL_HSV, INITIAL_HEX, false).next,
         }),
         SET_LOCK: ({ context, event }) =>
           event.lockKind === "none"
@@ -203,11 +267,11 @@ export const colorPickerModel = setup({
         DRAG_MOVE: ({ context, event }) => {
           const source = context.dragSource;
           if (source === null) return { context: { ...context, committedOnLastEvent: false } };
-          const { next, changed } = applyDragPoint(context, source, event.fraction);
+          const { next, changedValue } = applyDragPoint(context, source, event.fraction);
           return {
             context: {
               ...next,
-              dragChanged: context.dragChanged || changed,
+              dragChangedValue: changedValue ?? context.dragChangedValue,
               committedOnLastEvent: false,
             },
           };
@@ -250,8 +314,8 @@ export const colorPickerModel = setup({
         CONTROLLER_SET: ({ context, event }) => {
           const known = KNOWN_COLORS[event.value];
           if (known === undefined) return { context: { ...context, committedOnLastEvent: false } };
-          const applied = applyPoint(context, known.hsv, known.hex, false);
-          if (!applied.changed && pointKey(known.hsv) !== pointKey(context.hsv)) {
+          const applied = applyHsv(context, known.hsv, known.hex, false);
+          if (applied.changedValue === null && known.hex !== context.value) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
           return {
@@ -261,7 +325,7 @@ export const colorPickerModel = setup({
         },
         FORM_RESET: ({ context }) => ({
           target: "idle",
-          context: applyPoint({ ...context, draftText: null }, INITIAL_HSV, INITIAL_HEX, false).next,
+          context: applyHsv({ ...context, draftText: null }, INITIAL_HSV, INITIAL_HEX, false).next,
         }),
         SET_LOCK: ({ context, event }) =>
           event.lockKind === "none"
@@ -285,10 +349,14 @@ export const colorPickerModel = setup({
   },
 });
 
+export type OklchChromaBand = "initial-0.1" | "blue-0.12" | "srgb-edge" | "oog-0.38";
+
 export interface OklchModelContext {
   readonly exactValue: string | null;
+  readonly hueBand: "green" | "blue";
+  readonly chromaBand: OklchChromaBand;
+  readonly lightnessBand: "70" | "60";
   readonly outOfGamut: boolean;
-  readonly atSrgbEdge: boolean;
   readonly dragChanged: boolean;
   readonly cancelChanges: boolean;
   readonly committedOnLastEvent: boolean;
@@ -311,8 +379,10 @@ export const oklchControlledModel = setup({
   initial: "idle",
   context: {
     exactValue: INITIAL_OKLCH,
+    hueBand: "green" as const,
+    chromaBand: "initial-0.1" as OklchChromaBand,
+    lightnessBand: "70" as const,
     outOfGamut: false,
-    atSrgbEdge: false,
     dragChanged: false,
     cancelChanges: false,
     committedOnLastEvent: false,
@@ -339,8 +409,9 @@ export const oklchControlledModel = setup({
             context: {
               ...context,
               exactValue: changed ? null : context.exactValue,
+              chromaBand: oog ? "oog-0.38" : "initial-0.1",
+              lightnessBand: "70",
               outOfGamut: oog,
-              atSrgbEdge: oog,
               dragChanged: changed,
               committedOnLastEvent: false,
             },
@@ -354,8 +425,8 @@ export const oklchControlledModel = setup({
             context: {
               ...context,
               exactValue: null,
+              chromaBand: "srgb-edge",
               outOfGamut: false,
-              atSrgbEdge: true,
               committedOnLastEvent: true,
             },
           };
@@ -364,8 +435,10 @@ export const oklchControlledModel = setup({
           context: {
             ...context,
             exactValue: event.value,
+            hueBand: event.value === "oklch(0.6 0.12 250)" ? "blue" : "green",
+            chromaBand: event.value === "oklch(0.6 0.12 250)" ? "blue-0.12" : "initial-0.1",
+            lightnessBand: event.value === "oklch(0.6 0.12 250)" ? "60" : "70",
             outOfGamut: false,
-            atSrgbEdge: false,
             committedOnLastEvent: false,
           },
         }),
@@ -382,8 +455,9 @@ export const oklchControlledModel = setup({
             context: {
               ...context,
               exactValue: null,
+              chromaBand: oog ? "oog-0.38" : "initial-0.1",
+              lightnessBand: "70",
               outOfGamut: oog,
-              atSrgbEdge: oog,
               dragChanged: true,
               committedOnLastEvent: false,
             },
@@ -393,6 +467,7 @@ export const oklchControlledModel = setup({
           target: "idle",
           context: {
             ...context,
+            chromaBand: context.outOfGamut ? "srgb-edge" : context.chromaBand,
             outOfGamut: false,
             dragChanged: false,
             committedOnLastEvent: context.dragChanged,

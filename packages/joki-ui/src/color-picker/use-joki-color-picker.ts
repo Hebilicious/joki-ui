@@ -161,7 +161,12 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   let detachController: (() => void) | undefined;
   let activeDrag: PointerDragHandle | null = null;
   let controlledCheckQueued = false;
+  let pendingControlledValue: string | null = null;
   const reconcilers = new Set<() => void>();
+
+  function effectiveValue(): string {
+    return pendingControlledValue ?? value.value;
+  }
 
   function stopActiveDrag(): void {
     activeDrag?.stop();
@@ -178,6 +183,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     controlledCheckQueued = true;
     void nextTick().then(() => {
       controlledCheckQueued = false;
+      pendingControlledValue = null;
       if (stopped) return;
       const controlled = options.modelValue();
       if (controlled === undefined) return;
@@ -276,7 +282,10 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   watch(
     () => [options.modelValue(), space.value] as const,
     ([nextModelValue, nextSpace], [, prevSpace]) => {
-      if (nextModelValue !== undefined) resetWatcher?.invalidate();
+      if (nextModelValue !== undefined) {
+        pendingControlledValue = null;
+        resetWatcher?.invalidate();
+      }
       const kept = nextSpace === prevSpace ? color.value : inSpace(color.value, nextSpace);
       if (nextModelValue === undefined) {
         if (kept !== color.value) color.value = kept;
@@ -294,7 +303,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   watch(value, syncHiddenInput, { flush: "sync" });
 
   function setColor(nextColor: Color, meta: ChangeMeta, notify = true): SetColorResult {
-    const currentValue = value.value;
+    const currentValue = effectiveValue();
     const nextValue = outputColor(nextColor);
     const before = color.value;
     color.value = nextColor;
@@ -322,6 +331,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     if (options.modelValue() === undefined) {
       internalValue.value = nextValue;
     } else {
+      pendingControlledValue = nextValue;
       scheduleControlledReconcile();
     }
     options.onUpdate(nextValue);
@@ -416,7 +426,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     if (!preparePointerDrag(event)) return;
     event.preventDefault();
     handleTextCommit(event);
-    actor.send({ type: "POINTER_DOWN", source, startValue: value.value, event });
+    actor.send({ type: "POINTER_DOWN", source, startValue: effectiveValue(), event });
     if (!actor.getSnapshot().matches("dragging")) return;
 
     recordDragMove(applyAt(event.clientX, event.clientY, "track-press", event), "track-press", event);
@@ -497,7 +507,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     }
 
     event.preventDefault();
-    const startValue = value.value;
+    const startValue = effectiveValue();
     const result = applyAreaValues(nextX, nextY, axes.x, axes.y, { reason: "step-key", event });
     if (result.accepted) emitCommit(startValue, result.changedValue, { reason: "step-key", event });
   }
@@ -567,7 +577,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     }
 
     event.preventDefault();
-    const startValue = value.value;
+    const startValue = effectiveValue();
     const result = applyChannelValue(spec, next, { reason: "step-key", event });
     if (result.accepted) emitCommit(startValue, result.changedValue, { reason: "step-key", event });
   }
@@ -592,7 +602,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     if (actor.getSnapshot().matches("editingText")) {
       actor.send({ type: "TEXT_REVERT" });
     }
-    const startValue = value.value;
+    const startValue = effectiveValue();
     const result = setColor(parsed, meta);
     if (result.accepted) emitCommit(startValue, result.changedValue, meta);
     return result.accepted;
@@ -646,7 +656,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   function commitChannelInput(channelName: ColorChannel | undefined, raw: number, event: Event): void {
     if (stopped || locked.value || !Number.isFinite(raw)) return;
     const spec = channelOf(space.value, channelName);
-    const startValue = value.value;
+    const startValue = effectiveValue();
     const result = applyChannelValue(spec, raw, { reason: "input-commit", event });
     if (result.accepted) emitCommit(startValue, result.changedValue, { reason: "input-commit", event });
   }
@@ -692,12 +702,12 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
 
   function reset(): void {
     if (stopped) return;
+    if (actor.getSnapshot().matches("editingText")) {
+      actor.send({ type: "TEXT_REVERT" });
+    }
     if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
       reconcileControls();
       return;
-    }
-    if (actor.getSnapshot().matches("editingText")) {
-      actor.send({ type: "TEXT_REVERT" });
     }
     const parsed = colorIn(initial.value, space.value);
     if (parsed !== null) {

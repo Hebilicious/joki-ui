@@ -77,6 +77,10 @@ const props = withDefaults(
   },
 );
 
+const emit = defineEmits<{
+  "update:modelValue": [value: string];
+}>();
+
 const changes = ref<string[]>([]);
 const commits = ref<string[]>([]);
 const nativeEvents = ref<string[]>([]);
@@ -129,6 +133,7 @@ function onNativeChange(event: Event): void {
           :readonly="props.readonly"
           :name="props.name"
           :controller="props.controller"
+          @update:model-value="emit('update:modelValue', $event)"
           @value-change="onValueChange"
           @value-commit="onValueCommit"
         >

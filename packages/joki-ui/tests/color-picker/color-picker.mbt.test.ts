@@ -18,16 +18,17 @@ import {
   type AreaKey,
   type DragSource,
   type LockKind,
+  type OklchChromaBand,
   type SliderKey,
   type SwatchHex,
 } from "./color-picker.model.ts";
 
 interface ColorPickerObservation {
-  readonly exactHex: string | null;
-  readonly inputMatchesHidden: boolean;
-  readonly draftValue: string | null;
+  readonly value: string;
+  readonly inputValue: string;
   readonly hueRounded: number;
   readonly satRounded: number;
+  readonly valRounded: number;
   readonly dragging: boolean;
   readonly disabled: boolean;
   readonly readonly: boolean;
@@ -38,17 +39,42 @@ interface ColorPickerObservation {
 interface OklchObservation {
   readonly exactValue: string | null;
   readonly inputMatchesHidden: boolean;
+  readonly hueBand: "green" | "blue";
+  readonly chromaBand: OklchChromaBand;
+  readonly lightnessBand: "70" | "60";
   readonly outOfGamut: boolean;
   readonly dragging: boolean;
   readonly inGamut: boolean;
-  readonly thumbClampedInsideSrgb: boolean;
   readonly commitsOnEvent: number;
 }
 
-const KNOWN_HEXES = new Set(["#3b82f6", "#ef4444", "#22c55e", "#663399"]);
 const KNOWN_OKLCH = new Set([INITIAL_OKLCH, "oklch(0.6 0.12 250)"]);
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+function readAreaBrightness(thumb: Element): number {
+  const match = /Brightness (\d+)%/.exec(thumb.getAttribute("aria-valuetext") ?? "");
+  return match === null ? -1 : Number(match[1]);
+}
+
+function readOklchLightnessBand(thumb: Element): "70" | "60" {
+  const match = /Lightness ([\d.]+)%/.exec(thumb.getAttribute("aria-valuetext") ?? "");
+  const lightness = match === null ? -1 : Number(match[1]);
+  return Math.abs(lightness - 60) < Math.abs(lightness - 70) ? "60" : "70";
+}
+
+function classifyOklchChroma(chroma: number): OklchChromaBand {
+  if (Math.abs(chroma - 0.1) < 0.005) return "initial-0.1";
+  if (Math.abs(chroma - 0.12) < 0.005) return "blue-0.12";
+  if (chroma >= 0.35) return "oog-0.38";
+  return "srgb-edge";
+}
+
+function readOklchHueBand(cssText: string): "green" | "blue" {
+  const match = /oklch\([^)]+\s([\d.]+)\)/.exec(cssText);
+  const hue = match === null ? 0 : Number(match[1]);
+  return hue > 200 ? "blue" : "green";
+}
 
 function createColorPickerSut() {
   return createSut(colorPickerModel, {
@@ -99,8 +125,12 @@ function createColorPickerSut() {
         events: {
           SLIDER_KEY: async ({ key }) => {
             commitsOnEvent = 0;
+            const shiftKey = key === "Shift+ArrowLeft";
+            const rawKey = shiftKey ? "ArrowLeft" : key;
             hueThumb().focus();
-            hueThumb().dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+            hueThumb().dispatchEvent(
+              new KeyboardEvent("keydown", { key: rawKey, shiftKey, bubbles: true, cancelable: true }),
+            );
             await nextTick();
           },
           AREA_KEY: async ({ key }) => {
@@ -247,18 +277,15 @@ function createColorPickerSut() {
           await nextTick();
         },
         read: (): ColorPickerObservation => {
-          const hiddenVal = hiddenEl().value;
-          const textVal = textInput().value;
           const selectedIdx = swatchOptions().findIndex(
             (el) => el.getAttribute("aria-selected") === "true" && el.getAttribute("data-state") === "checked",
           );
-          const inputMatchesHidden = textVal === hiddenVal;
           return {
-            exactHex: KNOWN_HEXES.has(hiddenVal) ? hiddenVal : null,
-            inputMatchesHidden,
-            draftValue: inputMatchesHidden ? null : textVal,
+            value: hiddenEl().value,
+            inputValue: textInput().value,
             hueRounded: Math.round(Number(hueThumb().getAttribute("aria-valuenow"))),
             satRounded: Math.round(Number(areaThumb().getAttribute("aria-valuenow"))),
+            valRounded: readAreaBrightness(areaThumb()),
             dragging: rootEl().hasAttribute("data-dragging"),
             disabled: rootEl().hasAttribute("data-disabled"),
             readonly: rootEl().hasAttribute("data-readonly"),
@@ -273,18 +300,15 @@ function createColorPickerSut() {
       };
     },
     projectModel: (snapshot): ColorPickerObservation => ({
-      exactHex: snapshot.context.exactHex,
-      inputMatchesHidden: snapshot.context.draftText === null || snapshot.context.draftText === snapshot.context.exactHex,
-      draftValue:
-        snapshot.context.draftText === null || snapshot.context.draftText === snapshot.context.exactHex
-          ? null
-          : snapshot.context.draftText,
-      hueRounded: snapshot.context.hsv.hue,
-      satRounded: snapshot.context.hsv.sat,
+      value: snapshot.context.value,
+      inputValue: snapshot.context.draftText ?? snapshot.context.value,
+      hueRounded: Math.round(snapshot.context.hsv.hue),
+      satRounded: Math.round(snapshot.context.hsv.sat),
+      valRounded: Math.round(snapshot.context.hsv.val),
       dragging: snapshot.matches("dragging"),
       disabled: snapshot.context.lockKind === "disabled",
       readonly: snapshot.context.lockKind === "readonly",
-      selectedSwatch: expectedSwatch(snapshot.context.exactHex),
+      selectedSwatch: expectedSwatch(snapshot.context.value),
       commitsOnEvent: snapshot.context.committedOnLastEvent ? 1 : 0,
     }),
   });
@@ -403,14 +427,17 @@ function createOklchControlledSut() {
         read: (): OklchObservation => {
           const hiddenVal = hiddenEl().value;
           const parsed = parseColor(hiddenVal);
-          const thumbChroma = Number(areaThumb().getAttribute("aria-valuenow"));
+          const thumb = areaThumb();
+          const thumbChroma = Number(thumb.getAttribute("aria-valuenow"));
           return {
             exactValue: KNOWN_OKLCH.has(hiddenVal) ? hiddenVal : null,
             inputMatchesHidden: textInput().value === hiddenVal,
+            hueBand: readOklchHueBand(hiddenVal),
+            chromaBand: classifyOklchChroma(thumbChroma),
+            lightnessBand: readOklchLightnessBand(thumb),
             outOfGamut: rootEl().hasAttribute("data-out-of-gamut"),
             dragging: rootEl().hasAttribute("data-dragging"),
             inGamut: parsed !== null && isInGamut(parsed, "srgb"),
-            thumbClampedInsideSrgb: thumbChroma < 0.3,
             commitsOnEvent,
           };
         },
@@ -423,10 +450,12 @@ function createOklchControlledSut() {
     projectModel: (snapshot): OklchObservation => ({
       exactValue: snapshot.context.exactValue,
       inputMatchesHidden: true,
+      hueBand: snapshot.context.hueBand,
+      chromaBand: snapshot.context.chromaBand,
+      lightnessBand: snapshot.context.lightnessBand,
       outOfGamut: snapshot.context.outOfGamut,
       dragging: snapshot.matches("dragging"),
       inGamut: true,
-      thumbClampedInsideSrgb: !snapshot.context.outOfGamut,
       commitsOnEvent: snapshot.context.committedOnLastEvent ? 1 : 0,
     }),
   });
@@ -445,7 +474,10 @@ describe("JokiColorPicker model-based tests", () => {
           committed: snapshot.context.committedOnLastEvent,
         }),
       events: {
-        SLIDER_KEY: [{ case: "end", generate: fc.constant({ key: "End" as const }) }],
+        SLIDER_KEY: [
+          { case: "right", generate: fc.constant({ key: "ArrowRight" as const }) },
+          { case: "shift-left", generate: fc.constant({ key: "Shift+ArrowLeft" as const }) },
+        ],
         AREA_KEY: [
           { case: "home", generate: fc.constant({ key: "Home" as const }) },
           { case: "end", generate: fc.constant({ key: "End" as const }) },
@@ -490,8 +522,9 @@ describe("JokiColorPicker model-based tests", () => {
           ],
           "canceled change blocks slider key and area home/end preserves hue": [
             ({ event }) => event.type === "SET_CANCEL" && event.cancel === true,
-            ({ event }) => event.type === "SLIDER_KEY",
+            ({ event }) => event.type === "SLIDER_KEY" && event.key === "ArrowRight",
             ({ event }) => event.type === "SET_CANCEL" && event.cancel === false,
+            ({ event }) => event.type === "SLIDER_KEY" && event.key === "Shift+ArrowLeft",
             ({ event }) => event.type === "AREA_KEY" && event.key === "Home",
             ({ event }) => event.type === "AREA_KEY" && event.key === "End",
           ],
@@ -509,7 +542,7 @@ describe("JokiColorPicker model-based tests", () => {
       serializeState: (snapshot) =>
         JSON.stringify({
           state: snapshot.value,
-          exactHex: snapshot.context.exactHex,
+          value: snapshot.context.value,
           draft: snapshot.context.draftText,
           lock: snapshot.context.lockKind,
         }),
@@ -532,7 +565,7 @@ describe("JokiColorPicker model-based tests", () => {
           "text input commits valid color on Enter": [
             ({ event }) => event.type === "TEXT_TYPE" && event.text === "rebeccapurple",
             ({ event, snapshots }) =>
-              event.type === "TEXT_ENTER" && snapshots.at(-1)!.context.exactHex === "#663399",
+              event.type === "TEXT_ENTER" && snapshots.at(-1)!.context.value === "#663399",
           ],
           "text input reverts invalid text on blur": [
             ({ event }) => event.type === "TEXT_TYPE" && event.text === "not a color",
@@ -548,7 +581,7 @@ describe("JokiColorPicker model-based tests", () => {
             ({ event }) => event.type === "PICK_SWATCH",
             ({ event }) => event.type === "CONTROLLER_SET",
             ({ event, snapshots }) =>
-              event.type === "FORM_RESET" && snapshots.at(-1)!.context.exactHex === INITIAL_HEX,
+              event.type === "FORM_RESET" && snapshots.at(-1)!.context.value === INITIAL_HEX,
           ],
         },
       },
@@ -604,11 +637,11 @@ describe("JokiColorPicker model-based tests", () => {
       maxCommands: 12,
       events: {
         SLIDER_KEY: {
-          generate: fc.record({ key: fc.constantFrom<SliderKey>("Home", "End") }),
+          generate: fc.record({ key: fc.constantFrom<SliderKey>("ArrowRight", "Shift+ArrowLeft", "Home", "End") }),
           offModel: "unsendable",
         },
         AREA_KEY: {
-          generate: fc.record({ key: fc.constantFrom<AreaKey>("Home", "End") }),
+          generate: fc.record({ key: fc.constantFrom<AreaKey>("ArrowUp", "ArrowLeft", "Home", "End") }),
           offModel: "unsendable",
         },
         DRAG_START: {
