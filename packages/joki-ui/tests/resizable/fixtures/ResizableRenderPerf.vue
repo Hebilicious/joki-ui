@@ -50,7 +50,7 @@ function countLastPanel(size: number): string {
     </JokiResizablePanel>
     <template v-for="n in Math.max(0, props.panelCount - 2)" :key="n">
       <JokiResizableHandle :aria-label="`Resize extra ${n}`" style="width: 2px; height: 100%" />
-      <JokiResizablePanel :id="`extra-${n}`" :aria-label="`Extra ${n}`" :default-size="5" :min-size="2">
+      <JokiResizablePanel :id="`extra-${n}`" :aria-label="`Extra ${n}`" :default-size="3" :min-size="2">
         <template #default="{ size }">
           <span :class="`extra-${n}`">{{ n === props.panelCount - 2 ? countLastPanel(size) : "" }}</span>
         </template>

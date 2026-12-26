@@ -348,17 +348,18 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     options.onLayoutCommit(layout.slice(), { reason, event });
   }
 
-  function waitForOwner(done: () => void): void {
+  function waitForOwner(asked: readonly number[], done: () => void): void {
     stopWaiting?.();
     const before = layoutRef.value;
-    const answer = () => {
-      stopWaiting?.();
-      done();
-    };
     ownerEchoListener = () => {
-      if (layoutRef.value !== before) answer();
+      if (layoutRef.value === before) return;
+      const accepted = sameLayout(layoutRef.value, asked);
+      stopWaiting?.();
+      if (accepted) done();
     };
-    const timer = setTimeout(answer, 100);
+    const timer = setTimeout(() => {
+      stopWaiting?.();
+    }, 100);
     stopWaiting = () => {
       ownerEchoListener = undefined;
       clearTimeout(timer);
@@ -379,7 +380,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
       finish(start, applied, reason, event);
       return;
     }
-    waitForOwner(() => finish(start, layoutRef.value, reason, event));
+    waitForOwner(asked, () => finish(start, layoutRef.value, reason, event));
   }
 
   function commitNow(next: readonly number[], reason: ResizableLayoutChangeReason, event?: Event): boolean {
@@ -531,7 +532,13 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     const start = snap.context.startLayout;
     actor.send({ type: restore ? "DRAG_CANCEL" : "DRAG_END" });
     if (start === null) return;
-    request(fitLayout(restore ? start : current(), constraintsRef.value), "drag", event);
+    if (restore) {
+      stopWaiting?.();
+      request(fitLayout(start, constraintsRef.value), "drag", event);
+      requestedLayout = undefined;
+      return;
+    }
+    request(fitLayout(current(), constraintsRef.value), "drag", event);
     complete(start, "drag", event);
   }
 
@@ -703,6 +710,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     handleHovering: (key) => ensureRef(handleHoveringRefs, key, false).value,
     onHandleKeydown: (event, key, el) => {
       if (stopped || event.defaultPrevented || isInputMethodKeydown(event)) return;
+      if (snapshot.value.matches("dragging")) return;
       const handle = handleIndex(key);
       if (handle === null || handleDisabled(key)) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -742,12 +750,14 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
         startLayout: current(),
         event,
       });
-      request(resizeAt(current(), constraintsRef.value, handle, delta, 1, locked()), "step-key", event);
+      if (snapshot.value.matches("stepping") && snapshot.value.context.activeHandleKey === key) {
+        request(resizeAt(current(), constraintsRef.value, handle, delta, 1, locked()), "step-key", event);
+      }
     },
     onHandleKeyup: (event) => commitKeys(event),
     onHandleFocusout: () => commitKeys(),
     onHandleDblclick: (event, key) => {
-      if (stopped) return;
+      if (stopped || snapshot.value.matches("dragging")) return;
       const handle = handleIndex(key);
       if (handle === null || handleDisabled(key)) return;
       dom.refresh();

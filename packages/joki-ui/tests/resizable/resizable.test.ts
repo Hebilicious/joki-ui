@@ -12,7 +12,7 @@ import {
   type ResizableLayoutCommitDetails,
   type ResizableStorage,
 } from "../../src/index.js";
-import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import { checkPattern, checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ResizableEditor from "./fixtures/ResizableEditor.vue";
 import ResizableRenderPerf from "./fixtures/ResizableRenderPerf.vue";
 import ResizableSsr from "./fixtures/ResizableSsr.vue";
@@ -144,6 +144,24 @@ describe("JokiResizable: structure, out-of-root guards, and WAI-ARIA", () => {
         return container.querySelector<HTMLElement>(".editor-group")!;
       },
     );
+  });
+
+  test("passes window-splitter check when vertical, collapsed, or disabled", async () => {
+    const vertical = render(ResizableEditor, { props: { orientation: "vertical", nested: false } });
+    await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25"));
+    await checkPattern(vertical.container.querySelector<HTMLElement>(".editor-group")!, "window-splitter");
+    vertical.unmount();
+    cleanup();
+
+    const collapsed = render(ResizableEditor, { props: { nested: false, defaultLayout: [0, 75, 25] } });
+    await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("0"));
+    await checkPattern(collapsed.container.querySelector<HTMLElement>(".editor-group")!, "window-splitter");
+    collapsed.unmount();
+    cleanup();
+
+    const disabled = render(ResizableEditor, { props: { nested: false, disabled: true } });
+    await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25"));
+    await checkPattern(disabled.container.querySelector<HTMLElement>(".editor-group")!, "window-splitter");
   });
 
   test("handle carries perpendicular aria-orientation, aria-controls, and panel size as aria-valuenow", async () => {
@@ -430,24 +448,27 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     cleanup();
 
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const ignoredModel = shallowRef<number[]>([25, 50, 25]);
     const ignoredCommits: number[][] = [];
     const ignoredChanges: number[][] = [];
-    render(ResizableEditor, {
-      props: {
+    render(
+      withProps(ResizableEditor, () => ({
         nested: false,
-        modelValue: [25, 50, 25],
+        modelValue: ignoredModel.value,
         onLayoutChange: (layout: number[]) => ignoredChanges.push(layout),
         onLayoutCommit: (layout: number[]) => ignoredCommits.push(layout),
-      },
-    });
+      })),
+    );
     await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25"));
 
     sidebarHandle().focus();
     sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     sidebarHandle().dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+    ignoredModel.value = [32, 43, 25];
+    await nextTick();
     await vi.advanceTimersByTimeAsync(150);
     expect(ignoredChanges).toHaveLength(1);
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("32");
     expect(ignoredCommits).toHaveLength(0);
   });
 
@@ -620,6 +641,47 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     await nextTick();
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
     expect(commits).toHaveLength(0);
+  });
+
+  test("Escape never commits or saves even if a layoutChange listener cancels restoration, and keyboard input is ignored during drag", async () => {
+    const commits: number[][] = [];
+    const backing = new Map<string, string>();
+    const storage: ResizableStorage = {
+      getItem: (key) => backing.get(key) ?? null,
+      setItem: (key, value) => {
+        backing.set(key, value);
+      },
+    };
+    let cancelNext = false;
+    render(ResizableEditor, {
+      props: {
+        nested: false,
+        autoSaveId: "esc-guard",
+        storage,
+        onLayoutChange: (_layout: number[], details: ResizableLayoutChangeDetails) => {
+          if (cancelNext) details.cancel();
+        },
+        onLayoutCommit: (layout: number[]) => commits.push(layout),
+      },
+    });
+    await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25"));
+
+    sidebarHandle().focus();
+    const start = centerOf(sidebarHandle());
+    const pointerId = await pointerDrag(start, { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("35");
+
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("35");
+
+    cancelNext = true;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
+    await nextTick();
+    expect(commits).toHaveLength(0);
+    expect(backing.size).toBe(0);
   });
 
   test("double-click toggles collapse, and drag stops at bounds with limit-aware hover cursor", async () => {
@@ -901,30 +963,63 @@ describe("JokiResizable: controller, storage, dynamic panels, ResizeObserver, cu
     await waitFor(() => expect(Math.abs(sizeOf(panelByLabel("Sidebar")) - (1000 - 6) * shareAt600)).toBeLessThan(2));
   });
 
-  test("custom as element keeps separator role/keys, slot state updates, and drag skips panels not reading size", async () => {
-    const counters = { panel0Slot: 0, panel1Slot: 0, lastPanelSlot: 0 };
-    render(ResizableRenderPerf, { props: { panelCount: 8, counters } });
+  test("ResizeObserver enforces rem minSize as container shrinks", async () => {
+    const width = shallowRef("800px");
+    render(
+      withProps(ResizableEditor, () => ({
+        nested: false,
+        previewMinSize: "7.5rem",
+        width: width.value,
+      })),
+    );
+    await waitFor(() => expect(previewHandle().getAttribute("aria-valuenow")).toBe("50"));
 
-    const filesHandle = screen.getByRole("separator", { name: "Resize files" });
-    await waitFor(() => expect(filesHandle.getAttribute("aria-valuenow")).toBe("30"));
-    expect(filesHandle.tagName).toBe("SPAN");
-    expect(document.querySelector(".panel-state")?.textContent).toBe("Open");
+    const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const expectedMinPx = 7.5 * remPx;
 
-    const beforeSlot0 = counters.panel0Slot;
-    const beforeLast = counters.lastPanelSlot;
-    const beforeSlot1 = counters.panel1Slot;
+    previewHandle().focus();
+    await userEvent.keyboard("{End}");
+    expect(Math.abs(sizeOf(panelByLabel("Preview")) - expectedMinPx)).toBeLessThan(2);
 
-    const start = centerOf(filesHandle);
-    await pointerDrag(start, { x: 64 }, { steps: 6 });
+    width.value = "500px";
+    await nextTick();
+    await waitFor(() => expect(Math.abs(sizeOf(panelByLabel("Preview")) - expectedMinPx)).toBeLessThan(2));
+  });
 
-    expect(Number(filesHandle.getAttribute("aria-valuenow"))).toBeGreaterThan(35);
-    expect(counters.panel1Slot).toBeGreaterThan(beforeSlot1);
-    expect(counters.panel0Slot).toBe(beforeSlot0);
-    expect(counters.lastPanelSlot).toBe(beforeLast);
+  test("custom as element keeps separator role/keys, slot state updates, and drag/keys skip unaffected panels across panel counts", async () => {
+    for (const panelCount of [4, 16]) {
+      const counters = { panel0Slot: 0, panel1Slot: 0, lastPanelSlot: 0 };
+      const view = render(ResizableRenderPerf, { props: { panelCount, counters } });
 
-    filesHandle.focus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(document.querySelector(".panel-state")?.textContent).toBe("Collapsed"));
+      const filesHandle = screen.getByRole("separator", { name: "Resize files" });
+      await waitFor(() => expect(filesHandle.getAttribute("aria-valuenow")).toBe("30"));
+      expect(filesHandle.tagName).toBe("SPAN");
+      expect(document.querySelector(".panel-state")?.textContent).toBe("Open");
+
+      const beforeSlot0 = counters.panel0Slot;
+      const beforeLast = counters.lastPanelSlot;
+      const beforeSlot1 = counters.panel1Slot;
+
+      await pointerDrag(centerOf(filesHandle), { x: 48 }, { steps: 6 });
+
+      expect(Number(filesHandle.getAttribute("aria-valuenow"))).toBeGreaterThan(34);
+      expect(counters.panel1Slot).toBeGreaterThan(beforeSlot1);
+      expect(counters.panel0Slot).toBe(beforeSlot0);
+      expect(counters.lastPanelSlot).toBe(beforeLast);
+
+      filesHandle.focus();
+      const beforeKeySlot0 = counters.panel0Slot;
+      const beforeKeyLast = counters.lastPanelSlot;
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      expect(counters.panel0Slot).toBe(beforeKeySlot0);
+      expect(counters.lastPanelSlot).toBe(beforeKeyLast);
+
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(document.querySelector(".panel-state")?.textContent).toBe("Collapsed"));
+
+      view.unmount();
+      cleanup();
+    }
   });
 });
 

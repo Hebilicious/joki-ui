@@ -1,25 +1,14 @@
 import { setup, types } from "xstate";
-import {
-  allHandleBounds,
-  endDelta,
-  fitLayout,
-  homeDelta,
-  isCollapsed,
-  resizeAt,
-  resizePanel,
-  sameLayout,
-  type PanelConstraints,
-} from "../../src/resizable/resizable-layout.js";
 
 export type HandleIndex = 0 | 1;
 export type Triple = readonly [number, number, number];
 
-export const MBT_PANELS: readonly PanelConstraints[] = [
-  { min: 20, max: 40, collapsible: true, collapsed: 0, initial: 30 },
-  { min: 20, max: 100, collapsible: false, collapsed: 0, initial: undefined },
-  { min: 20, max: 40, collapsible: false, collapsed: 0, initial: 30 },
-];
-
+const A_MIN = 20;
+const A_MAX = 40;
+const B_MIN = 20;
+const B_MAX = 100;
+const C_MIN = 20;
+const C_MAX = 40;
 const STEP = 10;
 const LARGE_STEP = 20;
 
@@ -34,16 +23,8 @@ export interface ResizableModelContext {
   readonly committedOnLastEvent: boolean;
 }
 
-function asTriple(layout: readonly number[]): Triple {
-  return [layout[0] ?? 0, layout[1] ?? 0, layout[2] ?? 0];
-}
-
-export function lockedHandles(context: Pick<ResizableModelContext, "handle0Disabled">): readonly boolean[] {
-  return [context.handle0Disabled, false];
-}
-
-export function expectedBounds(context: Pick<ResizableModelContext, "layout" | "handle0Disabled">) {
-  return allHandleBounds(context.layout, MBT_PANELS, lockedHandles(context));
+export function isPanelACollapsed(layout: Triple): boolean {
+  return layout[0] === 0;
 }
 
 export function isHandleEnabled(
@@ -54,24 +35,96 @@ export function isHandleEnabled(
   return index === 0 ? !context.handle0Disabled : true;
 }
 
+function sameTriple(a: Triple, b: Triple): boolean {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function settleA(target: number, current: number, threshold: number): number {
+  if (target >= A_MIN) return clamp(target, A_MIN, A_MAX);
+  if (current === 0) return target > A_MIN * (1 - threshold) ? A_MIN : 0;
+  return target < A_MIN * threshold ? 0 : A_MIN;
+}
+
+function oracleResize(
+  layout: Triple,
+  handle: HandleIndex,
+  delta: number,
+  threshold: number,
+  handle0Disabled: boolean,
+): Triple {
+  if (delta === 0) return layout;
+  const [a, b, c] = layout;
+  if (handle === 0) {
+    if (handle0Disabled) return layout;
+    if (delta > 0) {
+      const capacity = b - B_MIN + (c - C_MIN);
+      const wanted = settleA(a + Math.min(delta, A_MAX - a, capacity), a, threshold) - a;
+      if (wanted <= 0) return layout;
+      const fromB = Math.min(wanted, b - B_MIN);
+      const fromC = Math.min(wanted - fromB, c - C_MIN);
+      const given = fromB + fromC;
+      if (given <= 0) return layout;
+      return [a + given, b - fromB, c - fromC];
+    }
+    const asked = Math.min(-delta, B_MAX - b, a);
+    const nextA = settleA(a - asked, a, threshold);
+    const given = a - nextA;
+    if (given <= 0) return layout;
+    return [nextA, b + given, c];
+  }
+  if (delta > 0) {
+    const given = Math.min(delta, B_MAX - b, c - C_MIN);
+    if (given <= 0) return layout;
+    return [a, b + given, c - given];
+  }
+  const capacity = b - B_MIN + (handle0Disabled ? 0 : a);
+  const wanted = Math.min(-delta, C_MAX - c, capacity);
+  if (wanted <= 0) return layout;
+  const fromB = Math.min(wanted, b - B_MIN);
+  let fromA = 0;
+  if (!handle0Disabled && wanted > fromB) {
+    const remaining = wanted - fromB;
+    let nextA = settleA(a - remaining, a, threshold);
+    if (fromB + (a - nextA) > C_MAX - c) {
+      nextA = Math.min(a, Math.max(A_MIN, a - remaining));
+    }
+    fromA = a - nextA;
+  }
+  const given = fromB + fromA;
+  if (given <= 0) return layout;
+  return [a - fromA, b - fromB, c + given];
+}
+
+export function expectedBounds(
+  context: Pick<ResizableModelContext, "layout" | "handle0Disabled">,
+): readonly [readonly [number, number], readonly [number, number]] {
+  const h0Min = oracleResize(context.layout, 0, -context.layout[0], 1, context.handle0Disabled)[0];
+  const h0Max = oracleResize(context.layout, 0, A_MAX - context.layout[0], 1, context.handle0Disabled)[0];
+  const h1Min = oracleResize(context.layout, 1, B_MIN - context.layout[1], 1, context.handle0Disabled)[1];
+  const h1Max = oracleResize(context.layout, 1, B_MAX - context.layout[1], 1, context.handle0Disabled)[1];
+  return [
+    [h0Min, h0Max],
+    [h1Min, h1Max],
+  ];
+}
+
 function rememberCollapsedA(
   prevLayout: Triple,
   nextLayout: Triple,
   expandedA: number | null,
   dragBase: Triple | null = null,
 ): number | null {
-  const panelA = MBT_PANELS[0]!;
-  if (!isCollapsed(panelA, nextLayout[0]) || isCollapsed(panelA, prevLayout[0])) {
-    return expandedA;
-  }
-  if (dragBase !== null && !isCollapsed(panelA, dragBase[0])) {
-    return dragBase[0];
-  }
+  if (nextLayout[0] !== 0 || prevLayout[0] === 0) return expandedA;
+  if (dragBase !== null && dragBase[0] !== 0) return dragBase[0];
   return prevLayout[0];
 }
 
 function commitSession(context: ResizableModelContext): ResizableModelContext {
-  const changed = context.sessionStart !== null && !sameLayout(context.sessionStart, context.layout);
+  const changed = context.sessionStart !== null && !sameTriple(context.sessionStart, context.layout);
   return {
     ...context,
     activeHandle: null,
@@ -85,14 +138,13 @@ function applyStep(context: ResizableModelContext, delta: number) {
   if (handle === null || !isHandleEnabled(context, handle)) {
     return { context: { ...context, committedOnLastEvent: false } };
   }
-  const next = asTriple(resizeAt(context.layout, MBT_PANELS, handle, delta, 1, lockedHandles(context)));
-  const expandedA = rememberCollapsedA(context.layout, next, context.expandedA);
+  const next = oracleResize(context.layout, handle, delta, 1, context.handle0Disabled);
   return {
     target: ".stepping" as const,
     context: {
       ...context,
       layout: next,
-      expandedA,
+      expandedA: rememberCollapsedA(context.layout, next, context.expandedA),
       activeHandle: handle,
       sessionStart: context.sessionStart ?? context.layout,
       committedOnLastEvent: false,
@@ -101,20 +153,19 @@ function applyStep(context: ResizableModelContext, delta: number) {
 }
 
 function togglePanelA(context: ResizableModelContext, respectLocked: boolean): ResizableModelContext {
-  const panelA = MBT_PANELS[0]!;
-  const locked = respectLocked ? lockedHandles(context) : [];
-  if (isCollapsed(panelA, context.layout[0])) {
-    const target = Math.max(panelA.min, context.expandedA ?? panelA.initial ?? panelA.min);
-    const next = asTriple(resizePanel(context.layout, MBT_PANELS, 0, target, 1, locked));
-    const expanded = !isCollapsed(panelA, next[0]) && !sameLayout(context.layout, next);
+  const locked = respectLocked && context.handle0Disabled;
+  if (context.layout[0] === 0) {
+    const target = Math.max(A_MIN, context.expandedA ?? 30);
+    const next = oracleResize(context.layout, 0, target, 1, locked);
+    const expanded = next[0] > 0 && !sameTriple(context.layout, next);
     return {
       ...context,
       layout: expanded ? next : context.layout,
       committedOnLastEvent: expanded,
     };
   }
-  const next = asTriple(resizePanel(context.layout, MBT_PANELS, 0, panelA.collapsed, 1, locked));
-  const collapsed = isCollapsed(panelA, next[0]) && !sameLayout(context.layout, next);
+  const next = oracleResize(context.layout, 0, -context.layout[0], 1, locked);
+  const collapsed = next[0] === 0 && !sameTriple(context.layout, next);
   return {
     ...context,
     layout: collapsed ? next : context.layout,
@@ -238,20 +289,20 @@ export const resizableModel = setup({
           return { context: togglePanelA(context, true) };
         },
         IMPERATIVE_COLLAPSE_A: ({ context }) => {
-          if (isCollapsed(MBT_PANELS[0]!, context.layout[0])) {
+          if (isPanelACollapsed(context.layout)) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
           return { context: togglePanelA(context, false) };
         },
         IMPERATIVE_EXPAND_A: ({ context }) => {
-          if (!isCollapsed(MBT_PANELS[0]!, context.layout[0])) {
+          if (!isPanelACollapsed(context.layout)) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
           return { context: togglePanelA(context, false) };
         },
         IMPERATIVE_SET_LAYOUT: ({ context, event }) => {
-          const next = asTriple(fitLayout(event.layout, MBT_PANELS));
-          const changed = !sameLayout(context.layout, next);
+          const next = event.layout;
+          const changed = !sameTriple(context.layout, next);
           return {
             context: {
               ...context,
@@ -273,12 +324,14 @@ export const resizableModel = setup({
         HOME: ({ context }) => {
           const handle = context.focused;
           if (handle === null) return { context: { ...context, committedOnLastEvent: false } };
-          return applyStep(context, homeDelta(context.layout, MBT_PANELS, handle));
+          const delta = handle === 0 ? -context.layout[0] : B_MIN - context.layout[1];
+          return applyStep(context, delta);
         },
         END: ({ context }) => {
           const handle = context.focused;
           if (handle === null) return { context: { ...context, committedOnLastEvent: false } };
-          return applyStep(context, endDelta(context.layout, MBT_PANELS, handle));
+          const delta = handle === 0 ? A_MAX - context.layout[0] : B_MAX - context.layout[1];
+          return applyStep(context, delta);
         },
         ENTER: ({ context }) => {
           const handle = context.focused;
@@ -324,7 +377,7 @@ export const resizableModel = setup({
           if (handle === null || base === null) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
-          const next = asTriple(resizeAt(base, MBT_PANELS, handle, event.deltaPercent, 0.5, lockedHandles(context)));
+          const next = oracleResize(base, handle, event.deltaPercent, 0.5, context.handle0Disabled);
           return {
             context: {
               ...context,

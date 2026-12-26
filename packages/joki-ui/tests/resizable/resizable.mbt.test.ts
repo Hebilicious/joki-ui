@@ -5,12 +5,11 @@ import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import { createResizableController } from "../../src/index.js";
-import { isCollapsed } from "../../src/resizable/resizable-layout.js";
 import ResizableMbt from "./fixtures/ResizableMbt.vue";
 import {
   expectedBounds,
   isHandleEnabled,
-  MBT_PANELS,
+  isPanelACollapsed,
   resizableModel,
   type HandleIndex,
   type Triple,
@@ -34,9 +33,10 @@ interface ResizableObservation {
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const PX_PER_PERCENT = (406 - 2 * 3) / 100;
 
-function createResizableSut() {
+function createResizableSut(controlled = false) {
   return createSut(resizableModel, {
     create: () => {
+      const modelLayout = shallowRef<number[]>([30, 40, 30]);
       const groupDisabled = shallowRef(false);
       const handle0Disabled = shallowRef(false);
       const controller = createResizableController();
@@ -47,6 +47,12 @@ function createResizableSut() {
 
       const view = render(
         withProps(ResizableMbt, () => ({
+          modelValue: controlled ? modelLayout.value : undefined,
+          "onUpdate:modelValue": controlled
+            ? (next: number[]) => {
+                modelLayout.value = next;
+              }
+            : undefined,
           groupDisabled: groupDisabled.value,
           handle0Disabled: handle0Disabled.value,
           controller,
@@ -239,7 +245,7 @@ function createResizableSut() {
       const { context } = snapshot;
       const bounds = expectedBounds(context);
       const dragging = snapshot.matches("dragging");
-      const collapsedA = isCollapsed(MBT_PANELS[0]!, context.layout[0]);
+      const collapsedA = isPanelACollapsed(context.layout);
       return {
         layout: [
           Math.round(context.layout[0]),
@@ -247,8 +253,8 @@ function createResizableSut() {
           Math.round(context.layout[2]),
         ],
         sumIs100: true,
-        handle0Bounds: [Math.round(bounds[0]!.min), Math.round(bounds[0]!.max)],
-        handle1Bounds: [Math.round(bounds[1]!.min), Math.round(bounds[1]!.max)],
+        handle0Bounds: [Math.round(bounds[0][0]), Math.round(bounds[0][1])],
+        handle1Bounds: [Math.round(bounds[1][0]), Math.round(bounds[1][1])],
         panelAState: collapsedA ? "collapsed" : "expanded",
         panelAInert: collapsedA && context.layout[0] === 0,
         rootState: dragging ? "dragging" : "idle",
@@ -360,6 +366,37 @@ describe("JokiResizable model-based tests", () => {
         },
       },
       sut: createResizableSut(),
+    });
+
+    assertTestCoverage(coverage, { sutComparisons: 1 });
+  });
+
+  test("controlled v-model mode matches the model across drags, Escape cancels, keyboard steps, and imperative updates", async () => {
+    const { coverage } = await testPaths(resizableModel, {
+      samples: 1,
+      serializeState,
+      events: pathEvents,
+      cover: {
+        requirements: {
+          "controlled keyboard step batches until keyup": [
+            ({ event }) => event.type === "FOCUS_HANDLE" && event.index === 0,
+            ({ event, snapshots }) =>
+              event.type === "ARROW_RIGHT" && snapshots.at(-1)!.context.committedOnLastEvent === false,
+            ({ event, snapshots }) =>
+              event.type === "KEY_UP" && snapshots.at(-1)!.context.committedOnLastEvent === true,
+          ],
+          "controlled pointer drag commits and Escape restores without commit": [
+            ({ event, snapshots }) => event.type === "START_DRAG" && snapshots[0]!.matches("outside"),
+            ({ event }) => event.type === "DRAG_MOVE",
+            ({ event }) => event.type === "POINTER_UP",
+            ({ event }) => event.type === "START_DRAG",
+            ({ event }) => event.type === "DRAG_MOVE",
+            ({ event, snapshots }) =>
+              event.type === "ESCAPE_DRAG" && snapshots.at(-1)!.context.committedOnLastEvent === false,
+          ],
+        },
+      },
+      sut: createResizableSut(true),
     });
 
     assertTestCoverage(coverage, { sutComparisons: 1 });
