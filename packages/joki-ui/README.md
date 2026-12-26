@@ -39,6 +39,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiMenubar`        | `JokiMenu` instances                                                                                                                           | WAI-ARIA menubar                                |
 | `JokiMeter`          | `JokiMeterTrack`, `JokiMeterIndicator`, `JokiMeterLabel`, `JokiMeterValue`                                                                     | WAI-ARIA meter                                  |
 | `JokiNavigationMenu` | `JokiNavigationMenuList`, `JokiNavigationMenuItem`, `JokiNavigationMenuTrigger`, `JokiNavigationMenuContent`, `JokiNavigationMenuLink`, `JokiNavigationMenuViewport`, `JokiNavigationMenuIndicator` | WAI-ARIA disclosure navigation |
+| `JokiOtpInput`       | `JokiOtpInputGroup`, `JokiOtpInputSlot`, `JokiOtpInputSeparator`                                                                                | Single-input overlay one-time code slots        |
 | `JokiPagination`     | `JokiPaginationList`, `JokiPaginationItem`, `JokiPaginationLink`, `JokiPaginationPrevious`, `JokiPaginationNext`, `JokiPaginationFirst`, `JokiPaginationLast`, `JokiPaginationEllipsis` | Navigation landmark with page items and ellipsis |
 | `JokiPasswordInput`  | `JokiPasswordInputControl`, `JokiPasswordInputToggle`                                                                                           | Password field with visibility toggle button    |
 | `JokiSelect`         | `JokiSelectTrigger`, `JokiSelectContent`, `JokiSelectSearch`, `JokiSelectList`, `JokiSelectOption`                                             | WAI-ARIA combobox with a listbox popup          |
@@ -1029,6 +1030,62 @@ controls such as `JokiRadioGroup`, `JokiSlider`, `JokiCheckboxGroup`, `JokiSwitc
   controls rendered after it, and focuses or activates the control on click unless it is disabled or the click lands
   inside the control or an interactive descendant such as a link.
 - Prevents double-clicking the label text from selecting it while keeping text selection inside wrapped inputs.
+
+### `JokiOtpInput`
+
+One-time code input built on a single invisible native `<input type="text">` overlaid across decorative
+`aria-hidden="true"` slots (`JokiOtpInputGroup`, `JokiOtpInputSlot`, `JokiOtpInputSeparator`). Keeps a single Tab
+stop, one screen-reader textbox announcement, native SMS `autocomplete="one-time-code"` autofill, browser undo/redo,
+formatted paste, RTL arrow navigation, HTML5 constraint validation, and `JokiField` wiring.
+
+| Prop / event     | Type                                                                 | Default                    | Meaning                                                                                     |
+| ---------------- | -------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
+| `v-model`        | `string`                                                             |                            | Controlled code value                                                                       |
+| `defaultValue`   | `string`                                                             | `""`                       | Initial uncontrolled value and form reset target                                            |
+| `length`         | `number`                                                             | `6`                        | Number of slots (sets both `minlength` and `maxlength`)                                     |
+| `pattern`        | `"digits" \| "letters" \| "alphanumeric" \| RegExp`                  | `"digits"`                 | Allowed character pattern; anything else typed or pasted is ignored                         |
+| `inputMode`      | `"numeric" \| "text" \| "decimal" \| "tel" \| "none"`                | `"numeric"` / `"text"`     | Virtual keyboard hint (`"numeric"` for `"digits"`, `"text"` otherwise)                      |
+| `textAlign`      | `"start" \| "center" \| "end"`                                       | `"start"`                  | Anchor alignment for browser popups such as mobile paste menus                              |
+| `mask`           | `boolean \| string`                                                  | `false`                    | Visually masks filled slots (`"•"` when `true`, or custom string) while keeping `type="text"` |
+| `autoComplete`   | `string`                                                             | `"one-time-code"`          | Input `autocomplete` attribute                                                              |
+| `disabled`       | `boolean`                                                            | `false`                    | Disables the control                                                                        |
+| `readonly`       | `boolean`                                                            | `false`                    | Focusable and submitted, but cannot be edited                                               |
+| `required`       | `boolean`                                                            | `false`                    | Requires a complete code before form submission                                             |
+| `name` / `form`  | `string`                                                             |                            | Native form submission name and external form id                                            |
+| `controller`     | `OtpInputController`                                                 |                            | External controller from `createOtpInputController()`                                       |
+| `as`             | `string`                                                             | `"div"`                    | Element rendered for the root (`Group`, `Slot`, `Separator` also take `as`)                 |
+| `@value-change`  | `(value: string, details: OtpInputValueChangeDetails) => void`       |                            | Cancelable change event (`details.reason`, `details.cancel()`)                              |
+| `@complete`      | `(value: string, details: OtpInputCompleteDetails) => void`          |                            | Fires when a non-canceled change fills every slot (excluding `"reset"` and `"restore"`)     |
+
+```vue
+<JokiField name="code">
+  <JokiFieldLabel>Verification code</JokiFieldLabel>
+  <JokiOtpInput v-model="code" :length="6" required @complete="verify">
+    <JokiOtpInputGroup>
+      <JokiOtpInputSlot :index="0" />
+      <JokiOtpInputSlot :index="1" />
+      <JokiOtpInputSlot :index="2" />
+    </JokiOtpInputGroup>
+    <JokiOtpInputSeparator>-</JokiOtpInputSeparator>
+    <JokiOtpInputGroup>
+      <JokiOtpInputSlot :index="3" />
+      <JokiOtpInputSlot :index="4" />
+      <JokiOtpInputSlot :index="5" />
+    </JokiOtpInputGroup>
+  </JokiOtpInput>
+</JokiField>
+```
+
+- `id`, `autofocus`, `aria-label`, `aria-labelledby`, `aria-describedby`, and `aria-invalid` route to the inner
+  `<input>` (merged with `JokiField`); remaining attributes stay on the root.
+- Root, inner `<input>`, and `JokiOtpInputGroup` carry `data-state="empty" | "partial" | "complete"`, `data-focused`,
+  `data-filled`, `data-disabled`, `data-readonly`, `data-required`, plus `data-invalid` / `data-valid` inside
+  `JokiField`. `JokiOtpInputSlot` carries `data-state="active" | "idle"`, `data-filled`, `data-fake-caret`,
+  `data-masked`, `data-disabled`, and `data-readonly`.
+- Publishes `--joki-otp-length` on the root, `--joki-otp-index` on each slot, and honors `--joki-otp-badge-space`
+  (default `40px`) when pushing password-manager badges past the last slot.
+- Exposes `getValue()`, `setValue(value, options?)`, `clear(options?)`, and `focus()` on `JokiOtpInput` and on
+  controllers returned by `createOtpInputController()`.
 
 ### `JokiPagination`
 

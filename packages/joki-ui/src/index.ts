@@ -234,6 +234,28 @@ export type {
   NumberInputCommitDetails,
   NumberInputValueChangeReason,
 } from "./number-input/number-input-machine.js";
+export { default as JokiOtpInput } from "./otp-input/JokiOtpInput.vue";
+export { default as JokiOtpInputGroup } from "./otp-input/JokiOtpInputGroup.vue";
+export { default as JokiOtpInputSeparator } from "./otp-input/JokiOtpInputSeparator.vue";
+export { default as JokiOtpInputSlot } from "./otp-input/JokiOtpInputSlot.vue";
+export {
+  createOtpInputController,
+  type OtpInputChangeOptions,
+  type OtpInputCompleteDetails,
+  type OtpInputController,
+  type OtpInputMode,
+  type OtpInputPublicApi,
+  type OtpInputSlotState,
+  type OtpInputState,
+  type OtpInputTextAlign,
+  type OtpInputValueChangeDetails,
+  type OtpInputValueChangeReason,
+} from "./otp-input/otp-input-context.js";
+export type {
+  OtpInputDataState,
+  OtpInputPattern,
+  OtpInputSlotData,
+} from "./otp-input/otp-input-model.js";
 export { default as JokiPagination } from "./pagination/JokiPagination.vue";
 export { default as JokiPaginationEllipsis } from "./pagination/JokiPaginationEllipsis.vue";
 export { default as JokiPaginationFirst } from "./pagination/JokiPaginationFirst.vue";
