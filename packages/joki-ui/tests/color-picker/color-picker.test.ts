@@ -1,19 +1,26 @@
-import { hydrate, render, renderToHtml, screen, waitFor } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
-import { nextTick } from "vue";
+import { nextTick, shallowRef } from "vue";
 
 import JokiColorPickerArea from "../../src/color-picker/JokiColorPickerArea.vue";
 import JokiColorPickerAreaCanvas from "../../src/color-picker/JokiColorPickerAreaCanvas.vue";
 import JokiColorPickerAreaThumb from "../../src/color-picker/JokiColorPickerAreaThumb.vue";
+import JokiColorPickerChannelInput from "../../src/color-picker/JokiColorPickerChannelInput.vue";
+import JokiColorPickerEyeDropper from "../../src/color-picker/JokiColorPickerEyeDropper.vue";
+import JokiColorPickerInput from "../../src/color-picker/JokiColorPickerInput.vue";
 import JokiColorPickerSlider from "../../src/color-picker/JokiColorPickerSlider.vue";
 import JokiColorPickerSliderThumb from "../../src/color-picker/JokiColorPickerSliderThumb.vue";
+import JokiColorPickerSwatch from "../../src/color-picker/JokiColorPickerSwatch.vue";
+import JokiColorPickerSwatches from "../../src/color-picker/JokiColorPickerSwatches.vue";
+import JokiColorPickerSwatchItem from "../../src/color-picker/JokiColorPickerSwatchItem.vue";
 import { createColorPickerController } from "../../src/color-picker/color-picker-context.js";
 import { isInGamut } from "../../src/color-picker/color-gamut.js";
 import { parseColor } from "../../src/color-picker/color-parse.js";
 import { checkPattern, checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ColorPickerControlled from "./fixtures/ColorPickerControlled.vue";
 import ColorPickerInField from "./fixtures/ColorPickerInField.vue";
+import ColorPickerPopover from "./fixtures/ColorPickerPopover.vue";
 import ColorPickerShowcase from "./fixtures/ColorPickerShowcase.vue";
 
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -486,13 +493,35 @@ describe("JokiColorPicker core", () => {
 
   test("SSR renders parts at default value and hydrates cleanly without mismatches", async () => {
     const html = await renderToHtml("./fixtures/ColorPickerShowcase.vue", { defaultValue: "#3b82f6" });
-    expect(html).toContain('role="group"');
-    expect(html).toContain("--joki-color-picker-color:");
-    expect(html).toContain("--joki-color-area-background:linear-gradient");
-    expect(html).toContain("--joki-color-slider-background:linear-gradient");
-    expect(html).toMatch(/aria-valuenow="217(\.\d+)?"/);
-    expect(html).toContain('aria-valuetext="217 degrees"');
-    expect(html).toContain('type="hidden"');
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const content = template.content;
+
+    const root = content.querySelector<HTMLElement>(".picker-root")!;
+    expect(root.getAttribute("role")).toBe("group");
+    expect(root.getAttribute("style")).toContain("--joki-color-picker-color:");
+    expect(content.querySelector(".picker-area")?.getAttribute("style")).toContain(
+      "--joki-color-area-background:linear-gradient",
+    );
+    expect(content.querySelector(".picker-slider-primary")?.getAttribute("style")).toContain(
+      "--joki-color-slider-background:linear-gradient",
+    );
+    const hueThumbEl = content.querySelector(".picker-slider-thumb-primary")!;
+    expect(hueThumbEl.getAttribute("aria-valuenow")).toMatch(/^217(\.\d+)?$/);
+    expect(hueThumbEl.getAttribute("aria-valuetext")).toBe("217 degrees");
+    expect(content.querySelector<HTMLInputElement>('input[type="hidden"]')?.getAttribute("value")).toBe("#3b82f6");
+    expect(content.querySelector<HTMLInputElement>(".picker-input")?.getAttribute("value")).toBe("#3b82f6");
+    const channelEl = content.querySelector<HTMLInputElement>(".picker-channel-input")!;
+    expect(channelEl.getAttribute("type")).toBe("number");
+    expect(channelEl.getAttribute("value")).toBe("100");
+    expect(content.querySelector(".picker-swatch")?.getAttribute("role")).toBe("img");
+    expect(content.querySelector(".picker-swatches")?.getAttribute("role")).toBe("listbox");
+    const ssrSwatches = [...content.querySelectorAll(".picker-swatch-item")];
+    expect(ssrSwatches.filter((el) => el.getAttribute("tabindex") === "0")).toHaveLength(1);
+    expect(ssrSwatches.some((el) => el.getAttribute("data-state") === "checked")).toBe(true);
+    const eyeDropperEl = content.querySelector(".picker-eyedropper")!;
+    expect(eyeDropperEl.hasAttribute("data-unsupported")).toBe(false);
+    expect(eyeDropperEl.hasAttribute("disabled")).toBe(false);
 
     const hydrated = await hydrate(ColorPickerShowcase, {
       html,
@@ -503,6 +532,35 @@ describe("JokiColorPicker core", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(hue.getAttribute("aria-valuenow")).toBe("218");
     hydrated.unmount();
+
+    const adoptedFocused = await hydrate(ColorPickerShowcase, {
+      html,
+      props: { defaultValue: "#3b82f6" },
+      beforeHydrate: (container) => {
+        const textInput = container.querySelector<HTMLInputElement>(".picker-input")!;
+        textInput.focus();
+        textInput.value = "rebeccapurple";
+      },
+    });
+    const focusedInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    expect(focusedInput.value).toBe("rebeccapurple");
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
+    await userEvent.keyboard("{Enter}");
+    expect(focusedInput.value).toBe("#663399");
+    expect(screen.getByTestId("value").textContent).toBe("#663399");
+    adoptedFocused.unmount();
+
+    const adoptedBlurred = await hydrate(ColorPickerShowcase, {
+      html,
+      props: { defaultValue: "#3b82f6" },
+      beforeHydrate: (container) => {
+        const textInput = container.querySelector<HTMLInputElement>(".picker-input")!;
+        textInput.value = "rebeccapurple";
+      },
+    });
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" }).value).toBe("#663399");
+    expect(screen.getByTestId("value").textContent).toBe("#663399");
+    adoptedBlurred.unmount();
   });
 
   test("out-of-root usage throws descriptive errors for every child part", () => {
@@ -519,6 +577,361 @@ describe("JokiColorPicker core", () => {
     expect(() => render(JokiColorPickerSliderThumb)).toThrow(
       "<JokiColorPickerSliderThumb> must be used inside <JokiColorPicker>",
     );
+    expect(() => render(JokiColorPickerInput)).toThrow(
+      "<JokiColorPickerInput> must be used inside <JokiColorPicker>",
+    );
+    expect(() => render(JokiColorPickerChannelInput)).toThrow(
+      "<JokiColorPickerChannelInput> must be used inside <JokiColorPicker>",
+    );
+    expect(() => render(JokiColorPickerSwatch)).toThrow(
+      "<JokiColorPickerSwatch> must be used inside <JokiColorPicker>",
+    );
+    expect(() => render(JokiColorPickerEyeDropper)).toThrow(
+      "<JokiColorPickerEyeDropper> must be used inside <JokiColorPicker>",
+    );
+    expect(() => render(JokiColorPickerSwatches)).toThrow(
+      "<JokiColorPickerSwatches> must be used inside <JokiColorPicker>",
+    );
+    expect(() => render(JokiColorPickerSwatchItem, { props: { value: "#ff0000" } })).toThrow(
+      "<JokiColorPickerSwatchItem> must be used inside <JokiColorPicker>",
+    );
+  });
+
+  test("text input commits CSS colors on Enter or blur, guards IME Enter, and reverts invalid text or dirty Escape", async () => {
+    render(ColorPickerShowcase, { props: { defaultValue: "#3b82f6", inForm: true } });
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    expect(input.value).toBe("#3b82f6");
+    expect(input.getAttribute("autocomplete")).toBe("off");
+    expect(input.getAttribute("autocorrect")).toBe("off");
+    expect(input.getAttribute("autocapitalize")).toBe("off");
+    expect(input.getAttribute("spellcheck")).toBe("false");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "rebeccapurple");
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true, cancelable: true }));
+    await nextTick();
+    expect(input.value).toBe("rebeccapurple");
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
+
+    await userEvent.keyboard("{Enter}");
+    expect(input.value).toBe("#663399");
+    expect(screen.getByTestId("value").textContent).toBe("#663399");
+    expect(screen.getByTestId("commits").textContent).toBe("#663399:input-commit");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "not a color");
+    await userEvent.tab();
+    expect(input.value).toBe("#663399");
+    expect(screen.getByTestId("value").textContent).toBe("#663399");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "#00ff00");
+    await userEvent.keyboard("{Escape}");
+    expect(input.value).toBe("#663399");
+    expect(screen.getByTestId("value").textContent).toBe("#663399");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "#000000");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByTestId("value").textContent).toBe("#000000");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(input.value).toBe("#3b82f6"));
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "#ef4444");
+    const alphaBox = sliderTrack("alpha").getBoundingClientRect();
+    const alphaPid = pointerDown(sliderTrack("alpha"), alphaBox.left + alphaBox.width / 2, alphaBox.top + alphaBox.height / 2);
+    await nextTick();
+    await pointerUp(alphaBox.left + alphaBox.width / 2, alphaBox.top + alphaBox.height / 2, alphaPid);
+    expect(screen.getByTestId("value").textContent).toMatch(/^#ef4444[78][0-9a-f]$/);
+    expect(input.value).toBe(screen.getByTestId("value").textContent);
+  });
+
+  test("controlled form reset without defaultValue discards active draft and reconciles visible inputs to modelValue", async () => {
+    const controlledModel = shallowRef("#ff0000");
+    const controlledDraftDrag = render(
+      withProps(ColorPickerShowcase, () => ({
+        modelValue: controlledModel.value,
+        "onUpdate:modelValue": (next: string) => {
+          controlledModel.value = next;
+        },
+        inForm: true,
+        channelInputChannel: "alpha" as const,
+      })),
+    );
+    const draftInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    await userEvent.clear(draftInput);
+    await userEvent.type(draftInput, "#00ff00");
+    const hueBox = sliderTrack("hue").getBoundingClientRect();
+    const huePid = pointerDown(sliderTrack("hue"), hueBox.left, hueBox.top + hueBox.height / 2);
+    await nextTick();
+    await pointerUp(hueBox.left, hueBox.top + hueBox.height / 2, huePid);
+    await nextTick();
+    expect(controlledModel.value).toBe("#ff0000");
+    expect(draftInput.value).toBe("#ff0000");
+    expect(screen.getByTestId("commits").textContent).toBe("#00ff00:input-commit,#ff0000:track-press");
+    controlledDraftDrag.unmount();
+
+    const view = render(ColorPickerShowcase, {
+      props: { modelValue: "#3b82f6", inForm: true, channelInputChannel: "alpha" },
+    });
+    const textInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    const alphaInput = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Alpha" });
+    expect(textInput.value).toBe("#3b82f6");
+    expect(alphaInput.value).toBe("100");
+
+    await view.rerender({ modelValue: "#ef444480", inForm: true, channelInputChannel: "alpha" });
+    expect(textInput.value).toBe("#ef444480");
+    expect(alphaInput.value).toBe("50");
+
+    await userEvent.clear(textInput);
+    await userEvent.type(textInput, "#00ff00");
+    document.querySelector<HTMLFormElement>("form")!.reset();
+    await waitFor(() => {
+      expect(textInput.value).toBe("#ef444480");
+      expect(alphaInput.value).toBe("50");
+    });
+    await userEvent.tab();
+    expect(textInput.value).toBe("#ef444480");
+    expect(screen.getByTestId("commits").textContent).toBe("");
+    view.unmount();
+  });
+
+  test("channel input edits a channel in its own units, formats on-step, and re-syncs when unfocused", async () => {
+    const alphaView = render(ColorPickerShowcase, {
+      props: { defaultValue: "#3b82f6", channelInputChannel: "alpha" },
+    });
+    const alpha = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Alpha" });
+    expect(alpha.value).toBe("100");
+    expect(alpha.getAttribute("inputmode")).toBe("decimal");
+    expect(alpha.getAttribute("data-channel")).toBe("alpha");
+
+    await userEvent.clear(alpha);
+    await userEvent.type(alpha, "50");
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" }).value).toBe("#3b82f680");
+    expect(sliderThumb("Alpha").getAttribute("aria-valuetext")).toBe("50%");
+    expect(screen.getByTestId("commits").textContent).toBe("#3b82f680:input-commit");
+
+    await userEvent.clear(alpha);
+    await userEvent.type(alpha, "250");
+    await userEvent.tab();
+    expect(alpha.value).toBe("100");
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
+
+    sliderThumb("Alpha").focus();
+    await userEvent.keyboard("{Home}");
+    expect(alpha.value).toBe("0");
+    alphaView.unmount();
+
+    const rgbView = render(ColorPickerShowcase, {
+      props: { space: "srgb", defaultValue: "rgb(10 20 30)", channelInputChannel: "red" },
+    });
+    const red = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Red" });
+    expect(red.getAttribute("max")).toBe("255");
+    expect(red.value).toBe("10");
+    await userEvent.clear(red);
+    await userEvent.type(red, "255");
+    await userEvent.tab();
+    expect(screen.getByTestId("value").textContent).toBe("rgb(255 20 30)");
+    rgbView.unmount();
+
+    const oklchView = render(ColorPickerShowcase, {
+      props: { space: "oklch", defaultValue: "oklch(0.7 0.1 150)", gamut: false, channelInputChannel: "chroma" },
+    });
+    const chroma = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Chroma" });
+    expect(chroma.getAttribute("max")).toBe("0.4");
+    expect(chroma.getAttribute("step")).toBe("0.001");
+    expect(chroma.value).toBe("0.1");
+    oklchView.unmount();
+  });
+
+  test("swatch shows live color variable and label; swatches rove in LTR/RTL, match perceptually, and guard CSS injection", async () => {
+    const view = render(ColorPickerShowcase, {
+      props: { defaultValue: "#3b82f6" },
+    });
+    await nextTick();
+    const liveSwatch = screen.getByRole("img", { name: "blue" });
+    expect(liveSwatch.style.getPropertyValue("--joki-color-picker-color")).toContain("hsl(");
+
+    const red = screen.getByRole("option", { name: "vivid red" });
+    const green = screen.getByRole("option", { name: "green" });
+    const blue = screen.getByRole("option", { name: "blue" });
+    expect(blue.getAttribute("aria-selected")).toBe("true");
+    expect(blue.getAttribute("data-state")).toBe("checked");
+    expect(blue.getAttribute("tabindex")).toBe("0");
+    expect(red.getAttribute("data-state")).toBe("unchecked");
+    expect(red.getAttribute("tabindex")).toBe("-1");
+
+    red.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(green);
+    await userEvent.keyboard("{Enter}");
+    expect(green.getAttribute("aria-selected")).toBe("true");
+    expect(green.getAttribute("data-state")).toBe("checked");
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" }).value).toBe("#22c55e");
+    expect(screen.getByTestId("commits").textContent).toBe("#22c55e:item-press");
+    expect(red.getAttribute("tabindex")).toBe("-1");
+    expect(liveSwatch.getAttribute("aria-label")).toBe("green");
+
+    await userEvent.keyboard("{End}");
+    const yellow = screen.getByRole("option", { name: "yellow" });
+    expect(document.activeElement).toBe(yellow);
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(yellow);
+    await userEvent.keyboard("{Home}");
+    expect(document.activeElement).toBe(red);
+    view.unmount();
+
+    const injectionView = render(ColorPickerShowcase, {
+      props: {
+        defaultValue: "#0000ff",
+        swatches: ["rgb(0 0 255)", "red;position:fixed;inset:0"],
+      },
+    });
+    const matchedBlue = screen.getByRole("option", { name: "vivid blue" });
+    expect(matchedBlue.getAttribute("aria-selected")).toBe("true");
+    expect(matchedBlue.getAttribute("data-state")).toBe("checked");
+    expect(matchedBlue.style.getPropertyValue("--joki-color-picker-color")).toBe("rgb(0 0 255)");
+
+    const injected = screen.getByRole("option", { name: "red;position:fixed;inset:0" });
+    expect(injected.style.getPropertyValue("--joki-color-picker-color")).toBe("");
+    expect(injected.getAttribute("style")).toBeNull();
+    injectionView.unmount();
+
+    const oogOklch = render(ColorPickerShowcase, {
+      props: {
+        space: "oklch",
+        format: "oklch",
+        defaultValue: "oklch(0.5 0.05 150)",
+        swatches: ["oklch(0.7 0.3 150)", "#3b82f6"],
+      },
+    });
+    const vividOption = screen.getAllByRole("option")[0]!;
+    await userEvent.click(vividOption);
+    expect(vividOption.getAttribute("aria-selected")).toBe("true");
+    expect(vividOption.getAttribute("data-state")).toBe("checked");
+    oogOklch.unmount();
+  });
+
+  test("EyeDropper picks colors, aborts on lock or unmount ignoring late settlements, and marks unsupported browsers", async () => {
+    const win = window as unknown as {
+      EyeDropper?: new () => { open: (options?: { signal?: AbortSignal }) => Promise<{ sRGBHex: string }> };
+    };
+    const originalEyeDropper = win.EyeDropper;
+    try {
+      delete win.EyeDropper;
+      const unsupported = render(ColorPickerShowcase, { props: { defaultValue: "#3b82f6" } });
+      const unsupportedBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Pick color" });
+      await waitFor(() => expect(unsupportedBtn.hasAttribute("data-unsupported")).toBe(true));
+      expect(unsupportedBtn.disabled).toBe(true);
+      unsupported.unmount();
+
+      let resolvePick: ((val: { sRGBHex: string }) => void) | undefined;
+      let rejectPick: ((err: unknown) => void) | undefined;
+      let capturedSignal: AbortSignal | undefined;
+      let shouldThrowSync = false;
+      win.EyeDropper = class MockEyeDropper {
+        open(options?: { signal?: AbortSignal }) {
+          if (shouldThrowSync) {
+            throw new DOMException("No user gesture", "NotAllowedError");
+          }
+          capturedSignal = options?.signal;
+          return new Promise<{ sRGBHex: string }>((resolve, reject) => {
+            resolvePick = resolve;
+            rejectPick = reject;
+          });
+        }
+      };
+
+      const supported = render(ColorPickerShowcase, {
+        props: { defaultValue: "#3b82f6", secondEyeDropper: true },
+      });
+      const pickBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Pick color" });
+      await waitFor(() => expect(pickBtn.disabled).toBe(false));
+      expect(pickBtn.hasAttribute("data-unsupported")).toBe(false);
+
+      shouldThrowSync = true;
+      await userEvent.click(pickBtn);
+      await nextTick();
+      shouldThrowSync = false;
+
+      await userEvent.click(pickBtn);
+      expect(capturedSignal?.aborted).toBe(false);
+      await supported.rerender({ defaultValue: "#3b82f6", secondEyeDropper: false });
+      expect(capturedSignal?.aborted).toBe(false);
+      resolvePick?.({ sRGBHex: "#10b981" });
+      await waitFor(() => expect(screen.getByTestId("value").textContent).toBe("#10b981"));
+      expect(screen.getByTestId("commits").textContent).toBe("#10b981:eye-dropper-pick");
+
+      await userEvent.click(pickBtn);
+      rejectPick?.(new DOMException("Aborted", "AbortError"));
+      await nextTick();
+      expect(screen.getByTestId("value").textContent).toBe("#10b981");
+
+      await userEvent.click(pickBtn);
+      const lockedSignal = capturedSignal;
+      const staleResolve = resolvePick;
+      await supported.rerender({ defaultValue: "#3b82f6", readonly: true });
+      expect(lockedSignal?.aborted).toBe(true);
+      staleResolve?.({ sRGBHex: "#ff0000" });
+      await nextTick();
+      expect(screen.getByTestId("value").textContent).toBe("#10b981");
+
+      await supported.rerender({ defaultValue: "#3b82f6", readonly: false });
+      await userEvent.click(pickBtn);
+      const unmountSignal = capturedSignal;
+      supported.unmount();
+      expect(unmountSignal?.aborted).toBe(true);
+    } finally {
+      if (originalEyeDropper === undefined) delete win.EyeDropper;
+      else win.EyeDropper = originalEyeDropper;
+    }
+  });
+
+  test("composes with JokiPopover so dirty Escape reverts input while keeping popover open and clean Escape closes it", async () => {
+    render(ColorPickerPopover);
+    const trigger = screen.getByRole("button", { name: "Background" });
+    expect(trigger.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("green");
+
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Background picker" });
+    expect(dialog).toBeTruthy();
+
+    const hexInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Hex" });
+    expect(hexInput.value).toBe("#22c55e");
+
+    await userEvent.clear(hexInput);
+    await userEvent.type(hexInput, "#ef4444");
+    await userEvent.keyboard("{Escape}");
+    expect(hexInput.value).toBe("#22c55e");
+    expect(screen.getByRole("dialog", { name: "Background picker" })).toBeTruthy();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Background picker" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+
+    await userEvent.click(trigger);
+    await screen.findByRole("dialog", { name: "Background picker" });
+    await userEvent.click(screen.getByRole("option", { name: "vivid red" }));
+    expect(screen.getByTestId("popover-value").textContent).toBe("#ef4444");
+    expect(trigger.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("vivid red");
+  });
+
+  test("passes WAI-ARIA listbox pattern checks in both directions for JokiColorPickerSwatches", async () => {
+    await checkPatternInBothDirections("listbox", async (container) => {
+      render(ColorPickerShowcase, {
+        container,
+        props: { defaultValue: "#3b82f6", swatchesOnly: true },
+      });
+    });
+
+    const roView = render(ColorPickerShowcase, {
+      props: { defaultValue: "#3b82f6", swatchesOnly: true, readonly: true },
+    });
+    await checkPattern(roView.container, "listbox");
+    roView.unmount();
   });
 
   test("passes WAI-ARIA slider pattern checks in both directions for horizontal, vertical, and readonly channel sliders", async () => {

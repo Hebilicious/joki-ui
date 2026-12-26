@@ -33,7 +33,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
 | `JokiCalendar`    | `JokiCalendarHeading`, `JokiCalendarPrevious`, `JokiCalendarNext`, `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarGrid`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, `JokiCalendarDay` | WAI-ARIA calendar grid (single, multiple, range) |
 | `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
-| `JokiColorPicker` | `JokiColorPickerArea`, `JokiColorPickerAreaThumb`, `JokiColorPickerAreaCanvas`, `JokiColorPickerSlider`, `JokiColorPickerSliderThumb` | Color picker with 2D channel area, gamut-aware canvas, and channel sliders |
+| `JokiColorPicker` | `JokiColorPickerArea`, `JokiColorPickerAreaThumb`, `JokiColorPickerAreaCanvas`, `JokiColorPickerSlider`, `JokiColorPickerSliderThumb`, `JokiColorPickerInput`, `JokiColorPickerChannelInput`, `JokiColorPickerSwatch`, `JokiColorPickerEyeDropper`, `JokiColorPickerSwatches`, `JokiColorPickerSwatchItem` | Color picker with 2D channel area, gamut-aware canvas, sliders, inputs, swatches listbox, and eye-dropper |
 | `JokiDateInput`   | `JokiDateInputSegment`                                                                                                                         | Locale-ordered segmented date/date-time spinbuttons |
 | `JokiDatePicker`  | `JokiDatePickerInput`, `JokiDatePickerTrigger`, `JokiDatePickerContent`, `JokiDatePickerHint`, `JokiDatePickerClear`, `JokiDatePickerPreset`, plus all inner `JokiCalendar*` parts | WAI-ARIA date picker dialog with locale input, range, presets |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
@@ -358,7 +358,8 @@ on keyboard focus or user paging, and respects `prefers-reduced-motion`.
 ### `JokiColorPicker`
 
 Unstyled color picker around one CSS color string, with a 2D channel area, gamut-aware canvas painter, 1D channel
-sliders, controller API, and `JokiField` / native form integration.
+sliders, free-form and per-channel inputs, color swatch, EyeDropper button, preset swatches listbox, controller API,
+`JokiPopover` composition, and `JokiField` / native form integration.
 
 | Prop / event / expose | Type                                                                            | Default                          | Meaning                                                                             |
 | --------------------- | ------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
@@ -373,8 +374,34 @@ sliders, controller API, and `JokiField` / native form integration.
 | `name` / `form`       | `string`                                                                        |                                  | Name and form id for the internal `<input type="hidden">`                           |
 | `controller`          | `ColorPickerController`                                                         |                                  | External controller from `createColorPickerController()` (`getValue`, `setValue`, `focus`) |
 | `@value-change`       | `(value: string, details: ColorPickerValueChangeDetails) => void`               |                                  | Fires on each change with `details.reason`, `details.color`, and `details.cancel()` |
-| `@value-commit`       | `(value: string, details: ColorPickerValueCommitDetails) => void`               |                                  | Fires once an interaction ends (pointer lift, key press, or mid-drag lock)          |
-| `focus()` / `getValue()` / `setValue()` | exposed methods                                               |                                  | Focuses the area or slider thumb, reads the value, or writes any CSS color          |
+| `@value-commit`       | `(value: string, details: ColorPickerValueCommitDetails) => void`               |                                  | Fires once an interaction ends (pointer lift, key press, input/swatch commit, eye-dropper pick, or mid-drag lock) |
+| `focus()` / `getValue()` / `setValue()` | exposed methods                                               |                                  | Focuses the area, slider thumb, or input; reads the value; or writes any CSS color  |
+
+```vue
+<JokiColorPicker aria-label="Background" default-value="#22c55e">
+  <JokiPopover>
+    <JokiPopoverTrigger aria-label="Background">
+      <JokiColorPickerSwatch />
+    </JokiPopoverTrigger>
+    <JokiPopoverContent>
+      <JokiColorPickerArea>
+        <JokiColorPickerAreaThumb />
+      </JokiColorPickerArea>
+      <JokiColorPickerSlider channel="hue">
+        <JokiColorPickerSliderThumb />
+      </JokiColorPickerSlider>
+      <JokiColorPickerInput aria-label="Color value" />
+      <JokiColorPickerChannelInput channel="alpha" />
+      <JokiColorPickerEyeDropper>Pick</JokiColorPickerEyeDropper>
+      <JokiColorPickerSwatches aria-label="Presets">
+        <JokiColorPickerSwatchItem value="#ef4444" />
+        <JokiColorPickerSwatchItem value="#22c55e" />
+        <JokiColorPickerSwatchItem value="#3b82f6" />
+      </JokiColorPickerSwatches>
+    </JokiPopoverContent>
+  </JokiPopover>
+</JokiColorPicker>
+```
 
 Parts:
 
@@ -383,6 +410,12 @@ Parts:
 - `JokiColorPickerAreaCanvas` (`x`, `y`): `<canvas aria-hidden="true">` painting `srgb` or `display-p3` gamut curves with 3x3 edge supersampling.
 - `JokiColorPickerSlider` (`channel`, `orientation`, `as`): 1D channel track publishing `--joki-color-slider-background`, `data-channel`, and `data-orientation`.
 - `JokiColorPickerSliderThumb` (`channel`, `orientation`, `as`): `role="slider"` publishing `--joki-color-slider-thumb-position`.
+- `JokiColorPickerInput`: `<input type="text">` committing any CSS color on Enter (IME-guarded) or blur, reverting invalid text, consuming Escape only while dirty so clean Escape closes an enclosing `JokiPopover`, and adopting pre-hydration typed text on mount.
+- `JokiColorPickerChannelInput` (`channel`): `<input type="number" inputmode="decimal">` editing a single channel in human units (`0..360` deg, `0..100` %, `0..255` RGB, `0..0.4` OKLCH chroma) and syncing back when unfocused.
+- `JokiColorPickerSwatch` (`as`): `role="img"` live preview publishing `--joki-color-picker-color` and an accessible color name from `describeColor()`.
+- `JokiColorPickerEyeDropper` (`as`): button opening `window.EyeDropper` with `AbortController` cleanup on lock or unmount; stays neutral during SSR and sets `disabled` + `data-unsupported` on unsupported browsers.
+- `JokiColorPickerSwatches` (`as`): `role="listbox"` (`aria-orientation="horizontal"`) managing a single roving tab stop, 4-way RTL-aware non-wrapping arrow navigation, `Home`/`End`, and label typeahead.
+- `JokiColorPickerSwatchItem` (`value`, `as`): `role="option"` preset button matching the current color perceptually, setting `aria-selected` and `data-state="checked" | "unchecked"`, and writing `--joki-color-picker-color` only for valid CSS colors.
 - The root publishes `--joki-color-picker-color`, connects to an enclosing `JokiField`, and emits native `input` during drags and `change` on commit.
 
 ### `JokiDateInput`

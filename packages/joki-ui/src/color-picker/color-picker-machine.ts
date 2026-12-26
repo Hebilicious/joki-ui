@@ -1,4 +1,4 @@
-import { setup, types } from "xstate";
+import { createCallbackLogic, setup, types } from "xstate";
 
 export type ColorPickerDragSource = "area" | "slider";
 export type ColorPickerDragReason = "track-press" | "drag";
@@ -10,10 +10,17 @@ export interface ColorPickerDragCommitPayload {
   readonly event: Event | undefined;
 }
 
+export interface ColorPickerEyeDropperPickPayload {
+  readonly hex: string;
+  readonly event: Event | undefined;
+}
+
+export type EyeDropperOpen = (signal: AbortSignal) => Promise<{ readonly sRGBHex: string }>;
+
 export interface ColorPickerMachineInput {
   readonly onDragCommit: (payload: ColorPickerDragCommitPayload) => void;
   readonly onCancelDrag: () => void;
-  readonly onAbortEyeDropper: () => void;
+  readonly onEyeDropperPick: (payload: ColorPickerEyeDropperPickPayload) => void;
 }
 
 export interface ColorPickerMachineContext {
@@ -24,6 +31,8 @@ export interface ColorPickerMachineContext {
   readonly dragReason: ColorPickerDragReason | null;
   readonly lastEvent: Event | undefined;
   readonly draftText: string | null;
+  readonly eyeDropperSource: symbol | null;
+  readonly eyeDropperOpen: EyeDropperOpen | null;
 }
 
 type ColorPickerMachineEvent =
@@ -45,9 +54,14 @@ type ColorPickerMachineEvent =
   | { readonly type: "TEXT_INPUT"; readonly text: string }
   | { readonly type: "TEXT_COMMIT" }
   | { readonly type: "TEXT_REVERT" }
-  | { readonly type: "EYEDROPPER_START" }
-  | { readonly type: "EYEDROPPER_RESOLVE" }
-  | { readonly type: "EYEDROPPER_CANCEL" }
+  | {
+      readonly type: "EYEDROPPER_START";
+      readonly source: symbol;
+      readonly open: EyeDropperOpen;
+      readonly event: Event | undefined;
+    }
+  | { readonly type: "EYEDROPPER_RESOLVE"; readonly hex: string }
+  | { readonly type: "EYEDROPPER_CANCEL"; readonly source?: symbol | undefined }
   | { readonly type: "LOCK" }
   | { readonly type: "UNLOCK" };
 
@@ -63,20 +77,62 @@ const CLEARED_FIELDS = {
   dragReason: null,
   lastEvent: undefined,
   draftText: null,
+  eyeDropperSource: null,
+  eyeDropperOpen: null,
 } as const;
 
-function enterDragging(
+const pickEyeDropperActor = createCallbackLogic<
+  { type: never },
+  { readonly open: EyeDropperOpen | null }
+>(({ input, sendBack }) => {
+  if (input.open === null) {
+    queueMicrotask(() => sendBack({ type: "EYEDROPPER_CANCEL" }));
+    return () => {};
+  }
+  const controller = new AbortController();
+  let active = true;
+  let promise: Promise<{ readonly sRGBHex: string }>;
+  try {
+    promise = input.open(controller.signal);
+  } catch {
+    queueMicrotask(() => {
+      if (active) sendBack({ type: "EYEDROPPER_CANCEL" });
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }
+  void Promise.resolve(promise).then(
+    (result) => {
+      if (!active) return;
+      if (typeof result?.sRGBHex === "string") {
+        sendBack({ type: "EYEDROPPER_RESOLVE", hex: result.sRGBHex });
+      } else {
+        sendBack({ type: "EYEDROPPER_CANCEL" });
+      }
+    },
+    () => {
+      if (active) sendBack({ type: "EYEDROPPER_CANCEL" });
+    },
+  );
+  return () => {
+    active = false;
+    controller.abort();
+  };
+});
+
+function enterPicking(
   context: ColorPickerMachineContext,
-  event: Extract<ColorPickerMachineEvent, { type: "POINTER_DOWN" }>,
+  event: Extract<ColorPickerMachineEvent, { type: "EYEDROPPER_START" }>,
 ) {
   return {
-    target: "dragging" as const,
+    target: "picking" as const,
     context: {
       ...context,
       ...CLEARED_FIELDS,
-      dragSource: event.source,
-      startValue: event.startValue,
-      dragReason: "track-press" as const,
+      eyeDropperSource: event.source,
+      eyeDropperOpen: event.open,
       lastEvent: event.event,
     },
   };
@@ -138,6 +194,9 @@ export const colorPickerMachine = setup({
       UNLOCK: types<Payload<"UNLOCK">>(),
     },
   },
+  actors: {
+    pickEyeDropper: pickEyeDropperActor,
+  },
   actions: {
     dragCommit: ({ context }: { context: ColorPickerMachineContext }, params: ColorPickerDragCommitPayload) => {
       context.input.onDragCommit(params);
@@ -145,8 +204,11 @@ export const colorPickerMachine = setup({
     cancelDrag: ({ context }: { context: ColorPickerMachineContext }) => {
       context.input.onCancelDrag();
     },
-    abortEyeDropper: ({ context }: { context: ColorPickerMachineContext }) => {
-      context.input.onAbortEyeDropper();
+    eyeDropperPick: (
+      { context }: { context: ColorPickerMachineContext },
+      params: ColorPickerEyeDropperPickPayload,
+    ) => {
+      context.input.onEyeDropperPick(params);
     },
   },
 }).createMachine({
@@ -159,15 +221,22 @@ export const colorPickerMachine = setup({
   states: {
     idle: {
       on: {
-        POINTER_DOWN: ({ context, event }) => enterDragging(context, event),
+        POINTER_DOWN: ({ context, event }) => ({
+          target: "dragging",
+          context: {
+            ...context,
+            ...CLEARED_FIELDS,
+            dragSource: event.source,
+            startValue: event.startValue,
+            dragReason: "track-press",
+            lastEvent: event.event,
+          },
+        }),
         TEXT_INPUT: ({ context, event }) => ({
           target: "editingText",
           context: { ...context, ...CLEARED_FIELDS, draftText: event.text },
         }),
-        EYEDROPPER_START: ({ context }) => ({
-          target: "picking",
-          context: { ...context, ...CLEARED_FIELDS },
-        }),
+        EYEDROPPER_START: ({ context, event }) => enterPicking(context, event),
         LOCK: ({ context }) => ({
           target: "locked",
           context: { ...context, ...CLEARED_FIELDS },
@@ -215,11 +284,7 @@ export const colorPickerMachine = setup({
           target: "idle",
           context: { ...context, ...CLEARED_FIELDS },
         }),
-        POINTER_DOWN: ({ context, event }) => enterDragging(context, event),
-        EYEDROPPER_START: ({ context }) => ({
-          target: "picking",
-          context: { ...context, ...CLEARED_FIELDS },
-        }),
+        EYEDROPPER_START: ({ context, event }) => enterPicking(context, event),
         LOCK: ({ context }) => ({
           target: "locked",
           context: { ...context, ...CLEARED_FIELDS },
@@ -227,25 +292,34 @@ export const colorPickerMachine = setup({
       },
     },
     picking: {
+      invoke: {
+        src: "pickEyeDropper",
+        input: ({ context }) => ({ open: context.eyeDropperOpen }),
+      },
       on: {
-        EYEDROPPER_RESOLVE: ({ context }) => ({
-          target: "idle",
-          context: { ...context, ...CLEARED_FIELDS },
-        }),
-        EYEDROPPER_CANCEL: (args, enq) => {
-          enq(args.actions.abortEyeDropper, args);
+        EYEDROPPER_RESOLVE: (args, enq) => {
+          enq(args.actions.eyeDropperPick, args, {
+            hex: args.event.hex,
+            event: args.context.lastEvent,
+          });
           return {
             target: "idle",
             context: { ...args.context, ...CLEARED_FIELDS },
           };
         },
-        LOCK: (args, enq) => {
-          enq(args.actions.abortEyeDropper, args);
+        EYEDROPPER_CANCEL: ({ context, event }) => {
+          if (event.source !== undefined && event.source !== context.eyeDropperSource) {
+            return { context };
+          }
           return {
-            target: "locked",
-            context: { ...args.context, ...CLEARED_FIELDS },
+            target: "idle",
+            context: { ...context, ...CLEARED_FIELDS },
           };
         },
+        LOCK: ({ context }) => ({
+          target: "locked",
+          context: { ...context, ...CLEARED_FIELDS },
+        }),
       },
     },
     locked: {

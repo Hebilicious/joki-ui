@@ -4,8 +4,15 @@ import JokiColorPicker from "../../../src/color-picker/JokiColorPicker.vue";
 import JokiColorPickerArea from "../../../src/color-picker/JokiColorPickerArea.vue";
 import JokiColorPickerAreaCanvas from "../../../src/color-picker/JokiColorPickerAreaCanvas.vue";
 import JokiColorPickerAreaThumb from "../../../src/color-picker/JokiColorPickerAreaThumb.vue";
+import JokiColorPickerChannelInput from "../../../src/color-picker/JokiColorPickerChannelInput.vue";
+import JokiColorPickerEyeDropper from "../../../src/color-picker/JokiColorPickerEyeDropper.vue";
+import JokiColorPickerInput from "../../../src/color-picker/JokiColorPickerInput.vue";
 import JokiColorPickerSlider from "../../../src/color-picker/JokiColorPickerSlider.vue";
 import JokiColorPickerSliderThumb from "../../../src/color-picker/JokiColorPickerSliderThumb.vue";
+import JokiColorPickerSwatch from "../../../src/color-picker/JokiColorPickerSwatch.vue";
+import JokiColorPickerSwatches from "../../../src/color-picker/JokiColorPickerSwatches.vue";
+import JokiColorPickerSwatchItem from "../../../src/color-picker/JokiColorPickerSwatchItem.vue";
+import type { ColorFormat } from "../../../src/color-picker/color-format.js";
 import type { ColorGamut } from "../../../src/color-picker/color-gamut.js";
 import type { ColorChannel, ColorPickerSpace } from "../../../src/color-picker/color-picker-channels.js";
 import type {
@@ -15,11 +22,14 @@ import type {
   ColorPickerValueCommitDetails,
 } from "../../../src/color-picker/color-picker-context.js";
 
+const DEFAULT_SWATCHES = ["#ef4444", "#22c55e", "#3b82f6", "#f59e0b"] as const;
+
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
     readonly defaultValue?: string | undefined;
     readonly space?: ColorPickerSpace | undefined;
+    readonly format?: ColorFormat | undefined;
     readonly gamut?: ColorGamut | false | undefined;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
@@ -33,13 +43,18 @@ const props = withDefaults(
     readonly areaX?: ColorChannel | undefined;
     readonly areaY?: ColorChannel | undefined;
     readonly sliderChannel?: ColorChannel | undefined;
+    readonly channelInputChannel?: ColorChannel | undefined;
+    readonly swatches?: readonly string[] | undefined;
     readonly sliderOnly?: boolean;
+    readonly swatchesOnly?: boolean;
+    readonly secondEyeDropper?: boolean;
     readonly dir?: "ltr" | "rtl" | undefined;
   }>(),
   {
     modelValue: undefined,
     defaultValue: undefined,
     space: undefined,
+    format: undefined,
     gamut: undefined,
     disabled: false,
     readonly: false,
@@ -53,10 +68,18 @@ const props = withDefaults(
     areaX: undefined,
     areaY: undefined,
     sliderChannel: "hue",
+    channelInputChannel: "alpha",
+    swatches: undefined,
     sliderOnly: false,
+    swatchesOnly: false,
+    secondEyeDropper: false,
     dir: undefined,
   },
 );
+
+const emit = defineEmits<{
+  "update:modelValue": [value: string];
+}>();
 
 const changes = ref<string[]>([]);
 const commits = ref<string[]>([]);
@@ -104,11 +127,13 @@ function onNativeChange(event: Event): void {
           :model-value="props.modelValue"
           :default-value="props.defaultValue"
           :space="props.space"
+          :format="props.format"
           :gamut="props.gamut"
           :disabled="props.disabled"
           :readonly="props.readonly"
           :name="props.name"
           :controller="props.controller"
+          @update:model-value="emit('update:modelValue', $event)"
           @value-change="onValueChange"
           @value-commit="onValueCommit"
         >
@@ -116,35 +141,56 @@ function onNativeChange(event: Event): void {
             <span data-testid="value">{{ value }}</span>
             <span data-testid="oog">{{ String(outOfGamut) }}</span>
 
-            <JokiColorPickerArea
-              v-if="!props.sliderOnly"
-              class="picker-area"
-              :x="props.areaX"
-              :y="props.areaY"
-              style="width: 200px; height: 200px"
-            >
-              <JokiColorPickerAreaCanvas v-if="props.showCanvas" class="picker-canvas" />
-              <JokiColorPickerAreaThumb class="picker-area-thumb" style="width: 16px; height: 16px" />
-            </JokiColorPickerArea>
+            <template v-if="!props.swatchesOnly">
+              <JokiColorPickerArea
+                v-if="!props.sliderOnly"
+                class="picker-area"
+                :x="props.areaX"
+                :y="props.areaY"
+                style="width: 200px; height: 200px"
+              >
+                <JokiColorPickerAreaCanvas v-if="props.showCanvas" class="picker-canvas" />
+                <JokiColorPickerAreaThumb class="picker-area-thumb" style="width: 16px; height: 16px" />
+              </JokiColorPickerArea>
 
-            <JokiColorPickerSlider
-              class="picker-slider-primary"
-              :channel="props.sliderChannel"
-              :orientation="props.orientation"
-              :style="props.orientation === 'vertical' ? 'width: 20px; height: 200px' : 'width: 200px; height: 20px'"
-            >
-              <JokiColorPickerSliderThumb class="picker-slider-thumb-primary" style="width: 12px; height: 12px" />
-            </JokiColorPickerSlider>
+              <JokiColorPickerSlider
+                class="picker-slider-primary"
+                :channel="props.sliderChannel"
+                :orientation="props.orientation"
+                :style="props.orientation === 'vertical' ? 'width: 20px; height: 200px' : 'width: 200px; height: 20px'"
+              >
+                <JokiColorPickerSliderThumb class="picker-slider-thumb-primary" style="width: 12px; height: 12px" />
+              </JokiColorPickerSlider>
 
-            <JokiColorPickerSlider
-              v-if="!props.sliderOnly"
-              class="picker-slider-alpha"
-              channel="alpha"
-              :orientation="props.orientation"
-              :style="props.orientation === 'vertical' ? 'width: 20px; height: 200px' : 'width: 200px; height: 20px'"
-            >
-              <JokiColorPickerSliderThumb class="picker-slider-thumb-alpha" style="width: 12px; height: 12px" />
-            </JokiColorPickerSlider>
+              <JokiColorPickerSlider
+                v-if="!props.sliderOnly"
+                class="picker-slider-alpha"
+                channel="alpha"
+                :orientation="props.orientation"
+                :style="props.orientation === 'vertical' ? 'width: 20px; height: 200px' : 'width: 200px; height: 20px'"
+              >
+                <JokiColorPickerSliderThumb class="picker-slider-thumb-alpha" style="width: 12px; height: 12px" />
+              </JokiColorPickerSlider>
+            </template>
+
+            <template v-if="!props.sliderOnly && !props.swatchesOnly">
+              <JokiColorPickerSwatch class="picker-swatch" />
+              <JokiColorPickerInput class="picker-input" aria-label="Color value" />
+              <JokiColorPickerChannelInput class="picker-channel-input" :channel="props.channelInputChannel" />
+              <JokiColorPickerEyeDropper class="picker-eyedropper">Pick color</JokiColorPickerEyeDropper>
+              <JokiColorPickerEyeDropper v-if="props.secondEyeDropper" class="picker-eyedropper-extra">
+                Extra picker
+              </JokiColorPickerEyeDropper>
+            </template>
+
+            <JokiColorPickerSwatches v-if="!props.sliderOnly" class="picker-swatches" aria-label="Preset colors">
+              <JokiColorPickerSwatchItem
+                v-for="swatch in props.swatches ?? DEFAULT_SWATCHES"
+                :key="swatch"
+                class="picker-swatch-item"
+                :value="swatch"
+              />
+            </JokiColorPickerSwatches>
           </template>
         </JokiColorPicker>
 
