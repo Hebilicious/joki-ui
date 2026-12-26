@@ -966,6 +966,9 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     const unbindSubmit = bindSegmentSubmit(el);
 
     if (mounted) {
+      if (hasPreHydrationEdit) {
+        adopt(getType(), el, initialDomValue, undefined, false);
+      }
       syncDom();
       validateCarrier();
     }
