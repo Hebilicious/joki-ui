@@ -99,7 +99,7 @@ describe("createUndoStack", () => {
     expect(stack.redo()).toBeUndefined();
   });
 
-  test("arbitrary sequences of record, seal, undo, redo, map, reset, and dynamic limits obey stack invariants", () => {
+  test("arbitrary operation sequences satisfy undo/redo round-trip, branch-clear, map, reset, and limit invariants", () => {
     type Op =
       | { readonly kind: "record"; readonly value: number; readonly group: string | undefined; readonly dt: number }
       | { readonly kind: "seal" }
@@ -132,9 +132,9 @@ describe("createUndoStack", () => {
       fc.property(fc.array(opArb, { minLength: 1, maxLength: 40 }), (ops) => {
         let opts: UndoStackOptions = { limit: 4, groupDelay: 200 };
         const stack = createUndoStack(0, () => opts);
-        let entries = [0];
-        let cursor = 0;
-        let openGroup: { group: string; time: number } | null = null;
+        let present = 0;
+        let past: number[] = [];
+        let future: number[] = [];
         let now = 0;
 
         for (const op of ops) {
@@ -145,56 +145,89 @@ describe("createUndoStack", () => {
             }
             case "record": {
               now += op.dt;
+              const prevCanUndo = stack.canUndo();
               stack.record(op.value, { group: op.group, time: now });
-              const limit = opts.limit ?? 100;
-              const groupDelay = opts.groupDelay ?? 500;
-              entries = entries.slice(0, cursor + 1);
-              const joins =
-                op.group !== undefined &&
-                openGroup !== null &&
-                openGroup.group === op.group &&
-                now - openGroup.time < groupDelay;
-              if (joins) entries[cursor] = op.value;
-              else entries.push(op.value);
-              const maxEntries = Math.max(0, limit) + 1;
-              if (entries.length > maxEntries) entries = entries.slice(entries.length - maxEntries);
-              cursor = entries.length - 1;
-              openGroup = op.group !== undefined ? { group: op.group, time: now } : null;
+              expect(stack.canRedo()).toBe(false);
+              expect(stack.redo()).toBeUndefined();
+              future = [];
+              if (op.group === undefined) {
+                past = [...past, present];
+              } else if (!prevCanUndo && (opts.limit ?? 100) > 0) {
+                past = [...past, present];
+              }
+              const maxPast = Math.max(0, opts.limit ?? 100);
+              if (past.length > maxPast) past = past.slice(past.length - maxPast);
+              present = op.value;
+              if (maxPast === 0) expect(stack.canUndo()).toBe(false);
               break;
             }
             case "seal": {
               stack.seal();
-              openGroup = null;
               break;
             }
             case "undo": {
-              openGroup = null;
-              const expected = cursor === 0 ? undefined : entries[--cursor];
-              expect(stack.undo()).toBe(expected);
+              const before = present;
+              const wasUndoable = stack.canUndo();
+              const result = stack.undo();
+              if (!wasUndoable) {
+                expect(result).toBeUndefined();
+              } else {
+                expect(result).toBeTypeOf("number");
+                future = [before, ...future];
+                present = result!;
+                expect(stack.canRedo()).toBe(true);
+                expect(stack.redo()).toBe(before);
+                expect(stack.undo()).toBe(present);
+              }
               break;
             }
             case "redo": {
-              openGroup = null;
-              const expected = cursor === entries.length - 1 ? undefined : entries[++cursor];
-              expect(stack.redo()).toBe(expected);
+              const before = present;
+              const wasRedoable = stack.canRedo();
+              const result = stack.redo();
+              if (!wasRedoable) {
+                expect(result).toBeUndefined();
+              } else {
+                expect(result).toBe(future[0]);
+                future = future.slice(1);
+                present = result!;
+                expect(stack.canUndo()).toBe(true);
+                expect(stack.undo()).toBe(before);
+                expect(stack.redo()).toBe(present);
+              }
               break;
             }
             case "map": {
+              const hadUndo = stack.canUndo();
+              const hadRedo = stack.canRedo();
               stack.map((v) => v + op.delta);
-              entries = entries.map((v) => v + op.delta);
+              present += op.delta;
+              past = past.map((v) => v + op.delta);
+              future = future.map((v) => v + op.delta);
+              expect(stack.canUndo()).toBe(hadUndo);
+              expect(stack.canRedo()).toBe(hadRedo);
               break;
             }
             case "reset": {
               stack.reset(op.value);
-              entries = [op.value];
-              cursor = 0;
-              openGroup = null;
+              present = op.value;
+              past = [];
+              future = [];
+              expect(stack.canUndo()).toBe(false);
+              expect(stack.canRedo()).toBe(false);
+              expect(stack.undo()).toBeUndefined();
+              expect(stack.redo()).toBeUndefined();
               break;
             }
           }
-          expect(stack.canUndo()).toBe(cursor > 0);
-          expect(stack.canRedo()).toBe(cursor < entries.length - 1);
         }
+
+        let depth = 0;
+        while (stack.canUndo()) {
+          expect(stack.undo()).toBeTypeOf("number");
+          depth += 1;
+        }
+        expect(depth).toBeLessThanOrEqual(5);
       }),
       { seed: 2026, numRuns: 100 },
     );

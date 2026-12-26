@@ -36,9 +36,12 @@ interface HarnessEditor {
   dispose(): void;
 }
 
-function createHarnessEditor(options: { readonly tokens?: boolean; readonly role?: "textbox" | "combobox" } = {}): HarnessEditor {
+function createHarnessEditor(
+  options: { readonly tokens?: boolean; readonly role?: "textbox" | "combobox"; readonly doc?: Document } = {},
+): HarnessEditor {
+  const doc = options.doc ?? document;
   const listeners = new Set<(change: EditorChange) => void>();
-  const el = document.createElement("div");
+  const el = doc.createElement("div");
   el.setAttribute("contenteditable", "true");
   el.setAttribute("role", options.role ?? "textbox");
   el.setAttribute("tabindex", "0");
@@ -371,6 +374,73 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
 
     harness.dispose();
     host.remove();
+  });
+
+  test("handles async details.insert(token) after preventDefault and keyboard/focus events inside a same-origin iframe", async () => {
+    const iframe = document.createElement("iframe");
+    document.body.append(iframe);
+    const iframeDoc = iframe.contentDocument!;
+    const iframeWin: unknown = iframe.contentWindow;
+    if (
+      iframeWin === null ||
+      typeof iframeWin !== "object" ||
+      !("KeyboardEvent" in iframeWin) ||
+      !("FocusEvent" in iframeWin) ||
+      typeof iframeWin.KeyboardEvent !== "function" ||
+      typeof iframeWin.FocusEvent !== "function"
+    ) {
+      throw new Error("expected iframe window with KeyboardEvent and FocusEvent constructors");
+    }
+    const IframeKeyboardEvent = iframeWin.KeyboardEvent as typeof KeyboardEvent;
+    const IframeFocusEvent = iframeWin.FocusEvent as typeof FocusEvent;
+    const harness = createHarnessEditor({ tokens: true, doc: iframeDoc });
+    let resolveAsyncInsert!: () => void;
+    const asyncInsertDone = new Promise<void>((resolve) => {
+      resolveAsyncInsert = resolve;
+    });
+
+    const view = render(AdapterTriggerMenuFixture, {
+      props: {
+        mode: "prop",
+        adapter: harness.adapter,
+        triggers: TRIGGERS,
+        onSelect: (item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => {
+          details.preventDefault();
+          void Promise.resolve().then(() => {
+            details.insert({ type: "async", value: item.value, label: `Async ${item.label}` });
+            resolveAsyncInsert();
+          });
+        },
+      },
+    });
+    harness.mount(iframeDoc.body);
+    await nextTick();
+
+    harness.element.focus();
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+
+    harness.element.dispatchEvent(new IframeKeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await waitFor(() =>
+      expect(harness.element.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option", { name: "Bob" }).id),
+    );
+    harness.element.dispatchEvent(new IframeKeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    await asyncInsertDone;
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.replacements[0]).toEqual({
+      range: { start: 0, end: 1 },
+      content: { type: "async", value: "bob", label: "Async Bob" },
+      options: undefined,
+    });
+
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    harness.element.dispatchEvent(new IframeFocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    view.unmount();
+    harness.dispose();
+    iframe.remove();
   });
 
   test("passes the trigger-menu WAI-ARIA pattern check on a contenteditable role=textbox host in both directions", async () => {

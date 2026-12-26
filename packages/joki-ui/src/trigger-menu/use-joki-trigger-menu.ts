@@ -81,10 +81,22 @@ function isPromiseLike(value: unknown): value is PromiseLike<void | Partial<Toke
   );
 }
 
+function isNodeLike(value: unknown): value is Node {
+  return value !== null && typeof value === "object" && "nodeType" in value && typeof value.nodeType === "number";
+}
+
+function isKeyboardEventLike(event: Event | undefined): event is KeyboardEvent {
+  return event !== undefined && "key" in event && typeof event.key === "string";
+}
+
+function isFocusEventLike(event: Event): event is FocusEvent {
+  return "relatedTarget" in event;
+}
+
 function eventTargetNode(event: Event): Node | null {
   const first = typeof event.composedPath === "function" ? event.composedPath()[0] : undefined;
   const candidate = first ?? event.target;
-  return candidate instanceof Node ? candidate : null;
+  return isNodeLike(candidate) ? candidate : null;
 }
 
 function createElementAttrManager() {
@@ -230,6 +242,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     const range: TextRange = { start: match.start, end: at };
     const resolvedMatch: TriggerMatch = { ...match, end: at };
     let prevented = false;
+    let settledSync = false;
     let customContent: { readonly value: string | TokenInsert } | undefined;
 
     const details: TriggerMenuSelectDetails<Item> = {
@@ -238,6 +251,10 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       item,
       event,
       insert: (content: string | TokenInsert) => {
+        if (settledSync) {
+          writeContent(range, content);
+          return;
+        }
         customContent = { value: content };
       },
       preventDefault: () => {
@@ -249,6 +266,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     };
 
     const selectResult = options.onSelect?.(item, details);
+    settledSync = true;
     const pending = isPromiseLike(selectResult) ? selectResult : undefined;
     if (customContent !== undefined) {
       const content = customContent.value;
@@ -267,7 +285,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       writeContent(range, content, typeof content === "string" ? undefined : pending);
     }
 
-    const fromTab = event instanceof KeyboardEvent && event.key === "Tab";
+    const fromTab = isKeyboardEventLike(event) && event.key === "Tab";
     if (item.after === "submit" && !fromTab) {
       if (adapter !== undefined) {
         adapter.submit?.(event);
@@ -546,7 +564,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     releaseAdapterDomListeners();
 
     const onAdapterKeydown = (event: Event) => {
-      if (!(event instanceof KeyboardEvent)) return;
+      if (!isKeyboardEventLike(event)) return;
       const currentEl = adapter.element;
       if (currentEl === undefined) return;
       const target = eventTargetNode(event);
@@ -556,13 +574,13 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     };
 
     const onAdapterFocusOut = (event: Event) => {
-      if (!(event instanceof FocusEvent)) return;
+      if (!isFocusEventLike(event)) return;
       const currentEl = adapter.element;
       if (currentEl === undefined || !isActive.value) return;
       const target = eventTargetNode(event);
       if (target === null || !currentEl.contains(target)) return;
       const related = event.relatedTarget;
-      if (related instanceof Node && (currentEl.contains(related) || elements.panel.value?.contains(related))) return;
+      if (isNodeLike(related) && (currentEl.contains(related) || elements.panel.value?.contains(related))) return;
       actor.send({ type: "CLOSE", reason: "focus-out" });
     };
 
@@ -751,11 +769,20 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     if (isSettling.value) actor.send({ type: "SETTLED" });
   });
 
-  watch(isOpen, (open) => {
-    if (typeof document === "undefined") return;
-    if (open) document.addEventListener("pointerdown", dismissFromOutside, true);
-    else document.removeEventListener("pointerdown", dismissFromOutside, true);
-  });
+  let outsideDoc: Document | null = null;
+
+  function setOutsideListener(open: boolean): void {
+    if (outsideDoc !== null) {
+      outsideDoc.removeEventListener("pointerdown", dismissFromOutside, true);
+      outsideDoc = null;
+    }
+    if (!open || typeof document === "undefined") return;
+    const hostEl = fieldEl.value ?? externalAdapter.value?.element;
+    outsideDoc = hostEl?.ownerDocument ?? document;
+    outsideDoc.addEventListener("pointerdown", dismissFromOutside, true);
+  }
+
+  watch(isOpen, setOutsideListener);
 
   watch(machineOpen, (open, wasOpen) => {
     if (wasOpen !== undefined && open !== wasOpen) {
@@ -810,9 +837,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     detachAdapterListeners = null;
     releaseAdapterDomListeners();
     adapterAttrs.release();
-    if (typeof document !== "undefined") {
-      document.removeEventListener("pointerdown", dismissFromOutside, true);
-    }
+    setOutsideListener(false);
   });
 
   function listLabel(): Record<string, string | undefined> {
