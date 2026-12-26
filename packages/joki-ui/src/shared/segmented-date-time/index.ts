@@ -4,6 +4,7 @@ export type {
   DateInputSegmentType,
   EditableSegmentType,
   HourCycle,
+  TimeInputGranularity,
 } from "./segmented-model.js";
 export {
   createSegmentedInputController,

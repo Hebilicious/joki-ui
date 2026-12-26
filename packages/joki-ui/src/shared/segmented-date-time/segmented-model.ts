@@ -22,6 +22,8 @@ export type EditableSegmentType = Exclude<DateInputSegmentType, "literal">;
 
 export type DateInputGranularity = "day" | "hour" | "minute" | "second";
 
+export type TimeInputGranularity = Exclude<DateInputGranularity, "day">;
+
 export type HourCycle = 12 | 24;
 
 export type SegmentedKind = "date" | "time";

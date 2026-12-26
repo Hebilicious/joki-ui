@@ -119,6 +119,9 @@ async function checkSpinbuttonKeys(run: PatternRun, control: Element): Promise<v
 
   const atMax = start !== undefined && max !== undefined && start >= max;
   await expectStep(atMax ? "ArrowDown" : "ArrowUp", !atMax);
+  if (start === undefined && min !== undefined && readNow() === min) {
+    await expectStep("ArrowUp", true);
+  }
   await expectStep(atMax ? "ArrowUp" : "ArrowDown", atMax);
 
   if (max !== undefined) {

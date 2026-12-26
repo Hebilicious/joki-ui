@@ -1,0 +1,26 @@
+import type { InjectionKey } from "vue";
+import {
+  createSegmentedInputController,
+  type SegmentedChangeOptions,
+  type SegmentedInputController,
+  type SegmentedInputFamily,
+  type SegmentedInputPublicApi,
+  type SegmentedInputState,
+  type SegmentedSegmentState,
+  type SegmentedValueChangeDetails,
+  type SegmentedValueChangeReason,
+} from "../shared/segmented-date-time/index.js";
+
+export type TimeInputValueChangeReason = SegmentedValueChangeReason;
+export type TimeInputChangeOptions = SegmentedChangeOptions;
+export type TimeInputValueChangeDetails = SegmentedValueChangeDetails;
+export type TimeInputState = SegmentedInputState;
+export type TimeInputSegmentState = SegmentedSegmentState;
+export type TimeInputPublicApi = SegmentedInputPublicApi;
+export type TimeInputController = SegmentedInputController;
+
+export const TIME_INPUT: InjectionKey<SegmentedInputFamily> = Symbol("joki-time-input");
+
+export function createTimeInputController(): TimeInputController {
+  return createSegmentedInputController();
+}
