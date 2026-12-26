@@ -57,17 +57,11 @@ export interface ColorPickerPublicApi {
   readonly focus: () => void;
 }
 
-export interface JokiColorPickerContext extends ColorPickerPublicApi {
+export interface JokiColorPickerContext {
   readonly state: () => ColorPickerState;
   readonly color: () => Color;
-  readonly space: () => ColorPickerSpace;
   readonly gamut: () => ColorGamut | false;
   readonly rtl: () => boolean;
-  readonly disabled: () => boolean;
-  readonly readonly: () => boolean;
-  readonly required: () => boolean;
-  readonly outOfGamut: () => boolean;
-  readonly dragging: () => boolean;
   readonly resolveAreaAxes: (
     x: ColorChannel | undefined,
     y: ColorChannel | undefined,

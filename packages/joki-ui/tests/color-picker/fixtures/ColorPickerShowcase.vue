@@ -6,7 +6,6 @@ import JokiColorPickerAreaCanvas from "../../../src/color-picker/JokiColorPicker
 import JokiColorPickerAreaThumb from "../../../src/color-picker/JokiColorPickerAreaThumb.vue";
 import JokiColorPickerSlider from "../../../src/color-picker/JokiColorPickerSlider.vue";
 import JokiColorPickerSliderThumb from "../../../src/color-picker/JokiColorPickerSliderThumb.vue";
-import type { ColorFormat } from "../../../src/color-picker/color-format.js";
 import type { ColorGamut } from "../../../src/color-picker/color-gamut.js";
 import type { ColorChannel, ColorPickerSpace } from "../../../src/color-picker/color-picker-channels.js";
 import type {
@@ -21,13 +20,10 @@ const props = withDefaults(
     readonly modelValue?: string | undefined;
     readonly defaultValue?: string | undefined;
     readonly space?: ColorPickerSpace | undefined;
-    readonly format?: ColorFormat | undefined;
     readonly gamut?: ColorGamut | false | undefined;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
-    readonly required?: boolean;
     readonly name?: string | undefined;
-    readonly form?: string | undefined;
     readonly orientation?: ColorPickerOrientation;
     readonly showCanvas?: boolean;
     readonly cancelChanges?: boolean;
@@ -44,13 +40,10 @@ const props = withDefaults(
     modelValue: undefined,
     defaultValue: undefined,
     space: undefined,
-    format: undefined,
     gamut: undefined,
     disabled: false,
     readonly: false,
-    required: false,
     name: "color",
-    form: undefined,
     orientation: "horizontal",
     showCanvas: false,
     cancelChanges: false,
@@ -65,13 +58,6 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{
-  "update:modelValue": [value: string];
-  valueChange: [value: string, details: ColorPickerValueChangeDetails];
-  valueCommit: [value: string, details: ColorPickerValueCommitDetails];
-}>();
-
-const pickerRef = ref<InstanceType<typeof JokiColorPicker> | null>(null);
 const changes = ref<string[]>([]);
 const commits = ref<string[]>([]);
 const nativeEvents = ref<string[]>([]);
@@ -80,12 +66,10 @@ const submitted = ref("");
 function onValueChange(value: string, details: ColorPickerValueChangeDetails): void {
   if (props.cancelChanges) details.cancel();
   changes.value = [...changes.value, `${value}:${details.reason}`];
-  emit("valueChange", value, details);
 }
 
 function onValueCommit(value: string, details: ColorPickerValueCommitDetails): void {
   commits.value = [...commits.value, `${value}:${details.reason}`];
-  emit("valueCommit", value, details);
 }
 
 function onSubmit(event: Event): void {
@@ -108,12 +92,6 @@ function onNativeChange(event: Event): void {
     nativeEvents.value = [...nativeEvents.value, `change:${target.value}`];
   }
 }
-
-defineExpose({
-  focus: () => pickerRef.value?.focus(),
-  getValue: () => pickerRef.value?.getValue() ?? "",
-  setValue: (next: string) => pickerRef.value?.setValue(next) ?? false,
-});
 </script>
 
 <template>
@@ -121,21 +99,16 @@ defineExpose({
     <component :is="props.inForm ? 'form' : 'div'" @submit="onSubmit">
       <component :is="props.fieldsetDisabled !== undefined ? 'fieldset' : 'div'" :disabled="props.fieldsetDisabled">
         <JokiColorPicker
-          ref="pickerRef"
           aria-label="Brand color"
           class="picker-root"
           :model-value="props.modelValue"
           :default-value="props.defaultValue"
           :space="props.space"
-          :format="props.format"
           :gamut="props.gamut"
           :disabled="props.disabled"
           :readonly="props.readonly"
-          :required="props.required"
           :name="props.name"
-          :form="props.form"
           :controller="props.controller"
-          @update:model-value="(next) => emit('update:modelValue', next)"
           @value-change="onValueChange"
           @value-commit="onValueCommit"
         >

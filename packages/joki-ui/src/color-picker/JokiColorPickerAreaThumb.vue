@@ -1,23 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import type { Color } from "./color-convert.js";
-import type { ColorChannel, ColorPickerSpace } from "./color-picker-channels.js";
-import { COLOR_PICKER, COLOR_PICKER_AREA } from "./color-picker-context.js";
+import type { ColorChannel } from "./color-picker-channels.js";
+import { COLOR_PICKER, COLOR_PICKER_AREA, type ColorPickerState } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
 
-defineSlots<{
-  default?(props: {
-    readonly value: string;
-    readonly color: Color;
-    readonly space: ColorPickerSpace;
-    readonly disabled: boolean;
-    readonly readonly: boolean;
-    readonly required: boolean;
-    readonly outOfGamut: boolean;
-  }): unknown;
-}>();
+defineSlots<{ default?(props: ColorPickerState): unknown }>();
 
 const props = withDefaults(
   defineProps<{
@@ -36,16 +25,8 @@ const attrs = useAttrs();
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerAreaThumb", "JokiColorPicker");
 const area = inject(COLOR_PICKER_AREA, null);
 
-const definedAttrs = computed(() => {
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value !== undefined) result[key] = value;
-  }
-  return result;
-});
-
 const bindings = computed(() =>
-  mergeProps(picker.areaThumbAttrs(props.x ?? area?.x(), props.y ?? area?.y()), definedAttrs.value),
+  mergeProps(picker.areaThumbAttrs(props.x ?? area?.x(), props.y ?? area?.y()), attrs),
 );
 </script>
 

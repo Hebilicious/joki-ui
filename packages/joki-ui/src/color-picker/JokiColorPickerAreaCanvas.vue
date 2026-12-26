@@ -32,14 +32,6 @@ const canvasRef = useTemplateRef<HTMLCanvasElement>("canvas");
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerAreaCanvas", "JokiColorPicker");
 const area = inject(COLOR_PICKER_AREA, null);
 
-const definedAttrs = computed(() => {
-  const result: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value !== undefined) result[key] = value;
-  }
-  return result;
-});
-
 const bindings = computed(() =>
   mergeProps(
     {
@@ -52,7 +44,7 @@ const bindings = computed(() =>
         "pointer-events": "none",
       },
     },
-    definedAttrs.value,
+    attrs,
   ),
 );
 

@@ -25,9 +25,9 @@ import { formatColor, type ColorFormat } from "./color-format.js";
 import { isInGamut, toGamut, type ColorGamut } from "./color-gamut.js";
 import {
   areaGradient,
-  blackColor,
   channelGradient,
   channelOf,
+  channelText,
   colorIn,
   defaultAxes,
   inSpace,
@@ -56,6 +56,7 @@ import {
   colorPickerMachine,
   type ColorPickerDragCommitPayload,
   type ColorPickerDragReason,
+  type ColorPickerDragSource,
 } from "./color-picker-machine.js";
 import { isPrimaryPointerDown, startPointerDrag, type PointerDragHandle } from "./pointer-drag.js";
 
@@ -98,10 +99,7 @@ function percentOf(num: number, max: number): number {
 }
 
 function formatValueText(num: number, spec: Channel): string {
-  const decimals = spec.step < 1 ? String(spec.step).length - 2 : 0;
-  const rounded = Number(num.toFixed(decimals));
-  const clean = Object.is(rounded, -0) ? 0 : rounded;
-  return spec.unit === "°" ? `${clean} degrees` : `${clean}${spec.unit}`;
+  return channelText(num, spec).replace("°", " degrees");
 }
 
 export function useJokiColorPicker(options: JokiColorPickerOptions) {
@@ -113,7 +111,11 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   const initFormat = format.value;
   const initGamut = gamut.value;
   const given = options.modelValue() ?? options.defaultValue();
-  const initColor = (given !== undefined ? colorIn(given, initSpace) : null) ?? blackColor(initSpace);
+  const initColor: Color = (given !== undefined ? colorIn(given, initSpace) : null) ?? {
+    space: initSpace,
+    coords: [0, 0, 0],
+    alpha: 1,
+  };
   const initValue = given ?? formatColor(shown(initColor, initGamut), initFormat);
 
   const initial = shallowRef<string>(options.defaultValue() ?? initValue);
@@ -374,42 +376,44 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     return activeDrag === null && !actor.getSnapshot().matches("dragging") && !actor.getSnapshot().matches("locked");
   }
 
+  function beginPointerDrag(
+    event: PointerEvent,
+    el: HTMLElement,
+    source: ColorPickerDragSource,
+    thumbSelector: string,
+    applyAt: (clientX: number, clientY: number, reason: ColorPickerDragReason, ev: Event) => SetColorResult,
+  ): void {
+    if (!preparePointerDrag(event)) return;
+    event.preventDefault();
+    actor.send({ type: "POINTER_DOWN", source, startValue: value.value, event });
+    if (!actor.getSnapshot().matches("dragging")) return;
+
+    recordDragMove(applyAt(event.clientX, event.clientY, "track-press", event), "track-press", event);
+    el.querySelector<HTMLElement>(thumbSelector)?.focus({ preventScroll: true });
+    if (!actor.getSnapshot().matches("dragging")) return;
+
+    activeDrag = startPointerDrag(el, event, {
+      onMove(sample) {
+        if (!actor.getSnapshot().matches("dragging")) return;
+        recordDragMove(applyAt(sample.x, sample.y, "drag", sample.event), "drag", sample.event);
+      },
+      onEnd(endEvent, canceled) {
+        activeDrag = null;
+        actor.send({ type: canceled ? "POINTER_CANCEL" : "POINTER_END", event: endEvent });
+      },
+    });
+  }
+
   function handleAreaPointerDown(
     event: PointerEvent,
     el: HTMLElement,
     x: ColorChannel | undefined,
     y: ColorChannel | undefined,
   ): void {
-    if (!preparePointerDrag(event)) return;
-    event.preventDefault();
-    const axes = resolveAreaAxes(x, y);
-    actor.send({ type: "POINTER_DOWN", source: "area", startValue: value.value, event });
-    if (!actor.getSnapshot().matches("dragging")) return;
-
-    const initialPoint = areaPoint(el, event.clientX, event.clientY, axes.x, axes.y);
-    recordDragMove(
-      applyAreaValues(initialPoint.x, initialPoint.y, axes.x, axes.y, { reason: "track-press", event }),
-      "track-press",
-      event,
-    );
-    el.querySelector<HTMLElement>("[data-joki-color-area-thumb]")?.focus({ preventScroll: true });
-    if (!actor.getSnapshot().matches("dragging")) return;
-
-    activeDrag = startPointerDrag(el, event, {
-      onMove(sample) {
-        if (!actor.getSnapshot().matches("dragging")) return;
-        const currentAxes = resolveAreaAxes(x, y);
-        const pt = areaPoint(el, sample.x, sample.y, currentAxes.x, currentAxes.y);
-        recordDragMove(
-          applyAreaValues(pt.x, pt.y, currentAxes.x, currentAxes.y, { reason: "drag", event: sample.event }),
-          "drag",
-          sample.event,
-        );
-      },
-      onEnd(endEvent, canceled) {
-        activeDrag = null;
-        actor.send({ type: canceled ? "POINTER_CANCEL" : "POINTER_END", event: endEvent });
-      },
+    beginPointerDrag(event, el, "area", "[data-joki-color-area-thumb]", (clientX, clientY, reason, ev) => {
+      const axes = resolveAreaAxes(x, y);
+      const pt = areaPoint(el, clientX, clientY, axes.x, axes.y);
+      return applyAreaValues(pt.x, pt.y, axes.x, axes.y, { reason, event: ev });
     });
   }
 
@@ -472,47 +476,15 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     channelName: ColorChannel | undefined,
     orientation: ColorPickerOrientation | undefined,
   ): void {
-    if (!preparePointerDrag(event)) return;
-    event.preventDefault();
     const vertical = orientation === "vertical";
     const isRtl = isRightToLeft(el);
     const rect = el.getBoundingClientRect();
-    const valueAt = (clientX: number, clientY: number, spec: Channel): number => {
+    beginPointerDrag(event, el, "slider", '[role="slider"]', (clientX, clientY, reason, ev) => {
+      const spec = channelOf(space.value, channelName);
       const length = vertical ? rect.height : rect.width;
       let fraction = length ? (vertical ? rect.bottom - clientY : clientX - rect.left) / length : 0;
       if (!vertical && isRtl) fraction = 1 - fraction;
-      return clamp(fraction, 0, 1) * spec.max;
-    };
-
-    actor.send({ type: "POINTER_DOWN", source: "slider", startValue: value.value, event });
-    if (!actor.getSnapshot().matches("dragging")) return;
-
-    const initialSpec = channelOf(space.value, channelName);
-    recordDragMove(
-      applyChannelValue(initialSpec, valueAt(event.clientX, event.clientY, initialSpec), {
-        reason: "track-press",
-        event,
-      }),
-      "track-press",
-      event,
-    );
-    el.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true });
-    if (!actor.getSnapshot().matches("dragging")) return;
-
-    activeDrag = startPointerDrag(el, event, {
-      onMove(sample) {
-        if (!actor.getSnapshot().matches("dragging")) return;
-        const spec = channelOf(space.value, channelName);
-        recordDragMove(
-          applyChannelValue(spec, valueAt(sample.x, sample.y, spec), { reason: "drag", event: sample.event }),
-          "drag",
-          sample.event,
-        );
-      },
-      onEnd(endEvent, canceled) {
-        activeDrag = null;
-        actor.send({ type: canceled ? "POINTER_CANCEL" : "POINTER_END", event: endEvent });
-      },
+      return applyChannelValue(spec, clamp(fraction, 0, 1) * spec.max, { reason, event: ev });
     });
   }
 
@@ -675,17 +647,10 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   }));
 
   const context: JokiColorPickerContext = {
-    ...publicApi,
     state: () => pickerState.value,
     color: () => color.value,
-    space: () => space.value,
     gamut: () => gamut.value,
     rtl: () => rtl.value,
-    disabled: () => disabled.value,
-    readonly: () => readonly.value,
-    required: () => required.value,
-    outOfGamut: () => outOfGamut.value,
-    dragging: () => dragging.value,
     resolveAreaAxes,
     areaAttrs(x, y) {
       const axes = resolveAreaAxes(x, y);

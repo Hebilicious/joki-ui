@@ -94,6 +94,30 @@ function commitPayload(
   };
 }
 
+function endDrag(
+  args: {
+    readonly context: ColorPickerMachineContext;
+    readonly event: { readonly event: Event | undefined };
+    readonly actions: {
+      readonly dragCommit: (
+        a: { context: ColorPickerMachineContext },
+        params: ColorPickerDragCommitPayload,
+      ) => void;
+    };
+  },
+  enq: (
+    action: (a: { context: ColorPickerMachineContext }, params: ColorPickerDragCommitPayload) => void,
+    a: { context: ColorPickerMachineContext },
+    params: ColorPickerDragCommitPayload,
+  ) => void,
+) {
+  enq(args.actions.dragCommit, args, commitPayload(args.context, args.event.event));
+  return {
+    target: "idle" as const,
+    context: { ...args.context, ...CLEARED_FIELDS },
+  };
+}
+
 export const colorPickerMachine = setup({
   schemas: {
     input: types<ColorPickerMachineInput>(),
@@ -166,20 +190,8 @@ export const colorPickerMachine = setup({
             lastChangedValue: event.value,
           },
         }),
-        POINTER_END: (args, enq) => {
-          enq(args.actions.dragCommit, args, commitPayload(args.context, args.event.event));
-          return {
-            target: "idle",
-            context: { ...args.context, ...CLEARED_FIELDS },
-          };
-        },
-        POINTER_CANCEL: (args, enq) => {
-          enq(args.actions.dragCommit, args, commitPayload(args.context, args.event.event));
-          return {
-            target: "idle",
-            context: { ...args.context, ...CLEARED_FIELDS },
-          };
-        },
+        POINTER_END: endDrag,
+        POINTER_CANCEL: endDrag,
         LOCK: (args, enq) => {
           enq(args.actions.cancelDrag, args);
           enq(args.actions.dragCommit, args, commitPayload(args.context, args.context.lastEvent));

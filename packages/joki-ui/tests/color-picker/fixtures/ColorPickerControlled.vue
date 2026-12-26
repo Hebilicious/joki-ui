@@ -16,22 +16,11 @@ const props = withDefaults(
 );
 
 const color = ref(props.initialValue);
-const commits = ref<string[]>([]);
-
-defineExpose({
-  setExternal: (next: string) => {
-    color.value = next;
-  },
-});
 </script>
 
 <template>
   <div>
-    <JokiColorPicker
-      v-model="color"
-      aria-label="Controlled color"
-      @value-commit="(next, details) => commits.push(`${next}:${details.reason}`)"
-    >
+    <JokiColorPicker v-model="color" aria-label="Controlled color">
       <JokiColorPickerArea style="width: 160px; height: 160px">
         <JokiColorPickerAreaThumb style="width: 12px; height: 12px" />
       </JokiColorPickerArea>
@@ -41,6 +30,5 @@ defineExpose({
     </JokiColorPicker>
     <button type="button" @click="color = '#00ff00'">Set green</button>
     <output data-testid="controlled-value">{{ color }}</output>
-    <output data-testid="controlled-commits">{{ commits.join(",") }}</output>
   </div>
 </template>
