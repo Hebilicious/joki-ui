@@ -148,7 +148,7 @@ function paint(): void {
     axes.y,
     0,
   );
-  const key = `${held.space} ${held.coords.join(" ")} ${gamut} ${rtl} ${canvas.clientWidth}x${canvas.clientHeight}`;
+  const key = `${held.space} ${axes.x.name} ${axes.y.name} ${held.coords.join(" ")} ${gamut} ${rtl} ${canvas.clientWidth}x${canvas.clientHeight}`;
   if (key === paintedKey) return;
   paintedKey = key;
   paintAreaCanvas(canvas, color, gamut, rtl, axes.x, axes.y);
@@ -166,7 +166,7 @@ onMounted(() => {
   const canvas = canvasRef.value;
   if (canvas === null) return;
   mountedView = canvas.ownerDocument.defaultView ?? window;
-  paint();
+  schedule();
   if (typeof ResizeObserver !== "undefined") {
     observer = new ResizeObserver(schedule);
     observer.observe(canvas);

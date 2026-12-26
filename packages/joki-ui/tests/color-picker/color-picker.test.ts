@@ -120,15 +120,24 @@ describe("JokiColorPicker core", () => {
     const dragId = pointerDown(areaEl(), box.left + 20, box.top + 20);
     await nextTick();
     await pointerMove(box.left + 160, box.top + 160, dragId);
-    expect(screen.getByTestId("commits").textContent?.split(",").length).toBe(1);
+    await nextTick();
+    const duringDrag = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
+    expect(duringDrag.filter((entry) => entry.startsWith("input:")).length).toBeGreaterThanOrEqual(2);
+    expect(duringDrag.filter((entry) => entry.startsWith("change:"))).toHaveLength(1);
+    expect(screen.getByTestId("commits").textContent?.split(",")).toHaveLength(1);
+
+    await userEvent.keyboard("{End}");
+    expect(screen.getByTestId("commits").textContent?.split(",")).toHaveLength(1);
+
     await pointerUp(box.left + 160, box.top + 160, dragId);
+    await nextTick();
 
     areaEl().dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(clicks).toHaveLength(0);
     expect(screen.getByTestId("commits").textContent?.split(",")).toHaveLength(2);
     expect(screen.getByTestId("commits").textContent).toMatch(/:drag$/);
-    expect(screen.getByTestId("native-events").textContent).toContain("input:");
-    expect(screen.getByTestId("native-events").textContent).toContain("change:");
+    const afterDrag = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
+    expect(afterDrag.filter((entry) => entry.startsWith("change:"))).toHaveLength(2);
   });
 
   test("dragging along horizontal and vertical sliders follows the pointer and commits once", async () => {
@@ -225,6 +234,14 @@ describe("JokiColorPicker core", () => {
     await nextTick();
     expect(sliderThumb("Hue").getAttribute("aria-valuenow")).toBe("120");
     controlled.unmount();
+
+    const fixed = render(ColorPickerShowcase, { props: { modelValue: "#3b82f6" } });
+    sliderThumb("Hue").focus();
+    await userEvent.keyboard("{End}");
+    await nextTick();
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
+    expect(sliderThumb("Hue").getAttribute("aria-valuetext")).toBe("217 degrees");
+    fixed.unmount();
   });
 
   test("RTL reverses horizontal slider and area x-axis keyboard and pointer directions", async () => {
@@ -292,6 +309,27 @@ describe("JokiColorPicker core", () => {
     const grayAlpha = ctx.getImageData(0, Math.floor(canvas.height / 2), 1, 1).data[3];
     const vividAlpha = ctx.getImageData(canvas.width - 1, Math.floor(canvas.height / 2), 1, 1).data[3];
     expect({ grayAlpha, vividAlpha }).toEqual({ grayAlpha: 255, vividAlpha: 0 });
+
+    await oklch.rerender({
+      space: "oklch",
+      defaultValue: "oklch(0.7 0.1 150)",
+      showCanvas: true,
+      areaX: "lightness",
+      areaY: "chroma",
+    });
+    await frame();
+    const swappedTopAlpha = ctx.getImageData(Math.floor(canvas.width / 2), 0, 1, 1).data[3];
+    const swappedBottomAlpha = ctx.getImageData(Math.floor(canvas.width / 2), canvas.height - 1, 1, 1).data[3];
+    expect({ swappedTopAlpha, swappedBottomAlpha }).toEqual({ swappedTopAlpha: 0, swappedBottomAlpha: 255 });
+
+    await oklch.rerender({
+      space: "oklch",
+      defaultValue: "oklch(0.7 0.1 150)",
+      showCanvas: true,
+      areaX: undefined,
+      areaY: undefined,
+    });
+    await frame();
 
     const thumb = areaThumb("Chroma and lightness");
     const box = areaEl().getBoundingClientRect();
@@ -361,24 +399,26 @@ describe("JokiColorPicker core", () => {
     disabledView.unmount();
 
     const fieldsetView = render(ColorPickerShowcase, {
-      props: { defaultValue: "#3b82f6", inForm: true, fieldsetDisabled: true },
+      props: { defaultValue: "#3b82f6", inForm: true, name: "color", fieldsetDisabled: true },
     });
     await waitFor(() => expect(rootEl().hasAttribute("data-disabled")).toBe(true));
     expect(sliderThumb("Hue").getAttribute("tabindex")).toBe("-1");
+    expect(new FormData(document.querySelector("form")!).get("color")).toBeNull();
     fieldsetView.unmount();
   });
 
   test("readonly keeps focus and submission, and turning readonly mid-drag stops the drag and commits once", async () => {
     const ro = render(ColorPickerShowcase, {
-      props: { defaultValue: "#ff0000", readonly: true, inForm: true, name: "color" },
+      props: { defaultValue: "#3b82f6", readonly: true, inForm: true, name: "color" },
     });
     expect(areaThumb().getAttribute("tabindex")).toBe("0");
     expect(areaThumb().getAttribute("aria-readonly")).toBe("true");
     sliderThumb("Hue").focus();
     await userEvent.keyboard("{End}");
-    expect(screen.getByTestId("value").textContent).toBe("#ff0000");
+    expect(sliderThumb("Hue").getAttribute("aria-valuetext")).toBe("217 degrees");
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByTestId("submitted").textContent).toBe("color=#ff0000");
+    expect(screen.getByTestId("submitted").textContent).toBe("color=#3b82f6");
     ro.unmount();
 
     for (const target of ["area", "slider"] as const) {

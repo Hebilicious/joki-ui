@@ -1,6 +1,6 @@
-/* Pointer drag session for 2D color areas and 1D channel sliders: primary-button capture,
-   document listeners, rAF-throttled moves flushed before end, mouse buttons===0 guard, and
-   post-drag click swallowing.
+/* Pointer drag handle for 2D color areas and 1D channel sliders: primary-button predicate,
+   pointer capture, document listeners, rAF-throttled moves flushed before end, mouse buttons===0
+   guard, and post-drag click swallowing.
 
    Follows ui-sdk's pointer drag helper (https://github.com/vercel-labs/ui,
    packages/core/src/foundation/drag-and-drop/pointer.ts, commit
@@ -19,10 +19,8 @@ export interface PointerDragOptions {
   readonly onEnd: (event: PointerEvent, canceled: boolean) => void;
 }
 
-export interface PointerDragSession {
-  accepts(event: PointerEvent): boolean;
-  start(el: HTMLElement, down: PointerEvent, options: PointerDragOptions): void;
-  cancel(): void;
+export interface PointerDragHandle {
+  readonly down: PointerEvent;
   stop(): void;
 }
 
@@ -34,6 +32,10 @@ function isDragDistance(dx: number, dy: number): boolean {
 
 function isSecondaryPointer(event: PointerEvent): boolean {
   return !event.isPrimary && event.pointerType !== "mouse" && event.pointerType !== "";
+}
+
+export function isPrimaryPointerDown(event: PointerEvent): boolean {
+  return event.button === 0 && !isSecondaryPointer(event) && !event.defaultPrevented;
 }
 
 function swallowNextClick(doc: Document): void {
@@ -52,13 +54,18 @@ function swallowNextClick(doc: Document): void {
   view.setTimeout(forget);
 }
 
-function bindPointerDrag(el: HTMLElement, down: PointerEvent, options: PointerDragOptions): () => void {
+export function startPointerDrag(
+  el: HTMLElement,
+  down: PointerEvent,
+  options: PointerDragOptions,
+): PointerDragHandle {
   const doc = el.ownerDocument;
   const view = doc.defaultView ?? window;
   const pointerId = down.pointerId;
   let frame = 0;
   let hasPending = false;
   let dragged = false;
+  let active = true;
   const pending: PointerSample = {
     x: down.clientX,
     y: down.clientY,
@@ -73,12 +80,14 @@ function bindPointerDrag(el: HTMLElement, down: PointerEvent, options: PointerDr
 
   const flush = () => {
     frame = 0;
-    if (!hasPending) return;
+    if (!hasPending || !active) return;
     hasPending = false;
     options.onMove(pending);
   };
 
-  const detach = () => {
+  const stop = () => {
+    if (!active) return;
+    active = false;
     if (frame !== 0) {
       view.cancelAnimationFrame(frame);
       frame = 0;
@@ -93,8 +102,9 @@ function bindPointerDrag(el: HTMLElement, down: PointerEvent, options: PointerDr
   };
 
   const finish = (event: PointerEvent, canceled: boolean) => {
+    if (!active) return;
     flush();
-    detach();
+    stop();
     options.onEnd(event, canceled);
   };
 
@@ -129,52 +139,5 @@ function bindPointerDrag(el: HTMLElement, down: PointerEvent, options: PointerDr
   doc.addEventListener("pointerup", onUp);
   doc.addEventListener("pointercancel", onCancel);
 
-  return detach;
-}
-
-export function createPointerDrag(): PointerDragSession {
-  let running: { readonly down: PointerEvent; readonly cancel: () => void; readonly stop: () => void } | undefined;
-
-  return {
-    accepts(event: PointerEvent): boolean {
-      if (event.button !== 0 || isSecondaryPointer(event) || event.defaultPrevented) {
-        return false;
-      }
-      if (running !== undefined && running.down !== event && running.down.pointerType === event.pointerType) {
-        running.cancel();
-      }
-      return running === undefined;
-    },
-    start(el: HTMLElement, down: PointerEvent, options: PointerDragOptions): void {
-      const clear = () => {
-        if (running === drag) running = undefined;
-      };
-      const detach = bindPointerDrag(el, down, {
-        onMove: options.onMove,
-        onEnd(event, canceled) {
-          clear();
-          options.onEnd(event, canceled);
-        },
-      });
-      const drag = {
-        down,
-        cancel() {
-          clear();
-          detach();
-          options.onEnd(down, true);
-        },
-        stop() {
-          clear();
-          detach();
-        },
-      };
-      running = drag;
-    },
-    cancel(): void {
-      running?.cancel();
-    },
-    stop(): void {
-      running?.stop();
-    },
-  };
+  return { down, stop };
 }

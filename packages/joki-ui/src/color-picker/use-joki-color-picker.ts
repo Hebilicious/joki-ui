@@ -9,7 +9,7 @@
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type ShallowRef } from "vue";
 import { createActor } from "xstate";
 import type { FieldControlBinding } from "../field/field-context.js";
 import {
@@ -57,7 +57,7 @@ import {
   type ColorPickerDragCommitPayload,
   type ColorPickerDragReason,
 } from "./color-picker-machine.js";
-import { createPointerDrag } from "./pointer-drag.js";
+import { isPrimaryPointerDown, startPointerDrag, type PointerDragHandle } from "./pointer-drag.js";
 
 export interface JokiColorPickerOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
@@ -136,8 +136,28 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   let resetWatcher: FormResetWatcher | undefined;
   let stopFieldset: (() => void) | undefined;
   let detachController: (() => void) | undefined;
+  let activeDrag: PointerDragHandle | null = null;
+  let controlledCheckQueued = false;
 
-  const drags = createPointerDrag();
+  function stopActiveDrag(): void {
+    activeDrag?.stop();
+    activeDrag = null;
+  }
+
+  function scheduleControlledReconcile(): void {
+    if (controlledCheckQueued) return;
+    controlledCheckQueued = true;
+    void nextTick().then(() => {
+      controlledCheckQueued = false;
+      if (stopped) return;
+      const controlled = options.modelValue();
+      if (controlled === undefined) return;
+      if (controlled !== outputColor(color.value)) {
+        const parsed = colorIn(controlled, space.value);
+        if (parsed !== null) color.value = parsed;
+      }
+    });
+  }
 
   function shownColor(target: Color): Color {
     return shown(target, gamut.value);
@@ -178,6 +198,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   }
 
   function handleDragCommit(payload: ColorPickerDragCommitPayload): void {
+    stopActiveDrag();
     if (stopped) return;
     emitCommit(payload.startValue, payload.lastChangedValue, {
       reason: payload.reason,
@@ -188,7 +209,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   const actor = createActor(colorPickerMachine, {
     input: {
       onDragCommit: handleDragCommit,
-      onCancelDrag: () => drags.stop(),
+      onCancelDrag: stopActiveDrag,
       onAbortEyeDropper: () => {},
     },
   });
@@ -263,7 +284,11 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       return { accepted: false, changedValue: null };
     }
     resetWatcher?.invalidate();
-    if (options.modelValue() === undefined) internalValue.value = nextValue;
+    if (options.modelValue() === undefined) {
+      internalValue.value = nextValue;
+    } else {
+      scheduleControlledReconcile();
+    }
     options.onUpdate(nextValue);
     if (notify) {
       dispatchNativeChange(() => options.hiddenInput.value, () => !stopped, ["input"]);
@@ -334,13 +359,25 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     }
   }
 
+  function preparePointerDrag(event: PointerEvent): boolean {
+    if (!isPrimaryPointerDown(event) || locked.value) return false;
+    if (
+      activeDrag !== null &&
+      activeDrag.down !== event &&
+      activeDrag.down.pointerType === event.pointerType
+    ) {
+      actor.send({ type: "POINTER_CANCEL", event: activeDrag.down });
+    }
+    return activeDrag === null && !actor.getSnapshot().matches("dragging") && !actor.getSnapshot().matches("locked");
+  }
+
   function handleAreaPointerDown(
     event: PointerEvent,
     el: HTMLElement,
     x: ColorChannel | undefined,
     y: ColorChannel | undefined,
   ): void {
-    if (!drags.accepts(event) || locked.value) return;
+    if (!preparePointerDrag(event)) return;
     event.preventDefault();
     const axes = resolveAreaAxes(x, y);
     actor.send({ type: "POINTER_DOWN", source: "area", startValue: value.value, event });
@@ -353,8 +390,9 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       event,
     );
     el.querySelector<HTMLElement>("[data-joki-color-area-thumb]")?.focus({ preventScroll: true });
+    if (!actor.getSnapshot().matches("dragging")) return;
 
-    drags.start(el, event, {
+    activeDrag = startPointerDrag(el, event, {
       onMove(sample) {
         if (!actor.getSnapshot().matches("dragging")) return;
         const currentAxes = resolveAreaAxes(x, y);
@@ -366,6 +404,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         );
       },
       onEnd(endEvent, canceled) {
+        activeDrag = null;
         actor.send({ type: canceled ? "POINTER_CANCEL" : "POINTER_END", event: endEvent });
       },
     });
@@ -376,7 +415,15 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     x: ColorChannel | undefined,
     y: ColorChannel | undefined,
   ): void {
-    if (event.defaultPrevented || locked.value || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (
+      event.defaultPrevented ||
+      !actor.getSnapshot().matches("idle") ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return;
+    }
     const axes = resolveAreaAxes(x, y);
     const currentX = readChannel(color.value, axes.x);
     const currentY = readChannel(color.value, axes.y);
@@ -422,7 +469,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     channelName: ColorChannel | undefined,
     orientation: ColorPickerOrientation | undefined,
   ): void {
-    if (!drags.accepts(event) || locked.value) return;
+    if (!preparePointerDrag(event)) return;
     event.preventDefault();
     const vertical = orientation === "vertical";
     const isRtl = isRightToLeft(el);
@@ -447,8 +494,9 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       event,
     );
     el.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true });
+    if (!actor.getSnapshot().matches("dragging")) return;
 
-    drags.start(el, event, {
+    activeDrag = startPointerDrag(el, event, {
       onMove(sample) {
         if (!actor.getSnapshot().matches("dragging")) return;
         const spec = channelOf(space.value, channelName);
@@ -459,13 +507,22 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         );
       },
       onEnd(endEvent, canceled) {
+        activeDrag = null;
         actor.send({ type: canceled ? "POINTER_CANCEL" : "POINTER_END", event: endEvent });
       },
     });
   }
 
   function handleSliderKeyDown(event: KeyboardEvent, channelName: ColorChannel | undefined): void {
-    if (event.defaultPrevented || locked.value || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (
+      event.defaultPrevented ||
+      !actor.getSnapshot().matches("idle") ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return;
+    }
     const spec = channelOf(space.value, channelName);
     const current = readChannel(color.value, spec);
     const isRtl = event.target instanceof Element && isRightToLeft(event.target);
@@ -570,7 +627,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
 
   onBeforeUnmount(() => {
     stopped = true;
-    drags.stop();
+    stopActiveDrag();
     detachController?.();
     detachController = undefined;
     stopFieldset?.();
