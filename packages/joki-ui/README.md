@@ -361,7 +361,7 @@ through a hidden `<input>`.
 | `name` / `form`   | `string`                                                                   | `JokiField`  | Name and form association for the hidden `<input>`                                             |
 | `controller`      | `DateInputController`                                                      |              | External controller from `createDateInputController()`                                         |
 | `as`              | `string`                                                                   | `"div"`      | Root element rendered for the group                                                            |
-| `@value-change`   | `(value: string \| null, details: DateInputValueChangeDetails) => void`    |              | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "restore" \| "imperative"`) |
+| `@value-change`   | `(value: string \| null, details: DateInputValueChangeDetails) => void`    |              | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "imperative"`) |
 
 ```vue
 <JokiDateInput v-model="date" name="start" min="2026-01-01" max="2026-12-31" />

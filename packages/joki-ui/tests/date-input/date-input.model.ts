@@ -137,21 +137,11 @@ function applyDigit(context: DateInputMbtContext, digit: string): DateInputMbtCo
   }
 
   const nextSeg = ORDER[ORDER.indexOf(seg) + 1] ?? null;
-  const candidate = formatIso(year, month, day);
-  if (candidate !== context.value && context.cancelValue !== null && candidate === context.cancelValue) {
-    return syncFromValue(context, context.value, context.focused);
-  }
-  return {
-    ...context,
-    value: candidate,
-    year,
-    month,
-    day,
-    bufferSegment: null,
-    bufferText: "",
-    advancedTo: nextSeg,
-    focused: nextSeg ?? seg,
-  };
+  return commitFields(
+    context,
+    { year, month, day },
+    { advancedTo: nextSeg, focused: nextSeg ?? seg },
+  );
 }
 
 function applySeparator(context: DateInputMbtContext): DateInputMbtContext {

@@ -6,27 +6,20 @@ import {
   JokiFieldLabel,
   type DateInputGranularity,
   type DateInputValueChangeDetails,
-  type HourCycle,
 } from "../../../src/index.ts";
 
 const props = withDefaults(
   defineProps<{
     readonly defaultValue?: string | null;
     readonly granularity?: DateInputGranularity;
-    readonly hourCycle?: HourCycle | undefined;
     readonly locale?: string | undefined;
     readonly lang?: string | undefined;
-    readonly name?: string | undefined;
-    readonly required?: boolean;
   }>(),
   {
     defaultValue: null,
     granularity: "day",
-    hourCycle: undefined,
     locale: undefined,
     lang: undefined,
-    name: "start",
-    required: false,
   },
 );
 
@@ -43,12 +36,10 @@ function onValueChange(value: string | null, details: DateInputValueChangeDetail
       <JokiFieldLabel>Start date</JokiFieldLabel>
       <JokiDateInput
         data-testid="ssr-root"
+        name="start"
         :default-value="props.defaultValue"
         :granularity="props.granularity"
-        :hour-cycle="props.hourCycle"
         :locale="props.locale"
-        :name="props.name"
-        :required="props.required"
         @value-change="onValueChange"
       />
     </JokiField>

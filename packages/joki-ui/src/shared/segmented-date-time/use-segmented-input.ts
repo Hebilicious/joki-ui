@@ -67,7 +67,6 @@ export type SegmentedValueChangeReason =
   | "step-key"
   | "paste"
   | "reset"
-  | "restore"
   | "imperative";
 
 export interface SegmentedChangeOptions {
@@ -123,18 +122,6 @@ export function createSegmentedInputController(): SegmentedInputController {
   };
 }
 
-export function attachSegmentedInputController(
-  controller: SegmentedInputController,
-  api: SegmentedInputPublicApi,
-): () => void {
-  controller[CONTROLLER_API].value = api;
-  return () => {
-    if (controller[CONTROLLER_API].value === api) {
-      controller[CONTROLLER_API].value = null;
-    }
-  };
-}
-
 export interface SegmentedInputFamily {
   readonly segmentData: (fallback: DateInputSegmentData) => SegmentedSegmentState;
   readonly segmentBindings: (
@@ -183,17 +170,12 @@ interface RegisteredSegment {
   readonly initialDomValue: string;
   readonly hasPreHydrationEdit: boolean;
   readonly syncDom: () => void;
-  readonly selectSoon: () => void;
 }
 
 const SEPARATORS = /[\s/.,:\-–]/;
 const STEP_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 const nativeRangeMessages = /* @__PURE__ */ new Map<string, string>();
 const UNAVAILABLE_MESSAGE = "This date isn't available.";
-
-function keyOf(value: string | null): string {
-  return String(value);
-}
 
 function asNonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
@@ -244,23 +226,6 @@ function rangeMessage(
     nativeRangeMessages.set(cacheKey, message);
   }
   return message;
-}
-
-function createValueChangeDetails(
-  reason: SegmentedValueChangeReason,
-  event?: Event,
-): SegmentedValueChangeDetails {
-  let canceled = false;
-  return {
-    reason,
-    event,
-    get canceled() {
-      return canceled;
-    },
-    cancel() {
-      canceled = true;
-    },
-  };
 }
 
 function pickFieldGroupAttrs(
@@ -384,7 +349,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   const isEditing = computed(() => {
     const snap = snapshot.value;
-    return snap.matches({ editing: "active" }) && snap.context.fieldsFor === keyOf(value.value);
+    return snap.matches({ editing: "active" }) && snap.context.fieldsFor === String(value.value);
   });
 
   const shownFields = computed<SegmentedFields>(() => {
@@ -396,7 +361,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     const snap = snapshot.value;
     if (
       snap.matches({ editing: { active: "buffering" } }) &&
-      snap.context.fieldsFor === keyOf(value.value)
+      snap.context.fieldsFor === String(value.value)
     ) {
       return snap.context.buffer;
     }
@@ -498,19 +463,26 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     const current = value.value;
     if (next === current) return true;
 
-    const details = createValueChangeDetails(reason, event);
+    let canceled = false;
+    const details: SegmentedValueChangeDetails = {
+      reason,
+      event,
+      get canceled() {
+        return canceled;
+      },
+      cancel() {
+        canceled = true;
+      },
+    };
     options.onValueChange(next, details);
     if (details.canceled) return false;
 
     resetWatcher?.invalidate();
     localValue.value = next;
-    const isControlled = options.modelValue() !== undefined;
-    if (isControlled) {
+    if (options.modelValue() !== undefined) {
       send({ type: "REQUEST_CONTROLLED", value: next });
-      options.onUpdateModelValue(next);
-    } else {
-      options.onUpdateModelValue(next);
     }
+    options.onUpdateModelValue(next);
 
     syncHiddenDom(next);
     if (reason !== "reset") {
@@ -531,7 +503,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
   ): boolean {
     const current = value.value;
     if (buffer !== null) {
-      send({ type: "EDIT_BUFFER", fields, fieldsFor: keyOf(current), buffer });
+      send({ type: "EDIT_BUFFER", fields, fieldsFor: String(current), buffer });
       return true;
     }
     const next = valueOf(fields, format.value);
@@ -539,14 +511,14 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
       send({ type: "SYNC_EXTERNAL" });
       return false;
     }
-    send({ type: "EDIT_COMMIT", fields, fieldsFor: keyOf(next), advancedTo });
+    send({ type: "EDIT_COMMIT", fields, fieldsFor: String(next), advancedTo });
     return true;
   }
 
   function finish(event?: Event): void {
     const snap = snapshot.value;
     if (snap.matches({ editing: { active: "buffering" } })) {
-      if (snap.context.fieldsFor !== keyOf(value.value)) {
+      if (snap.context.fieldsFor !== String(value.value)) {
         send({ type: "SYNC_EXTERNAL" });
         return;
       }
@@ -566,7 +538,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     if (raw !== null && next === null) return false;
     const accepted = next === value.value || commitValueChange(next, reason, event);
     if (accepted) {
-      send({ type: "SET_VALUE" });
+      send({ type: "SYNC_EXTERNAL" });
       syncAllSegmentInputs();
       validateCarrier();
     }
@@ -663,7 +635,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
         }
       } else if (SEPARATORS.test(char)) {
         if (wasAdvanced) {
-          send({ type: "CONSUME_SEPARATOR" });
+          send({ type: "CLEAR_ADVANCED" });
           continue;
         }
         if (buffer?.type !== current && fields[current] === null) {
@@ -932,14 +904,18 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     () => options.controller(),
     (controller, _prev, onCleanup) => {
       if (controller === undefined) return;
-      onCleanup(
-        attachSegmentedInputController(controller, {
-          getValue: () => value.value,
-          setValue,
-          clear,
-          focus: focusSegment,
-        }),
-      );
+      const api: SegmentedInputPublicApi = {
+        getValue: () => value.value,
+        setValue,
+        clear,
+        focus: focusSegment,
+      };
+      controller[CONTROLLER_API].value = api;
+      onCleanup(() => {
+        if (controller[CONTROLLER_API].value === api) {
+          controller[CONTROLLER_API].value = null;
+        }
+      });
     },
     { immediate: true },
   );
@@ -971,7 +947,6 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
       initialDomValue,
       hasPreHydrationEdit,
       syncDom,
-      selectSoon,
     };
     registeredSegments.add(entry);
 
@@ -991,9 +966,6 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
     const unbindSubmit = bindSegmentSubmit(el);
 
     if (mounted) {
-      if (hasPreHydrationEdit) {
-        adopt(getType(), el, initialDomValue, undefined, false);
-      }
       syncDom();
       validateCarrier();
     }

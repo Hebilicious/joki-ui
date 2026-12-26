@@ -22,8 +22,6 @@ export type EditableSegmentType = Exclude<DateInputSegmentType, "literal">;
 
 export type DateInputGranularity = "day" | "hour" | "minute" | "second";
 
-export type TimeInputGranularity = "hour" | "minute" | "second";
-
 export type HourCycle = 12 | 24;
 
 export type SegmentedKind = "date" | "time";
@@ -80,16 +78,6 @@ const BIDI_MARKS = /[\u200E\u200F\u061C]/g;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
 
-const EDITABLE_SET: ReadonlySet<string> = /* @__PURE__ */ new Set<EditableSegmentType>([
-  "year",
-  "month",
-  "day",
-  "hour",
-  "minute",
-  "second",
-  "dayPeriod",
-]);
-
 const ENGLISH_NAMES: Readonly<Record<EditableSegmentType, string>> = {
   year: "year",
   month: "month",
@@ -120,7 +108,7 @@ function pad(value: number, length: number): string {
 }
 
 function isEditableType(value: string): value is EditableSegmentType {
-  return EDITABLE_SET.has(value);
+  return Object.hasOwn(ENGLISH_NAMES, value);
 }
 
 export function emptyFields(): SegmentedFields {
@@ -157,7 +145,7 @@ export function hourCycleOf(locale: string): HourCycle {
   return cycle;
 }
 
-export function layoutOf(format: SegmentedFormat): readonly LayoutItem[] {
+function layoutOf(format: SegmentedFormat): readonly LayoutItem[] {
   const key = `${format.kind}|${format.granularity}|${format.hourCycle}|${format.locale}`;
   let layout = layouts.get(key);
   if (layout !== undefined) return layout;
@@ -197,7 +185,7 @@ export function layoutOf(format: SegmentedFormat): readonly LayoutItem[] {
   return layout;
 }
 
-export function dayPeriodsOf(locale: string): readonly [string, string] {
+function dayPeriodsOf(locale: string): readonly [string, string] {
   let names = periodNames.get(locale);
   if (names === undefined) {
     const formatter = new Intl.DateTimeFormat(locale, {
@@ -214,7 +202,7 @@ export function dayPeriodsOf(locale: string): readonly [string, string] {
   return names;
 }
 
-export function labelOf(type: EditableSegmentType, locale: string): string {
+function labelOf(type: EditableSegmentType, locale: string): string {
   const key = `${locale}|${type}`;
   let name = fieldNames.get(key);
   if (name === undefined) {
@@ -523,7 +511,7 @@ function sortKey(parts: ParsedParts): string {
   return `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}${time ? `T${time}` : ""}`;
 }
 
-export function compareTo(value: string, bound: string): -1 | 0 | 1 {
+function compareTo(value: string, bound: string): -1 | 0 | 1 {
   const a = partsOf(value);
   const b = partsOf(bound);
   if (a === undefined || b === undefined) return 0;
@@ -536,7 +524,7 @@ export function compareTo(value: string, bound: string): -1 | 0 | 1 {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-export function dateOf(value: string): ISODate | undefined {
+function dateOf(value: string): ISODate | undefined {
   const candidate = value.slice(0, 10);
   return DATE_PATTERN.test(candidate) ? candidate : undefined;
 }

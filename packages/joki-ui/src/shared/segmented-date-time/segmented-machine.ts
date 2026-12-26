@@ -56,10 +56,8 @@ export const segmentedMachine = setup({
         readonly fieldsFor: string;
         readonly advancedTo: EditableSegmentType | null;
       }>(),
-      CONSUME_SEPARATOR: types<{}>(),
       CLEAR_ADVANCED: types<{}>(),
       SYNC_EXTERNAL: types<{}>(),
-      SET_VALUE: types<{}>(),
       REQUEST_CONTROLLED: types<{ readonly value: string | null }>(),
       SETTLE_CONTROLLED: types<{}>(),
       CONTROLLED_TIMEOUT: types<{}>(),
@@ -84,86 +82,42 @@ export const segmentedMachine = setup({
   states: {
     editing: {
       initial: "synced",
-      states: {
-        synced: {
-          on: {
-            EDIT_BUFFER: ({ context, event }) => ({
-              target: "active.buffering",
-              context: {
-                ...context,
-                fields: event.fields,
-                fieldsFor: event.fieldsFor,
-                buffer: event.buffer,
-                advancedTo: null,
-              },
-            }),
-            EDIT_COMMIT: ({ context, event }) => ({
-              target: event.advancedTo !== null ? "active.justAdvanced" : "active.idle",
-              context: {
-                ...context,
-                fields: event.fields,
-                fieldsFor: event.fieldsFor,
-                buffer: null,
-                advancedTo: event.advancedTo,
-              },
-            }),
-            CONSUME_SEPARATOR: noop,
-            CLEAR_ADVANCED: noop,
-            SYNC_EXTERNAL: noop,
-            SET_VALUE: noop,
+      on: {
+        EDIT_BUFFER: ({ context, event }) => ({
+          target: ".active.buffering",
+          context: {
+            ...context,
+            fields: event.fields,
+            fieldsFor: event.fieldsFor,
+            buffer: event.buffer,
+            advancedTo: null,
           },
-        },
+        }),
+        EDIT_COMMIT: ({ context, event }) => ({
+          target: event.advancedTo !== null ? ".active.justAdvanced" : ".active.idle",
+          context: {
+            ...context,
+            fields: event.fields,
+            fieldsFor: event.fieldsFor,
+            buffer: null,
+            advancedTo: event.advancedTo,
+          },
+        }),
+        SYNC_EXTERNAL: ({ context }) => ({
+          target: ".synced",
+          context: { ...context, ...SYNCED_EDIT_FIELDS },
+        }),
+        CLEAR_ADVANCED: noop,
+      },
+      states: {
+        synced: {},
         active: {
           initial: "idle",
-          on: {
-            SYNC_EXTERNAL: ({ context }) => ({
-              target: "synced",
-              context: { ...context, ...SYNCED_EDIT_FIELDS },
-            }),
-            SET_VALUE: ({ context }) => ({
-              target: "synced",
-              context: { ...context, ...SYNCED_EDIT_FIELDS },
-            }),
-            EDIT_BUFFER: ({ context, event }) => ({
-              target: ".buffering",
-              context: {
-                ...context,
-                fields: event.fields,
-                fieldsFor: event.fieldsFor,
-                buffer: event.buffer,
-                advancedTo: null,
-              },
-            }),
-            EDIT_COMMIT: ({ context, event }) => ({
-              target: event.advancedTo !== null ? ".justAdvanced" : ".idle",
-              context: {
-                ...context,
-                fields: event.fields,
-                fieldsFor: event.fieldsFor,
-                buffer: null,
-                advancedTo: event.advancedTo,
-              },
-            }),
-          },
           states: {
-            idle: {
-              on: {
-                CONSUME_SEPARATOR: noop,
-                CLEAR_ADVANCED: noop,
-              },
-            },
-            buffering: {
-              on: {
-                CONSUME_SEPARATOR: noop,
-                CLEAR_ADVANCED: noop,
-              },
-            },
+            idle: {},
+            buffering: {},
             justAdvanced: {
               on: {
-                CONSUME_SEPARATOR: ({ context }) => ({
-                  target: "idle",
-                  context: { ...context, advancedTo: null },
-                }),
                 CLEAR_ADVANCED: ({ context }) => ({
                   target: "idle",
                   context: { ...context, advancedTo: null },

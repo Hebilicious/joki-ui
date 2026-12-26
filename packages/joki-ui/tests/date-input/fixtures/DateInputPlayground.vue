@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, useTemplateRef } from "vue";
+import { shallowRef } from "vue";
 import {
   JokiDateInput,
   JokiDateInputSegment,
@@ -25,7 +25,6 @@ const props = withDefaults(
     readonly max?: string | undefined;
     readonly unavailable?: DateMatchers | undefined;
     readonly locale?: string | undefined;
-    readonly lang?: string | undefined;
     readonly dir?: "ltr" | "rtl" | undefined;
     readonly disabled?: boolean;
     readonly fieldsetDisabled?: boolean;
@@ -34,7 +33,6 @@ const props = withDefaults(
     readonly required?: boolean;
     readonly name?: string | undefined;
     readonly fieldName?: string | undefined;
-    readonly withField?: boolean;
     readonly withSubmitButton?: boolean;
     readonly withExtraTextField?: boolean;
     readonly customSlot?: boolean;
@@ -51,7 +49,6 @@ const props = withDefaults(
     max: undefined,
     unavailable: undefined,
     locale: undefined,
-    lang: undefined,
     dir: undefined,
     disabled: false,
     fieldsetDisabled: false,
@@ -60,7 +57,6 @@ const props = withDefaults(
     required: false,
     name: undefined,
     fieldName: undefined,
-    withField: true,
     withSubmitButton: true,
     withExtraTextField: false,
     customSlot: false,
@@ -72,7 +68,6 @@ const props = withDefaults(
 const model = shallowRef<string | null>(props.initialValue);
 const submitted = shallowRef("");
 const changes = shallowRef<string[]>([]);
-const dateInputRef = useTemplateRef<InstanceType<typeof JokiDateInput>>("dateInput");
 
 function handleValueChange(value: string | null, details: DateInputValueChangeDetails): void {
   if (props.cancelValue !== undefined && value === props.cancelValue) {
@@ -88,23 +83,17 @@ function handleSubmit(event: SubmitEvent): void {
   const entries = [...new FormData(form).entries()].map(([k, v]) => [k, String(v)]);
   submitted.value = JSON.stringify(entries);
 }
-
-defineExpose({
-  model,
-  dateInputRef,
-});
 </script>
 
 <template>
-  <div :lang="props.lang" :dir="props.dir" style="padding: 16px">
+  <div :dir="props.dir" style="padding: 16px">
     <button type="button">Before</button>
     <form @submit="handleSubmit">
       <fieldset :disabled="props.fieldsetDisabled">
-        <JokiField v-if="props.withField" :name="props.fieldName" :disabled="props.fieldDisabled">
+        <JokiField :name="props.fieldName" :disabled="props.fieldDisabled">
           <JokiFieldLabel>Start date</JokiFieldLabel>
           <JokiFieldDescription>Enter a valid date</JokiFieldDescription>
           <JokiDateInput
-            ref="dateInput"
             data-testid="date-root"
             :model-value="props.controlled ? model : undefined"
             :default-value="props.defaultValue"
@@ -134,34 +123,11 @@ defineExpose({
           </JokiDateInput>
           <JokiFieldError data-testid="field-error" />
         </JokiField>
-        <JokiDateInput
-          v-else
-          ref="dateInput"
-          data-testid="date-root"
-          aria-label="Start date"
-          :model-value="props.controlled ? model : undefined"
-          :default-value="props.defaultValue"
-          :granularity="props.granularity"
-          :hour-cycle="props.hourCycle"
-          :min="props.min"
-          :max="props.max"
-          :unavailable="props.unavailable"
-          :locale="props.locale"
-          :disabled="props.disabled"
-          :readonly="props.readonly"
-          :required="props.required"
-          :name="props.name"
-          :controller="props.controller"
-          style="display: inline-flex; gap: 4px; padding: 6px 12px"
-          @update:model-value="(next) => (model = next)"
-          @value-change="handleValueChange"
-        />
         <input v-if="props.withExtraTextField" aria-label="Note" name="note" />
       </fieldset>
       <button v-if="props.withSubmitButton" type="submit">Save</button>
       <button type="reset">Reset</button>
     </form>
-    <button type="button">After</button>
     <button type="button" @click="props.controller?.setValue('2026-12-25')">Set date</button>
     <button type="button" @click="props.controller?.clear()">Clear date</button>
     <output aria-label="Submitted">{{ submitted }}</output>
