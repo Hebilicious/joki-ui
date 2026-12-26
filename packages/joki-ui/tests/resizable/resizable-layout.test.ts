@@ -563,6 +563,16 @@ describe("resizable-machine", () => {
             expect(snap.context.activeHandleIndex).not.toBeNull();
             expect(snap.context.startLayout).not.toBeNull();
           }
+          if (event.type === "HOVER_ENTER") {
+            expect(snap.context.hoveringHandleKey).toBe(event.handleKey);
+          }
+          if (event.type === "HOVER_LEAVE") {
+            const expectedHover =
+              event.handleKey === undefined || prev.context.hoveringHandleKey === event.handleKey
+                ? null
+                : prev.context.hoveringHandleKey;
+            expect(snap.context.hoveringHandleKey).toBe(expectedHover);
+          }
           if (event.type === "DISABLE") {
             expect(snap.value).toBe("idle");
             expect(snap.context.hoveringHandleKey).toBeNull();
