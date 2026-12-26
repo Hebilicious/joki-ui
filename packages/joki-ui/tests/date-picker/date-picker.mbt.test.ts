@@ -183,11 +183,22 @@ function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
               : input.defaultValue === null
                 ? "empty"
                 : "filled";
+            const expectedStartInvalid = controlled
+              ? startInput().getAttribute("aria-invalid")
+              : null;
+            const expectedEndInvalid =
+              input.mode !== "range"
+                ? null
+                : controlled
+                  ? (endInput()?.getAttribute("aria-invalid") ?? null)
+                  : null;
             resetBtn().click();
             await waitFor(() => {
               expect(startInput().value).toBe(expectedStart);
+              expect(startInput().getAttribute("aria-invalid")).toBe(expectedStartInvalid);
               if (expectedEnd !== null) {
                 expect(endInput()?.value).toBe(expectedEnd);
+                expect(endInput()?.getAttribute("aria-invalid")).toBe(expectedEndInvalid);
               }
               expect(clearBtn().getAttribute("data-state")).toBe(expectedClearState);
             });

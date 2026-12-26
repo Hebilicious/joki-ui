@@ -598,14 +598,14 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     if (details.canceled) return false;
     if (!next) {
       sendReconcile({ type: "REQUEST_CLOSE", reason });
-      if (options.open() !== undefined) {
-        void nextTick(() => sendReconcile({ type: "CLEAR_CLOSE" }));
-      }
     }
     if (options.open() === undefined) {
       localOpen.value = next;
     }
     options.onUpdateOpen(next);
+    if (!next && options.open() !== undefined) {
+      void nextTick(() => sendReconcile({ type: "CLEAR_CLOSE" }));
+    }
     return true;
   }
 
