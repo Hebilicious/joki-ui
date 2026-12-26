@@ -1,7 +1,7 @@
 import { cleanup, render, withProps } from "@joki-ui/vapor-testing";
 import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/test";
 import * as fc from "fast-check";
-import { afterEach, beforeAll, describe, test, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, describe, test, vi } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import type { AvatarLoadingStatus } from "../../src/avatar/avatar-machine.ts";
@@ -41,15 +41,26 @@ async function flushMicrotasks(): Promise<void> {
   await nextTick();
 }
 
+// Blink's MemoryCache drops unreferenced ImageResource entries under memory pressure, so pin the
+// preloaded element across all tests in this file to keep CACHED_AVATAR_URL synchronously complete.
+let cachedPreloader: HTMLImageElement | null = null;
+
 beforeAll(async () => {
+  const preloader = new Image();
   await new Promise<void>((resolve, reject) => {
-    const preloader = new Image();
     preloader.addEventListener("load", () => resolve(), { once: true });
     preloader.addEventListener("error", () => reject(new Error("Failed to warm cached avatar image")), {
       once: true,
     });
     preloader.src = CACHED_AVATAR_URL;
   });
+  await preloader.decode();
+  cachedPreloader = preloader;
+});
+
+afterAll(() => {
+  cachedPreloader?.removeAttribute("src");
+  cachedPreloader = null;
 });
 
 afterEach(() => {
