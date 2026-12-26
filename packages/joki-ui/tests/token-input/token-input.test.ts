@@ -525,6 +525,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     });
     controller.clear();
     controller.insert({ type: "file", value: "src/e.ts", label: "e.ts", id: "ed" }, { resolve: editedPending });
+    expect(controller.updateToken("ed", { label: "e.ts" })).toBe(false);
     controller.updateToken("ed", { label: "Draft" });
     resolveEdited({});
     await editedPending;
@@ -532,6 +533,20 @@ describe("JokiTokenInput history and pending tokens", () => {
     const [settledEdited] = controller.getValue().filter((s): s is Token => typeof s !== "string");
     expect(settledEdited?.label).toBe("Draft");
     expect(settledEdited?.status).toBeUndefined();
+
+    let resolveNoop!: (patch: Partial<TokenInsert>) => void;
+    const noopPending = new Promise<Partial<TokenInsert>>((resolve) => {
+      resolveNoop = resolve;
+    });
+    controller.clear();
+    controller.insert({ type: "file", value: "src/n.ts", label: "n.ts", id: "noop" }, { resolve: noopPending });
+    expect(controller.updateToken("noop", { label: "n.ts" })).toBe(false);
+    resolveNoop({ label: "SettledNoop" });
+    await noopPending;
+    await nextTick();
+    const [settledNoop] = controller.getValue().filter((s): s is Token => typeof s !== "string");
+    expect(settledNoop?.label).toBe("SettledNoop");
+    expect(settledNoop?.status).toBeUndefined();
 
     let resolveAfterUnmount!: (patch: Partial<TokenInsert>) => void;
     const unmountPending = new Promise<Partial<TokenInsert>>((resolve) => {

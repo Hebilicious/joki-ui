@@ -219,8 +219,8 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
 
   const isDisposed = () => actor.getSnapshot().matches("disposed");
   const isComposing = () => actor.getSnapshot().matches({ active: { interaction: "composing" } });
-  const trackedPendingToken = (handle: symbol) =>
-    actor.getSnapshot().context.pendingTokens.find((entry) => entry.handle === handle)?.token;
+  const trackedPendingTokens = (handle: symbol) =>
+    actor.getSnapshot().context.pendingTokens.find((entry) => entry.handle === handle)?.tokens;
   const armedTokenId = () => actor.getSnapshot().context.armedTokenId;
   const draggedRange = () => actor.getSnapshot().context.draggedRange;
 
@@ -375,40 +375,44 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     pending.then(
       (patch) => {
         if (isDisposed()) return;
-        const target = trackedPendingToken(handle);
-        if (target === undefined) return;
+        const targets = trackedPendingTokens(handle);
+        if (targets === undefined) return;
         actor.send({ type: "PENDING_DONE", handle });
         const nextPatch: Partial<Omit<Token, "id">> = patch ? { ...patch, status: patch.status } : { status: undefined };
-        settlePendingToken(target, nextPatch);
+        settlePendingToken(targets, nextPatch);
       },
       () => {
         if (isDisposed()) return;
-        const target = trackedPendingToken(handle);
-        if (target === undefined) return;
+        const targets = trackedPendingTokens(handle);
+        if (targets === undefined) return;
         actor.send({ type: "PENDING_DONE", handle });
-        failPendingToken(target);
+        failPendingToken(targets);
       },
     );
     return true;
   }
 
-  function settlePendingToken(target: Token, patch: Partial<Omit<Token, "id">>): boolean {
+  function settlePendingToken(targets: readonly Token[], patch: Partial<Omit<Token, "id">>): boolean {
+    const matches = (segment: string | Token): segment is Token => isToken(segment) && targets.includes(segment);
     const rewrite = (list: TokenInputValue): TokenInputValue =>
-      list.map((segment) => (segment === target ? { ...segment, ...patch } : segment));
+      list.map((segment) => (matches(segment) ? { ...segment, ...patch } : segment));
     history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
-    if (!committed.includes(target)) return false;
+    const live = committed.find(matches);
+    if (live === undefined) return false;
     const changed = commit(rewrite(committed), { reason: "imperative", record: false });
-    if (target.status === "pending" && !patch.status) {
-      say(`${patch.label ?? target.label} ready`);
+    if (live.status === "pending" && !patch.status) {
+      say(`${patch.label ?? live.label} ready`);
     }
     return changed;
   }
 
-  function failPendingToken(target: Token): boolean {
-    const filterOut = (list: TokenInputValue): TokenInputValue => list.filter((segment) => segment !== target);
+  function failPendingToken(targets: readonly Token[]): boolean {
+    const matches = (segment: string | Token): segment is Token => isToken(segment) && targets.includes(segment);
+    const filterOut = (list: TokenInputValue): TokenInputValue => list.filter((segment) => !matches(segment));
     history.map((entry) => ({ ...entry, value: filterOut(entry.value) }));
-    if (!committed.includes(target)) return false;
-    say(`Couldn't add ${target.label}`);
+    const live = committed.find(matches);
+    if (live === undefined) return false;
+    say(`Couldn't add ${live.label}`);
     return commit(filterOut(committed), { reason: "imperative", record: false });
   }
 
@@ -424,18 +428,25 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
         }
         return updated;
       });
-    history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
     const before = tokensOf(committed).find((candidate) => candidate.id === tokenId);
-    const nextCommitted = before !== undefined ? rewrite(committed) : undefined;
+    if (before === undefined) {
+      history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
+      for (const [from, to] of replacements) {
+        actor.send({ type: "PENDING_REPLACE", from, to });
+      }
+      return false;
+    }
+    const nextCommitted = rewrite(committed);
+    const changed = commit(nextCommitted, { reason: "imperative", record: false });
+    if (!changed) return false;
+    history.map((entry) => ({ ...entry, value: rewrite(entry.value) }));
     for (const [from, to] of replacements) {
       actor.send({ type: "PENDING_REPLACE", from, to });
     }
-    if (before === undefined || nextCommitted === undefined) return false;
-    const changed = commit(nextCommitted, { reason: "imperative", record: false });
     if (before.status === "pending" && !patch.status) {
       say(`${patch.label ?? before.label} ready`);
     }
-    return changed;
+    return true;
   }
 
   function removeTokenInternal(

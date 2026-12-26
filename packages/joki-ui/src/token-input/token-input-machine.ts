@@ -15,7 +15,7 @@ export interface TokenInputMachineInput {
 
 export interface PendingTokenEntry {
   readonly handle: symbol;
-  readonly token: Token;
+  readonly tokens: readonly Token[];
 }
 
 export interface TokenInputMachineContext {
@@ -94,14 +94,16 @@ export const tokenInputMachine = setup({
           },
         }),
         PENDING_START: ({ context, event }) => ({
-          context: { ...context, pendingTokens: [...context.pendingTokens, { handle: event.handle, token: event.token }] },
+          context: { ...context, pendingTokens: [...context.pendingTokens, { handle: event.handle, tokens: [event.token] }] },
         }),
         PENDING_REPLACE: ({ context, event }) => ({
           context: {
             ...context,
             pendingTokens: context.pendingTokens.flatMap((entry) => {
-              if (entry.token !== event.from) return [entry];
-              return event.to.status === "pending" ? [{ handle: entry.handle, token: event.to }] : [];
+              if (!entry.tokens.includes(event.from)) return [entry];
+              return event.to.status === "pending"
+                ? [{ handle: entry.handle, tokens: [...entry.tokens, event.to] }]
+                : [];
             }),
           },
         }),
