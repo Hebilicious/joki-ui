@@ -83,18 +83,6 @@ export const defaultAxes: Record<
   oklch: { x: "chroma", y: "lightness", slider: "hue" },
 };
 
-export function spaceOf(space: string | undefined): ColorPickerSpace {
-  switch (space) {
-    case "hsv":
-    case "hsl":
-    case "srgb":
-    case "oklch":
-      return space;
-    default:
-      return "hsv";
-  }
-}
-
 export function channelOf(space: ColorPickerSpace, channel: ColorChannel | undefined): Channel {
   const table = CHANNELS[space];
   const fallback = defaultAxes[space].slider;
@@ -102,10 +90,6 @@ export function channelOf(space: ColorPickerSpace, channel: ColorChannel | undef
   const name = spec !== undefined && channel !== undefined ? channel : fallback;
   const resolved = spec ?? table[fallback] ?? ALPHA_SPEC;
   return { name, label: LABELS[name], ...resolved };
-}
-
-export function black(space: ColorPickerSpace): Color {
-  return convertColor({ space: "srgb", coords: [0, 0, 0], alpha: 1 }, space);
 }
 
 export function inSpace(color: Color, space: ColorPickerSpace): Color {

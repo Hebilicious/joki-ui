@@ -107,38 +107,30 @@ const ANALOGOUS_CHANNELS: Record<
   oklch: ["lightness", "colorfulness", "hue"],
 };
 
-function hasChromaticityPair(space: ColorSpace): boolean {
-  return space === "lab" || space === "lch" || space === "oklab" || space === "oklch";
-}
-
 function convertForMix(color: Color, space: ColorSpace): Color {
   const converted = convertColor(color, space);
-  if (color.space === space) return converted;
-  const sourceCategories = ANALOGOUS_CHANNELS[color.space];
-  const targetCategories = ANALOGOUS_CHANNELS[space];
-  const missing = new Set<AnalogousCategory>();
-  for (let i = 0; i < 3; i++) {
-    const category = sourceCategories[i];
-    if (color.coords[i] === null && category != null) {
-      missing.add(category);
-    }
-  }
+  if (color.space === space || !color.coords.includes(null)) return converted;
+  const from = ANALOGOUS_CHANNELS[color.space];
+  const to = ANALOGOUS_CHANNELS[space];
   const missingChromaPair =
-    hasChromaticityPair(color.space) &&
-    hasChromaticityPair(space) &&
+    from[0] === "lightness" &&
+    to[0] === "lightness" &&
     color.coords[1] === null &&
     color.coords[2] === null;
-  if (missing.size === 0 && !missingChromaPair) return converted;
-  const coords: Color["coords"] = [
-    targetCategories[0] !== null && missing.has(targetCategories[0]) ? null : converted.coords[0],
-    missingChromaPair || (targetCategories[1] !== null && missing.has(targetCategories[1]))
-      ? null
-      : converted.coords[1],
-    missingChromaPair || (targetCategories[2] !== null && missing.has(targetCategories[2]))
-      ? null
-      : converted.coords[2],
-  ];
-  return { space: converted.space, coords, alpha: converted.alpha };
+  const isMissing = (category: AnalogousCategory | null): boolean =>
+    category !== null &&
+    ((color.coords[0] === null && from[0] === category) ||
+      (color.coords[1] === null && from[1] === category) ||
+      (color.coords[2] === null && from[2] === category));
+  return {
+    space: converted.space,
+    coords: [
+      isMissing(to[0]) ? null : converted.coords[0],
+      missingChromaPair || isMissing(to[1]) ? null : converted.coords[1],
+      missingChromaPair || isMissing(to[2]) ? null : converted.coords[2],
+    ],
+    alpha: converted.alpha,
+  };
 }
 
 /** Mixes `amount` (`0..1`) of `second` into `first` with CSS `color-mix()` semantics (Oklab by default). */

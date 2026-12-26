@@ -17,7 +17,6 @@ import {
 } from "../../src/index.js";
 import {
   areaGradient,
-  black,
   channelGradient,
   channelOf,
   channelText,
@@ -28,7 +27,6 @@ import {
   readChannel,
   shown,
   snapChannelValue,
-  spaceOf,
   withChannel,
 } from "../../src/color-picker/color-picker-channels.js";
 
@@ -460,9 +458,7 @@ describe("mixing", () => {
 });
 
 describe("color-picker channels", () => {
-  test("resolves spaces, channel specs, default axes, and space conversions", () => {
-    expect(spaceOf("oklch")).toBe("oklch");
-    expect(spaceOf("unknown")).toBe("hsv");
+  test("resolves channel specs, default axes, and space conversions", () => {
     expect(defaultAxes.srgb).toEqual({ x: "red", y: "green", slider: "blue" });
 
     expect(channelOf("oklch", "chroma")).toMatchObject({
@@ -474,8 +470,6 @@ describe("color-picker channels", () => {
       unit: "",
     });
     expect(channelOf("srgb", "chroma").name).toBe("blue");
-
-    expect(formatColor(black("hsv"), "hex")).toBe("#000000");
 
     const p3Red = color("color(display-p3 1 0 0)");
     expect(isInGamut(inSpace(p3Red, "srgb"), "srgb")).toBe(true);
