@@ -31,59 +31,27 @@ function isSecondaryPointer(event: PointerEvent): boolean {
   return !event.isPrimary && event.pointerType !== "mouse" && event.pointerType !== "";
 }
 
-function onScrollbar(
-  point: { readonly x: number; readonly y: number },
-  box: {
-    readonly width: number;
-    readonly height: number;
-    readonly clientLeft: number;
-    readonly clientTop: number;
-    readonly clientWidth: number;
-    readonly clientHeight: number;
-    readonly borders: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
-  },
-): boolean {
-  const { x, y } = point;
-  const { borders } = box;
-  const inBorders =
-    x >= borders.left &&
-    x < box.width - borders.right &&
-    y >= borders.top &&
-    y < box.height - borders.bottom;
-  const inPadding =
-    x >= box.clientLeft &&
-    x < box.clientLeft + box.clientWidth &&
-    y >= box.clientTop &&
-    y < box.clientTop + box.clientHeight;
-  return inBorders && !inPadding;
-}
-
 function pressedScrollbar(event: PointerEvent, target: Node): boolean {
   if (!(target instanceof Element)) return false;
-  const doc = target.ownerDocument;
-  if (target === doc.documentElement) {
+  if (target === target.ownerDocument.documentElement) {
     return event.clientX >= target.clientWidth || event.clientY >= target.clientHeight;
   }
   if (target.clientWidth === 0 && target.clientHeight === 0) return false;
   const rect = target.getBoundingClientRect();
   const style = getComputedStyle(target);
-  return onScrollbar(
-    { x: event.clientX - rect.left, y: event.clientY - rect.top },
-    {
-      width: rect.width,
-      height: rect.height,
-      clientLeft: target.clientLeft,
-      clientTop: target.clientTop,
-      clientWidth: target.clientWidth,
-      clientHeight: target.clientHeight,
-      borders: {
-        top: Number.parseFloat(style.borderTopWidth) || 0,
-        right: Number.parseFloat(style.borderRightWidth) || 0,
-        bottom: Number.parseFloat(style.borderBottomWidth) || 0,
-        left: Number.parseFloat(style.borderLeftWidth) || 0,
-      },
-    },
-  );
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  const inBorders =
+    x >= (Number.parseFloat(style.borderLeftWidth) || 0) &&
+    x < rect.width - (Number.parseFloat(style.borderRightWidth) || 0) &&
+    y >= (Number.parseFloat(style.borderTopWidth) || 0) &&
+    y < rect.height - (Number.parseFloat(style.borderBottomWidth) || 0);
+  const inPadding =
+    x >= target.clientLeft &&
+    x < target.clientLeft + target.clientWidth &&
+    y >= target.clientTop &&
+    y < target.clientTop + target.clientHeight;
+  return inBorders && !inPadding;
 }
 
 export function swallowNextClick(doc: Document, untilRelease = false, pointerId?: number): void {

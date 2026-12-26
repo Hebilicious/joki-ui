@@ -101,8 +101,8 @@ onBeforeUnmount(() => {
   unregister = undefined;
 });
 
-const collapsed = computed(() => resizable.panelCollapsed(panelId.value));
-const collapsedZero = computed(() => resizable.panelCollapsedZero(panelId.value));
+const collapseState = computed(() => resizable.panelCollapseState(panelId.value));
+const collapsed = computed(() => collapseState.value !== "expanded");
 
 const bindings = computed(() => {
   const sized = props.defaultSize !== undefined;
@@ -112,7 +112,7 @@ const bindings = computed(() => {
       id: panelId.value,
       "data-orientation": resizable.orientation(),
       "data-state": collapsed.value ? "collapsed" : "expanded",
-      inert: collapsedZero.value || undefined,
+      inert: collapseState.value === "collapsed-zero" || undefined,
       style: {
         flex: `${sized ? 0 : 1} 1 var(--joki-resizable-panel-size, ${basis})`,
         minWidth: "0",

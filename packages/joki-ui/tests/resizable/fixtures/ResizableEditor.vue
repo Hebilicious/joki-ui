@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import {
   JokiResizable,
   JokiResizableHandle,
@@ -28,11 +27,8 @@ const props = withDefaults(
     readonly nested?: boolean;
     readonly showExtraPanel?: boolean;
     readonly fieldsetDisabled?: boolean;
-    readonly sidebarMinSize?: ResizableSize;
     readonly previewMinSize?: ResizableSize;
     readonly width?: string;
-    readonly height?: string;
-    readonly customHandleAs?: string;
   }>(),
   {
     modelValue: undefined,
@@ -49,11 +45,8 @@ const props = withDefaults(
     nested: true,
     showExtraPanel: false,
     fieldsetDisabled: false,
-    sidebarMinSize: 15,
     previewMinSize: "120px",
     width: "800px",
-    height: "300px",
-    customHandleAs: "div",
   },
 );
 
@@ -65,19 +58,12 @@ const emit = defineEmits<{
   handleDraggingChange: [dragging: boolean];
   sidebarCollapse: [size: number];
   sidebarExpand: [size: number];
-  handleKeydown: [key: string];
 }>();
-
-const rootRef = ref<InstanceType<typeof JokiResizable> | null>(null);
 
 function handleLayoutChange(layout: number[], details: ResizableLayoutChangeDetails): void {
   if (props.cancelChanges) details.cancel();
   emit("layoutChange", layout, details);
 }
-
-defineExpose({
-  api: () => rootRef.value,
-});
 </script>
 
 <template>
@@ -85,9 +71,8 @@ defineExpose({
     <button type="button">Before</button>
     <fieldset :disabled="props.fieldsetDisabled" style="border: 0; padding: 0; margin: 0">
       <JokiResizable
-        ref="rootRef"
         class="editor-group"
-        :style="{ width: props.width, height: props.height }"
+        :style="{ width: props.width, height: '300px' }"
         :model-value="props.modelValue"
         :default-layout="props.defaultLayout"
         :orientation="props.orientation"
@@ -106,7 +91,7 @@ defineExpose({
           id="sidebar"
           aria-label="Sidebar"
           :default-size="25"
-          :min-size="props.sidebarMinSize"
+          :min-size="15"
           :max-size="40"
           collapsible
           @collapse="emit('sidebarCollapse', $event)"
@@ -115,12 +100,10 @@ defineExpose({
           <button type="button">Sidebar action</button>
         </JokiResizablePanel>
         <JokiResizableHandle
-          :as="props.customHandleAs"
           aria-label="Resize sidebar"
           :disabled="props.lockedHandle"
           style="width: 3px; height: 100%"
           @dragging-change="emit('handleDraggingChange', $event)"
-          @keydown="(e: KeyboardEvent) => emit('handleKeydown', e.key)"
         />
         <JokiResizablePanel id="main" aria-label="Main" :min-size="30">
           <JokiResizable

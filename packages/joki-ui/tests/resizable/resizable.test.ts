@@ -10,6 +10,7 @@ import {
   resizableStorageKey,
   type ResizableLayoutChangeDetails,
   type ResizableLayoutCommitDetails,
+  type ResizableSize,
   type ResizableStorage,
 } from "../../src/index.js";
 import { checkPattern, checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -35,6 +36,42 @@ function sizeOf(el: Element, axis: "width" | "height" = "width"): number {
   return el.getBoundingClientRect()[axis];
 }
 
+function memoryStorage() {
+  const backing = new Map<string, string>();
+  const storage: ResizableStorage = {
+    getItem: (key) => backing.get(key) ?? null,
+    setItem: (key, value) => {
+      backing.set(key, value);
+    },
+  };
+  return { backing, storage };
+}
+
+function pointerEvent(
+  type: string,
+  options: {
+    readonly pointerId?: number;
+    readonly pointerType?: "mouse" | "touch";
+    readonly button?: number;
+    readonly buttons?: number;
+    readonly isPrimary?: boolean;
+    readonly clientX?: number;
+    readonly clientY?: number;
+  } = {},
+): PointerEvent {
+  return new PointerEvent(type, {
+    pointerId: options.pointerId ?? 1,
+    pointerType: options.pointerType ?? "mouse",
+    button: options.button ?? 0,
+    buttons: options.buttons ?? 0,
+    isPrimary: options.isPrimary ?? true,
+    clientX: options.clientX ?? 0,
+    clientY: options.clientY ?? 0,
+    bubbles: true,
+    cancelable: true,
+  });
+}
+
 let nextPointerId = 10;
 
 async function pointerDrag(
@@ -48,7 +85,10 @@ async function pointerDrag(
     readonly target?: Element | null;
     readonly release?: boolean;
   } = {},
-): Promise<number> {
+): Promise<{
+  readonly move: (x: number, y: number) => Promise<void>;
+  readonly up: (x?: number, y?: number) => Promise<void>;
+}> {
   const {
     steps = 4,
     pointerType = "mouse",
@@ -59,59 +99,33 @@ async function pointerDrag(
   } = options;
   const dx = delta.x ?? 0;
   const dy = delta.y ?? 0;
+  const buttons = button === 0 ? 1 : button === 2 ? 2 : 4;
   const pointerId = ++nextPointerId;
   const downTarget = target ?? document.body;
 
+  const move = async (x: number, y: number) => {
+    document.dispatchEvent(pointerEvent("pointermove", { pointerId, pointerType, buttons, isPrimary, clientX: x, clientY: y }));
+    await frame();
+    await nextTick();
+  };
+
+  const up = async (x = from.x + dx, y = from.y + dy) => {
+    document.dispatchEvent(pointerEvent("pointerup", { pointerId, pointerType, button, buttons: 0, isPrimary, clientX: x, clientY: y }));
+    await nextTick();
+  };
+
   downTarget.dispatchEvent(
-    new PointerEvent("pointerdown", {
-      pointerId,
-      pointerType,
-      button,
-      buttons: button === 0 ? 1 : button === 2 ? 2 : 4,
-      isPrimary,
-      clientX: from.x,
-      clientY: from.y,
-      bubbles: true,
-      cancelable: true,
-    }),
+    pointerEvent("pointerdown", { pointerId, pointerType, button, buttons, isPrimary, clientX: from.x, clientY: from.y }),
   );
   await nextTick();
 
   for (let step = 1; step <= steps; step++) {
     const ratio = step / steps;
-    document.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerId,
-        pointerType,
-        buttons: button === 0 ? 1 : button === 2 ? 2 : 4,
-        isPrimary,
-        clientX: from.x + dx * ratio,
-        clientY: from.y + dy * ratio,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    await frame();
-    await nextTick();
+    await move(from.x + dx * ratio, from.y + dy * ratio);
   }
 
-  if (release) {
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        pointerId,
-        pointerType,
-        button,
-        buttons: 0,
-        isPrimary,
-        clientX: from.x + dx,
-        clientY: from.y + dy,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    await nextTick();
-  }
-  return pointerId;
+  if (release) await up();
+  return { move, up };
 }
 
 afterEach(() => {
@@ -483,11 +497,10 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
 
     const start = centerOf(sidebarHandle());
     const dragChanges: number[][] = [];
-    const pointerId = await pointerDrag(start, { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
+    const drag = await pointerDrag(start, { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
     const countBeforeEscape = ignoredChanges.length;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
-    await nextTick();
+    await drag.up();
     dragChanges.push(...ignoredChanges.slice(countBeforeEscape));
     expect(dragChanges).toHaveLength(1);
     expect(Math.round(dragChanges[0]![0]!)).toBe(28);
@@ -569,24 +582,14 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     beforeBtn.focus();
 
     const start = centerOf(sidebarHandle());
-    const pointerId = await pointerDrag(start, { x: Math.round(EDITOR_SPACE / 10) }, { release: false });
+    const drag = await pointerDrag(start, { x: Math.round(EDITOR_SPACE / 10) }, { release: false });
     const rootEl = document.querySelector<HTMLElement>(".editor-group")!;
     expect(rootEl.getAttribute("data-state")).toBe("dragging");
     expect(sidebarHandle().getAttribute("data-state")).toBe("dragging");
     expect(getComputedStyle(beforeBtn).cursor).toBe("ew-resize");
     expect(document.activeElement).toBe(beforeBtn);
 
-    document.dispatchEvent(
-      new PointerEvent("pointerup", {
-        pointerId,
-        pointerType: "mouse",
-        button: 0,
-        buttons: 0,
-        isPrimary: true,
-        bubbles: true,
-      }),
-    );
-    await nextTick();
+    await drag.up();
 
     expect(rootEl.getAttribute("data-state")).toBe("idle");
     expect(sidebarHandle().getAttribute("data-state")).toBe("idle");
@@ -598,90 +601,17 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     expect(getComputedStyle(beforeBtn).cursor).toBe(initialCursor);
   });
 
-  test("dragging past half a collapsible panel's minimum collapses it, dragging back opens it, and Escape restores start", async () => {
+  test("dragging collapses/reopens at half min, ignores keys mid-drag, and Escape restores without committing or saving", async () => {
     const commits: number[][] = [];
-    render(ResizableEditor, {
-      props: {
-        nested: false,
-        onLayoutCommit: (layout: number[]) => commits.push(layout),
-      },
-    });
-    await waitFor(() => expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25"));
-
-    const start = centerOf(sidebarHandle());
-    const pointerId = await pointerDrag(start, { x: -Math.round(9 * 7.94) }, { release: false });
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("16");
-
-    document.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerId,
-        pointerType: "mouse",
-        buttons: 1,
-        isPrimary: true,
-        clientX: start.x - Math.round(19 * 7.94),
-        clientY: start.y,
-        bubbles: true,
-      }),
-    );
-    await frame();
-    await nextTick();
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("0");
-
-    document.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerId,
-        pointerType: "mouse",
-        buttons: 1,
-        isPrimary: true,
-        clientX: start.x - Math.round(15 * 7.94),
-        clientY: start.y,
-        bubbles: true,
-      }),
-    );
-    await frame();
-    await nextTick();
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("15");
-
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    await nextTick();
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
-    expect(commits).toHaveLength(0);
-
-    document.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerId,
-        pointerType: "mouse",
-        buttons: 1,
-        isPrimary: true,
-        clientX: start.x + 120,
-        clientY: start.y,
-        bubbles: true,
-      }),
-    );
-    await frame();
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
-    await nextTick();
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
-    expect(commits).toHaveLength(0);
-  });
-
-  test("Escape never commits or saves even if a layoutChange listener cancels restoration, and keyboard input is ignored during drag", async () => {
-    const commits: number[][] = [];
-    const backing = new Map<string, string>();
-    const storage: ResizableStorage = {
-      getItem: (key) => backing.get(key) ?? null,
-      setItem: (key, value) => {
-        backing.set(key, value);
-      },
-    };
-    let cancelNext = false;
+    const { backing, storage } = memoryStorage();
+    let cancelRestore = false;
     render(ResizableEditor, {
       props: {
         nested: false,
         autoSaveId: "esc-guard",
         storage,
         onLayoutChange: (_layout: number[], details: ResizableLayoutChangeDetails) => {
-          if (cancelNext) details.cancel();
+          if (cancelRestore) details.cancel();
         },
         onLayoutCommit: (layout: number[]) => commits.push(layout),
       },
@@ -690,18 +620,36 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
 
     sidebarHandle().focus();
     const start = centerOf(sidebarHandle());
-    const pointerId = await pointerDrag(start, { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("35");
+    const drag = await pointerDrag(start, { x: -Math.round(9 * 7.94) }, { release: false });
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("16");
+
+    await drag.move(start.x - Math.round(19 * 7.94), start.y);
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("0");
+
+    await drag.move(start.x - Math.round(15 * 7.94), start.y);
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("15");
 
     sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     await nextTick();
-    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("35");
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("15");
 
-    cancelNext = true;
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
     await nextTick();
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
+    expect(commits).toHaveLength(0);
+
+    await drag.move(start.x + 120, start.y);
+    await drag.up();
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
+    expect(commits).toHaveLength(0);
+    expect(backing.size).toBe(0);
+
+    const drag2 = await pointerDrag(centerOf(sidebarHandle()), { x: Math.round(EDITOR_SPACE * 0.1) }, { release: false });
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("35");
+    cancelRestore = true;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await drag2.up();
     expect(commits).toHaveLength(0);
     expect(backing.size).toBe(0);
   });
@@ -722,15 +670,7 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("40");
 
     const point = centerOf(sidebarHandle());
-    document.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerType: "mouse",
-        buttons: 0,
-        clientX: point.x,
-        clientY: point.y,
-        bubbles: true,
-      }),
-    );
+    document.dispatchEvent(pointerEvent("pointermove", { buttons: 0, clientX: point.x, clientY: point.y }));
     await frame();
     await nextTick();
     expect(sidebarHandle().getAttribute("data-state")).toBe("hovering");
@@ -769,20 +709,8 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     main.append(edgeButton);
 
     const b2 = sidebarHandle().getBoundingClientRect();
-    edgeButton.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        pointerId: 50,
-        pointerType: "mouse",
-        button: 0,
-        buttons: 1,
-        isPrimary: true,
-        clientX: b2.right + 2,
-        clientY: b2.top + 40,
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 50, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
+    edgeButton.dispatchEvent(pointerEvent("pointerdown", { pointerId: 50, buttons: 1, clientX: b2.right + 2, clientY: b2.top + 40 }));
+    document.dispatchEvent(pointerEvent("pointerup", { pointerId: 50 }));
     edgeButton.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(clicked).toBe(0);
     edgeButton.remove();
@@ -805,8 +733,7 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     scroller.innerHTML = '<div style="height:600px">Scrollable</div>';
     main.append(scroller);
     const scrollerRect = scroller.getBoundingClientRect();
-    const scrollbarWidth = scroller.offsetWidth - scroller.clientWidth;
-    if (scrollbarWidth > 0) {
+    if (scroller.offsetWidth - scroller.clientWidth > 0) {
       await pointerDrag(
         { x: scrollerRect.right - 2, y: scrollerRect.top + 30 },
         { x: 40 },
@@ -820,10 +747,9 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     iframe.title = "Preview frame";
     iframe.style.cssText = "width:100%;height:100%;border:0";
     panelByLabel("Code").append(iframe);
-    const pointerId = await pointerDrag(centerOf(sidebarHandle()), { x: 20 }, { release: false });
+    const iframeDrag = await pointerDrag(centerOf(sidebarHandle()), { x: 20 }, { release: false });
     expect(getComputedStyle(iframe).pointerEvents).toBe("none");
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
-    await nextTick();
+    await iframeDrag.up();
     expect(getComputedStyle(iframe).pointerEvents).not.toBe("none");
   });
 
@@ -837,10 +763,9 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     const codeBefore = sizeOf(panelByLabel("Code"), "height");
 
     const start = { x: outer.left + outer.width / 2, y: inner.top + inner.height / 2 };
-    const pointerId = await pointerDrag(start, { x: 30, y: 30 }, { release: false, target: sidebarHandle() });
+    const drag = await pointerDrag(start, { x: 30, y: 30 }, { release: false, target: sidebarHandle() });
     expect(getComputedStyle(document.body).cursor).toBe("move");
-    document.dispatchEvent(new PointerEvent("pointerup", { pointerId, pointerType: "mouse", button: 0, isPrimary: true, bubbles: true }));
-    await nextTick();
+    await drag.up();
 
     expect(Math.abs(sizeOf(panelByLabel("Sidebar")) - (sidebarBefore + 30))).toBeLessThan(2);
     expect(Math.abs(sizeOf(panelByLabel("Code"), "height") - (codeBefore + 30))).toBeLessThan(2);
@@ -851,10 +776,8 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     await waitFor(() => expect(terminalHandle().getAttribute("aria-valuenow")).toBe("70"));
 
     const box = terminalHandle().getBoundingClientRect();
-    const x = box.left + box.width / 2;
-    const y = box.bottom + 9;
-    const pointerId = await pointerDrag(
-      { x, y },
+    const drag = await pointerDrag(
+      { x: box.left + box.width / 2, y: box.bottom + 9 },
       { y: -60 },
       { pointerType: "touch", target: panelByLabel("Terminal"), release: false },
     );
@@ -863,11 +786,7 @@ describe("JokiResizable: pointer, hit areas, crossing handles, and touch", () =>
     document.dispatchEvent(touchMove);
     expect(touchMove.defaultPrevented).toBe(true);
 
-    document.dispatchEvent(
-      new PointerEvent("pointerup", { pointerId, pointerType: "touch", button: 0, isPrimary: true, bubbles: true }),
-    );
-    await nextTick();
-
+    await drag.up();
     expect(Number(terminalHandle().getAttribute("aria-valuenow"))).toBeLessThan(55);
   });
 });
@@ -911,13 +830,7 @@ describe("JokiResizable: controller, storage, dynamic panels, ResizeObserver, cu
   });
 
   test("autoSaveId persists committed layouts under resizableStorageKey and restores on initial mount", async () => {
-    const backing = new Map<string, string>();
-    const storage: ResizableStorage = {
-      getItem: (key) => backing.get(key) ?? null,
-      setItem: (key, value) => {
-        backing.set(key, value);
-      },
-    };
+    const { backing, storage } = memoryStorage();
 
     const first = render(ResizableEditor, {
       props: { nested: false, autoSaveId: "workspace", storage },
@@ -958,54 +871,36 @@ describe("JokiResizable: controller, storage, dynamic panels, ResizeObserver, cu
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("25");
   });
 
-  test("ResizeObserver keeps pixel/rem minSize as container shrinks and keeps shares as container grows", async () => {
+  test.each<readonly [string, ResizableSize, () => number]>([
+    ["px", "120px", () => 120],
+    ["rem", "7.5rem", () => 7.5 * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)],
+  ])("ResizeObserver enforces %s minSize as container shrinks and keeps shares as it grows", async (_unit, minSize, expectedPx) => {
     const reasons: string[] = [];
     const width = shallowRef("800px");
     render(
       withProps(ResizableEditor, () => ({
         nested: false,
+        previewMinSize: minSize,
         width: width.value,
         onLayoutChange: (_layout: number[], details: ResizableLayoutChangeDetails) => reasons.push(details.reason),
       })),
     );
     await waitFor(() => expect(previewHandle().getAttribute("aria-valuenow")).toBe("50"));
 
+    const expected = expectedPx();
     previewHandle().focus();
     await userEvent.keyboard("{End}");
-    expect(Math.abs(sizeOf(panelByLabel("Preview")) - 120)).toBeLessThan(2);
+    expect(Math.abs(sizeOf(panelByLabel("Preview")) - expected)).toBeLessThan(2);
 
     width.value = "600px";
     await nextTick();
     await waitFor(() => expect(reasons.at(-1)).toBe("resize"));
-    expect(Math.abs(sizeOf(panelByLabel("Preview")) - 120)).toBeLessThan(2);
+    expect(Math.abs(sizeOf(panelByLabel("Preview")) - expected)).toBeLessThan(2);
 
     const shareAt600 = sizeOf(panelByLabel("Sidebar")) / (600 - 6);
     width.value = "1000px";
     await nextTick();
     await waitFor(() => expect(Math.abs(sizeOf(panelByLabel("Sidebar")) - (1000 - 6) * shareAt600)).toBeLessThan(2));
-  });
-
-  test("ResizeObserver enforces rem minSize as container shrinks", async () => {
-    const width = shallowRef("800px");
-    render(
-      withProps(ResizableEditor, () => ({
-        nested: false,
-        previewMinSize: "7.5rem",
-        width: width.value,
-      })),
-    );
-    await waitFor(() => expect(previewHandle().getAttribute("aria-valuenow")).toBe("50"));
-
-    const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const expectedMinPx = 7.5 * remPx;
-
-    previewHandle().focus();
-    await userEvent.keyboard("{End}");
-    expect(Math.abs(sizeOf(panelByLabel("Preview")) - expectedMinPx)).toBeLessThan(2);
-
-    width.value = "500px";
-    await nextTick();
-    await waitFor(() => expect(Math.abs(sizeOf(panelByLabel("Preview")) - expectedMinPx)).toBeLessThan(2));
   });
 
   test("custom as element keeps separator role/keys, slot state updates, and drag/keys skip unaffected panels across panel counts", async () => {

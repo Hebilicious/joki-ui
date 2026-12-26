@@ -23,6 +23,7 @@ import {
   type ResizableLayoutChangeReason,
   type ResizableLayoutCommitDetails,
   type ResizableOrientation,
+  type ResizablePanelCollapseState,
   type ResizablePanelEntry,
 } from "./resizable-context.js";
 import { createResizableDom } from "./resizable-dom.js";
@@ -313,8 +314,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   const expandedSizes = new Map<string, number>();
   const initializedPanels = new Set<string>();
   const panelSizeRefs = new Map<string, ShallowRef<number>>();
-  const panelCollapsedRefs = new Map<string, ShallowRef<boolean>>();
-  const panelCollapsedZeroRefs = new Map<string, ShallowRef<boolean>>();
+  const panelCollapseRefs = new Map<string, ShallowRef<ResizablePanelCollapseState>>();
   const handleValueRefs = new Map<string, ShallowRef<HandleValue | null>>();
   const handleDraggingRefs = new Map<string, ShallowRef<boolean>>();
   const handleHoveringRefs = new Map<string, ShallowRef<boolean>>();
@@ -425,24 +425,24 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
       if (size === undefined) continue;
       const panel = constraints[index];
       const collapsed = panel !== undefined && isCollapsed(panel, size);
-      const collapsedZero = collapsed && sameSize(size, 0);
+      const nextCollapseState: ResizablePanelCollapseState = !collapsed
+        ? "expanded"
+        : sameSize(size, 0)
+          ? "collapsed-zero"
+          : "collapsed";
 
       const entry = dom.panelEntries.get(id);
       const sizeRef = ensureRef(panelSizeRefs, id, size);
-      const collapsedRef = ensureRef(panelCollapsedRefs, id, collapsed);
-      const collapsedZeroRef = ensureRef(panelCollapsedZeroRefs, id, collapsedZero);
+      const collapseRef = ensureRef<ResizablePanelCollapseState>(panelCollapseRefs, id, nextCollapseState);
       const wasInitialized = initializedPanels.has(id);
-      const wasCollapsed = collapsedRef.value;
+      const wasCollapsed = collapseRef.value !== "expanded";
 
       if (!wasInitialized || !sameSize(sizeRef.value, size)) {
         sizeRef.value = size;
         entry?.syncDom(size);
       }
-      if (collapsedRef.value !== collapsed) {
-        collapsedRef.value = collapsed;
-      }
-      if (collapsedZeroRef.value !== collapsedZero) {
-        collapsedZeroRef.value = collapsedZero;
+      if (collapseRef.value !== nextCollapseState) {
+        collapseRef.value = nextCollapseState;
       }
       if (emitCollapseEvents && wasInitialized && wasCollapsed !== collapsed) {
         if (collapsed) entry?.onCollapse(size);
@@ -866,8 +866,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     registerPanel: (entry: ResizablePanelEntry) => dom.registerPanel(entry),
     notifyPanelSizesChange: () => dom.schedule(),
     panelSize: (key) => ensureRef(panelSizeRefs, key, 0).value,
-    panelCollapsed: (key) => ensureRef(panelCollapsedRefs, key, false).value,
-    panelCollapsedZero: (key) => ensureRef(panelCollapsedZeroRefs, key, false).value,
+    panelCollapseState: (key) => ensureRef<ResizablePanelCollapseState>(panelCollapseRefs, key, "expanded").value,
     registerHandle: (entry: ResizableHandleEntry) => dom.registerHandleEntry(entry),
     notifyHandleDisabledChange: (key) => {
       syncOutputs(false);

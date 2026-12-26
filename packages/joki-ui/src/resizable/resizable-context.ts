@@ -84,6 +84,8 @@ export interface ResizableHandleEntry {
   readonly onDraggingChange: (dragging: boolean) => void;
 }
 
+export type ResizablePanelCollapseState = "expanded" | "collapsed" | "collapsed-zero";
+
 export interface ResizableFamily extends ResizablePublicApi {
   readonly orientation: () => ResizableOrientation;
   readonly disabled: () => boolean;
@@ -93,8 +95,7 @@ export interface ResizableFamily extends ResizablePublicApi {
   readonly registerPanel: (entry: ResizablePanelEntry) => () => void;
   readonly notifyPanelSizesChange: () => void;
   readonly panelSize: (key: string) => number;
-  readonly panelCollapsed: (key: string) => boolean;
-  readonly panelCollapsedZero: (key: string) => boolean;
+  readonly panelCollapseState: (key: string) => ResizablePanelCollapseState;
   readonly registerHandle: (entry: ResizableHandleEntry) => () => void;
   readonly notifyHandleDisabledChange: (key: string) => void;
   readonly handleValue: (key: string) => HandleValue | null;

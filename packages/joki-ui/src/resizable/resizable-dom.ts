@@ -29,7 +29,6 @@ interface PointerSample {
 }
 
 interface BindDragOptions {
-  readonly cancelOnEscape?: boolean;
   readonly onMove: (sample: PointerSample) => void;
   readonly onEnd: (event: PointerEvent, canceled: boolean) => void;
 }
@@ -101,9 +100,7 @@ function bindDrag(el: HTMLElement, down: PointerEvent, options: BindDragOptions)
   doc.addEventListener("pointermove", onMove);
   doc.addEventListener("pointerup", onUp);
   doc.addEventListener("pointercancel", onCancel);
-  if (options.cancelOnEscape) {
-    doc.addEventListener("keydown", onEscape, true);
-  }
+  doc.addEventListener("keydown", onEscape, true);
 
   function stop(): void {
     if (frame !== 0) view.cancelAnimationFrame(frame);
@@ -165,9 +162,11 @@ export function createResizableDom(group: ResizableDomGroup) {
   let scheduled = false;
   let destroyed = false;
 
-  function connectedPanels(): { readonly entry: ResizablePanelEntry; readonly el: HTMLElement }[] {
-    const list: { readonly entry: ResizablePanelEntry; readonly el: HTMLElement }[] = [];
-    for (const entry of panelEntries.values()) {
+  function connected<Entry extends { readonly el: () => HTMLElement | null }>(
+    entries: Map<string, Entry>,
+  ): { readonly entry: Entry; readonly el: HTMLElement }[] {
+    const list: { readonly entry: Entry; readonly el: HTMLElement }[] = [];
+    for (const entry of entries.values()) {
       const el = entry.el();
       if (el !== null && el.isConnected) list.push({ entry, el });
     }
@@ -175,17 +174,7 @@ export function createResizableDom(group: ResizableDomGroup) {
     return list;
   }
 
-  function connectedHandles(): { readonly entry: ResizableHandleEntry; readonly el: HTMLElement }[] {
-    const list: { readonly entry: ResizableHandleEntry; readonly el: HTMLElement }[] = [];
-    for (const entry of handleEntries.values()) {
-      const el = entry.el();
-      if (el !== null && el.isConnected) list.push({ entry, el });
-    }
-    list.sort((a, b) => compareDocumentOrder(a.el, b.el));
-    return list;
-  }
-
-  function spaceOf(panels: readonly { readonly el: HTMLElement }[] = connectedPanels()): number {
+  function spaceOf(panels: readonly { readonly el: HTMLElement }[] = connected(panelEntries)): number {
     const axis = group.vertical() ? "height" : "width";
     let total = 0;
     for (const { el } of panels) {
@@ -202,7 +191,7 @@ export function createResizableDom(group: ResizableDomGroup) {
 
   function reconcile(): void {
     if (destroyed) return;
-    const panels = connectedPanels();
+    const panels = connected(panelEntries);
     space = spaceOf(panels);
     group.setPanels(
       panels.map(({ entry }) => entry.key),
@@ -211,7 +200,7 @@ export function createResizableDom(group: ResizableDomGroup) {
     );
     const handles: Record<string, number> = {};
     let before = -1;
-    for (const { entry, el } of connectedHandles()) {
+    for (const { entry, el } of connected(handleEntries)) {
       while (before + 1 < panels.length && isAfter(panels[before + 1]!.el, el)) {
         before += 1;
       }
@@ -267,7 +256,6 @@ export function createResizableDom(group: ResizableDomGroup) {
     const vertical = group.vertical();
     const origin = vertical ? event.clientY : event.clientX;
     const stop = bindDrag(el, event, {
-      cancelOnEscape: true,
       onMove: (sample) => {
         const moved = (vertical ? sample.y : sample.x) - origin;
         group.dragBy(((rtl && !vertical ? -moved : moved) / space) * 100, sample.event);
@@ -355,12 +343,11 @@ export function createResizableDom(group: ResizableDomGroup) {
     };
   }
 
-  function stopHandleDrag(key: string): boolean {
+  function stopHandleDrag(key: string): void {
     const stop = drags.get(key);
-    if (stop === undefined) return false;
+    if (stop === undefined) return;
     drags.delete(key);
     stop();
-    return true;
   }
 
   function stopAll(): void {
@@ -380,8 +367,6 @@ export function createResizableDom(group: ResizableDomGroup) {
   return {
     panelEntries,
     handleEntries,
-    measure,
-    reconcile,
     schedule,
     refresh,
     bindRoot,

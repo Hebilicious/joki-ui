@@ -4,7 +4,6 @@ import {
   JokiResizableHandle,
   JokiResizablePanel,
   type ResizableController,
-  type ResizableLayoutChangeDetails,
   type ResizableLayoutCommitDetails,
 } from "../../../src/index.js";
 
@@ -25,7 +24,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [layout: number[]];
-  layoutChange: [layout: number[], details: ResizableLayoutChangeDetails];
   layoutCommit: [layout: number[], details: ResizableLayoutCommitDetails];
 }>();
 </script>
@@ -42,7 +40,6 @@ const emit = defineEmits<{
       :large-step="20"
       :controller="props.controller"
       @update:model-value="emit('update:modelValue', $event)"
-      @layout-change="(layout, details) => emit('layoutChange', layout, details)"
       @layout-commit="(layout, details) => emit('layoutCommit', layout, details)"
     >
       <JokiResizablePanel
