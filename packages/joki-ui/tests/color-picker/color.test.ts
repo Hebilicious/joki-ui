@@ -22,7 +22,6 @@ import {
   channelOf,
   channelText,
   colorIn,
-  cssOf,
   defaultAxes,
   describeColor,
   inSpace,
@@ -104,10 +103,15 @@ describe("parsing", () => {
     expect(parseColor("constructor")).toBeNull();
   });
 
-  test("reads modern and legacy rgb() and hsl()", () => {
+  test("reads modern and legacy rgb() and hsl(), including multiline whitespace", () => {
     expect(color("rgb(255 0 0 / 50%)")).toEqual({ space: "srgb", coords: [1, 0, 0], alpha: 0.5 });
     expect(color("rgba(255, 0, 0, 0.5)")).toEqual({ space: "srgb", coords: [1, 0, 0], alpha: 0.5 });
     expect(color("rgb(100% 50% 0%)").coords).toEqual([1, 0.5, 0]);
+    expect(color("rgb(255\n  0\n  128 / 0.5)")).toEqual({
+      space: "srgb",
+      coords: [1, 0, 128 / 255],
+      alpha: 0.5,
+    });
     expect(color("hsl(120deg 50% 25%)")).toEqual({ space: "hsl", coords: [120, 50, 25], alpha: 1 });
     expect(color("hsla(0.5turn, 50%, 25%, 1)").coords).toEqual([180, 50, 25]);
     expect(color("hsl(200grad 50% 50%)").coords[0]).toBeCloseTo(180, 6);
@@ -145,9 +149,13 @@ describe("parsing", () => {
       "rgb(1 2)",
       "rgb(255 0 0 /)",
       "rgb(255, 0, 0,)",
+      "rgb(100%, 0, 0)",
       "hsl(10% 50% 50%)",
+      "hsl(120, 50, 25)",
+      "hsl(1e308turn 50% 50%)",
       "lab(50 1deg 0)",
       "lab(50, 10, 10)",
+      "lab(50 1.5e308% 0)",
       "oklch(0.5 0.1 1 / 1 / 1)",
       "oklch(0.5 0.1 1e999)",
       "color(unknown 1 0 0)",
@@ -162,9 +170,30 @@ describe("parsing", () => {
     expect(parseColor(`rgb(${"1".repeat(50_000)}.${"1".repeat(50_000)}x 0 0)`)).toBeNull();
   });
 
-  test("never throws and always produces finite coordinates for arbitrary strings", () => {
+  test("never throws and always produces finite coordinates for structured and arbitrary inputs", () => {
+    const token = fc.oneof(
+      fc.constantFrom("none", "0", "-0", "1e308", "-1e308", "1e999", "50%", "180deg", "0.5turn", "2rad", "1px"),
+      fc.double({ min: -1e308, max: 1e308, noNaN: true }).map((n) => `${n}`),
+      fc.double({ min: -1e308, max: 1e308, noNaN: true }).map((n) => `${n}turn`),
+      fc.double({ min: -1e308, max: 1e308, noNaN: true }).map((n) => `${n}%`),
+    );
+    const structured = fc
+      .tuple(
+        fc.constantFrom("rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"),
+        fc.constantFrom("", "srgb ", "display-p3 ", "xyz ", "unknown "),
+        token,
+        token,
+        token,
+        fc.constantFrom(" ", ", ", "\n"),
+        fc.option(token, { nil: undefined }),
+      )
+      .map(([fn, prefix, a, b, c, sep, alpha]) => {
+        const body = `${fn === "color" ? prefix : ""}${a}${sep}${b}${sep}${c}`;
+        const withAlpha = alpha === undefined ? body : sep === ", " ? `${body}, ${alpha}` : `${body} / ${alpha}`;
+        return `${fn}(${withAlpha})`;
+      });
     fc.assert(
-      fc.property(fc.string(), (input) => {
+      fc.property(fc.oneof(structured, fc.string()), (input) => {
         const parsed = parseColor(input);
         if (parsed === null) return;
         expect(ALL_SPACES).toContain(parsed.space);
@@ -175,7 +204,7 @@ describe("parsing", () => {
           if (coord !== null) expect(Number.isFinite(coord)).toBe(true);
         }
       }),
-      { numRuns: 200 },
+      { numRuns: 300 },
     );
   });
 });
@@ -350,6 +379,7 @@ describe("comparing", () => {
     expect(contrastRatio(color("white"), color("black"))).toBeCloseTo(21, 5);
     expect(contrastRatio(color("#777"), color("#fff"))).toBeCloseTo(4.48, 2);
     expect(contrastRatio(color("red"), color("red"))).toBe(1);
+    expect(contrastRatio(color("color(xyz-d65 0 2 0)"), color("black"))).toBeCloseTo(21, 5);
   });
 
   test("measures how different two colors look in Oklab", () => {
@@ -411,6 +441,13 @@ describe("mixing", () => {
     expect(
       mixColor(color("oklch(0.6 0 none)"), color("oklch(0.8 0 none)"), 0.5, { space: "oklch" }).coords[2],
     ).toBeNull();
+    expectCoords(
+      mixColor(color("color(display-p3 none 0 0)"), color("red"), 0.5, { space: "srgb" }).coords,
+      [1, 0, 0],
+    );
+    expect(
+      mixColor(color("hsl(none 50% 50%)"), color("oklch(0.5 0.2 120)"), 0.5, { space: "oklch" }).coords[2],
+    ).toBeCloseTo(120, 4);
   });
 });
 
@@ -439,7 +476,6 @@ describe("color-picker channels", () => {
     expect(colorIn("#ff0000", "srgb")).toEqual({ space: "srgb", coords: [1, 0, 0], alpha: 1 });
     expect(isInGamut(shown(p3Red, "srgb"), "srgb")).toBe(true);
     expect(shown(p3Red, false)).toBe(p3Red);
-    expect(cssOf(convertColor(color("red"), "hsv"))).toBe("hsl(0 100% 50%)");
   });
 
   test("reads, updates, formats, and snaps channel values cleanly", () => {
@@ -467,19 +503,41 @@ describe("color-picker channels", () => {
   });
 
   test("builds channel and area gradients for LTR and RTL", () => {
+    const parseGradientStops = (gradient: string, expectedDirection: string): Color[] => {
+      const prefix = `linear-gradient(${expectedDirection}, `;
+      expect(gradient.startsWith(prefix)).toBe(true);
+      expect(gradient.endsWith(")")).toBe(true);
+      const stops = gradient.slice(prefix.length, -1).split(", ");
+      return stops.map((stop) => color(stop));
+    };
+
     const hsvRed = inSpace(color("rgb(255 0 0 / 0.5)"), "hsv");
-    const hueGrad = channelGradient(hsvRed, channelOf("hsv", "hue"), "to right");
-    expect(hueGrad.startsWith("linear-gradient(to right, ")).toBe(true);
-    expect(hueGrad.split(",").length).toBe(14);
-    expect(hueGrad).not.toContain("/");
+    const hueStops = parseGradientStops(
+      channelGradient(hsvRed, channelOf("hsv", "hue"), "to right"),
+      "to right",
+    );
+    expect(hueStops.length).toBeGreaterThanOrEqual(7);
+    expect(hueStops.every((stop) => stop.alpha === 1)).toBe(true);
+    const hues = hueStops.map((stop) => Math.round(convertColor(stop, "hsl").coords[0] ?? 0));
+    expect(hues[0]).toBe(0);
+    expect(hues[hues.length - 1]).toBe(0);
+    expect(hues).toContain(120);
+    expect(hues).toContain(240);
 
-    const alphaGrad = channelGradient(hsvRed, channelOf("hsv", "alpha"), "to top");
-    expect(alphaGrad.startsWith("linear-gradient(to top, ")).toBe(true);
-    expect(alphaGrad.split(",").length).toBe(3);
-    expect(alphaGrad).toContain("/ 0)");
+    const alphaStops = parseGradientStops(
+      channelGradient(hsvRed, channelOf("hsv", "alpha"), "to top"),
+      "to top",
+    );
+    expect(alphaStops[0]?.alpha).toBe(0);
+    expect(alphaStops[alphaStops.length - 1]?.alpha).toBe(1);
 
-    const satGrad = channelGradient(hsvRed, channelOf("hsv", "saturation"), "to right");
-    expect(satGrad.split(",").length).toBe(6);
+    const satStops = parseGradientStops(
+      channelGradient(hsvRed, channelOf("hsv", "saturation"), "to right"),
+      "to right",
+    );
+    expect(satStops.every((stop) => stop.alpha === 1)).toBe(true);
+    expect(convertColor(satStops[0]!, "hsv").coords[1]).toBeCloseTo(0, 2);
+    expect(convertColor(satStops[satStops.length - 1]!, "hsv").coords[1]).toBeCloseTo(100, 2);
 
     expect(areaGradient(hsvRed, "saturation", "brightness", false)).toBe(
       "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(0 100% 50%))",

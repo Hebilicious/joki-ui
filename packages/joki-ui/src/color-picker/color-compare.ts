@@ -5,6 +5,7 @@
    ui-sdk is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
+import { clamp } from "../shared/gauge.js";
 import { convertColor, type Color } from "./color-convert.js";
 
 /** Perceptual distance (ΔEOK) between two colors in Oklab, ignoring alpha. */
@@ -15,7 +16,7 @@ export function colorDistance(first: Color, second: Color): number {
 }
 
 function relativeLuminance(color: Color): number {
-  return Math.max(0, convertColor(color, "xyz-d65").coords[1] ?? 0);
+  return clamp(convertColor(color, "xyz-d65").coords[1] ?? 0, 0, 1);
 }
 
 /** WCAG 2 contrast ratio between two colors (`1` to `21`), ignoring alpha. */

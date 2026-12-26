@@ -9,7 +9,7 @@
 import { clamp } from "../shared/gauge.js";
 import { convertColor, normalizeHue, type Color } from "./color-convert.js";
 import { formatColor } from "./color-format.js";
-import { isInGamut, toGamut, type ColorGamut } from "./color-gamut.js";
+import { toGamut, type ColorGamut } from "./color-gamut.js";
 import { parseColor } from "./color-parse.js";
 
 export type ColorPickerSpace = "hsv" | "hsl" | "srgb" | "oklch";
@@ -150,21 +150,14 @@ export function channelText(value: number, spec: ChannelSpec): string {
 }
 
 export function shown(color: Color, gamut: ColorGamut | false): Color {
-  return gamut !== false && !isInGamut(color, gamut) ? toGamut(color, gamut) : color;
-}
-
-export function cssOf(color: Color): string {
-  return formatColor(
-    color,
-    color.space === "hsv" ? "hsl" : color.space === "oklch" ? "oklch" : color.space,
-  );
+  return gamut === false ? color : toGamut(color, gamut);
 }
 
 export function channelGradient(color: Color, spec: ChannelSpec, direction: string): string {
   const count = spec.unit === "°" ? 13 : spec.index === 3 ? 2 : 5;
   const stops = Array.from({ length: count }, (_, at) => {
     const stop = withChannel(color, spec, (spec.max * at) / (count - 1));
-    return cssOf(spec.index === 3 ? stop : { space: stop.space, coords: stop.coords, alpha: 1 });
+    return formatColor(spec.index === 3 ? stop : { space: stop.space, coords: stop.coords, alpha: 1 });
   });
   return `linear-gradient(${direction}, ${stops.join(", ")})`;
 }

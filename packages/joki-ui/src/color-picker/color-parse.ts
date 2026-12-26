@@ -99,7 +99,7 @@ function angleMultiplier(suffix: string): number | undefined {
 
 const TOKEN_PATTERN = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(%|deg|grad|rad|turn)?$/;
 const HEX_PATTERN = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/;
-const CALL_PATTERN = /^([a-z]+)\((.*)\)$/;
+const CALL_PATTERN = /^([a-z]+)\((.*)\)$/s;
 const WORD_PATTERN = /^[a-z]+$/;
 
 function readChannel(text: string, channel: ChannelParser): number | null | undefined {
@@ -111,10 +111,13 @@ function readChannel(text: string, channel: ChannelParser): number | null | unde
   const suffix = match[2] ?? "";
   if (channel === "hue") {
     const scale = angleMultiplier(suffix);
-    return scale === undefined ? undefined : normalizeHue(value * scale);
+    if (scale === undefined) return undefined;
+    const degrees = value * scale;
+    return Number.isFinite(degrees) ? normalizeHue(degrees) : undefined;
   }
   if (suffix !== "" && suffix !== "%") return undefined;
   const scaled = suffix === "%" ? (value / 100) * channel.percent : value * channel.number;
+  if (!Number.isFinite(scaled)) return undefined;
   return Math.min(channel.max ?? Infinity, Math.max(channel.min ?? -Infinity, scaled));
 }
 
@@ -160,8 +163,15 @@ function parseFunction(name: string, body: string): Color | null {
   if (body.includes(",")) {
     if (definition.space !== "srgb" && definition.space !== "hsl") return null;
     const parts = body.split(",").map((part) => part.trim());
-    if (parts.length > 4 || parts.includes("none")) return null;
-    return readChannels(parts.slice(0, 3), definition.channels, parts[3], definition.space);
+    if (parts.length < 3 || parts.length > 4 || parts.includes("none")) return null;
+    const channelTexts = parts.slice(0, 3);
+    if (definition.space === "srgb") {
+      const percentCount = channelTexts.filter((part) => part.endsWith("%")).length;
+      if (percentCount !== 0 && percentCount !== 3) return null;
+    } else if (!channelTexts[1]?.endsWith("%") || !channelTexts[2]?.endsWith("%")) {
+      return null;
+    }
+    return readChannels(channelTexts, definition.channels, parts[3], definition.space);
   }
   const slashParts = body.split("/").map((part) => part.trim());
   if (slashParts.length > 2) return null;

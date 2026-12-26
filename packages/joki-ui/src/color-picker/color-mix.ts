@@ -79,6 +79,53 @@ function mixChannel(
   return alpha === 0 ? from + (to - from) * weight : premultiplied / alpha;
 }
 
+type AnalogousCategory =
+  | "red"
+  | "green"
+  | "blue"
+  | "lightness"
+  | "colorfulness"
+  | "hue"
+  | "opponent-a"
+  | "opponent-b";
+
+const ANALOGOUS_CHANNELS: Partial<
+  Record<ColorSpace, readonly [AnalogousCategory | null, AnalogousCategory | null, AnalogousCategory | null]>
+> = {
+  srgb: ["red", "green", "blue"],
+  "srgb-linear": ["red", "green", "blue"],
+  "display-p3": ["red", "green", "blue"],
+  hsl: ["hue", "colorfulness", "lightness"],
+  hsv: ["hue", "colorfulness", null],
+  hwb: ["hue", null, null],
+  lab: ["lightness", "opponent-a", "opponent-b"],
+  lch: ["lightness", "colorfulness", "hue"],
+  oklab: ["lightness", "opponent-a", "opponent-b"],
+  oklch: ["lightness", "colorfulness", "hue"],
+};
+
+function convertForMix(color: Color, space: ColorSpace): Color {
+  const converted = convertColor(color, space);
+  if (color.space === space) return converted;
+  const sourceCategories = ANALOGOUS_CHANNELS[color.space];
+  const targetCategories = ANALOGOUS_CHANNELS[space];
+  if (!sourceCategories || !targetCategories) return converted;
+  const missing = new Set<AnalogousCategory>();
+  for (let i = 0; i < 3; i++) {
+    const category = sourceCategories[i];
+    if (color.coords[i] === null && category != null) {
+      missing.add(category);
+    }
+  }
+  if (missing.size === 0) return converted;
+  const coords: Color["coords"] = [
+    targetCategories[0] !== null && missing.has(targetCategories[0]) ? null : converted.coords[0],
+    targetCategories[1] !== null && missing.has(targetCategories[1]) ? null : converted.coords[1],
+    targetCategories[2] !== null && missing.has(targetCategories[2]) ? null : converted.coords[2],
+  ];
+  return { space: converted.space, coords, alpha: converted.alpha };
+}
+
 /** Mixes `amount` (`0..1`) of `second` into `first` with CSS `color-mix()` semantics (Oklab by default). */
 export function mixColor(
   first: Color,
@@ -90,8 +137,8 @@ export function mixColor(
   const hueMethod = options.hue ?? "shorter";
   const hueIndex = hueChannelIndex(space);
   const weight = clamp(amount, 0, 1);
-  const a = convertColor(first, space);
-  const b = convertColor(second, space);
+  const a = convertForMix(first, space);
+  const b = convertForMix(second, space);
   const alpha = a.alpha + (b.alpha - a.alpha) * weight;
   return {
     space,
