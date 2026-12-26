@@ -366,6 +366,24 @@ export type {
   RatingValueChangeDetails,
   RatingValueChangeReason,
 } from "./rating/rating-context.js";
+export { default as JokiResizable } from "./resizable/JokiResizable.vue";
+export { default as JokiResizableHandle } from "./resizable/JokiResizableHandle.vue";
+export { default as JokiResizablePanel } from "./resizable/JokiResizablePanel.vue";
+export {
+  createResizableController,
+  type ResizableChangeOptions,
+  type ResizableController,
+  type ResizableHandleState,
+  type ResizableLayoutChangeDetails,
+  type ResizableLayoutChangeReason,
+  type ResizableLayoutCommitDetails,
+  type ResizableOrientation,
+  type ResizablePanelState,
+  type ResizablePublicApi,
+  type ResizableState,
+} from "./resizable/resizable-context.js";
+export type { ResizableSize } from "./resizable/resizable-layout.js";
+export { resizableStorageKey, type ResizableStorage } from "./resizable/resizable-storage.js";
 export { default as JokiScrollArea } from "./scroll-area/JokiScrollArea.vue";
 export { default as JokiScrollAreaContent } from "./scroll-area/JokiScrollAreaContent.vue";
 export { default as JokiScrollAreaCorner } from "./scroll-area/JokiScrollAreaCorner.vue";

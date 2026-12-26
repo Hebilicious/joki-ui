@@ -61,6 +61,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiRating`      | `JokiRatingItem`                                                                                                                               | WAI-ARIA radio group (or `img` when read-only)  |
+| `JokiResizable`   | `JokiResizablePanel`, `JokiResizableHandle`                                                                                                    | WAI-ARIA window splitter with collapsible panes |
 | `JokiScrollArea`  | `JokiScrollAreaViewport`, `JokiScrollAreaContent`, `JokiScrollAreaScrollbar`, `JokiScrollAreaThumb`, `JokiScrollAreaCorner`, `JokiScrollAreaScrollToEnd` | Native scroller with custom overlay scrollbars |
 | `JokiSegmentedControl` | `JokiSegmentedControlItem`, `JokiSegmentedControlIndicator`                                                                               | WAI-ARIA radio group with moving indicator      |
 | `JokiCheckbox`    | `JokiCheckboxIndicator`, `JokiCheckboxGroup`                                                                                                   | WAI-ARIA checkbox (with tri-state and parent)   |
@@ -1379,6 +1380,41 @@ Radio-group buttons with a moving `JokiSegmentedControlIndicator` that tracks th
 | `loop`         | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first                |
 
 Parts: `JokiSegmentedControlItem` (`value`, `disabled`, `as`) and `JokiSegmentedControlIndicator` (`followHover`, `as`). Indicator measurement runs after mount so server rendering performs no forced layout reads.
+
+### `JokiResizable`
+
+WAI-ARIA window-splitter split-pane group with keyboard stepping, RTL support, pointer and touch hit areas (`10px` fine / `24px` coarse), nested crossing handle drags, Escape cancellation, collapsible panes with `inert`, cascade barriers on disabled handles, `autoSaveId` layout persistence, pixel/rem `ResizeObserver` bounds, an external controller, and SSR hydration.
+
+| Prop / event / expose | Type                                                                            | Default        | Meaning                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `v-model`             | `number[]`                                                                      |                | Controlled panel sizes in percent (e.g. `[25, 75]`)                                                              |
+| `defaultLayout`       | `number[]`                                                                      |                | Initial uncontrolled layout percentages (prefer per-panel `defaultSize` for SSR)                                 |
+| `orientation`         | `"horizontal" \| "vertical"`                                                    | `"horizontal"` | Flex layout axis; handles get the perpendicular `aria-orientation`                                               |
+| `disabled`            | `boolean`                                                                       | `false`        | Disables every handle and removes them from the tab order (also follows `<fieldset disabled>`)                   |
+| `step` / `largeStep`  | `number`                                                                        | `1` / `10`     | Percent moved by arrow keys and `Shift+Arrow` keys                                                               |
+| `autoSaveId`          | `string`                                                                        |                | Saves committed layouts per panel-id tuple under `joki-resizable:<autoSaveId>` and restores on mount             |
+| `storage`             | `ResizableStorage`                                                              | `localStorage` | Custom `{ getItem, setItem }` adapter used with `autoSaveId`                                                     |
+| `controller`          | `ResizableController`                                                           |                | External controller from `createResizableController()`                                                           |
+| `as`                  | `string`                                                                        | `"div"`        | Root flex container element                                                                                      |
+| `@layout-change`      | `(layout: number[], details: ResizableLayoutChangeDetails) => void`             |                | Fires on each drag frame, step, collapse, resize, or imperative change; call `details.cancel()` to keep layout   |
+| `@layout-commit`      | `(layout: number[], details: ResizableLayoutCommitDetails) => void`             |                | Fires once when an interaction completes and the layout changed                                                  |
+| `@dragging-change`    | `(dragging: boolean) => void`                                                   |                | Fires when a pointer drag starts or ends                                                                         |
+| Exposed / controller  | `getLayout`, `setLayout`, `collapse`, `expand`, `resize`, `isCollapsed`         |                | Imperative API exposed on the root ref and via `createResizableController()`                                     |
+
+Parts:
+
+- `JokiResizablePanel` (`id`, `defaultSize`, `minSize`, `maxSize`, `collapsible`, `collapsedSize`, `as`; emits `collapse`, `expand`): sets `data-orientation`, `data-state="expanded" | "collapsed"`, `--joki-resizable-panel-size`, and `inert` when collapsed to `0`. Sizes accept percentages (`25`, `"25%"`) or absolute CSS units (`"240px"`, `"16rem"`). Default slot receives `{ orientation, size, collapsed, collapsible }`; panels that do not read `size` skip per-frame re-renders during drags.
+- `JokiResizableHandle` (`disabled`, `as`; emits `draggingChange`): renders a `role="separator"` with perpendicular `aria-orientation`, `aria-controls`, `aria-valuenow/min/max`, `aria-disabled`, client-only `tabindex="0"` once initialized, `data-state="idle" | "hovering" | "dragging"`, `data-disabled`, `data-hovering`, and `data-dragging`. Supports Arrow / `Shift+Arrow` / `Home` / `End` / `Enter`, double-click collapse toggle, and Escape drag cancellation.
+
+```vue
+<JokiResizable auto-save-id="editor">
+  <JokiResizablePanel id="sidebar" :default-size="25" :min-size="15" :max-size="40" collapsible>
+    Sidebar
+  </JokiResizablePanel>
+  <JokiResizableHandle aria-label="Resize sidebar" />
+  <JokiResizablePanel id="main" :min-size="30">Main</JokiResizablePanel>
+</JokiResizable>
+```
 
 ### `JokiSlider`
 
