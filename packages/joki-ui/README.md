@@ -34,6 +34,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCalendar`    | `JokiCalendarHeading`, `JokiCalendarPrevious`, `JokiCalendarNext`, `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarGrid`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, `JokiCalendarDay` | WAI-ARIA calendar grid (single, multiple, range) |
 | `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
 | `JokiColorPicker` | `JokiColorPickerArea`, `JokiColorPickerAreaThumb`, `JokiColorPickerAreaCanvas`, `JokiColorPickerSlider`, `JokiColorPickerSliderThumb` | Color picker with 2D channel area, gamut-aware canvas, and channel sliders |
+| `JokiDateInput`   | `JokiDateInputSegment`                                                                                                                         | Locale-ordered segmented date/date-time spinbuttons |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
@@ -338,6 +339,46 @@ Parts:
 - `JokiColorPickerSlider` (`channel`, `orientation`, `as`): 1D channel track publishing `--joki-color-slider-background`, `data-channel`, and `data-orientation`.
 - `JokiColorPickerSliderThumb` (`channel`, `orientation`, `as`): `role="slider"` publishing `--joki-color-slider-thumb-position`.
 - The root publishes `--joki-color-picker-color`, connects to an enclosing `JokiField`, and emits native `input` during drags and `change` on commit.
+
+### `JokiDateInput`
+
+Locale-ordered segmented spinbuttons (`role="group"` containing `<input type="text" role="spinbutton">` segments and
+`aria-hidden="true"` literal separators) that submit ISO dates (`YYYY-MM-DD`) or date-times (`YYYY-MM-DDTHH:mm[:ss]`)
+through a hidden `<input>`.
+
+| Prop / event      | Type                                                                       | Default      | Meaning                                                                                        |
+| ----------------- | -------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------- |
+| `v-model`         | `string \| null`                                                           |              | Controlled ISO date or date-time value (`null` while empty or partly filled)                   |
+| `defaultValue`    | `string \| null`                                                           |              | Initial value when uncontrolled, restored on form reset                                        |
+| `granularity`     | `"day" \| "hour" \| "minute" \| "second"`                                  | `"day"`      | Smallest unit shown (`"day"` for date alone, or a time unit to include time segments)          |
+| `hourCycle`       | `12 \| 24`                                                                 | locale       | Clock format when time segments are shown                                                      |
+| `min` / `max`     | `string`                                                                   |              | Earliest and latest valid ISO date or date-time (a date-only bound compares by calendar date)  |
+| `unavailable`     | `DateMatchers`                                                             |              | Disallowed dates (ISO string, `{ from, to }`, `{ weekday }`, `{ before }`, `{ after }`, or fn) |
+| `locale`          | `string`                                                                   | page `[lang]` | Locale for segment order, separators, localized unit labels, and default clock                |
+| `disabled`        | `boolean`                                                                  | `false`      | Disables all segments and the hidden input (also inherits `JokiField` and `<fieldset disabled>`) |
+| `readonly`        | `boolean`                                                                  | `false`      | Keeps segments focusable while blocking edits and validation errors                            |
+| `required`        | `boolean`                                                                  | `false`      | Blocks form submission when empty                                                              |
+| `name` / `form`   | `string`                                                                   | `JokiField`  | Name and form association for the hidden `<input>`                                             |
+| `controller`      | `DateInputController`                                                      |              | External controller from `createDateInputController()`                                         |
+| `as`              | `string`                                                                   | `"div"`      | Root element rendered for the group                                                            |
+| `@value-change`   | `(value: string \| null, details: DateInputValueChangeDetails) => void`    |              | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "restore" \| "imperative"`) |
+
+```vue
+<JokiDateInput v-model="date" name="start" min="2026-01-01" max="2026-12-31" />
+```
+
+- Without slot content, `JokiDateInput` renders every segment in the locale's order with `JokiDateInputSegment`. Pass
+  a default slot receiving `{ value, segments, disabled, readonly, required, invalid, empty }` for custom markup.
+- The root carries `data-state="empty" | "partial" | "filled"` plus `data-empty`, `data-disabled`, `data-readonly`,
+  `data-required`, and `data-invalid`. Each editable `JokiDateInputSegment` carries `data-state="empty" | "filled"`,
+  `data-type`, `aria-label`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` (`"Empty"` when
+  empty), and `aria-invalid`.
+- Typing digits fills each segment and auto-advances when complete (swallowing a trailing separator such as `/`),
+  `ArrowLeft`/`ArrowRight` move between segments (swapped in RTL), `ArrowUp`/`ArrowDown` wrap by 1,
+  `PageUp`/`PageDown` step by larger increments, `Home`/`End` jump to bounds, `Backspace` deletes or moves back,
+  pasting parses ISO or locale dates, and `Enter` finishes typing and submits the form.
+- Inside `JokiField`, clicking `JokiFieldLabel` focuses the first segment, and partial, out-of-range, required, or
+  unavailable values report native constraint validation to `JokiFieldError`.
 
 ### `JokiDrawer`
 

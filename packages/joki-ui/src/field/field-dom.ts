@@ -7,7 +7,7 @@
  * - form control discovery, labelability, activation and validity inspection
  * - first-invalid-control focus claiming on form submission
  */
-import { isFormAssociated } from "../shared/form.js";
+import { componentFlagOf, isFormAssociated } from "../shared/form.js";
 import type { ValidityKey } from "./field-context.js";
 
 const VALIDITY_KEYS: readonly ValidityKey[] = [
@@ -87,8 +87,13 @@ export function readControlsValidity(controls: readonly ValidatingElement[]): Fi
   for (const el of controls) {
     if (!el.willValidate || el.validity.valid) continue;
     const flags: Partial<Record<ValidityKey, boolean>> = {};
-    for (const key of VALIDITY_KEYS) {
-      if (el.validity[key]) flags[key] = true;
+    const componentFlag = componentFlagOf(el);
+    if (componentFlag !== undefined) {
+      flags[componentFlag] = true;
+    } else {
+      for (const key of VALIDITY_KEYS) {
+        if (el.validity[key]) flags[key] = true;
+      }
     }
     return { valid: false, flags, message: el.validationMessage };
   }
