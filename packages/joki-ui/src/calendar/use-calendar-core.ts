@@ -273,9 +273,12 @@ export function useCalendarCore<
     return normalizeValue(mode.value, controlled !== undefined ? controlled : localValue.value);
   });
 
+  const maxFirstMonth = computed<ISOMonth>(() => addMonthsTo("9999-12", -(months.value - 1)));
+
   const month = computed<ISOMonth>(() => {
     const controlled = options.month();
-    return isISOMonth(controlled) ? controlled : localMonth.value;
+    const raw = isISOMonth(controlled) ? controlled : localMonth.value;
+    return raw > maxFirstMonth.value ? maxFirstMonth.value : raw;
   });
 
   const anchor = computed<ISODate | null>(() => snapshot.value.context.anchor);

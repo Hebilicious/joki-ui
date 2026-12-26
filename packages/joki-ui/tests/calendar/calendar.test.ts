@@ -451,7 +451,7 @@ describe("JokiCalendar core behavior", () => {
 
   test("range validation terminates at the 9999-12-31 ISO ceiling and controlled range replacement clears active preview", async () => {
     const maxRange = render(CalendarPlayground, {
-      props: { mode: "range", initialMonth: "9999-12", today: "9999-12-30" },
+      props: { mode: "range", months: 2, initialMonth: "9999-12", today: "9999-12-30" },
     });
     expect(maxRange.container.querySelectorAll('[role="gridcell"][data-value="9999-12-31"]')).toHaveLength(1);
     await userEvent.click(dayCell(maxRange.container, "9999-12-30"));
