@@ -261,13 +261,15 @@ export function watchFormReset(
 export function dispatchNativeChange(
   getInput: () => HTMLInputElement | null | undefined,
   shouldDispatch?: () => boolean,
+  events: readonly ("input" | "change")[] = ["input", "change"],
 ): void {
   void nextTick().then(() => {
     if (shouldDispatch !== undefined && !shouldDispatch()) return;
     const input = getInput();
     if (input === null || input === undefined || !input.isConnected) return;
-    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-    input.dispatchEvent(new Event("change", { bubbles: true }));
+    for (const type of events) {
+      input.dispatchEvent(new Event(type, type === "input" ? { bubbles: true, composed: true } : { bubbles: true }));
+    }
   });
 }
 

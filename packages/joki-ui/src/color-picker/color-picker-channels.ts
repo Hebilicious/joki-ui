@@ -92,6 +92,14 @@ export function channelOf(space: ColorPickerSpace, channel: ColorChannel | undef
   return { name, label: LABELS[name], ...resolved };
 }
 
+export function spaceOf(space: ColorPickerSpace | undefined): ColorPickerSpace {
+  return space !== undefined && space in CHANNELS ? space : "hsv";
+}
+
+export function blackColor(space: ColorPickerSpace): Color {
+  return { space, coords: [0, 0, 0], alpha: 1 };
+}
+
 export function inSpace(color: Color, space: ColorPickerSpace): Color {
   return convertColor(space === "oklch" ? color : toGamut(color, "srgb"), space);
 }

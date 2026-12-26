@@ -110,6 +110,24 @@ export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicat
 export { default as JokiCollapsible } from "./collapsible/JokiCollapsible.vue";
 export { default as JokiCollapsiblePanel } from "./collapsible/JokiCollapsiblePanel.vue";
 export { default as JokiCollapsibleTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
+export { default as JokiColorPicker } from "./color-picker/JokiColorPicker.vue";
+export { default as JokiColorPickerArea } from "./color-picker/JokiColorPickerArea.vue";
+export { default as JokiColorPickerAreaCanvas } from "./color-picker/JokiColorPickerAreaCanvas.vue";
+export { default as JokiColorPickerAreaThumb } from "./color-picker/JokiColorPickerAreaThumb.vue";
+export { default as JokiColorPickerSlider } from "./color-picker/JokiColorPickerSlider.vue";
+export { default as JokiColorPickerSliderThumb } from "./color-picker/JokiColorPickerSliderThumb.vue";
+export {
+  createColorPickerController,
+  type ColorPickerChangeOptions,
+  type ColorPickerController,
+  type ColorPickerOrientation,
+  type ColorPickerPublicApi,
+  type ColorPickerSliderState,
+  type ColorPickerState,
+  type ColorPickerValueChangeDetails,
+  type ColorPickerValueChangeReason,
+  type ColorPickerValueCommitDetails,
+} from "./color-picker/color-picker-context.js";
 export { colorDistance, contrastRatio } from "./color-picker/color-compare.js";
 export { convertColor, type Color, type ColorSpace } from "./color-picker/color-convert.js";
 export {

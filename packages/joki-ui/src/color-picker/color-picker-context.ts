@@ -1,0 +1,131 @@
+import { shallowRef, type InjectionKey } from "vue";
+import type { Color } from "./color-convert.js";
+import type { ColorGamut } from "./color-gamut.js";
+import type { Channel, ColorChannel, ColorPickerSpace } from "./color-picker-channels.js";
+
+export type ColorPickerOrientation = "horizontal" | "vertical";
+
+export type ColorPickerValueChangeReason =
+  | "track-press"
+  | "drag"
+  | "step-key"
+  | "input-commit"
+  | "item-press"
+  | "eye-dropper-pick"
+  | "reset"
+  | "restore"
+  | "imperative";
+
+export interface ColorPickerValueChangeDetails {
+  readonly reason: ColorPickerValueChangeReason;
+  readonly event?: Event | undefined;
+  readonly color: Color;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+}
+
+export interface ColorPickerValueCommitDetails {
+  readonly reason: ColorPickerValueChangeReason;
+  readonly event?: Event | undefined;
+  readonly color: Color;
+}
+
+export interface ColorPickerChangeOptions {
+  readonly reason?: ColorPickerValueChangeReason | undefined;
+  readonly event?: Event | undefined;
+}
+
+export interface ColorPickerState {
+  readonly value: string;
+  readonly color: Color;
+  readonly space: ColorPickerSpace;
+  readonly disabled: boolean;
+  readonly readonly: boolean;
+  readonly required: boolean;
+  readonly outOfGamut: boolean;
+}
+
+export interface ColorPickerSliderState extends ColorPickerState {
+  readonly channel: ColorChannel;
+  readonly channelValue: number;
+  readonly orientation: ColorPickerOrientation;
+}
+
+export interface ColorPickerPublicApi {
+  readonly getValue: () => string;
+  readonly setValue: (value: string, options?: ColorPickerChangeOptions) => boolean;
+  readonly focus: () => void;
+}
+
+export interface JokiColorPickerContext extends ColorPickerPublicApi {
+  readonly state: () => ColorPickerState;
+  readonly color: () => Color;
+  readonly space: () => ColorPickerSpace;
+  readonly gamut: () => ColorGamut | false;
+  readonly rtl: () => boolean;
+  readonly disabled: () => boolean;
+  readonly readonly: () => boolean;
+  readonly required: () => boolean;
+  readonly outOfGamut: () => boolean;
+  readonly dragging: () => boolean;
+  readonly resolveAreaAxes: (
+    x: ColorChannel | undefined,
+    y: ColorChannel | undefined,
+  ) => { readonly x: Channel; readonly y: Channel };
+  readonly areaAttrs: (x: ColorChannel | undefined, y: ColorChannel | undefined) => Record<string, unknown>;
+  readonly areaThumbAttrs: (x: ColorChannel | undefined, y: ColorChannel | undefined) => Record<string, unknown>;
+  readonly sliderState: (
+    channel: ColorChannel | undefined,
+    orientation: ColorPickerOrientation | undefined,
+  ) => ColorPickerSliderState;
+  readonly sliderAttrs: (
+    channel: ColorChannel | undefined,
+    orientation: ColorPickerOrientation | undefined,
+  ) => Record<string, unknown>;
+  readonly sliderThumbAttrs: (
+    channel: ColorChannel | undefined,
+    orientation: ColorPickerOrientation | undefined,
+  ) => Record<string, unknown>;
+}
+
+export interface JokiColorPickerAreaContext {
+  readonly x: () => ColorChannel | undefined;
+  readonly y: () => ColorChannel | undefined;
+}
+
+export interface JokiColorPickerSliderContext {
+  readonly channel: () => ColorChannel | undefined;
+  readonly orientation: () => ColorPickerOrientation;
+}
+
+export const COLOR_PICKER: InjectionKey<JokiColorPickerContext> = Symbol("joki-color-picker");
+export const COLOR_PICKER_AREA: InjectionKey<JokiColorPickerAreaContext> = Symbol("joki-color-picker-area");
+export const COLOR_PICKER_SLIDER: InjectionKey<JokiColorPickerSliderContext> = Symbol("joki-color-picker-slider");
+
+const CONTROLLER_API = Symbol("joki-color-picker-controller-api");
+
+export interface ColorPickerController extends ColorPickerPublicApi {
+  readonly [CONTROLLER_API]: { value: ColorPickerPublicApi | null };
+}
+
+export function attachColorPickerController(
+  controller: ColorPickerController,
+  api: ColorPickerPublicApi,
+): () => void {
+  controller[CONTROLLER_API].value = api;
+  return () => {
+    if (controller[CONTROLLER_API].value === api) {
+      controller[CONTROLLER_API].value = null;
+    }
+  };
+}
+
+export function createColorPickerController(): ColorPickerController {
+  const api = shallowRef<ColorPickerPublicApi | null>(null);
+  return {
+    [CONTROLLER_API]: api,
+    getValue: () => api.value?.getValue() ?? "",
+    setValue: (value, options) => api.value?.setValue(value, options) ?? false,
+    focus: () => api.value?.focus(),
+  };
+}
