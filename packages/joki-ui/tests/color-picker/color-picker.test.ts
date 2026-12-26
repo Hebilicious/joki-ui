@@ -123,6 +123,7 @@ describe("JokiColorPicker core", () => {
     const afterPress = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
     const afterPressInputs = afterPress.filter((entry) => entry.startsWith("input:")).length;
     const afterPressChanges = afterPress.filter((entry) => entry.startsWith("change:")).length;
+    expect(afterPressChanges).toBe(1);
 
     await pointerMove(box.left + 160, box.top + 160, dragId);
     await nextTick();
