@@ -912,12 +912,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
         dayPeriod = hour >= 12 ? 1 : 0;
         hour = hour % 12 || 12;
       }
-      send({
-        type: "EDIT_COMMIT",
-        fields: { ...fields, hour, dayPeriod },
-        fieldsFor: keyOf(value.value),
-        advancedTo: null,
-      });
+      edit({ ...fields, hour, dayPeriod }, null, "input-change");
     },
     { flush: "sync" },
   );

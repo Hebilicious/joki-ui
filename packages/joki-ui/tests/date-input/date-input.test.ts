@@ -692,5 +692,21 @@ describe("JokiDateInput SSR and hydration", () => {
     });
     await waitFor(() => expect(segmentEl(timeView.container, "hour").value).toBe("15"));
     expect(segmentEl(timeView.container, "minute").value).toBe("30");
+    expect(timeView.container.querySelector<HTMLInputElement>('input[type="hidden"]')?.value).toBe(
+      "2026-11-02T15:30",
+    );
+    cleanup();
+
+    const bufferedView = await hydrate(DateInputSsr, {
+      html: timeHtml,
+      props: timeProps,
+      beforeHydrate(host) {
+        host.querySelector<HTMLInputElement>('[data-type="hour"]')!.value = "1";
+      },
+    });
+    await waitFor(() => expect(segmentEl(bufferedView.container, "hour").value).toBe("13"));
+    expect(
+      bufferedView.container.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
+    ).toBe("2026-11-02T13:30");
   });
 });
