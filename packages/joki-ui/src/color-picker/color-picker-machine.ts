@@ -122,23 +122,6 @@ const pickEyeDropperActor = createCallbackLogic<
   };
 });
 
-function enterDragging(
-  context: ColorPickerMachineContext,
-  event: Extract<ColorPickerMachineEvent, { type: "POINTER_DOWN" }>,
-) {
-  return {
-    target: "dragging" as const,
-    context: {
-      ...context,
-      ...CLEARED_FIELDS,
-      dragSource: event.source,
-      startValue: event.startValue,
-      dragReason: "track-press" as const,
-      lastEvent: event.event,
-    },
-  };
-}
-
 function enterPicking(
   context: ColorPickerMachineContext,
   event: Extract<ColorPickerMachineEvent, { type: "EYEDROPPER_START" }>,
@@ -238,7 +221,17 @@ export const colorPickerMachine = setup({
   states: {
     idle: {
       on: {
-        POINTER_DOWN: ({ context, event }) => enterDragging(context, event),
+        POINTER_DOWN: ({ context, event }) => ({
+          target: "dragging",
+          context: {
+            ...context,
+            ...CLEARED_FIELDS,
+            dragSource: event.source,
+            startValue: event.startValue,
+            dragReason: "track-press",
+            lastEvent: event.event,
+          },
+        }),
         TEXT_INPUT: ({ context, event }) => ({
           target: "editingText",
           context: { ...context, ...CLEARED_FIELDS, draftText: event.text },
@@ -291,7 +284,6 @@ export const colorPickerMachine = setup({
           target: "idle",
           context: { ...context, ...CLEARED_FIELDS },
         }),
-        POINTER_DOWN: ({ context, event }) => enterDragging(context, event),
         EYEDROPPER_START: ({ context, event }) => enterPicking(context, event),
         LOCK: ({ context }) => ({
           target: "locked",

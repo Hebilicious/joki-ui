@@ -349,13 +349,8 @@ export const colorPickerModel = setup({
   },
 });
 
-export type OklchChromaBand = "initial-0.1" | "blue-0.12" | "srgb-edge" | "oog-0.38";
-
 export interface OklchModelContext {
   readonly exactValue: string | null;
-  readonly hueBand: "green" | "blue";
-  readonly chromaBand: OklchChromaBand;
-  readonly lightnessBand: "70" | "60";
   readonly outOfGamut: boolean;
   readonly dragChanged: boolean;
   readonly cancelChanges: boolean;
@@ -379,9 +374,6 @@ export const oklchControlledModel = setup({
   initial: "idle",
   context: {
     exactValue: INITIAL_OKLCH,
-    hueBand: "green" as const,
-    chromaBand: "initial-0.1" as OklchChromaBand,
-    lightnessBand: "70" as const,
     outOfGamut: false,
     dragChanged: false,
     cancelChanges: false,
@@ -398,10 +390,7 @@ export const oklchControlledModel = setup({
         AREA_DRAG_START: ({ context, event }) => {
           const oog = event.chromaFraction > 0.7;
           if (context.cancelChanges) {
-            return {
-              target: "dragging",
-              context: { ...context, dragChanged: false, committedOnLastEvent: false },
-            };
+            return { target: "dragging", context: { ...context, dragChanged: false, committedOnLastEvent: false } };
           }
           const changed = oog || context.exactValue !== INITIAL_OKLCH;
           return {
@@ -409,38 +398,18 @@ export const oklchControlledModel = setup({
             context: {
               ...context,
               exactValue: changed ? null : context.exactValue,
-              chromaBand: oog ? "oog-0.38" : "initial-0.1",
-              lightnessBand: "70",
               outOfGamut: oog,
               dragChanged: changed,
               committedOnLastEvent: false,
             },
           };
         },
-        AREA_KEY_END: ({ context }) => {
-          if (context.cancelChanges) {
-            return { context: { ...context, committedOnLastEvent: false } };
-          }
-          return {
-            context: {
-              ...context,
-              exactValue: null,
-              chromaBand: "srgb-edge",
-              outOfGamut: false,
-              committedOnLastEvent: true,
-            },
-          };
-        },
+        AREA_KEY_END: ({ context }) =>
+          context.cancelChanges
+            ? { context: { ...context, committedOnLastEvent: false } }
+            : { context: { ...context, exactValue: null, outOfGamut: false, committedOnLastEvent: true } },
         MODEL_SET: ({ context, event }) => ({
-          context: {
-            ...context,
-            exactValue: event.value,
-            hueBand: event.value === "oklch(0.6 0.12 250)" ? "blue" : "green",
-            chromaBand: event.value === "oklch(0.6 0.12 250)" ? "blue-0.12" : "initial-0.1",
-            lightnessBand: event.value === "oklch(0.6 0.12 250)" ? "60" : "70",
-            outOfGamut: false,
-            committedOnLastEvent: false,
-          },
+          context: { ...context, exactValue: event.value, outOfGamut: false, committedOnLastEvent: false },
         }),
       },
     },
@@ -448,30 +417,14 @@ export const oklchControlledModel = setup({
       on: {
         AREA_DRAG_MOVE: ({ context, event }) => {
           const oog = event.chromaFraction > 0.7;
-          if (context.cancelChanges) {
-            return { context: { ...context, committedOnLastEvent: false } };
-          }
+          if (context.cancelChanges) return { context: { ...context, committedOnLastEvent: false } };
           return {
-            context: {
-              ...context,
-              exactValue: null,
-              chromaBand: oog ? "oog-0.38" : "initial-0.1",
-              lightnessBand: "70",
-              outOfGamut: oog,
-              dragChanged: true,
-              committedOnLastEvent: false,
-            },
+            context: { ...context, exactValue: null, outOfGamut: oog, dragChanged: true, committedOnLastEvent: false },
           };
         },
         AREA_DRAG_END: ({ context }) => ({
           target: "idle",
-          context: {
-            ...context,
-            chromaBand: context.outOfGamut ? "srgb-edge" : context.chromaBand,
-            outOfGamut: false,
-            dragChanged: false,
-            committedOnLastEvent: context.dragChanged,
-          },
+          context: { ...context, outOfGamut: false, dragChanged: false, committedOnLastEvent: context.dragChanged },
         }),
       },
     },

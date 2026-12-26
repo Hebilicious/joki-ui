@@ -591,17 +591,13 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       { reason: changeOptions.reason ?? "imperative", event: changeOptions.event },
       false,
     ).accepted;
-    if (accepted && actor.getSnapshot().matches("editingText")) {
-      actor.send({ type: "TEXT_REVERT" });
-    }
+    if (accepted) handleTextRevert();
     return accepted;
   }
 
   function chooseParsedColor(parsed: Color, meta: ChangeMeta): boolean {
     if (stopped || locked.value) return false;
-    if (actor.getSnapshot().matches("editingText")) {
-      actor.send({ type: "TEXT_REVERT" });
-    }
+    handleTextRevert();
     const startValue = effectiveValue();
     const result = setColor(parsed, meta);
     if (result.accepted) emitCommit(startValue, result.changedValue, meta);
@@ -702,9 +698,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
 
   function reset(): void {
     if (stopped) return;
-    if (actor.getSnapshot().matches("editingText")) {
-      actor.send({ type: "TEXT_REVERT" });
-    }
+    handleTextRevert();
     if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
       reconcileControls();
       return;

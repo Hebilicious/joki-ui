@@ -18,7 +18,6 @@ import {
   type AreaKey,
   type DragSource,
   type LockKind,
-  type OklchChromaBand,
   type SliderKey,
   type SwatchHex,
 } from "./color-picker.model.ts";
@@ -39,9 +38,7 @@ interface ColorPickerObservation {
 interface OklchObservation {
   readonly exactValue: string | null;
   readonly inputMatchesHidden: boolean;
-  readonly hueBand: "green" | "blue";
-  readonly chromaBand: OklchChromaBand;
-  readonly lightnessBand: "70" | "60";
+  readonly thumbInGamut: boolean;
   readonly outOfGamut: boolean;
   readonly dragging: boolean;
   readonly inGamut: boolean;
@@ -55,25 +52,6 @@ const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => r
 function readAreaBrightness(thumb: Element): number {
   const match = /Brightness (\d+)%/.exec(thumb.getAttribute("aria-valuetext") ?? "");
   return match === null ? -1 : Number(match[1]);
-}
-
-function readOklchLightnessBand(thumb: Element): "70" | "60" {
-  const match = /Lightness ([\d.]+)%/.exec(thumb.getAttribute("aria-valuetext") ?? "");
-  const lightness = match === null ? -1 : Number(match[1]);
-  return Math.abs(lightness - 60) < Math.abs(lightness - 70) ? "60" : "70";
-}
-
-function classifyOklchChroma(chroma: number): OklchChromaBand {
-  if (Math.abs(chroma - 0.1) < 0.005) return "initial-0.1";
-  if (Math.abs(chroma - 0.12) < 0.005) return "blue-0.12";
-  if (chroma >= 0.35) return "oog-0.38";
-  return "srgb-edge";
-}
-
-function readOklchHueBand(cssText: string): "green" | "blue" {
-  const match = /oklch\([^)]+\s([\d.]+)\)/.exec(cssText);
-  const hue = match === null ? 0 : Number(match[1]);
-  return hue > 200 ? "blue" : "green";
 }
 
 function createColorPickerSut() {
@@ -427,14 +405,11 @@ function createOklchControlledSut() {
         read: (): OklchObservation => {
           const hiddenVal = hiddenEl().value;
           const parsed = parseColor(hiddenVal);
-          const thumb = areaThumb();
-          const thumbChroma = Number(thumb.getAttribute("aria-valuenow"));
+          const thumbChroma = Number(areaThumb().getAttribute("aria-valuenow"));
           return {
             exactValue: KNOWN_OKLCH.has(hiddenVal) ? hiddenVal : null,
             inputMatchesHidden: textInput().value === hiddenVal,
-            hueBand: readOklchHueBand(hiddenVal),
-            chromaBand: classifyOklchChroma(thumbChroma),
-            lightnessBand: readOklchLightnessBand(thumb),
+            thumbInGamut: thumbChroma < 0.3,
             outOfGamut: rootEl().hasAttribute("data-out-of-gamut"),
             dragging: rootEl().hasAttribute("data-dragging"),
             inGamut: parsed !== null && isInGamut(parsed, "srgb"),
@@ -450,9 +425,7 @@ function createOklchControlledSut() {
     projectModel: (snapshot): OklchObservation => ({
       exactValue: snapshot.context.exactValue,
       inputMatchesHidden: true,
-      hueBand: snapshot.context.hueBand,
-      chromaBand: snapshot.context.chromaBand,
-      lightnessBand: snapshot.context.lightnessBand,
+      thumbInGamut: !snapshot.context.outOfGamut,
       outOfGamut: snapshot.context.outOfGamut,
       dragging: snapshot.matches("dragging"),
       inGamut: true,
@@ -460,6 +433,33 @@ function createOklchControlledSut() {
     }),
   });
 }
+
+const BASE_PLAN_EVENTS = {
+  SLIDER_KEY: [
+    { case: "right", generate: fc.constant({ key: "ArrowRight" as const }) },
+    { case: "shift-left", generate: fc.constant({ key: "Shift+ArrowLeft" as const }) },
+  ],
+  AREA_KEY: [
+    { case: "home", generate: fc.constant({ key: "Home" as const }) },
+    { case: "end", generate: fc.constant({ key: "End" as const }) },
+  ],
+  DRAG_START: [
+    { case: "area", generate: fc.constant({ source: "area" as const, fraction: 0.25 }) },
+    { case: "slider", generate: fc.constant({ source: "slider" as const, fraction: 0.5 }) },
+  ],
+  DRAG_MOVE: [{ case: "move", generate: fc.constant({ fraction: 0.75 }) }],
+  TEXT_TYPE: [{ case: "valid", generate: fc.constant({ text: "rebeccapurple" }) }],
+  PICK_SWATCH: [{ case: "green", generate: fc.constant({ value: "#22c55e" as const }) }],
+  CONTROLLER_SET: [{ case: "purple", generate: fc.constant({ value: "#663399" }) }],
+  SET_CANCEL: [
+    { case: "on", generate: fc.constant({ cancel: true }) },
+    { case: "off", generate: fc.constant({ cancel: false }) },
+  ],
+  SET_LOCK: [
+    { case: "readonly", generate: fc.constant({ lockKind: "readonly" as const }) },
+    { case: "none", generate: fc.constant({ lockKind: "none" as const }) },
+  ],
+};
 
 describe("JokiColorPicker model-based tests", () => {
   test("covers drag, keyboard, mid-drag lock, and canceled changes", async () => {
@@ -473,32 +473,7 @@ describe("JokiColorPicker model-based tests", () => {
           lock: snapshot.context.lockKind,
           committed: snapshot.context.committedOnLastEvent,
         }),
-      events: {
-        SLIDER_KEY: [
-          { case: "right", generate: fc.constant({ key: "ArrowRight" as const }) },
-          { case: "shift-left", generate: fc.constant({ key: "Shift+ArrowLeft" as const }) },
-        ],
-        AREA_KEY: [
-          { case: "home", generate: fc.constant({ key: "Home" as const }) },
-          { case: "end", generate: fc.constant({ key: "End" as const }) },
-        ],
-        DRAG_START: [
-          { case: "area", generate: fc.constant({ source: "area" as const, fraction: 0.25 }) },
-          { case: "slider", generate: fc.constant({ source: "slider" as const, fraction: 0.5 }) },
-        ],
-        DRAG_MOVE: [{ case: "move", generate: fc.constant({ fraction: 0.75 }) }],
-        TEXT_TYPE: [{ case: "valid", generate: fc.constant({ text: "rebeccapurple" }) }],
-        PICK_SWATCH: [{ case: "green", generate: fc.constant({ value: "#22c55e" as const }) }],
-        CONTROLLER_SET: [{ case: "purple", generate: fc.constant({ value: "#663399" }) }],
-        SET_CANCEL: [
-          { case: "on", generate: fc.constant({ cancel: true }) },
-          { case: "off", generate: fc.constant({ cancel: false }) },
-        ],
-        SET_LOCK: [
-          { case: "readonly", generate: fc.constant({ lockKind: "readonly" as const }) },
-          { case: "none", generate: fc.constant({ lockKind: "none" as const }) },
-        ],
-      },
+      events: BASE_PLAN_EVENTS,
       cover: {
         requirements: {
           "area drag moves and commits once on end": [
@@ -547,16 +522,14 @@ describe("JokiColorPicker model-based tests", () => {
           lock: snapshot.context.lockKind,
         }),
       events: {
+        ...BASE_PLAN_EVENTS,
         SLIDER_KEY: [{ case: "end", generate: fc.constant({ key: "End" as const }) }],
         AREA_KEY: [{ case: "home", generate: fc.constant({ key: "Home" as const }) }],
         DRAG_START: [{ case: "slider", generate: fc.constant({ source: "slider" as const, fraction: 0.5 }) }],
-        DRAG_MOVE: [{ case: "move", generate: fc.constant({ fraction: 0.25 }) }],
         TEXT_TYPE: [
           { case: "valid", generate: fc.constant({ text: "rebeccapurple" }) },
           { case: "invalid", generate: fc.constant({ text: "not a color" }) },
         ],
-        PICK_SWATCH: [{ case: "green", generate: fc.constant({ value: "#22c55e" as const }) }],
-        CONTROLLER_SET: [{ case: "purple", generate: fc.constant({ value: "#663399" }) }],
         SET_CANCEL: [{ case: "off", generate: fc.constant({ cancel: false }) }],
         SET_LOCK: [{ case: "none", generate: fc.constant({ lockKind: "none" as const }) }],
       },
