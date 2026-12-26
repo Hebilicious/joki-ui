@@ -46,6 +46,18 @@ export function isLabelable(el: Element | null): boolean {
   );
 }
 
+export function ownerForm(el: Element, formId?: string): HTMLFormElement | null {
+  if (formId !== undefined) {
+    const root = el.getRootNode();
+    if (root instanceof Document || root instanceof ShadowRoot) {
+      const target = root.getElementById(formId);
+      return target instanceof HTMLFormElement ? target : null;
+    }
+    return null;
+  }
+  return el.closest("form");
+}
+
 function defaultSubmitButton(form: HTMLFormElement): HTMLButtonElement | HTMLInputElement | undefined {
   const root = form.getRootNode();
   const scope = root instanceof Document || root instanceof ShadowRoot ? root : form;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { textDiff } from "../../src/trigger-menu/caret.js";
+import { textDiff } from "../../src/shared/text-editor.js";
 import { filterTriggerItems, findTriggerMatch, mapDismissed } from "../../src/trigger-menu/trigger-match.js";
 
 describe("trigger-match rules", () => {

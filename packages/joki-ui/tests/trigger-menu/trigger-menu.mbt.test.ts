@@ -4,7 +4,12 @@ import * as fc from "fast-check";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, test } from "vite-plus/test";
 import { nextTick } from "vue";
+import type { SnapshotFrom } from "xstate";
 
+import type { TriggerDefinition } from "../../src/index.js";
+import AdapterTriggerMenuFixture from "./fixtures/AdapterTriggerMenuFixture.vue";
+import { PEOPLE, type DemoItem } from "./fixtures/demo-data.js";
+import { createHarnessEditor } from "./fixtures/harness-editor.js";
 import TriggerMenuFixture from "./fixtures/TriggerMenuFixture.vue";
 import { matchingPeople, triggerMenuModel, type QueryChar } from "./trigger-menu.model.ts";
 
@@ -16,6 +21,51 @@ interface TriggerMenuObservation {
   readonly activeDescendantLabel: string | null;
   readonly focusInField: boolean;
 }
+
+function projectTriggerMenuModel(snapshot: SnapshotFrom<typeof triggerMenuModel>): TriggerMenuObservation {
+  const isOpen = snapshot.matches("open");
+  const items = isOpen ? matchingPeople(snapshot.context.query) : [];
+  const activeItem = isOpen && snapshot.context.activeIndex >= 0 ? items[snapshot.context.activeIndex] : undefined;
+  return {
+    open: isOpen,
+    value: snapshot.context.value,
+    optionCount: isOpen ? items.length : 0,
+    highlightedLabel: activeItem?.label ?? null,
+    activeDescendantLabel: isOpen && snapshot.context.navigated ? (activeItem?.label ?? null) : null,
+    focusInField: true,
+  };
+}
+
+function readObservation(el: Element, value: string): TriggerMenuObservation {
+  const listbox = screen.queryByRole("listbox");
+  const highlighted = document.querySelector('[role="option"][data-highlighted]');
+  const activeId = el.getAttribute("aria-activedescendant");
+  const activeEl = activeId ? document.getElementById(activeId) : null;
+  return {
+    open: listbox !== null,
+    value,
+    optionCount: listbox !== null ? screen.queryAllByRole("option").length : 0,
+    highlightedLabel: highlighted?.textContent?.trim() ?? null,
+    activeDescendantLabel: activeEl?.textContent?.trim() ?? null,
+    focusInField: document.activeElement === el,
+  };
+}
+
+const PROPERTY_EVENTS = {
+  TYPE_TRIGGER: { generate: fc.constant({}), offModel: "unsendable" as const },
+  TYPE_CHAR: {
+    generate: fc.record({ char: fc.constantFrom<QueryChar>("a", "l", "z") }),
+    offModel: "unsendable" as const,
+  },
+  BACKSPACE: { generate: fc.constant({}), offModel: "unsendable" as const },
+  TYPE_SPACE: { generate: fc.constant({}), offModel: "unsendable" as const },
+  ARROW_DOWN: { generate: fc.constant({}), offModel: "unsendable" as const },
+  ARROW_UP: { generate: fc.constant({}), offModel: "unsendable" as const },
+  COMMIT_ENTER: { generate: fc.constant({}), offModel: "unsendable" as const },
+  COMMIT_TAB: { generate: fc.constant({}), offModel: "unsendable" as const },
+  ESCAPE: { generate: fc.constant({}), offModel: "ignored" as const },
+  REOPEN_SHORTCUT: { generate: fc.constant({}), offModel: "unsendable" as const },
+};
 
 function createTriggerMenuSut() {
   return createSut(triggerMenuModel, {
@@ -64,20 +114,9 @@ function createTriggerMenuSut() {
           await nextTick();
           await nextTick();
         },
-        read: (): TriggerMenuObservation => {
+        read: () => {
           const el = field();
-          const listbox = screen.queryByRole("listbox");
-          const highlighted = document.querySelector('[role="option"][data-highlighted]');
-          const activeId = el.getAttribute("aria-activedescendant");
-          const activeEl = activeId ? document.getElementById(activeId) : null;
-          return {
-            open: listbox !== null,
-            value: el.value,
-            optionCount: listbox !== null ? screen.queryAllByRole("option").length : 0,
-            highlightedLabel: highlighted?.textContent?.trim() ?? null,
-            activeDescendantLabel: activeEl?.textContent?.trim() ?? null,
-            focusInField: document.activeElement === el,
-          };
+          return readObservation(el, el.value);
         },
         dispose: () => {
           view.unmount();
@@ -85,20 +124,71 @@ function createTriggerMenuSut() {
         },
       };
     },
-    projectModel: (snapshot): TriggerMenuObservation => {
-      const isOpen = snapshot.matches("open");
-      const items = isOpen ? matchingPeople(snapshot.context.query) : [];
-      const activeItem =
-        isOpen && snapshot.context.activeIndex >= 0 ? items[snapshot.context.activeIndex] : undefined;
+    projectModel: projectTriggerMenuModel,
+  });
+}
+
+function createAdapterTriggerMenuSut() {
+  const triggers: readonly TriggerDefinition<DemoItem>[] = [{ char: "@", items: PEOPLE }];
+  return createSut(triggerMenuModel, {
+    create: () => {
+      const harness = createHarnessEditor({ label: "Message" });
+      const view = render(AdapterTriggerMenuFixture, {
+        props: { mode: "injected", adapter: harness.adapter, triggers },
+      });
+      harness.mount(view.container);
+      harness.setCaret(0);
+      harness.element.focus();
+
       return {
-        open: isOpen,
-        value: snapshot.context.value,
-        optionCount: isOpen ? items.length : 0,
-        highlightedLabel: activeItem?.label ?? null,
-        activeDescendantLabel: isOpen && snapshot.context.navigated ? (activeItem?.label ?? null) : null,
-        focusInField: true,
+        events: {
+          TYPE_TRIGGER: async () => {
+            if (document.activeElement !== harness.element) harness.element.focus();
+            const current = harness.value();
+            const prefix = current === "" || current.endsWith(" ") ? "" : " ";
+            harness.setText(`${current}${prefix}@`, { user: true });
+          },
+          TYPE_CHAR: async ({ char }) => {
+            harness.setText(`${harness.value()}${char}`, { user: true });
+          },
+          BACKSPACE: async () => {
+            harness.setText(harness.value().slice(0, -1), { user: true });
+          },
+          TYPE_SPACE: async () => {
+            harness.setText(`${harness.value()} `, { user: true });
+          },
+          ARROW_DOWN: async () => {
+            await userEvent.keyboard("{ArrowDown}");
+          },
+          ARROW_UP: async () => {
+            await userEvent.keyboard("{ArrowUp}");
+          },
+          COMMIT_ENTER: async () => {
+            await userEvent.keyboard("{Enter}");
+          },
+          COMMIT_TAB: async () => {
+            await userEvent.keyboard("{Tab}");
+          },
+          ESCAPE: async () => {
+            await userEvent.keyboard("{Escape}");
+          },
+          REOPEN_SHORTCUT: async () => {
+            await userEvent.keyboard("{Control>} {/Control}");
+          },
+        },
+        settle: async () => {
+          await nextTick();
+          await nextTick();
+        },
+        read: () => readObservation(harness.element, harness.value()),
+        dispose: () => {
+          view.unmount();
+          harness.dispose();
+          cleanup();
+        },
       };
     },
+    projectModel: projectTriggerMenuModel,
   });
 }
 
@@ -160,22 +250,20 @@ describe("JokiTriggerMenu model-based tests", () => {
       seed: 2026,
       numRuns: 12,
       maxCommands: 10,
-      events: {
-        TYPE_TRIGGER: { generate: fc.constant({}), offModel: "unsendable" },
-        TYPE_CHAR: {
-          generate: fc.record({ char: fc.constantFrom<QueryChar>("a", "l", "z") }),
-          offModel: "unsendable",
-        },
-        BACKSPACE: { generate: fc.constant({}), offModel: "unsendable" },
-        TYPE_SPACE: { generate: fc.constant({}), offModel: "unsendable" },
-        ARROW_DOWN: { generate: fc.constant({}), offModel: "unsendable" },
-        ARROW_UP: { generate: fc.constant({}), offModel: "unsendable" },
-        COMMIT_ENTER: { generate: fc.constant({}), offModel: "unsendable" },
-        COMMIT_TAB: { generate: fc.constant({}), offModel: "unsendable" },
-        ESCAPE: { generate: fc.constant({}), offModel: "ignored" },
-        REOPEN_SHORTCUT: { generate: fc.constant({}), offModel: "unsendable" },
-      },
+      events: PROPERTY_EVENTS,
       sut: createTriggerMenuSut(),
+    });
+
+    assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
+  });
+
+  test("random interleavings over an injected TextEditorAdapter match the model", async () => {
+    const { coverage } = await propertyTest(triggerMenuModel, {
+      seed: 2027,
+      numRuns: 10,
+      maxCommands: 10,
+      events: PROPERTY_EVENTS,
+      sut: createAdapterTriggerMenuSut(),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });

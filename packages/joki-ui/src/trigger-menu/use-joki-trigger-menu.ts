@@ -1,8 +1,10 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import {
   computed,
+  inject,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   shallowRef,
   toValue,
   useId,
@@ -13,8 +15,16 @@ import { partElements, type PartElements } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { rovingTarget } from "../shared/roving-focus.js";
+import {
+  TEXT_EDITOR,
+  textDiff,
+  type EditorChange,
+  type TextEditorAdapter,
+  type TextRange,
+  type TokenInsert,
+} from "../shared/text-editor.js";
 import { useAnchoredPlacement, type PlacementAnchor } from "../shared/use-anchored-placement.js";
-import { createCaretRects, insertText, textDiff, type TextField } from "./caret.js";
+import { createCaretRects, insertText, type TextField } from "./caret.js";
 import type {
   AsyncTriggerDefinition,
   JokiTriggerMenuItemData,
@@ -43,19 +53,88 @@ const DEFAULT_PLACEMENT: PlacementOptions = {
 
 export interface UseJokiTriggerMenuOptions<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> {
   readonly triggers: MaybeRefOrGetter<readonly TriggerDefinition<Item>[]>;
+  readonly editor?: MaybeRefOrGetter<TextEditorAdapter | undefined>;
   readonly open?: MaybeRefOrGetter<boolean | undefined>;
   readonly loop?: MaybeRefOrGetter<boolean>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions>;
   readonly onUpdateOpen?: (open: boolean) => void;
   readonly onOpenChange?: (open: boolean, details: TriggerMenuOpenChangeDetails) => void;
   readonly onQueryChange?: (query: string, details: TriggerMenuQueryChangeDetails) => void;
-  readonly onSelect?: (item: Item, details: TriggerMenuSelectDetails<Item>) => void;
+  readonly onSelect?: (
+    item: Item,
+    details: TriggerMenuSelectDetails<Item>,
+  ) => void | PromiseLike<void | Partial<TokenInsert>>;
 }
 
 function isAsyncRule<Item extends JokiTriggerMenuItemData>(
   rule: TriggerDefinition<Item>,
 ): rule is AsyncTriggerDefinition<Item> {
   return typeof rule.items === "function";
+}
+
+function isPromiseLike(value: unknown): value is PromiseLike<void | Partial<TokenInsert>> {
+  return (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    "then" in value &&
+    typeof value.then === "function"
+  );
+}
+
+function isNodeLike(value: unknown): value is Node {
+  return value !== null && typeof value === "object" && "nodeType" in value && typeof value.nodeType === "number";
+}
+
+function isKeyboardEventLike(event: Event | undefined): event is KeyboardEvent {
+  return event !== undefined && "key" in event && typeof event.key === "string";
+}
+
+function isFocusEventLike(event: Event): event is FocusEvent {
+  return "relatedTarget" in event;
+}
+
+function eventTargetNode(event: Event): Node | null {
+  const first = typeof event.composedPath === "function" ? event.composedPath()[0] : undefined;
+  const candidate = first ?? event.target;
+  return isNodeLike(candidate) ? candidate : null;
+}
+
+function createElementAttrManager() {
+  let appliedEl: HTMLElement | null = null;
+  const saved = new Map<string, string | null>();
+
+  function release(): void {
+    if (appliedEl === null) return;
+    for (const [name, previous] of saved) {
+      if (previous === null) appliedEl.removeAttribute(name);
+      else appliedEl.setAttribute(name, previous);
+    }
+    saved.clear();
+    appliedEl = null;
+  }
+
+  function apply(el: HTMLElement | undefined, attrs: Record<string, string | undefined>): void {
+    if (el !== appliedEl) release();
+    if (el === undefined) return;
+    appliedEl = el;
+    for (const [name, previous] of saved) {
+      if (!(name in attrs)) {
+        if (previous === null) el.removeAttribute(name);
+        else el.setAttribute(name, previous);
+        saved.delete(name);
+      }
+    }
+    for (const [name, value] of Object.entries(attrs)) {
+      if (!saved.has(name)) saved.set(name, el.getAttribute(name));
+      if (value === undefined) {
+        if (el.hasAttribute(name)) el.removeAttribute(name);
+      } else if (el.getAttribute(name) !== value) {
+        el.setAttribute(name, value);
+      }
+    }
+  }
+
+  return { apply, release };
 }
 
 function createPointerMoveGuard() {
@@ -87,12 +166,20 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   const uid = useId();
   const elements: PartElements = partElements();
   const listId = `joki-trigger-menu-list-${uid}`;
+  const injectedEditor = inject(TEXT_EDITOR, null);
 
   const fieldEl = shallowRef<TextField | null>(null);
   const listCount = shallowRef(0);
   const emptyCount = shallowRef(0);
   const pointerMoved = createPointerMoveGuard();
+  const adapterAttrs = createElementAttrManager();
 
+  const externalAdapter = computed<TextEditorAdapter | undefined>(() => {
+    if (fieldEl.value !== null) return undefined;
+    return toValue(options.editor) ?? injectedEditor?.();
+  });
+
+  let disposed = false;
   let previousValue = "";
   let composing = false;
   let programmatic = false;
@@ -100,6 +187,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   let rectAtField: ((offset: number) => DOMRect | null) | null = null;
   let lastRect = typeof DOMRect === "undefined" ? null : new DOMRect(0, 0, 0, 0);
   let detachFieldListeners: (() => void) | null = null;
+  let detachAdapterListeners: (() => void) | null = null;
 
   const listed = computed(() => listCount.value > 0);
   const activeListId = computed(() => (listed.value ? listId : elements.panelId));
@@ -123,6 +211,25 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     lastSelection = `${field.selectionStart}:${field.selectionEnd}`;
   }
 
+  function writeContent(
+    range: TextRange,
+    content: string | TokenInsert,
+    pending?: PromiseLike<void | Partial<TokenInsert>>,
+  ): void {
+    if (fieldEl.value !== null) {
+      writeRange(range.start, range.end, typeof content === "string" ? content : content.label);
+      return;
+    }
+    const adapter = externalAdapter.value;
+    if (adapter === undefined) return;
+    programmatic = true;
+    try {
+      adapter.replace(range, content, pending !== undefined ? { pending } : undefined);
+    } finally {
+      programmatic = false;
+    }
+  }
+
   function handleCommit(
     rawItem: JokiTriggerMenuItemData,
     match: TriggerMatch,
@@ -131,33 +238,63 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   ): void {
     const item = rawItem as Item;
     const rule = rules()[ruleIndex];
+    const adapter = externalAdapter.value;
+    const originField = fieldEl.value;
     const at = caret() ?? match.end;
-    const range = { start: match.start, end: at };
+    const range: TextRange = { start: match.start, end: at };
     const resolvedMatch: TriggerMatch = { ...match, end: at };
     let prevented = false;
-    let inserted = false;
+    let settledSync = false;
+    let customContent: { readonly value: string | TokenInsert } | undefined;
 
     const details: TriggerMenuSelectDetails<Item> = {
       trigger: resolvedMatch.trigger,
       match: resolvedMatch,
       item,
       event,
-      insert: (content: string) => {
-        inserted = true;
-        writeRange(range.start, range.end, content);
+      insert: (content: string | TokenInsert) => {
+        if (settledSync) {
+          if (disposed || fieldEl.value !== originField || externalAdapter.value !== adapter) return;
+          writeContent(range, content);
+          return;
+        }
+        customContent = { value: content };
       },
       preventDefault: () => {
         prevented = true;
       },
       get defaultPrevented() {
-        return prevented || inserted;
+        return prevented || customContent !== undefined;
       },
     };
 
-    options.onSelect?.(item, details);
-    if (!details.defaultPrevented) {
-      const content = rule?.insert?.(item, { match: resolvedMatch }) ?? `${resolvedMatch.trigger}${item.label} `;
-      writeRange(range.start, range.end, content);
+    const selectResult = options.onSelect?.(item, details);
+    settledSync = true;
+    const pending = isPromiseLike(selectResult) ? selectResult : undefined;
+    if (customContent !== undefined) {
+      const content = customContent.value;
+      writeContent(range, content, typeof content === "string" ? undefined : pending);
+    } else if (!prevented) {
+      const content: string | TokenInsert =
+        rule?.insert?.(item, { match: resolvedMatch }) ??
+        (adapter?.tokens === true
+          ? {
+              type: rule?.type ?? "mention",
+              value: item.value,
+              label: item.label,
+              data: { trigger: resolvedMatch.trigger },
+            }
+          : `${resolvedMatch.trigger}${item.label} `);
+      writeContent(range, content, typeof content === "string" ? undefined : pending);
+    }
+
+    const fromTab = isKeyboardEventLike(event) && event.key === "Tab";
+    if (item.after === "submit" && !fromTab) {
+      if (adapter !== undefined) {
+        adapter.submit?.(event);
+      } else {
+        fieldEl.value?.form?.requestSubmit();
+      }
     }
   }
 
@@ -212,15 +349,29 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   const virtualAnchor = computed<PlacementAnchor>(() => {
     const offset = anchorOffset.value;
     const field = fieldEl.value;
-    if (offset === null || field === null) return null;
+    if (offset !== null && field !== null) {
+      return {
+        getBoundingClientRect: () => {
+          const measured = rectAtField?.(offset) ?? null;
+          if (measured !== null) {
+            lastRect = measured;
+            return measured;
+          }
+          return lastRect ?? field.getBoundingClientRect();
+        },
+      };
+    }
+    const adapter = externalAdapter.value;
+    if (offset === null || adapter === undefined) return null;
     return {
       getBoundingClientRect: () => {
-        const measured = rectAtField?.(offset) ?? null;
+        const measured = adapter.rectAt(offset);
         if (measured !== null) {
-          lastRect = measured;
-          return measured;
+          const rect = new DOMRect(measured.x, measured.y, measured.width, measured.height);
+          lastRect = rect;
+          return rect;
         }
-        return lastRect ?? field.getBoundingClientRect();
+        return lastRect ?? adapter.element?.getBoundingClientRect() ?? new DOMRect(0, 0, 0, 0);
       },
     };
   });
@@ -235,20 +386,28 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
 
   function caret(): number | null {
     const field = fieldEl.value;
-    if (field === null || field.ownerDocument.activeElement !== field) return null;
-    if (field.selectionStart === null || field.selectionEnd === null) return null;
-    return field.selectionStart === field.selectionEnd ? field.selectionEnd : null;
+    if (field !== null) {
+      if (field.ownerDocument.activeElement !== field) return null;
+      if (field.selectionStart === null || field.selectionEnd === null) return null;
+      return field.selectionStart === field.selectionEnd ? field.selectionEnd : null;
+    }
+    const sel = externalAdapter.value?.selection() ?? null;
+    return sel !== null && sel.start === sel.end ? sel.end : null;
   }
 
   function matchAtCaret() {
-    const field = fieldEl.value;
     const at = caret();
-    if (field === null || at === null) return null;
+    if (at === null) return null;
     const currentRules = rules();
     if (currentRules.length === 0) return null;
     const length = lookBehind(currentRules);
-    const offset = Math.max(0, at - length);
-    return findTriggerMatch(field.value.slice(offset, at), offset, currentRules);
+    const field = fieldEl.value;
+    if (field !== null) {
+      const offset = Math.max(0, at - length);
+      return findTriggerMatch(field.value.slice(offset, at), offset, currentRules);
+    }
+    const before = externalAdapter.value?.textBefore(length) ?? null;
+    return before !== null ? findTriggerMatch(before.text, before.offset, currentRules) : null;
   }
 
   function resolveStaticItems(ruleIdx: number, currentQuery: string): readonly Item[] {
@@ -276,25 +435,10 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     });
   }
 
-  function onBeforeInput(): void {
-    const field = fieldEl.value;
-    if (field !== null && !composing) previousValue = field.value;
-  }
-
-  function processInput(user: boolean): void {
-    const field = fieldEl.value;
-    if (field === null || composing) return;
-    const value = field.value;
-    const { range, inserted } = textDiff(previousValue, value);
-    previousValue = value;
-
-    actor.send({ type: "EDIT_TRACKED", range, inserted: inserted.length });
-    if (programmatic) return;
-
+  function evaluateMatchAfterEdit(editStart: number, editEnd: number, user: boolean): void {
     const found = matchAtCaret();
     const current = match.value;
-    const editEnd = range.start + inserted.length;
-    const touched = found !== null && range.start <= found.match.end && editEnd >= found.match.start;
+    const touched = found !== null && editStart <= found.match.end && editEnd >= found.match.start;
     const same =
       found !== null &&
       current !== null &&
@@ -307,6 +451,26 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     }
 
     dispatchMatch(found, "input-change");
+  }
+
+  function processEdit(range: TextRange, insertedLength: number, user: boolean): void {
+    actor.send({ type: "EDIT_TRACKED", range, inserted: insertedLength });
+    if (programmatic) return;
+    evaluateMatchAfterEdit(range.start, range.start + insertedLength, user);
+  }
+
+  function onBeforeInput(): void {
+    const field = fieldEl.value;
+    if (field !== null && !composing) previousValue = field.value;
+  }
+
+  function processInput(user: boolean): void {
+    const field = fieldEl.value;
+    if (field === null || composing) return;
+    const value = field.value;
+    const { range, inserted } = textDiff(previousValue, value);
+    previousValue = value;
+    processEdit(range, inserted.length, user);
   }
 
   function onInput(event: Event): void {
@@ -385,6 +549,120 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     };
   }
 
+  let boundAdapterTarget: { readonly root: EventTarget; readonly detach: () => void } | null = null;
+
+  function releaseAdapterDomListeners(): void {
+    boundAdapterTarget?.detach();
+    boundAdapterTarget = null;
+  }
+
+  function syncAdapterDomListeners(adapter: TextEditorAdapter): void {
+    const el = adapter.element;
+    if (el === undefined) {
+      releaseAdapterDomListeners();
+      return;
+    }
+    const root = el.getRootNode();
+    if (boundAdapterTarget?.root === root) return;
+    releaseAdapterDomListeners();
+
+    const onAdapterKeydown = (event: Event) => {
+      if (!isKeyboardEventLike(event)) return;
+      const currentEl = adapter.element;
+      if (currentEl === undefined) return;
+      const target = eventTargetNode(event);
+      if (target !== null && currentEl.contains(target)) {
+        handleKeydown(event);
+      }
+    };
+
+    const onAdapterFocusOut = (event: Event) => {
+      if (!isFocusEventLike(event)) return;
+      const currentEl = adapter.element;
+      if (currentEl === undefined || !isActive.value) return;
+      const target = eventTargetNode(event);
+      if (target === null || !currentEl.contains(target)) return;
+      const related = event.relatedTarget;
+      if (isNodeLike(related) && (currentEl.contains(related) || elements.panel.value?.contains(related))) return;
+      actor.send({ type: "CLOSE", reason: "focus-out" });
+    };
+
+    root.addEventListener("keydown", onAdapterKeydown, true);
+    root.addEventListener("focusout", onAdapterFocusOut);
+    boundAdapterTarget = {
+      root,
+      detach: () => {
+        root.removeEventListener("keydown", onAdapterKeydown, true);
+        root.removeEventListener("focusout", onAdapterFocusOut);
+      },
+    };
+  }
+
+  function syncAdapterAttrs(): void {
+    const adapter = externalAdapter.value;
+    const el = adapter?.element;
+    if (adapter === undefined || el === undefined) {
+      releaseAdapterDomListeners();
+      adapterAttrs.release();
+      return;
+    }
+    syncAdapterDomListeners(adapter);
+    const open = isOpen.value;
+    const activeDesc = open && navigated.value && activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined;
+    const isCombobox = el.getAttribute("role") === "combobox";
+    adapterAttrs.apply(el, {
+      ...(isCombobox ? { "aria-expanded": String(open) } : {}),
+      "aria-autocomplete": "list",
+      "aria-haspopup": "listbox",
+      "aria-controls": open ? activeListId.value : undefined,
+      "aria-activedescendant": activeDesc,
+    });
+  }
+
+  function attachAdapter(adapter: TextEditorAdapter): () => void {
+    let composedEdit: { readonly start: number; readonly end: number; readonly user: boolean } | null = null;
+
+    const unsubscribe = adapter.subscribe((change: EditorChange) => {
+      syncAdapterAttrs();
+      if (change.type === "compositionstart") {
+        composedEdit = null;
+      } else if (change.type === "compositionend") {
+        if (!adapter.composing() && composedEdit !== null) {
+          const edit = composedEdit;
+          composedEdit = null;
+          if (!programmatic) evaluateMatchAfterEdit(edit.start, edit.end, edit.user);
+        }
+      } else if (change.type === "input") {
+        if (adapter.composing()) {
+          actor.send({ type: "EDIT_TRACKED", range: change.range, inserted: change.inserted.length });
+          const editEnd = change.range.start + change.inserted.length;
+          const delta = change.inserted.length - (change.range.end - change.range.start);
+          composedEdit =
+            composedEdit === null
+              ? { start: change.range.start, end: editEnd, user: change.user }
+              : {
+                  start: Math.min(composedEdit.start, change.range.start),
+                  end: Math.max(composedEdit.end + delta, editEnd),
+                  user: composedEdit.user || change.user,
+                };
+          return;
+        }
+        composedEdit = null;
+        processEdit(change.range, change.inserted.length, change.user);
+      } else if (change.type === "selection") {
+        onSelection();
+      }
+    });
+
+    syncAdapterAttrs();
+
+    return () => {
+      unsubscribe();
+      releaseAdapterDomListeners();
+      adapterAttrs.release();
+    };
+  }
+
   function registerField(element: TextField | null): void {
     if (element === fieldEl.value) return;
     detachFieldListeners?.();
@@ -412,6 +690,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
 
   function handleKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || isInputMethodKeydown(event)) return;
+    if (externalAdapter.value?.composing() ?? composing) return;
 
     if (isReopenShortcut(event)) {
       if (reopenAtCaret("shortcut")) event.preventDefault();
@@ -452,11 +731,40 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   }
 
   function dismissFromOutside(event: PointerEvent): void {
-    const target = event.target;
-    if (!(target instanceof Node)) return;
-    if (elements.panel.value?.contains(target) || fieldEl.value?.contains(target)) return;
+    const target = eventTargetNode(event);
+    if (target === null) return;
+    const hostEl = fieldEl.value ?? externalAdapter.value?.element;
+    if (elements.panel.value?.contains(target) || hostEl?.contains(target)) return;
     actor.send({ type: "CLOSE", reason: "outside-press" });
   }
+
+  watch(
+    externalAdapter,
+    (adapter, previous) => {
+      detachAdapterListeners?.();
+      detachAdapterListeners = null;
+      if (previous !== undefined && previous !== adapter && isActive.value) {
+        actor.send({ type: "CLOSE", reason: "imperative" });
+      }
+      if (adapter !== undefined && typeof document !== "undefined") {
+        detachAdapterListeners = attachAdapter(adapter);
+        if (controlledOpen() === true) reopenAtCaret("imperative");
+      }
+    },
+    { immediate: true },
+  );
+
+  watch(
+    () => [externalAdapter.value, externalAdapter.value?.element, isOpen.value, navigated.value, activeIndex.value, activeListId.value] as const,
+    () => {
+      if (typeof document !== "undefined") syncAdapterAttrs();
+    },
+    { immediate: true },
+  );
+
+  onMounted(() => {
+    if (externalAdapter.value !== undefined) syncAdapterAttrs();
+  });
 
   watch(isSettling, async (settling) => {
     if (!settling) return;
@@ -464,11 +772,23 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     if (isSettling.value) actor.send({ type: "SETTLED" });
   });
 
-  watch(isOpen, (open) => {
-    if (typeof document === "undefined") return;
-    if (open) document.addEventListener("pointerdown", dismissFromOutside, true);
-    else document.removeEventListener("pointerdown", dismissFromOutside, true);
-  });
+  const outsideDocs = new Set<Document>();
+
+  function setOutsideListener(open: boolean): void {
+    for (const doc of outsideDocs) {
+      doc.removeEventListener("pointerdown", dismissFromOutside, true);
+    }
+    outsideDocs.clear();
+    if (!open || typeof document === "undefined") return;
+    outsideDocs.add(document);
+    const hostDoc = (fieldEl.value ?? externalAdapter.value?.element)?.ownerDocument;
+    if (hostDoc !== undefined && hostDoc !== null) outsideDocs.add(hostDoc);
+    for (const doc of outsideDocs) {
+      doc.addEventListener("pointerdown", dismissFromOutside, true);
+    }
+  }
+
+  watch(isOpen, setOutsideListener);
 
   watch(machineOpen, (open, wasOpen) => {
     if (wasOpen !== undefined && open !== wasOpen) {
@@ -517,19 +837,21 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   });
 
   onBeforeUnmount(() => {
+    disposed = true;
     detachFieldListeners?.();
     detachFieldListeners = null;
-    if (typeof document !== "undefined") {
-      document.removeEventListener("pointerdown", dismissFromOutside, true);
-    }
+    detachAdapterListeners?.();
+    detachAdapterListeners = null;
+    setOutsideListener(false);
   });
 
   function listLabel(): Record<string, string | undefined> {
-    const el = fieldEl.value;
+    const el = fieldEl.value ?? externalAdapter.value?.element ?? null;
     if (el === null) return {};
     const labelledBy = el.getAttribute("aria-labelledby");
     if (labelledBy) return { "aria-labelledby": labelledBy };
-    const labels = Array.from(el.labels ?? []);
+    const labels =
+      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? Array.from(el.labels ?? []) : [];
     if (labels.length > 0) {
       return {
         "aria-labelledby": labels.map((label, index) => (label.id ||= `${listId}-label-${index}`)).join(" "),
