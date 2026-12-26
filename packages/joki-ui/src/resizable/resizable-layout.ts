@@ -98,7 +98,7 @@ function lowest(panel: PanelConstraints): number {
 }
 
 export function isCollapsed(panel: PanelConstraints, size: number): boolean {
-  return panel.collapsible && size <= panel.collapsed + EPSILON && panel.collapsed < panel.min;
+  return panel.collapsible && size <= panel.collapsed + EPSILON && panel.collapsed < panel.min - EPSILON;
 }
 
 function allowed(panel: PanelConstraints, size: number): boolean {

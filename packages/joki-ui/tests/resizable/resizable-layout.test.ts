@@ -307,6 +307,12 @@ describe("resizable-layout: fitting, initial, dynamic carry, resizePanel, toggle
         [panel({ min: 20, max: 85, collapsible: true }), panel({ min: 20, max: 100, collapsible: true })],
       ),
     ).toEqual([80, 20]);
+    expect(
+      fitLayout(
+        [0, 100],
+        [panel({ min: 20, collapsed: 19.9999995, collapsible: true }), panel({ max: 60 })],
+      ),
+    ).toEqual([40, 60]);
     expect(fitLayout([50, 50], [panel({ max: 30 }), panel({ max: 30 })])).toEqual([30, 70]);
   });
 
