@@ -589,9 +589,10 @@ describe("JokiDateInput RTL, accessibility, and WAI-ARIA pattern", () => {
     }
 
     await checkPatternInBothDirections("spinbutton", async (container) => {
-      render(DateInputPlayground, { container, props: { defaultValue: "2026-11-02", locale: "en-US" } });
+      render(DateInputPlayground, { container, props: { locale: "en-US" } });
       await userEvent.click(segmentEl(container, "month"));
-      await userEvent.keyboard("1");
+      await userEvent.keyboard("1115");
+      expect(groupEl(container).getAttribute("data-state")).toBe("partial");
       expect(danglingReferences(container)).toEqual([]);
       return groupEl(container);
     });
@@ -674,5 +675,22 @@ describe("JokiDateInput SSR and hydration", () => {
     });
     expect(segmentEl(partialView.container, "month").value).toBe("11");
     expect(groupEl(partialView.container).getAttribute("data-state")).toBe("partial");
+    cleanup();
+
+    const timeProps = {
+      defaultValue: "2026-11-02T14:30",
+      granularity: "minute" as const,
+      lang: "de-DE",
+    };
+    const timeHtml = await renderToHtml("./fixtures/DateInputSsr.vue", timeProps);
+    const timeView = await hydrate(DateInputSsr, {
+      html: timeHtml,
+      props: timeProps,
+      beforeHydrate(host) {
+        host.querySelector<HTMLInputElement>('[data-type="hour"]')!.value = "03";
+      },
+    });
+    await waitFor(() => expect(segmentEl(timeView.container, "hour").value).toBe("15"));
+    expect(segmentEl(timeView.container, "minute").value).toBe("30");
   });
 });

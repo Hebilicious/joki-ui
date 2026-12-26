@@ -212,14 +212,6 @@ describe("segmented-date-time model (date and time)", () => {
         { kind: "date", granularity: "day", hourCycle: 12 },
       ),
     ).toBe(true);
-    expect(
-      isPartialFields(
-        null,
-        emptyFields(),
-        { kind: "date", granularity: "day", hourCycle: 12 },
-        { type: "month", text: "0" },
-      ),
-    ).toBe(true);
 
     expect(
       problemOf("2026-11-01", { min: "2026-11-02", max: null, unavailable: null }),

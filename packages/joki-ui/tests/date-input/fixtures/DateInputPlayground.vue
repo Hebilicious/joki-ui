@@ -26,7 +26,7 @@ const props = withDefaults(
     readonly unavailable?: DateMatchers | undefined;
     readonly locale?: string | undefined;
     readonly lang?: string | undefined;
-    readonly dir?: "ltr" | "rtl";
+    readonly dir?: "ltr" | "rtl" | undefined;
     readonly disabled?: boolean;
     readonly fieldsetDisabled?: boolean;
     readonly fieldDisabled?: boolean;
@@ -52,7 +52,7 @@ const props = withDefaults(
     unavailable: undefined,
     locale: undefined,
     lang: undefined,
-    dir: "ltr",
+    dir: undefined,
     disabled: false,
     fieldsetDisabled: false,
     fieldDisabled: false,

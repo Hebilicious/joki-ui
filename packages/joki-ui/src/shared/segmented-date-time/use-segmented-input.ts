@@ -896,10 +896,28 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   watch(
     resolvedHourCycle,
-    () => {
-      if (typesOf(format.value).includes("hour")) {
+    (nextCycle, prevCycle) => {
+      if (!typesOf(format.value).includes("hour")) return;
+      if (!isEditing.value) {
         send({ type: "SYNC_EXTERNAL" });
+        return;
       }
+      const fields = shownFields.value;
+      let hour = fields.hour;
+      let dayPeriod = fields.dayPeriod;
+      if (hour !== null && prevCycle === 12 && nextCycle === 24) {
+        hour = (hour % 12) + (dayPeriod === 1 ? 12 : 0);
+        dayPeriod = null;
+      } else if (hour !== null && prevCycle === 24 && nextCycle === 12) {
+        dayPeriod = hour >= 12 ? 1 : 0;
+        hour = hour % 12 || 12;
+      }
+      send({
+        type: "EDIT_COMMIT",
+        fields: { ...fields, hour, dayPeriod },
+        fieldsFor: keyOf(value.value),
+        advancedTo: null,
+      });
     },
     { flush: "sync" },
   );
@@ -1015,14 +1033,13 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
         type: entry.getType(),
         initial: entry.initialDomValue,
       }));
+    for (const item of preHydrationSnapshots) {
+      adopt(item.type, item.entry.el, item.initial, undefined, false);
+    }
 
     if (rootEl !== null) {
       pageLocale.value = resolvePageLocale(rootEl) ?? null;
       field?.register(rootEl);
-    }
-
-    for (const item of preHydrationSnapshots) {
-      adopt(item.type, item.entry.el, item.initial, undefined, false);
     }
 
     syncAllSegmentInputs();
