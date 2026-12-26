@@ -37,7 +37,7 @@ const bindings = computed(() =>
 
 <template>
   <component :is="props.as" v-bind="bindings">
-    <slot :weekday="state.weekday" :label="state.label" :name="state.name">
+    <slot v-bind="state">
       {{ state.label }}
     </slot>
   </component>
