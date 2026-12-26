@@ -413,7 +413,6 @@ export function createTokenView(el: HTMLElement, options: TokenViewOptions) {
     offsetAt: (node: Node, offset: number) => offsetOf(node, offset),
     inHost: (node: Node | null) => hostOf(node) !== null,
     hosts: (): TokenHostEntry[] => [...hosts].map(([id, { token, content }]) => ({ id, token, host: content })),
-    hostElement: (id: string) => hosts.get(id)?.host,
     setSelected,
     showLabels: () => hosts.forEach(showLabel),
     destroy() {

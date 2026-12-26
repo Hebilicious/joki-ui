@@ -25,7 +25,6 @@ import {
   type TokenInputChangeOptions,
   type TokenInputController,
   type TokenInputCopyMode,
-  type TokenInputEditorState,
   type TokenInputFamily,
   type TokenInputInsertOptions,
   type TokenInputSubmitDetails,
@@ -105,7 +104,6 @@ export interface UseJokiTokenInputOptions {
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly required: () => boolean;
-  readonly name: () => string | undefined;
   readonly form: () => string | undefined;
   readonly controller: () => TokenInputController | undefined;
   readonly onSubmit: () => ((value: TokenInputValue, details: TokenInputSubmitDetails) => void) | undefined;
@@ -118,8 +116,6 @@ export interface UseJokiTokenInputReturn {
   readonly family: TokenInputFamily;
   readonly hosts: Readonly<ShallowRef<readonly TokenHostEntry[]>>;
   readonly codecText: ComputedRef<string>;
-  readonly canUndoState: Readonly<ShallowRef<boolean>>;
-  readonly canRedoState: Readonly<ShallowRef<boolean>>;
   readonly setCustomTokens: (custom: boolean) => void;
   readonly bindFormInput: (el: HTMLTextAreaElement | null) => void;
 }
@@ -240,20 +236,12 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     return { start: offset, end: offset };
   }
 
-  function setSelection(next: TextRange | null): void {
+  function setSelection(next: TextRange | null, syncDom = false): void {
     selection = next;
     const nextSelected = selectedTokenIds(valueRef.value, next);
     selectedIdsRef.value = nextSelected;
     view?.setSelected(nextSelected);
-    emitEditor({ type: "selection" });
-  }
-
-  function applySelection(next: TextRange | null): void {
-    selection = next;
-    const nextSelected = selectedTokenIds(valueRef.value, next);
-    selectedIdsRef.value = nextSelected;
-    view?.setSelected(nextSelected);
-    if (next !== null && view && focused) {
+    if (syncDom && next !== null && view && focused) {
       view.select(next);
     }
     emitEditor({ type: "selection" });
@@ -265,7 +253,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     const normalized = normalizeValue(next);
     normalizedCache.set(normalized, normalized);
     if (sameValue(before, normalized)) {
-      if (after !== undefined) applySelection(after);
+      if (after !== undefined) setSelection(after, true);
       return false;
     }
 
@@ -449,21 +437,11 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     return true;
   }
 
-  function removeTokenInternal(
-    tokenId: string,
-    removeOptions: {
-      readonly reason?: TokenInputValueChangeReason | undefined;
-      readonly record?: boolean | undefined;
-      readonly event?: Event | undefined;
-    } = {},
-  ): boolean {
-    const { reason = "imperative", record = true, event } = removeOptions;
+  function removeTokenInternal(tokenId: string, removeOptions: TokenInputChangeOptions = {}): boolean {
+    const { reason = "imperative", event } = removeOptions;
     const filterOut = (list: TokenInputValue): TokenInputValue =>
       list.filter((segment) => !(isToken(segment) && segment.id === tokenId));
-    if (!record) {
-      history.map((entry) => ({ ...entry, value: filterOut(entry.value) }));
-    }
-    return commit(filterOut(committed), { reason, event, record });
+    return commit(filterOut(committed), { reason, event });
   }
 
   function undo(event?: Event): boolean {
@@ -527,7 +505,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     const el = editorElRef.value;
     if (el === null) return;
     el.focus({ preventScroll: true });
-    applySelection(caretAt(focusOptions.at === "start" ? 0 : valueLength(valueRef.value)));
+    setSelection(caretAt(focusOptions.at === "start" ? 0 : valueLength(valueRef.value)), true);
   }
 
   watch(
@@ -694,33 +672,22 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     };
   }
 
-  function editorState(): TokenInputEditorState {
-    return {
-      empty: isEmpty.value,
-      disabled: isDisabled.value,
-      readonly: isReadonly.value,
-    };
-  }
-
   const family: TokenInputFamily = {
     id: options.id,
     editorId: `${options.id}-editor`,
     value: valueRef,
-    hosts: hostsRef,
     empty: () => isEmpty.value,
     disabled: () => isDisabled.value,
     readonly: () => isReadonly.value,
     required: () => isRequired.value,
     describe,
     tokenState,
-    editorState,
     removeByPress(id, event) {
       if (editable()) {
         removeTokenInternal(id, { reason: "remove-press", event });
       }
     },
     bindEditor,
-    editable,
     getValue: () => valueRef.value,
     setValue: (value, changeOptions: TokenInputChangeOptions = {}) =>
       commit(value, {
@@ -773,8 +740,6 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     family,
     hosts: hostsRef,
     codecText,
-    canUndoState,
-    canRedoState,
     setCustomTokens(custom: boolean) {
       if (customTokensRef.value === custom) return;
       customTokensRef.value = custom;

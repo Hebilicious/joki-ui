@@ -100,7 +100,6 @@ const tokenInput = useJokiTokenInput({
   disabled: () => props.disabled || Boolean(field?.disabled()),
   readonly: () => props.readonly,
   required: () => effectiveRequired.value,
-  name: () => effectiveName.value,
   form: () => props.form,
   controller: () => props.controller,
   onSubmit: () => props.onSubmit,
@@ -124,14 +123,6 @@ watch(
 
 provideFamily(TOKEN_INPUT, tokenInput.family);
 provideFamily(TEXT_EDITOR, () => tokenInput.family.editor);
-
-function onFormInputInvalid(): void {
-  tokenInput.family.focus();
-}
-
-function onFormInputFocus(): void {
-  tokenInput.family.focus();
-}
 
 defineExpose({
   getValue: tokenInput.family.getValue,
@@ -157,8 +148,8 @@ defineExpose({
     :empty="tokenInput.family.empty()"
     :disabled="tokenInput.family.disabled()"
     :readonly="tokenInput.family.readonly()"
-    :can-undo="tokenInput.canUndoState.value"
-    :can-redo="tokenInput.canRedoState.value"
+    :can-undo="tokenInput.family.canUndo()"
+    :can-redo="tokenInput.family.canRedo()"
   />
   <template v-if="slots.token">
     <template v-for="entry in tokenInput.hosts.value" :key="entry.id">
@@ -180,7 +171,7 @@ defineExpose({
     aria-hidden="true"
     tabindex="-1"
     :style="HIDDEN_INPUT_STYLE"
-    @invalid="onFormInputInvalid"
-    @focus="onFormInputFocus"
+    @invalid="tokenInput.family.focus()"
+    @focus="tokenInput.family.focus()"
   />
 </template>

@@ -12,7 +12,6 @@ import {
   fromText,
   toText,
   type JokiTriggerMenuItemData,
-  type TokenCodec,
   type TokenDeletion,
   type TokenInputController,
   type TokenInputCopyMode,
@@ -33,21 +32,14 @@ const props = withDefaults(
     readonly submitShortcut?: TokenInputSubmitShortcut;
     readonly tokenDeletion?: TokenDeletion;
     readonly copy?: TokenInputCopyMode;
-    readonly codec?: TokenCodec | undefined;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
-    readonly required?: boolean;
-    readonly name?: string | undefined;
-    readonly form?: string | undefined;
     readonly otherForm?: boolean;
     readonly useFormSubmit?: boolean;
     readonly useTokenSlot?: boolean;
-    readonly pending?: boolean;
-    readonly failPending?: boolean;
     readonly pendingDeferred?: PromiseLike<void | Partial<TokenInsert>> | undefined;
     readonly controller?: TokenInputController | undefined;
     readonly dir?: "ltr" | "rtl";
-    readonly placeholder?: string;
     readonly onValueChangeSpy?: ((value: TokenInputValue, details: TokenInputValueChangeDetails) => void) | undefined;
   }>(),
   {
@@ -59,21 +51,14 @@ const props = withDefaults(
     submitShortcut: "enter",
     tokenDeletion: "whole",
     copy: "codec",
-    codec: undefined,
     disabled: false,
     readonly: false,
-    required: false,
-    name: "prompt",
-    form: undefined,
     otherForm: false,
     useFormSubmit: false,
     useTokenSlot: true,
-    pending: false,
-    failPending: false,
     pendingDeferred: undefined,
     controller: undefined,
     dir: "ltr",
-    placeholder: "Ask anything",
     onValueChangeSpy: undefined,
   },
 );
@@ -86,17 +71,15 @@ const FILES: readonly JokiTriggerMenuItemData[] = [
 
 const triggers: readonly TriggerDefinition[] = [{ char: "@", type: "file", items: FILES }];
 
-const initial = props.defaultValue ?? (props.initialText !== undefined ? fromText(props.initialText, props.codec) : []);
+const initial = props.defaultValue ?? (props.initialText !== undefined ? fromText(props.initialText) : []);
 const controlledValue = shallowRef<TokenInputValue>(initial);
 const submittedText = shallowRef("");
 const lastActionText = shallowRef("");
 
-const effectiveFormAttr = computed(() => (props.otherForm ? "other-form" : props.form));
-
 function handleValueChange(value: TokenInputValue, details: TokenInputValueChangeDetails): void {
   props.onValueChangeSpy?.(value, details);
   if (!details.canceled) {
-    lastActionText.value = `${details.reason}:${toText(value, props.codec)}`;
+    lastActionText.value = `${details.reason}:${toText(value)}`;
   }
 }
 
@@ -110,31 +93,24 @@ const submitHandler = computed(() =>
   props.useFormSubmit || props.otherForm
     ? undefined
     : (value: TokenInputValue) => {
-        submittedText.value = toText(value, props.codec);
+        submittedText.value = toText(value);
       },
 );
 
 function handleMainFormSubmit(event: Event): void {
   event.preventDefault();
   const data = new FormData(event.currentTarget as HTMLFormElement);
-  submittedText.value = String(data.get(props.name ?? "prompt") ?? "");
+  submittedText.value = String(data.get("prompt") ?? "");
 }
 
 function handleOtherFormSubmit(event: Event): void {
   event.preventDefault();
   const data = new FormData(event.currentTarget as HTMLFormElement);
-  submittedText.value = `other:${String(data.get(props.name ?? "prompt") ?? "")}`;
+  submittedText.value = `other:${String(data.get("prompt") ?? "")}`;
 }
 
 function handleSelect(): void | PromiseLike<void | Partial<TokenInsert>> {
-  if (props.pendingDeferred !== undefined) return props.pendingDeferred;
-  if (!props.pending) return undefined;
-  return new Promise<Partial<TokenInsert>>((resolve, reject) => {
-    setTimeout(() => {
-      if (props.failPending) reject(new Error("failed"));
-      else resolve({ label: "Loaded" });
-    }, 30);
-  });
+  return props.pendingDeferred;
 }
 </script>
 
@@ -147,12 +123,10 @@ function handleSelect(): void | PromiseLike<void | Partial<TokenInsert>> {
         :submit-shortcut="props.submitShortcut"
         :token-deletion="props.tokenDeletion"
         :copy="props.copy"
-        :codec="props.codec"
         :disabled="props.disabled"
         :readonly="props.readonly"
-        :required="props.required"
-        :name="props.name"
-        :form="effectiveFormAttr"
+        name="prompt"
+        :form="props.otherForm ? 'other-form' : undefined"
         :controller="props.controller"
         :on-submit="submitHandler"
         @update:model-value="handleUpdateModelValue"
@@ -162,7 +136,7 @@ function handleSelect(): void | PromiseLike<void | Partial<TokenInsert>> {
           <template #default="{ items }">
             <JokiTokenInputEditor
               aria-label="Prompt"
-              :placeholder="props.placeholder"
+              placeholder="Ask anything"
               style="min-width: 240px; min-height: 28px; padding: 4px"
             />
             <JokiTriggerMenuContent>

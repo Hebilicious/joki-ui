@@ -9,10 +9,12 @@ import {
   createTokenInputController,
   toText,
   type Token,
+  type TokenInputController,
   type TokenInputValue,
   type TokenInputValueChangeDetails,
   type TokenInsert,
 } from "../../src/index.js";
+import { tokensOf } from "../../src/token-input/token-input-model.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ExternalTriggerMenuFixture from "./fixtures/ExternalTriggerMenuFixture.vue";
 import TokenInputFieldFixture from "./fixtures/TokenInputFieldFixture.vue";
@@ -47,6 +49,19 @@ function caretToEnd(el: HTMLElement = editor()): void {
 function caretToStart(el: HTMLElement = editor()): void {
   el.focus();
   document.getSelection()!.collapse(el, 0);
+}
+
+const tokenList = (controller: TokenInputController) => tokensOf(controller.getValue());
+const tokenLabels = (controller: TokenInputController) => tokenList(controller).map((t) => t.label);
+
+function deferred<T = Partial<TokenInsert>>() {
+  let resolve!: (value: T) => void;
+  let reject!: (err: Error) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 afterEach(() => {
@@ -298,18 +313,15 @@ describe("JokiTokenInput history and pending tokens", () => {
   });
 
   test("a pending token shows loading, then settles without an undo step", async () => {
-    let settle!: (patch: Partial<TokenInsert>) => void;
-    const deferred = new Promise<Partial<TokenInsert>>((resolve) => {
-      settle = resolve;
-    });
-    render(TokenInputFixture, { props: { pendingDeferred: deferred } });
+    const pending = deferred();
+    render(TokenInputFixture, { props: { pendingDeferred: pending.promise } });
     editor().focus();
     await userEvent.keyboard("x @a");
     await waitFor(() => expect(listbox()).not.toBeNull());
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(chips()[0]?.hasAttribute("data-pending")).toBe(true));
 
-    settle({ label: "Loaded" });
+    pending.resolve({ label: "Loaded" });
     await waitFor(() => {
       expect(chips()[0]?.hasAttribute("data-pending")).toBe(false);
       expect(chips()[0]?.textContent).toContain("Loaded");
@@ -325,18 +337,15 @@ describe("JokiTokenInput history and pending tokens", () => {
   });
 
   test("a pending token whose load fails is removed", async () => {
-    let fail!: (err: Error) => void;
-    const deferred = new Promise<Partial<TokenInsert>>((_resolve, reject) => {
-      fail = reject;
-    });
-    render(TokenInputFixture, { props: { pendingDeferred: deferred } });
+    const pending = deferred();
+    render(TokenInputFixture, { props: { pendingDeferred: pending.promise } });
     editor().focus();
     await userEvent.keyboard("@a");
     await waitFor(() => expect(listbox()).not.toBeNull());
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(chips()).toHaveLength(1));
 
-    fail(new Error("offline"));
+    pending.reject(new Error("offline"));
     await waitFor(() => expect(chips()).toHaveLength(0));
   });
 
@@ -346,19 +355,16 @@ describe("JokiTokenInput history and pending tokens", () => {
     render(TokenInputFixture, { props: { controller } });
     await nextTick();
 
-    let settle!: () => void;
-    const loaded = new Promise<void>((resolve) => {
-      settle = resolve;
-    });
-    controller.insert(file, { resolve: loaded });
-    const [pendingToken] = controller.getValue().filter((s): s is Token => typeof s !== "string");
+    const loaded = deferred<void>();
+    controller.insert(file, { resolve: loaded.promise });
+    const [pendingToken] = tokenList(controller);
     expect(pendingToken?.status).toBe("pending");
     controller.removeToken(pendingToken!.id!);
-    settle();
-    await loaded;
+    loaded.resolve();
+    await loaded.promise;
     await Promise.resolve();
     controller.undo();
-    const [restored] = controller.getValue().filter((s): s is Token => typeof s !== "string");
+    const [restored] = tokenList(controller);
     expect(restored?.id).toBe(pendingToken?.id);
     expect(restored?.status).toBeUndefined();
   });
@@ -373,20 +379,11 @@ describe("JokiTokenInput history and pending tokens", () => {
       },
     });
     await nextTick();
-    const ids = controller
-      .getValue()
-      .filter((s): s is Token => typeof s !== "string")
-      .map((t) => t.id);
-    expect(new Set(ids).size).toBe(2);
+    expect(new Set(tokenList(controller).map((t) => t.id)).size).toBe(2);
     controller.updateToken("a", { label: "b.ts" });
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["b.ts", "a.ts"]);
+    expect(tokenLabels(controller)).toEqual(["b.ts", "a.ts"]);
     controller.removeToken("a");
-    expect(controller.getValue().filter((s): s is Token => typeof s !== "string")).toHaveLength(1);
+    expect(tokenList(controller)).toHaveLength(1);
   });
 
   test("a token that fails to load leaves a supplied token with the id it would have generated", async () => {
@@ -394,7 +391,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     const probe = createTokenInputController();
     render(TokenInputFixture, { props: { controller: probe, defaultValue: [file] } });
     await nextTick();
-    const generated = probe.getValue().filter((s): s is Token => typeof s !== "string")[0]!.id!;
+    const generated = tokenList(probe)[0]!.id!;
     const next = `t${Number(generated.slice(1)) + 1}`;
     cleanup();
 
@@ -410,12 +407,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     controller.insert(file, { at: "end", resolve: failed });
     await failed.catch(() => {});
     await nextTick();
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["b.ts"]);
+    expect(tokenLabels(controller)).toEqual(["b.ts"]);
   });
 
   test("a loading token inserted with an existing id settles itself, not the other token", async () => {
@@ -432,12 +424,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     controller.insert({ ...file, id: "a" }, { at: "end", resolve: failed });
     await failed.catch(() => {});
     await nextTick();
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["b.ts"]);
+    expect(tokenLabels(controller)).toEqual(["b.ts"]);
   });
 
   test("a loading token settles itself when valueChange replaces the value synchronously", async () => {
@@ -459,12 +446,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     controller.insert(file, { at: "end", resolve: failed });
     await failed.catch(() => {});
     await nextTick();
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["b.ts"]);
+    expect(tokenLabels(controller)).toEqual(["b.ts"]);
   });
 
   test("late pending settlement or rejection after id reuse leaves replacement untouched, updateToken preserves pending settlement, and unmount suppresses late emissions", async () => {
@@ -482,81 +464,51 @@ describe("JokiTokenInput history and pending tokens", () => {
     });
     await nextTick();
 
-    let rejectFirst!: (err: Error) => void;
-    const firstPending = new Promise<Partial<TokenInsert>>((_resolve, reject) => {
-      rejectFirst = reject;
-    });
-    controller.insert(fileA, { resolve: firstPending });
+    const first = deferred();
+    controller.insert(fileA, { resolve: first.promise });
     controller.removeToken("dup");
     controller.insert(replacement);
-
-    rejectFirst(new Error("offline"));
-    await firstPending.catch(() => {});
+    first.reject(new Error("offline"));
+    await first.promise.catch(() => {});
     await nextTick();
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["other.ts"]);
+    expect(tokenLabels(controller)).toEqual(["other.ts"]);
 
-    let resolveSecond!: (patch: Partial<TokenInsert>) => void;
-    const secondPending = new Promise<Partial<TokenInsert>>((resolve) => {
-      resolveSecond = resolve;
-    });
+    const second = deferred();
     controller.clear();
-    controller.insert(fileA, { resolve: secondPending });
+    controller.insert(fileA, { resolve: second.promise });
     controller.removeToken("dup");
     controller.insert(replacement);
-
-    resolveSecond({ label: "Stale" });
-    await secondPending;
+    second.resolve({ label: "Stale" });
+    await second.promise;
     await nextTick();
-    expect(
-      controller
-        .getValue()
-        .filter((s): s is Token => typeof s !== "string")
-        .map((t) => t.label),
-    ).toEqual(["other.ts"]);
+    expect(tokenLabels(controller)).toEqual(["other.ts"]);
 
-    let resolveEdited!: (patch: Partial<TokenInsert>) => void;
-    const editedPending = new Promise<Partial<TokenInsert>>((resolve) => {
-      resolveEdited = resolve;
-    });
+    const edited = deferred();
     controller.clear();
-    controller.insert({ type: "file", value: "src/e.ts", label: "e.ts", id: "ed" }, { resolve: editedPending });
-    expect(controller.updateToken("ed", { label: "e.ts" })).toBe(false);
+    controller.insert({ type: "file", value: "src/e.ts", label: "e.ts", id: "ed" }, { resolve: edited.promise });
     controller.updateToken("ed", { label: "Draft" });
-    resolveEdited({});
-    await editedPending;
+    edited.resolve({});
+    await edited.promise;
     await nextTick();
-    const [settledEdited] = controller.getValue().filter((s): s is Token => typeof s !== "string");
-    expect(settledEdited?.label).toBe("Draft");
-    expect(settledEdited?.status).toBeUndefined();
+    expect(tokenList(controller)[0]?.label).toBe("Draft");
+    expect(tokenList(controller)[0]?.status).toBeUndefined();
 
-    let resolveNoop!: (patch: Partial<TokenInsert>) => void;
-    const noopPending = new Promise<Partial<TokenInsert>>((resolve) => {
-      resolveNoop = resolve;
-    });
+    const noop = deferred();
     controller.clear();
-    controller.insert({ type: "file", value: "src/n.ts", label: "n.ts", id: "noop" }, { resolve: noopPending });
+    controller.insert({ type: "file", value: "src/n.ts", label: "n.ts", id: "noop" }, { resolve: noop.promise });
     expect(controller.updateToken("noop", { label: "n.ts" })).toBe(false);
-    resolveNoop({ label: "SettledNoop" });
-    await noopPending;
+    noop.resolve({ label: "SettledNoop" });
+    await noop.promise;
     await nextTick();
-    const [settledNoop] = controller.getValue().filter((s): s is Token => typeof s !== "string");
-    expect(settledNoop?.label).toBe("SettledNoop");
-    expect(settledNoop?.status).toBeUndefined();
+    expect(tokenList(controller)[0]?.label).toBe("SettledNoop");
+    expect(tokenList(controller)[0]?.status).toBeUndefined();
 
-    let resolveAfterUnmount!: (patch: Partial<TokenInsert>) => void;
-    const unmountPending = new Promise<Partial<TokenInsert>>((resolve) => {
-      resolveAfterUnmount = resolve;
-    });
-    controller.insert({ type: "file", value: "src/u.ts", label: "u.ts" }, { resolve: unmountPending });
+    const afterUnmount = deferred();
+    controller.insert({ type: "file", value: "src/u.ts", label: "u.ts" }, { resolve: afterUnmount.promise });
     const changesBeforeUnmount = changes.length;
     cleanup();
-    resolveAfterUnmount({ label: "Ghost" });
-    await unmountPending;
+    afterUnmount.resolve({ label: "Ghost" });
+    await afterUnmount.promise;
     await nextTick();
     expect(changes).toHaveLength(changesBeforeUnmount);
   });
@@ -595,14 +547,11 @@ describe("JokiTokenInput history and pending tokens", () => {
     render(TokenInputFixture, { props: { controller, tokenDeletion: "revert" } });
     await nextTick();
 
-    let settle!: (patch: Partial<TokenInsert>) => void;
-    const pending = new Promise<Partial<TokenInsert>>((resolve) => {
-      settle = resolve;
-    });
+    const pending = deferred();
     controller.setValue(["end"]);
     controller.insert(
       { type: "file", value: "src/a.ts", label: "a.ts", data: { trigger: "@" } },
-      { at: { start: 0, end: 0 }, resolve: pending },
+      { at: { start: 0, end: 0 }, resolve: pending.promise },
     );
     await waitFor(() => expect(chips()).toHaveLength(1));
 
@@ -648,7 +597,7 @@ describe("JokiTokenInput history and pending tokens", () => {
     await waitFor(() => expect(formText()).toBe(" end[@a.ts](file:src/a.ts)"));
     expect(chips()[0]?.hasAttribute("data-pending")).toBe(true);
 
-    settle({ label: "Settled" });
+    pending.resolve({ label: "Settled" });
     await waitFor(() => {
       expect(chips()[0]?.hasAttribute("data-pending")).toBe(false);
       expect(chips()[0]?.textContent).toContain("Settled");

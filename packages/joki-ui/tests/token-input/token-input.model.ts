@@ -48,6 +48,21 @@ function recordHistory(ctx: TokenInputMbtContext, next: TokenInputValue, nextCar
   };
 }
 
+function deleteAt(context: TokenInputMbtContext, index: number) {
+  const tok = tokenAt(context.value, index);
+  if (tok !== undefined && context.policy === "select") {
+    return { target: "armed" as const, context: { ...context, armedIndex: index } };
+  }
+  if (tok !== undefined && context.policy === "revert") {
+    const trigger = typeof tok.data?.trigger === "string" ? tok.data.trigger : "";
+    const reverted = `${trigger}${tok.label}`;
+    const next = replaceRange(context.value, { start: index, end: index + 1 }, [reverted]);
+    return { target: "idle" as const, context: recordHistory(context, next, index + reverted.length) };
+  }
+  const next = replaceRange(context.value, { start: index, end: index + 1 }, []);
+  return { target: "idle" as const, context: recordHistory(context, next, index) };
+}
+
 export function createTokenInputModel(policy: TokenDeletion) {
   const initial: TokenInputValue = [];
   return setup({
@@ -110,34 +125,11 @@ export function createTokenInputModel(policy: TokenDeletion) {
           },
           BACKSPACE: ({ context }) => {
             if (context.readonly || context.caret === 0) return {};
-            const prev = context.caret - 1;
-            const tok = tokenAt(context.value, prev);
-            if (tok !== undefined && context.policy === "select") {
-              return { target: "armed", context: { ...context, armedIndex: prev } };
-            }
-            if (tok !== undefined && context.policy === "revert") {
-              const trigger = typeof tok.data?.trigger === "string" ? tok.data.trigger : "";
-              const reverted = `${trigger}${tok.label}`;
-              const next = replaceRange(context.value, { start: prev, end: prev + 1 }, [reverted]);
-              return { target: "idle", context: recordHistory(context, next, prev + reverted.length) };
-            }
-            const next = replaceRange(context.value, { start: prev, end: context.caret }, []);
-            return { target: "idle", context: recordHistory(context, next, prev) };
+            return deleteAt(context, context.caret - 1);
           },
           DELETE_FWD: ({ context }) => {
             if (context.readonly || context.caret >= valueLength(context.value)) return {};
-            const tok = tokenAt(context.value, context.caret);
-            if (tok !== undefined && context.policy === "select") {
-              return { target: "armed", context: { ...context, armedIndex: context.caret } };
-            }
-            if (tok !== undefined && context.policy === "revert") {
-              const trigger = typeof tok.data?.trigger === "string" ? tok.data.trigger : "";
-              const reverted = `${trigger}${tok.label}`;
-              const next = replaceRange(context.value, { start: context.caret, end: context.caret + 1 }, [reverted]);
-              return { target: "idle", context: recordHistory(context, next, context.caret + reverted.length) };
-            }
-            const next = replaceRange(context.value, { start: context.caret, end: context.caret + 1 }, []);
-            return { target: "idle", context: recordHistory(context, next, context.caret) };
+            return deleteAt(context, context.caret);
           },
           ARROW_LEFT: ({ context }) =>
             context.caret > 0 ? { target: "idle", context: { ...context, caret: context.caret - 1 } } : {},

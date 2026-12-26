@@ -9,21 +9,16 @@ import {
   JokiTokenInputEditor,
   JokiTokenInputToken,
   JokiTokenInputTokenRemove,
-  type TokenInputValue,
 } from "../../../src/index.js";
 
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
     readonly required?: boolean;
-    readonly name?: string;
-    readonly defaultValue?: TokenInputValue;
   }>(),
   {
     disabled: false,
     required: false,
-    name: "prompt",
-    defaultValue: () => [],
   },
 );
 
@@ -37,9 +32,9 @@ function onSubmit(event: Event): void {
 
 <template>
   <form @submit="onSubmit">
-    <JokiField :name="props.name" :disabled="props.disabled">
+    <JokiField name="prompt" :disabled="props.disabled">
       <JokiFieldLabel>Prompt</JokiFieldLabel>
-      <JokiTokenInput :default-value="props.defaultValue" :required="props.required">
+      <JokiTokenInput :required="props.required">
         <JokiTokenInputEditor placeholder="Type a prompt" />
         <template #token="{ token }">
           <JokiTokenInputToken>

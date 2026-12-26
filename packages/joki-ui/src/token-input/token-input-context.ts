@@ -1,7 +1,6 @@
 import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
 import type { EditorChange, TextEditorAdapter, TextRange, Token, TokenInsert } from "../shared/text-editor.js";
 import type { TokenCodec, TokenInputValue } from "./token-input-model.js";
-import type { TokenHostEntry } from "./token-input-view.js";
 
 export type TokenInputValueChangeReason =
   | "input-change"
@@ -86,17 +85,14 @@ export interface TokenInputFamily extends TokenInputPublicApi {
   readonly id: string;
   readonly editorId: string;
   readonly value: Readonly<ShallowRef<TokenInputValue>>;
-  readonly hosts: Readonly<ShallowRef<readonly TokenHostEntry[]>>;
   readonly empty: () => boolean;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly required: () => boolean;
   readonly describe: (token: Token) => string;
   readonly tokenState: (id: string) => TokenInputTokenState;
-  readonly editorState: () => TokenInputEditorState;
   readonly removeByPress: (id: string, event: Event) => void;
   readonly bindEditor: (el: HTMLElement) => () => void;
-  readonly editable: () => boolean;
 }
 
 export interface TokenInputTokenScope {
@@ -130,11 +126,12 @@ export function createTokenInputController(): TokenInputController {
 
   function syncSubscription(): void {
     const current = family.value;
-    if (current === attachedFamily) return;
+    const wantsSub = current !== null && proxyListeners.size > 0;
+    if (current === attachedFamily && (attachedUnsubscribe !== null) === wantsSub) return;
     attachedUnsubscribe?.();
     attachedUnsubscribe = null;
     attachedFamily = current;
-    if (current !== null && proxyListeners.size > 0) {
+    if (wantsSub) {
       attachedUnsubscribe = current.editor.subscribe((change) => {
         proxyListeners.forEach((listener) => listener(change));
       });
@@ -154,19 +151,10 @@ export function createTokenInputController(): TokenInputController {
     },
     subscribe(listener) {
       proxyListeners.add(listener);
-      if (attachedFamily !== null && attachedUnsubscribe === null) {
-        attachedUnsubscribe = attachedFamily.editor.subscribe((change) => {
-          proxyListeners.forEach((entry) => entry(change));
-        });
-      } else {
-        syncSubscription();
-      }
+      syncSubscription();
       return () => {
         proxyListeners.delete(listener);
-        if (proxyListeners.size === 0) {
-          attachedUnsubscribe?.();
-          attachedUnsubscribe = null;
-        }
+        syncSubscription();
       };
     },
     composing: () => family.value?.editor.composing() ?? false,
