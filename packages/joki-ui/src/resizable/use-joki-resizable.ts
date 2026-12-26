@@ -8,7 +8,7 @@
 // its own, written for Vue Vapor.
 
 import { computed, onBeforeUnmount, shallowRef, watch, type ShallowRef } from "vue";
-import { createActor } from "xstate";
+import { createActor, setup, types } from "xstate";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
@@ -103,6 +103,201 @@ function sameHandleValue(a: HandleValue, b: HandleValue): boolean {
   );
 }
 
+interface ControlledCommitContext {
+  readonly requested: number[] | null;
+  readonly accepted: number[] | null;
+  readonly pending: {
+    readonly start: readonly number[];
+    readonly reason: ResizableLayoutChangeReason;
+    readonly event: Event | undefined;
+  } | null;
+  readonly onCommit: (
+    start: readonly number[],
+    layout: readonly number[],
+    reason: ResizableLayoutChangeReason,
+    event?: Event,
+  ) => void;
+}
+
+const CLEARED_COMMIT = {
+  requested: null,
+  accepted: null,
+  pending: null,
+} as const;
+
+interface CommitPayload {
+  readonly start: readonly number[];
+  readonly layout: readonly number[];
+  readonly reason: ResizableLayoutChangeReason;
+  readonly event: Event | undefined;
+}
+
+const controlledCommitMachine = setup({
+  schemas: {
+    input: types<{
+      readonly onCommit: ControlledCommitContext["onCommit"];
+    }>(),
+    context: types<ControlledCommitContext>(),
+    events: {
+      REQUEST: types<{ readonly layout: number[] }>(),
+      OWNER_UPDATE: types<{ readonly layout: number[] }>(),
+      COMPLETE: types<{
+        readonly start: readonly number[];
+        readonly applied: readonly number[];
+        readonly reason: ResizableLayoutChangeReason;
+        readonly event?: Event | undefined;
+      }>(),
+      RESET: types<{}>(),
+    },
+  },
+  actions: {
+    emitCommit: ({ context }: { context: ControlledCommitContext }, payload: CommitPayload) => {
+      context.onCommit(payload.start, payload.layout, payload.reason, payload.event);
+    },
+  },
+}).createMachine({
+  id: "resizableControlledCommit" as const,
+  initial: "idle",
+  context: ({ input }) => ({
+    ...CLEARED_COMMIT,
+    onCommit: input.onCommit,
+  }),
+  on: {
+    RESET: ({ context }) => ({
+      target: ".idle",
+      context: { ...context, ...CLEARED_COMMIT },
+    }),
+  },
+  states: {
+    idle: {
+      on: {
+        REQUEST: ({ context, event }) => ({
+          target: "requested",
+          context: { ...context, requested: event.layout, accepted: null, pending: null },
+        }),
+      },
+    },
+    requested: {
+      on: {
+        REQUEST: ({ context, event }) => ({
+          context: { ...context, requested: event.layout },
+        }),
+        OWNER_UPDATE: ({ context, event }) => {
+          if (context.requested !== null && sameLayout(event.layout, context.requested)) {
+            return {
+              target: "accepted",
+              context: { ...context, requested: null, accepted: event.layout },
+            };
+          }
+          return {
+            target: "superseded",
+            context: { ...context, ...CLEARED_COMMIT },
+          };
+        },
+        COMPLETE: (args, enq) => {
+          const { context, event } = args;
+          if (context.requested !== null && sameLayout(event.applied, context.requested)) {
+            enq(args.actions.emitCommit, args, {
+              start: event.start,
+              layout: event.applied,
+              reason: event.reason,
+              event: event.event,
+            });
+            return {
+              target: "idle",
+              context: { ...context, ...CLEARED_COMMIT },
+            };
+          }
+          return {
+            target: "awaitingOwner",
+            context: {
+              ...context,
+              pending: { start: event.start, reason: event.reason, event: event.event },
+            },
+          };
+        },
+      },
+    },
+    accepted: {
+      on: {
+        REQUEST: ({ context, event }) => ({
+          target: "requested",
+          context: { ...context, requested: event.layout, accepted: null, pending: null },
+        }),
+        OWNER_UPDATE: ({ context, event }) => {
+          if (context.accepted !== null && sameLayout(event.layout, context.accepted)) {
+            return {};
+          }
+          return {
+            target: "superseded",
+            context: { ...context, ...CLEARED_COMMIT },
+          };
+        },
+        COMPLETE: (args, enq) => {
+          const { context, event } = args;
+          if (context.accepted !== null) {
+            enq(args.actions.emitCommit, args, {
+              start: event.start,
+              layout: context.accepted,
+              reason: event.reason,
+              event: event.event,
+            });
+          }
+          return {
+            target: "idle",
+            context: { ...context, ...CLEARED_COMMIT },
+          };
+        },
+      },
+    },
+    superseded: {
+      on: {
+        REQUEST: ({ context, event }) => ({
+          target: "requested",
+          context: { ...context, requested: event.layout, accepted: null, pending: null },
+        }),
+        COMPLETE: ({ context }) => ({
+          target: "idle",
+          context: { ...context, ...CLEARED_COMMIT },
+        }),
+      },
+    },
+    awaitingOwner: {
+      after: {
+        100: ({ context }) => ({
+          target: "idle",
+          context: { ...context, ...CLEARED_COMMIT },
+        }),
+      },
+      on: {
+        REQUEST: ({ context, event }) => ({
+          target: "requested",
+          context: { ...context, requested: event.layout, accepted: null, pending: null },
+        }),
+        OWNER_UPDATE: (args, enq) => {
+          const { context, event } = args;
+          if (
+            context.requested !== null &&
+            context.pending !== null &&
+            sameLayout(event.layout, context.requested)
+          ) {
+            enq(args.actions.emitCommit, args, {
+              start: context.pending.start,
+              layout: event.layout,
+              reason: context.pending.reason,
+              event: context.pending.event,
+            });
+          }
+          return {
+            target: "idle",
+            context: { ...context, ...CLEARED_COMMIT },
+          };
+        },
+      },
+    },
+  },
+});
+
 export function useJokiResizable(options: UseJokiResizableOptions): ResizableFamily {
   const rootEl = shallowRef<HTMLElement | null>(null);
   const formDisabled = shallowRef(false);
@@ -113,9 +308,6 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
 
   let space = 0;
   let panelSizes: PanelSizes[] = [];
-  let requestedLayout: number[] | undefined;
-  let stopWaiting: (() => void) | undefined;
-  let ownerEchoListener: (() => void) | undefined;
   let stopped = false;
 
   const expandedSizes = new Map<string, number>();
@@ -178,6 +370,13 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   });
   actor.start();
 
+  const commitActor = createActor(controlledCommitMachine, {
+    input: {
+      onCommit: (start, layout, reason, event) => finish(start, layout, reason, event),
+    },
+  });
+  commitActor.start();
+
   const orientation = computed<ResizableOrientation>(() =>
     options.orientation() === "vertical" ? "vertical" : "horizontal",
   );
@@ -185,7 +384,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   const isDragging = computed(() => snapshot.value.matches("dragging"));
 
   const vertical = () => orientation.value === "vertical";
-  const current = (): readonly number[] => requestedLayout ?? layoutRef.value;
+  const current = (): readonly number[] => commitActor.getSnapshot().context.requested ?? layoutRef.value;
 
   function handleDisabled(key: string): boolean {
     return isDisabled.value || Boolean(dom.handleEntries.get(key)?.disabled());
@@ -275,7 +474,6 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   function applyLayout(next: number[], emitCollapseEvents: boolean): void {
     layoutRef.value = next;
     syncOutputs(emitCollapseEvents);
-    ownerEchoListener?.();
   }
 
   function rememberCollapsed(previous: readonly number[], next: readonly number[]): void {
@@ -306,10 +504,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   function request(next: readonly number[], reason: ResizableLayoutChangeReason, event?: Event): boolean {
     const previous = current();
     if (sameLayout(next, previous)) return false;
-    stopWaiting?.();
-    const before = requestedLayout;
     const nextCopy = next.slice();
-    requestedLayout = nextCopy;
     let canceled = false;
     const details: ResizableLayoutChangeDetails = {
       reason,
@@ -322,13 +517,12 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
       },
     };
     options.onLayoutChange(nextCopy, details);
-    if (canceled) {
-      requestedLayout = before;
-      return false;
-    }
+    if (canceled) return false;
     rememberCollapsed(previous, nextCopy);
     if (options.modelValue() === undefined) {
       applyLayout(nextCopy, true);
+    } else {
+      commitActor.send({ type: "REQUEST", layout: nextCopy });
     }
     options.onUpdateModelValue(nextCopy);
     return true;
@@ -348,39 +542,18 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     options.onLayoutCommit(layout.slice(), { reason, event });
   }
 
-  function waitForOwner(asked: readonly number[], done: () => void): void {
-    stopWaiting?.();
-    const before = layoutRef.value;
-    ownerEchoListener = () => {
-      if (layoutRef.value === before) return;
-      const accepted = sameLayout(layoutRef.value, asked);
-      stopWaiting?.();
-      if (accepted) done();
-    };
-    const timer = setTimeout(() => {
-      stopWaiting?.();
-    }, 100);
-    stopWaiting = () => {
-      ownerEchoListener = undefined;
-      clearTimeout(timer);
-      stopWaiting = undefined;
-    };
-  }
-
   function complete(start: readonly number[], reason: ResizableLayoutChangeReason, event?: Event): void {
-    const layout = current();
-    const asked = requestedLayout;
-    requestedLayout = undefined;
     if (options.modelValue() === undefined) {
-      finish(start, layout, reason, event);
+      finish(start, layoutRef.value, reason, event);
       return;
     }
-    const applied = layoutRef.value;
-    if (asked === undefined || sameLayout(applied, asked)) {
-      finish(start, applied, reason, event);
-      return;
-    }
-    waitForOwner(asked, () => finish(start, layoutRef.value, reason, event));
+    commitActor.send({
+      type: "COMPLETE",
+      start,
+      applied: layoutRef.value,
+      reason,
+      event,
+    });
   }
 
   function commitNow(next: readonly number[], reason: ResizableLayoutChangeReason, event?: Event): boolean {
@@ -426,11 +599,11 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
       if (!request(fitted, "resize")) {
         syncOutputs(false);
       }
-      requestedLayout = undefined;
+      commitActor.send({ type: "RESET" });
       return;
     }
     const nextLayout = resolveStartLayout(nextIds, nextConstraints);
-    requestedLayout = undefined;
+    commitActor.send({ type: "RESET" });
     idsRef.value = nextIds;
     constraintsRef.value = nextConstraints;
     for (const id of initializedPanels) {
@@ -457,7 +630,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
       if (!request(fitted, "resize")) {
         syncOutputs(false);
       }
-      requestedLayout = undefined;
+      commitActor.send({ type: "RESET" });
     }
   }
 
@@ -533,9 +706,9 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     actor.send({ type: restore ? "DRAG_CANCEL" : "DRAG_END" });
     if (start === null) return;
     if (restore) {
-      stopWaiting?.();
+      commitActor.send({ type: "RESET" });
       request(fitLayout(start, constraintsRef.value), "drag", event);
-      requestedLayout = undefined;
+      commitActor.send({ type: "RESET" });
       return;
     }
     request(fitLayout(current(), constraintsRef.value), "drag", event);
@@ -613,10 +786,11 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     () => options.modelValue(),
     (controlled) => {
       if (controlled === undefined || controlled.length !== idsRef.value.length) return;
-      requestedLayout = undefined;
-      if (!sameLayout(controlled, layoutRef.value)) {
-        applyLayout(controlled.slice(), true);
+      const next = controlled.slice();
+      if (!sameLayout(next, layoutRef.value)) {
+        applyLayout(next, true);
       }
+      commitActor.send({ type: "OWNER_UPDATE", layout: next });
     },
     { flush: "sync" },
   );
@@ -776,10 +950,10 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
 
   onBeforeUnmount(() => {
     stopped = true;
-    stopWaiting?.();
     stopFieldset?.();
     detachController?.();
     dom.destroy();
+    commitActor.stop();
     actor.stop();
   });
 

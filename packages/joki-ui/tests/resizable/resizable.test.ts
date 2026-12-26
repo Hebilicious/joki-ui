@@ -470,6 +470,14 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     expect(ignoredChanges).toHaveLength(1);
     expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("32");
     expect(ignoredCommits).toHaveLength(0);
+
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    ignoredModel.value = [28, 47, 25];
+    await nextTick();
+    sidebarHandle().dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight", bubbles: true }));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(sidebarHandle().getAttribute("aria-valuenow")).toBe("28");
+    expect(ignoredCommits).toHaveLength(0);
   });
 
   test("disabled handle acts as a cascade barrier for keys and drags", async () => {
@@ -1008,9 +1016,13 @@ describe("JokiResizable: controller, storage, dynamic panels, ResizeObserver, cu
       expect(counters.lastPanelSlot).toBe(beforeLast);
 
       filesHandle.focus();
+      const beforeKeyValue = Number(filesHandle.getAttribute("aria-valuenow"));
       const beforeKeySlot0 = counters.panel0Slot;
+      const beforeKeySlot1 = counters.panel1Slot;
       const beforeKeyLast = counters.lastPanelSlot;
       await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      expect(Number(filesHandle.getAttribute("aria-valuenow"))).toBe(beforeKeyValue + 2);
+      expect(counters.panel1Slot).toBeGreaterThan(beforeKeySlot1);
       expect(counters.panel0Slot).toBe(beforeKeySlot0);
       expect(counters.lastPanelSlot).toBe(beforeKeyLast);
 
