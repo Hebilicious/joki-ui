@@ -4,6 +4,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { checkPattern, checkPatternInBothDirections } from "./check-pattern.ts";
 import InstallTabs from "../tabs/fixtures/InstallTabs.vue";
 import FruitListbox, { type Fault } from "./fixtures/FruitListbox.vue";
+import WindowSplitterFixture, { type SplitterFault } from "./fixtures/WindowSplitterFixture.vue";
 
 const checkFruit = (faults: readonly Fault[] = []) =>
   checkPatternInBothDirections("listbox", async (container) => {
@@ -352,5 +353,71 @@ describe("checkPattern", () => {
     expect(failure).toContain("has 0 selected indicators");
     expect(failure).toContain("has 2 tab stops");
     expect(failure).toContain("ArrowRight should move focus to the next indicator");
+  });
+
+  test("a window splitter that follows the pattern passes in both directions, horizontal, vertical, collapsible, and with a disabled handle", async () => {
+    await checkPatternInBothDirections(
+      "window-splitter",
+      async (container) => {
+        render(WindowSplitterFixture, {
+          container,
+          props: { collapsible: true, withDisabledSecond: true },
+        });
+      },
+      { collapsible: true },
+    );
+
+    await checkPatternInBothDirections("window-splitter", async (container) => {
+      render(WindowSplitterFixture, {
+        container,
+        props: { orientation: "horizontal" },
+      });
+    });
+  });
+
+  test("a window splitter with missing attributes, out-of-range value, or disabled tab stop fails", async () => {
+    const broken = render(
+      markup(
+        '<div><div id="p1">One</div><div role="separator" aria-orientation="diagonal" aria-valuemin="60" aria-valuemax="40" aria-valuenow="50"></div><div role="separator" aria-label="Locked" aria-orientation="vertical" aria-controls="p1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-disabled="true" tabindex="0"></div></div>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "window-splitter").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain('has invalid aria-orientation "diagonal"');
+    expect(failure).toContain("has no aria-controls");
+    expect(failure).toContain("has aria-valuemin (60) greater than aria-valuemax (40)");
+    expect(failure).toContain("isn't a tab stop");
+    expect(failure).toContain("is disabled but still in the tab order");
+  });
+
+  test("a window splitter whose arrows ignore RTL, move on cross-axis, or fail Home/End/Enter fails", async () => {
+    const checkSplitter = (faults: readonly SplitterFault[], collapsible = false) =>
+      checkPatternInBothDirections(
+        "window-splitter",
+        async (container) => {
+          render(WindowSplitterFixture, { container, props: { faults, collapsible } });
+        },
+        { collapsible },
+      ).then(
+        () => "passed",
+        (error: Error) => error.message,
+      );
+
+    const rtlFailure = await checkSplitter(["ignores-direction"]);
+    expect(rtlFailure).not.toContain("left to right");
+    expect(rtlFailure).toContain("with the window-splitter pattern, right to left:");
+    expect(rtlFailure).toContain("ArrowLeft should raise aria-valuenow");
+
+    const keyFailure = await checkSplitter(["moves-cross-axis", "inert-home-end", "inert-enter"], true);
+    expect(keyFailure).toContain("ArrowUp is across the splitter's axis");
+    expect(keyFailure).toContain("Enter should toggle the collapsible pane");
+    expect(keyFailure).toContain("End should set aria-valuenow to its maximum");
+    expect(keyFailure).toContain("Home should set aria-valuenow to its minimum");
+
+    const restoreFailure = await checkSplitter(["broken-enter-restore"], true);
+    expect(restoreFailure).toContain("second Enter should restore aria-valuenow to 40, but it's 20");
   });
 });
