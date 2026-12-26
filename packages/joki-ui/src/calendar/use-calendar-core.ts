@@ -336,11 +336,24 @@ export function useCalendarCore<
     options.root,
     (el, _, onCleanup) => {
       if (el === null) return;
-      pageLocale.value = resolvePageLocale(el) ?? null;
+      const syncLocale = () => {
+        pageLocale.value = resolvePageLocale(el) ?? null;
+      };
+      syncLocale();
+      const observer =
+        typeof MutationObserver === "undefined" ? undefined : new MutationObserver(syncLocale);
+      if (observer !== undefined) {
+        for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
+          observer.observe(node, { attributes: true, attributeFilter: ["lang"] });
+        }
+      }
       const stopFieldset = watchFieldsetDisabled(el, (next) => {
         formDisabled.value = next;
       });
-      onCleanup(stopFieldset);
+      onCleanup(() => {
+        observer?.disconnect();
+        stopFieldset();
+      });
     },
     { immediate: true },
   );
@@ -439,7 +452,7 @@ export function useCalendarCore<
     const el = inMonthDayElements.get(target);
     if (el === undefined || !el.isConnected) return false;
     el.focus({ preventScroll: true });
-    if (el.ownerDocument.activeElement === el) {
+    if (el.ownerDocument.activeElement === el && snapshot.value.context.pendingDate === target) {
       send({ type: "FOCUS_LANDED", date: target });
       return true;
     }
