@@ -114,8 +114,14 @@ export { default as JokiColorPicker } from "./color-picker/JokiColorPicker.vue";
 export { default as JokiColorPickerArea } from "./color-picker/JokiColorPickerArea.vue";
 export { default as JokiColorPickerAreaCanvas } from "./color-picker/JokiColorPickerAreaCanvas.vue";
 export { default as JokiColorPickerAreaThumb } from "./color-picker/JokiColorPickerAreaThumb.vue";
+export { default as JokiColorPickerChannelInput } from "./color-picker/JokiColorPickerChannelInput.vue";
+export { default as JokiColorPickerEyeDropper } from "./color-picker/JokiColorPickerEyeDropper.vue";
+export { default as JokiColorPickerInput } from "./color-picker/JokiColorPickerInput.vue";
 export { default as JokiColorPickerSlider } from "./color-picker/JokiColorPickerSlider.vue";
 export { default as JokiColorPickerSliderThumb } from "./color-picker/JokiColorPickerSliderThumb.vue";
+export { default as JokiColorPickerSwatch } from "./color-picker/JokiColorPickerSwatch.vue";
+export { default as JokiColorPickerSwatches } from "./color-picker/JokiColorPickerSwatches.vue";
+export { default as JokiColorPickerSwatchItem } from "./color-picker/JokiColorPickerSwatchItem.vue";
 export {
   createColorPickerController,
   type ColorPickerChangeOptions,
@@ -124,6 +130,7 @@ export {
   type ColorPickerPublicApi,
   type ColorPickerSliderState,
   type ColorPickerState,
+  type ColorPickerSwatchItemState,
   type ColorPickerValueChangeDetails,
   type ColorPickerValueChangeReason,
   type ColorPickerValueCommitDetails,

@@ -19,10 +19,13 @@ import {
   type FormResetWatcher,
 } from "../shared/form.js";
 import { clamp } from "../shared/gauge.js";
+import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
+import { colorDistance } from "./color-compare.js";
 import type { Color } from "./color-convert.js";
 import { formatColor, type ColorFormat } from "./color-format.js";
 import { isInGamut, toGamut, type ColorGamut } from "./color-gamut.js";
+import { parseColor } from "./color-parse.js";
 import {
   areaGradient,
   channelGradient,
@@ -30,6 +33,7 @@ import {
   channelText,
   colorIn,
   defaultAxes,
+  describeColor,
   inSpace,
   readChannel,
   shown,
@@ -47,6 +51,7 @@ import {
   type ColorPickerOrientation,
   type ColorPickerSliderState,
   type ColorPickerState,
+  type ColorPickerSwatchItemState,
   type ColorPickerValueChangeDetails,
   type ColorPickerValueChangeReason,
   type ColorPickerValueCommitDetails,
@@ -90,6 +95,12 @@ interface SetColorResult {
   readonly changedValue: string | null;
 }
 
+interface EyeDropperWindow extends Window {
+  readonly EyeDropper?: new () => {
+    open: (options?: { readonly signal?: AbortSignal }) => Promise<{ readonly sRGBHex: string }>;
+  };
+}
+
 function formatFor(space: ColorPickerSpace, format: ColorFormat | undefined): ColorFormat {
   return format ?? (space === "hsv" ? "hex" : space);
 }
@@ -100,6 +111,15 @@ function percentOf(num: number, max: number): number {
 
 function formatValueText(num: number, spec: Channel): string {
   return channelText(num, spec).replace("°", " degrees");
+}
+
+function onStep(num: number, step: number): number {
+  const rounded = Number(num.toFixed(Math.max(0, -Math.floor(Math.log10(step)))));
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function isSamePerceptualColor(first: Color, second: Color): boolean {
+  return colorDistance(first, second) < 0.002 && Math.abs(first.alpha - second.alpha) < 0.005;
 }
 
 export function useJokiColorPicker(options: JokiColorPickerOptions) {
@@ -123,6 +143,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   const color = shallowRef<Color>(initColor);
   const formDisabled = shallowRef(false);
   const rtl = shallowRef(false);
+  const eyeDropperSupported = shallowRef<boolean | null>(null);
 
   const value = computed<string>(() => options.modelValue() ?? internalValue.value);
   const disabled = computed(
@@ -139,11 +160,19 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   let stopFieldset: (() => void) | undefined;
   let detachController: (() => void) | undefined;
   let activeDrag: PointerDragHandle | null = null;
+  let activeEyeDropper: AbortController | null = null;
   let controlledCheckQueued = false;
 
   function stopActiveDrag(): void {
     activeDrag?.stop();
     activeDrag = null;
+  }
+
+  function abortActiveEyeDropper(): void {
+    if (activeEyeDropper === null) return;
+    const controller = activeEyeDropper;
+    activeEyeDropper = null;
+    controller.abort();
   }
 
   function scheduleControlledReconcile(): void {
@@ -215,7 +244,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     input: {
       onDragCommit: handleDragCommit,
       onCancelDrag: stopActiveDrag,
-      onAbortEyeDropper: () => {},
+      onAbortEyeDropper: abortActiveEyeDropper,
     },
   });
   const snapshot = shallowRef(actor.getSnapshot());
@@ -365,7 +394,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   }
 
   function preparePointerDrag(event: PointerEvent): boolean {
-    if (!isPrimaryPointerDown(event) || locked.value) return false;
+    if (stopped || !isPrimaryPointerDown(event) || locked.value) return false;
     if (
       activeDrag !== null &&
       activeDrag.down !== event &&
@@ -423,6 +452,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     y: ColorChannel | undefined,
   ): void {
     if (
+      stopped ||
       event.defaultPrevented ||
       !actor.getSnapshot().matches("idle") ||
       event.altKey ||
@@ -490,6 +520,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
 
   function handleSliderKeyDown(event: KeyboardEvent, channelName: ColorChannel | undefined): void {
     if (
+      stopped ||
       event.defaultPrevented ||
       !actor.getSnapshot().matches("idle") ||
       event.altKey ||
@@ -540,13 +571,131 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   }
 
   function setValue(nextText: string, changeOptions: ColorPickerChangeOptions = {}): boolean {
+    if (stopped) return false;
     const parsed = colorIn(nextText, space.value);
     if (parsed === null) return false;
-    return setColor(
+    const accepted = setColor(
       parsed,
       { reason: changeOptions.reason ?? "imperative", event: changeOptions.event },
       false,
     ).accepted;
+    if (accepted && actor.getSnapshot().matches("editingText")) {
+      actor.send({ type: "TEXT_REVERT" });
+    }
+    return accepted;
+  }
+
+  function chooseParsedColor(parsed: Color, meta: ChangeMeta): boolean {
+    if (stopped || locked.value) return false;
+    if (actor.getSnapshot().matches("editingText")) {
+      actor.send({ type: "TEXT_REVERT" });
+    }
+    const startValue = value.value;
+    const result = setColor(parsed, meta);
+    if (result.accepted) emitCommit(startValue, result.changedValue, meta);
+    return result.accepted;
+  }
+
+  function chooseColor(text: string, meta: ChangeMeta): boolean {
+    const parsed = colorIn(text, space.value);
+    return parsed !== null && chooseParsedColor(parsed, meta);
+  }
+
+  function handleTextInput(text: string): void {
+    if (stopped || locked.value) return;
+    actor.send({ type: "TEXT_INPUT", text });
+  }
+
+  function handleTextCommit(event?: Event): void {
+    if (stopped) return;
+    const snap = actor.getSnapshot();
+    if (!snap.matches("editingText")) return;
+    const draft = snap.context.draftText;
+    actor.send({ type: "TEXT_COMMIT" });
+    if (draft === null || locked.value) return;
+    const parsed = colorIn(draft, space.value);
+    if (parsed !== null) {
+      chooseParsedColor(parsed, { reason: "input-commit", event });
+    }
+  }
+
+  function handleTextRevert(): void {
+    if (stopped) return;
+    if (actor.getSnapshot().matches("editingText")) {
+      actor.send({ type: "TEXT_REVERT" });
+    }
+  }
+
+  function adoptInputText(el: HTMLInputElement): void {
+    if (stopped) return;
+    const expected = inputValue.value;
+    if (el.value !== el.defaultValue && el.value !== expected) {
+      handleTextInput(el.value);
+      if (!el.matches(":focus")) {
+        handleTextCommit();
+      }
+    }
+    const next = inputValue.value;
+    if (el.value !== next) {
+      el.value = next;
+    }
+  }
+
+  function commitChannelInput(channelName: ColorChannel | undefined, raw: number, event: Event): void {
+    if (stopped || locked.value || !Number.isFinite(raw)) return;
+    const spec = channelOf(space.value, channelName);
+    const startValue = value.value;
+    const result = applyChannelValue(spec, raw, { reason: "input-commit", event });
+    if (result.accepted) emitCommit(startValue, result.changedValue, { reason: "input-commit", event });
+  }
+
+  function detectEyeDropper(el: HTMLElement | null): void {
+    const view = el?.ownerDocument.defaultView as EyeDropperWindow | null | undefined;
+    eyeDropperSupported.value = typeof view?.EyeDropper === "function";
+  }
+
+  function cancelEyeDropper(): void {
+    if (!stopped && actor.getSnapshot().matches("picking")) {
+      actor.send({ type: "EYEDROPPER_CANCEL" });
+    } else {
+      abortActiveEyeDropper();
+    }
+  }
+
+  function pickFromScreen(el: HTMLElement | null, event: Event): void {
+    const view = el?.ownerDocument.defaultView as EyeDropperWindow | null | undefined;
+    const EyeDropperCtor = view?.EyeDropper;
+    if (stopped || typeof EyeDropperCtor !== "function" || locked.value) return;
+    const before = actor.getSnapshot();
+    if (!before.matches("idle") && !before.matches("editingText")) return;
+    actor.send({ type: "EYEDROPPER_START" });
+    if (!actor.getSnapshot().matches("picking")) return;
+
+    const controller = new AbortController();
+    activeEyeDropper = controller;
+    void new EyeDropperCtor()
+      .open({ signal: controller.signal })
+      .then((result) => {
+        if (stopped || activeEyeDropper !== controller || !actor.getSnapshot().matches("picking")) return;
+        activeEyeDropper = null;
+        actor.send({ type: "EYEDROPPER_RESOLVE" });
+        if (typeof result?.sRGBHex === "string") {
+          chooseColor(result.sRGBHex, { reason: "eye-dropper-pick", event });
+        }
+      })
+      .catch(() => {
+        if (activeEyeDropper !== controller) return;
+        activeEyeDropper = null;
+        if (!stopped && actor.getSnapshot().matches("picking")) {
+          actor.send({ type: "EYEDROPPER_CANCEL" });
+        }
+      });
+  }
+
+  function isSwatchSelected(swatchValue: string): boolean {
+    const parsed = colorIn(swatchValue, space.value);
+    if (parsed === null) return false;
+    return isSamePerceptualColor(shownColor(parsed), shownColor(color.value));
   }
 
   function focus(): void {
@@ -560,7 +709,11 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   }
 
   function reset(): void {
+    if (stopped) return;
     if (options.modelValue() !== undefined && options.defaultValue() === undefined) return;
+    if (actor.getSnapshot().matches("editingText")) {
+      actor.send({ type: "TEXT_REVERT" });
+    }
     const parsed = colorIn(initial.value, space.value);
     if (parsed !== null) {
       setColor(parsed, { reason: "reset" }, false);
@@ -603,6 +756,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   onBeforeUnmount(() => {
     stopped = true;
     stopActiveDrag();
+    abortActiveEyeDropper();
     detachController?.();
     detachController = undefined;
     stopFieldset?.();
@@ -611,6 +765,13 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     resetWatcher = undefined;
     actor.stop();
   });
+
+  const inputValue = computed<string>(() => snapshot.value.context.draftText ?? value.value);
+
+  function channelInputValue(channelName: ColorChannel | undefined): string {
+    const spec = channelOf(space.value, channelName);
+    return String(onStep(readChannel(color.value, spec), spec.step));
+  }
 
   const dataAttrs = computed(() => ({
     "data-disabled": disabled.value ? ("" as const) : undefined,
@@ -757,6 +918,126 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
           "--joki-color-slider-thumb-position": `${pct}%`,
         },
         onKeydown: (event: KeyboardEvent) => handleSliderKeyDown(event, channelName),
+      };
+    },
+    inputValue: () => inputValue.value,
+    inputAttrs() {
+      return {
+        type: "text",
+        autocomplete: "off",
+        autocorrect: "off",
+        autocapitalize: "off",
+        spellcheck: "false",
+        disabled: disabled.value ? true : undefined,
+        readonly: readonly.value ? true : undefined,
+        ...dataAttrs.value,
+        onInput: (event: Event) => {
+          const target = event.currentTarget;
+          if (target instanceof HTMLInputElement) handleTextInput(target.value);
+        },
+        onKeydown: (event: KeyboardEvent) => {
+          if (isInputMethodKeydown(event)) return;
+          if (event.key === "Enter") {
+            handleTextCommit(event);
+          } else if (event.key === "Escape" && actor.getSnapshot().matches("editingText")) {
+            event.preventDefault();
+            event.stopPropagation();
+            handleTextRevert();
+          }
+        },
+        onFocusout: (event: FocusEvent) => handleTextCommit(event),
+      };
+    },
+    adoptInputText,
+    channelInputValue,
+    channelInputAttrs(channelName) {
+      const spec = channelOf(space.value, channelName);
+      return {
+        type: "number",
+        inputmode: "decimal",
+        min: "0",
+        max: String(spec.max),
+        step: String(spec.step),
+        "aria-label": spec.label,
+        disabled: disabled.value ? true : undefined,
+        readonly: readonly.value ? true : undefined,
+        ...dataAttrs.value,
+        "data-channel": spec.name,
+        onChange: (event: Event) => {
+          const target = event.currentTarget;
+          if (!(target instanceof HTMLInputElement)) return;
+          commitChannelInput(channelName, target.valueAsNumber, event);
+          target.value = channelInputValue(channelName);
+        },
+        onBlur: (event: FocusEvent) => {
+          const target = event.currentTarget;
+          if (!(target instanceof HTMLInputElement)) return;
+          const next = channelInputValue(channelName);
+          if (target.value !== next) target.value = next;
+        },
+      };
+    },
+    swatchAttrs() {
+      const shownVal = shownColor(color.value);
+      return {
+        role: "img",
+        "aria-label": describeColor(shownVal),
+        ...dataAttrs.value,
+        style: {
+          "--joki-color-picker-color": formatColor(shownVal),
+        },
+      };
+    },
+    eyeDropperAttrs(as) {
+      const unsupported = eyeDropperSupported.value === false;
+      return {
+        type: as === "button" ? "button" : undefined,
+        disabled: locked.value || unsupported ? true : undefined,
+        "data-unsupported": unsupported ? "" : undefined,
+        ...dataAttrs.value,
+        onClick: (event: MouseEvent) => {
+          const target = event.currentTarget;
+          pickFromScreen(target instanceof HTMLElement ? target : null, event);
+        },
+      };
+    },
+    detectEyeDropper,
+    cancelEyeDropper,
+    swatchesAttrs() {
+      return {
+        role: "listbox",
+        "aria-orientation": "horizontal",
+        "aria-disabled": disabled.value ? "true" : undefined,
+        "aria-readonly": readonly.value ? "true" : undefined,
+        ...dataAttrs.value,
+      };
+    },
+    isSwatchSelected,
+    chooseSwatch: (swatchValue, event) => chooseColor(swatchValue, { reason: "item-press", event }),
+    swatchItemState(swatchValue): ColorPickerSwatchItemState {
+      return {
+        selected: isSwatchSelected(swatchValue),
+        disabled: disabled.value,
+        readonly: readonly.value,
+      };
+    },
+    swatchItemAttrs(swatchValue, as, tabIndex) {
+      const selected = isSwatchSelected(swatchValue);
+      const parsed = parseColor(swatchValue);
+      return {
+        type: as === "button" ? "button" : undefined,
+        role: "option",
+        "aria-selected": selected ? "true" : "false",
+        "aria-label": parsed !== null ? describeColor(parsed) : swatchValue,
+        "aria-disabled": disabled.value ? "true" : undefined,
+        tabindex: tabIndex,
+        "data-state": selected ? "checked" : "unchecked",
+        "data-disabled": disabled.value ? "" : undefined,
+        "data-readonly": readonly.value ? "" : undefined,
+        style: parsed !== null ? { "--joki-color-picker-color": swatchValue } : undefined,
+        onClick: (event: MouseEvent) => {
+          chooseColor(swatchValue, { reason: "item-press", event });
+        },
       };
     },
   };
