@@ -70,6 +70,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiSwitch`      | `JokiSwitchThumb`                                                                                                                              | WAI-ARIA switch                                 |
 | `JokiButton`      |                                                                                                                                                | WAI-ARIA button with async pending announcement |
 | `JokiToggle` / `JokiToggleGroup` | `JokiToggle`                                                                                                                   | WAI-ARIA toggle button / roving-focus group     |
+| `JokiTokenInput`  | `JokiTokenInputEditor`, `JokiTokenInputToken`, `JokiTokenInputTokenRemove`                                                                      | Contenteditable multiline editor with atomic inline tokens |
 | `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
@@ -1863,6 +1864,57 @@ Parts:
 - Opening requires a user edit touching the trigger; focusing a field or moving the caret into an existing match does not open it.
 - Pressing `Escape` dismisses the match so it stays closed through edits inside it until its trigger is deleted and retyped, a new trigger is typed, or `Ctrl+Space` reopens it.
 - Async loaders receive `{ signal: AbortSignal }`; typing a newer query or closing the menu aborts the in-flight request and ignores late results.
+
+### `JokiTokenInput`
+
+Multiline `contenteditable` text editor with inline atomic tokens (such as mentions, files, and skills), pluggable codec serialization (`defaultCodec`: `[@label](type:value)`), undo/redo history, clipboard and drag-and-drop round-tripping, SSR pre-hydration adoption, `JokiField` wiring, and automatic `JokiTriggerMenu` integration.
+
+| Prop / event          | Type                                                            | Default        | Meaning                                                                                                  |
+| --------------------- | --------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| `v-model`             | `TokenInputValue` (`(string \| Token)[]`)                       |                | Controlled value                                                                                         |
+| `default-value`       | `TokenInputValue`                                               | `[]`           | Initial uncontrolled value and form reset target                                                         |
+| `submit-shortcut`     | `"enter" \| "mod+enter"`                                        | `"enter"`      | Shortcut that calls `@submit` or submits the owning form (`Shift+Enter` always inserts a newline)        |
+| `token-deletion`      | `"whole" \| "select" \| "revert"`                               | `"whole"`      | How `Backspace`/`Delete` handles an adjacent token: remove at once, arm/select first, or revert to text  |
+| `copy`                | `"codec" \| "label"`                                            | `"codec"`      | What copying writes to `text/plain` (`text/html` always carries `data-joki-tokens` for rich paste-back)  |
+| `codec`               | `TokenCodec`                                                    | `defaultCodec` | Serializer/parser used by clipboard, forms, `toText`, and `fromText`                                     |
+| `get-token-description` | `(token: Token) => string`                                    | type + status  | Visually hidden screen-reader description appended to each token's label                                 |
+| `history`             | `UndoStackOptions`                                              | `{ limit: 100, groupDelay: 500 }` | Undo history depth and typing-group delay                                                   |
+| `disabled`            | `boolean`                                                       | `false`        | Disables editing, focus, and form submission; follows `JokiField` and ancestor `<fieldset disabled>`     |
+| `readonly`            | `boolean`                                                       | `false`        | Keeps focus and form submission while preventing edits                                                   |
+| `required`            | `boolean`                                                       | `false`        | Blocks form submission while empty                                                                       |
+| `name` / `form`       | `string`                                                        |                | Form field name (falls back to `JokiField`'s `name`) and external `<form id>` association                |
+| `controller`          | `TokenInputController`                                          |                | Imperative controller from `createTokenInputController()`, including `controller.editor` for an outside `JokiTriggerMenu` |
+| `@submit`             | `(value: TokenInputValue, details: TokenInputSubmitDetails)`    |                | Runs on the submit shortcut instead of calling `form.requestSubmit()`                                    |
+| `@value-change`       | `(value: TokenInputValue, details: TokenInputValueChangeDetails)` |              | Fires before each edit commits; call `details.cancel()` to reject the edit                               |
+
+Parts and helpers:
+
+- `JokiTokenInput`: renderless root providing family context and `TEXT_EDITOR` for nested `JokiTriggerMenu`, teleporting `#token="{ token, selected, pending, unresolved, disabled, readonly }"` into each token host, rendering a visually hidden `<textarea>` for forms, and exposing `getValue`, `setValue`, `getText`, `getLabel`, `insert`, `updateToken`, `removeToken`, `undo`, `redo`, `canUndo`, `canRedo`, `clear`, `focus`, and `editor`.
+- `JokiTokenInputEditor`: renders a `role="textbox"` `aria-multiline="true"` `contenteditable` element (`as` defaults to `"div"`) with `placeholder` (`aria-placeholder`), `data-joki-token-editor`, `data-state="empty" | "filled"`, `data-disabled`, `data-readonly`, and `data-required`.
+- `JokiTokenInputToken`: chip wrapper inside `#token` (`as` defaults to `"span"`) with `data-state="selected" | "unselected"`, `data-token-type`, `data-pending`, `data-unresolved`, `data-disabled`, and `data-readonly`.
+- `JokiTokenInputTokenRemove`: pointer-only remove control inside `#token` (`as` defaults to `"span"`, `aria-hidden="true"`) that removes its token while keeping focus and the caret in the editor.
+- Helpers: `createTokenInputController()`, `defaultCodec`, `toText(value, codec?)`, `fromText(text, codec?)`, and `toLabel(value)`.
+
+```vue
+<JokiTokenInput v-model="prompt" name="prompt" @submit="send">
+  <JokiTriggerMenu :triggers="[{ char: '@', type: 'file', items: files }]">
+    <template #default="{ items }">
+      <JokiTokenInputEditor aria-label="Prompt" placeholder="Ask anything" />
+      <JokiTriggerMenuContent class="panel">
+        <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
+          {{ item.label }}
+        </JokiTriggerMenuItem>
+      </JokiTriggerMenuContent>
+    </template>
+  </JokiTriggerMenu>
+  <template #token="{ token }">
+    <JokiTokenInputToken class="chip">
+      {{ token.label }}
+      <JokiTokenInputTokenRemove>×</JokiTokenInputTokenRemove>
+    </JokiTokenInputToken>
+  </template>
+</JokiTokenInput>
+```
 
 ## Before hydration: `joki-ui/early`
 

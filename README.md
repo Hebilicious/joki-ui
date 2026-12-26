@@ -66,6 +66,7 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 | 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
 | 🔘 `JokiButton` | A button with `focusableWhenDisabled`, `JokiTooltip` hosting, and async pending announcements | Button |
 | 🔘 `JokiToggle` / `JokiToggleGroup` | Standalone toggle buttons and roving-focus toggle groups | Button / toolbar roving |
+| 🧩 `JokiTokenInput` | Contenteditable multiline editor with inline atomic tokens, codec, undo, clipboard, and `JokiTriggerMenu` integration | Multiline textbox with inline tokens |
 | 🧰 `JokiToolbar` | Buttons, links, inputs, toggles, and menu triggers with one tab stop | Toolbar |
 | 🔔 `JokiToastRegion` | Imperative toasts with pausing timers, swipe-to-dismiss, F6 focus, and live announcements | Region & live status |
 | 💭 `JokiTooltip` | A label or description shown on hover and focus, with a warm group | Tooltip |
