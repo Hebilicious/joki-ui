@@ -27,6 +27,11 @@ export interface UndoStack<State> {
   reset(state: State): void;
 }
 
+type GroupWindow =
+  | { readonly kind: "sealed" }
+  | { readonly kind: "open"; readonly group: string; readonly time: number };
+
+const SEALED: GroupWindow = { kind: "sealed" };
 const DEFAULT_OPTIONS: UndoStackOptions = {};
 
 export function createUndoStack<State>(
@@ -36,36 +41,41 @@ export function createUndoStack<State>(
   const settings = (): UndoStackOptions => (typeof options === "function" ? options() : options) ?? DEFAULT_OPTIONS;
   let entries: State[] = [initial];
   let index = 0;
-  let open: { readonly group: string; readonly time: number } | null = null;
+  let window: GroupWindow = SEALED;
 
   return {
     record(state: State, { group, time = Date.now() }: UndoRecordOptions = {}) {
       const { limit = 100, groupDelay = 500 } = settings();
       entries = entries.slice(0, index + 1);
-      const joins = Boolean(group) && open !== null && open.group === group && time - open.time < groupDelay;
+      const joins =
+        group !== undefined &&
+        group !== "" &&
+        window.kind === "open" &&
+        window.group === group &&
+        time - window.time < groupDelay;
       if (joins) {
         entries[index] = state;
       } else {
         entries.push(state);
-        const maxEntries = Math.max(0, limit) + 1;
-        if (entries.length > maxEntries) {
-          entries = entries.slice(entries.length - maxEntries);
-        }
-        index = entries.length - 1;
       }
-      open = group ? { group, time } : null;
+      const maxEntries = Math.max(0, limit) + 1;
+      if (entries.length > maxEntries) {
+        entries = entries.slice(entries.length - maxEntries);
+      }
+      index = entries.length - 1;
+      window = group !== undefined && group !== "" ? { kind: "open", group, time } : SEALED;
     },
     seal() {
-      open = null;
+      window = SEALED;
     },
     undo() {
-      open = null;
+      window = SEALED;
       if (index === 0) return undefined;
       index -= 1;
       return entries[index];
     },
     redo() {
-      open = null;
+      window = SEALED;
       if (index === entries.length - 1) return undefined;
       index += 1;
       return entries[index];
@@ -78,7 +88,7 @@ export function createUndoStack<State>(
     reset(state: State) {
       entries = [state];
       index = 0;
-      open = null;
+      window = SEALED;
     },
   };
 }

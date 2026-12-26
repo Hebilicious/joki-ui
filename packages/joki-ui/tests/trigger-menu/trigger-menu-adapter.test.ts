@@ -10,6 +10,7 @@ import type {
   TextRect,
   TokenInsert,
   TriggerDefinition,
+  TriggerMenuSelectDetails,
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import AdapterTriggerMenuFixture from "./fixtures/AdapterTriggerMenuFixture.vue";
@@ -27,7 +28,7 @@ interface HarnessEditor {
   readonly replacements: ReplaceCall[];
   readonly submits: (Event | undefined)[];
   readonly editorEnters: number[];
-  mount(parent: HTMLElement): void;
+  mount(parent: ParentNode): void;
   setText(next: string, options?: { readonly user?: boolean; readonly caret?: number }): void;
   setCaret(offset: number | null): void;
   setComposing(value: boolean): void;
@@ -193,14 +194,18 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
     await nextTick();
     expect(screen.queryByRole("listbox")).toBeNull();
 
+    harness.setText("hi ", { user: false });
     harness.setComposing(true);
-    harness.setText("hi @a", { user: true });
+    harness.setText("hi @al", { user: true });
     await nextTick();
     expect(screen.queryByRole("listbox")).toBeNull();
     harness.setComposing(false);
+    await waitFor(() =>
+      expect(screen.queryAllByRole("option").map((el) => el.textContent?.trim())).toEqual(["Alice"]),
+    );
 
     harness.setText("hi @", { user: true });
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(2));
 
     const listbox = screen.getByRole("listbox", { name: "Prompt" });
     expect(harness.element.getAttribute("aria-controls")).toBe(listbox.id);
@@ -308,6 +313,64 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 
     harness.dispose();
+  });
+
+  test("custom details.insert(token) forwards pending promises, closed ShadowRoot keydown works, and native field precedence hands off cleanly", async () => {
+    const customPending = Promise.resolve<Partial<TokenInsert>>({ label: "Custom Resolved" });
+    const harness = createHarnessEditor({ tokens: true });
+    const host = document.createElement("div");
+    const closedShadow = host.attachShadow({ mode: "closed" });
+
+    const view = render(AdapterTriggerMenuFixture, {
+      props: {
+        mode: "prop",
+        adapter: harness.adapter,
+        triggers: TRIGGERS,
+        onSelect: (item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => {
+          details.insert({ type: "custom", value: item.value, label: `Custom ${item.label}` });
+          return customPending;
+        },
+      },
+    });
+    view.container.prepend(host);
+    harness.mount(closedShadow);
+    await nextTick();
+
+    harness.element.focus();
+    harness.setText("@", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(harness.element.getAttribute("aria-activedescendant")).toBe(screen.getByRole("option", { name: "Bob" }).id),
+    );
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(harness.replacements[0]).toEqual({
+      range: { start: 0, end: 1 },
+      content: { type: "custom", value: "bob", label: "Custom Bob" },
+      options: { pending: customPending },
+    });
+
+    await view.rerender({ showInput: true });
+    await nextTick();
+    expect(harness.element.hasAttribute("aria-autocomplete")).toBe(false);
+    const nativeField = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Native" });
+    nativeField.focus();
+    await userEvent.keyboard("@al");
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+    await view.rerender({ showInput: false });
+    await nextTick();
+    expect(harness.element.getAttribute("aria-autocomplete")).toBe("list");
+    harness.element.focus();
+    harness.setText("@bo", { user: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeNull());
+
+    harness.dispose();
+    host.remove();
   });
 
   test("passes the trigger-menu WAI-ARIA pattern check on a contenteditable role=textbox host in both directions", async () => {

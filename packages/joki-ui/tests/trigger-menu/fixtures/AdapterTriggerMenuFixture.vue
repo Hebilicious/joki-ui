@@ -4,6 +4,7 @@ import {
   JokiTriggerMenu,
   JokiTriggerMenuContent,
   JokiTriggerMenuEmpty,
+  JokiTriggerMenuInput,
   JokiTriggerMenuItem,
   JokiTriggerMenuList,
   type TextEditorAdapter,
@@ -20,6 +21,8 @@ const props = withDefaults(
     readonly adapter?: TextEditorAdapter | undefined;
     readonly triggers: readonly TriggerDefinition<DemoItem>[];
     readonly showMenu?: boolean;
+    readonly showInput?: boolean;
+    readonly showEmpty?: boolean;
     readonly useListWrapper?: boolean;
     readonly onSelect?:
       | ((item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => void | PromiseLike<void | Partial<TokenInsert>>)
@@ -29,6 +32,8 @@ const props = withDefaults(
     mode: "injected",
     adapter: undefined,
     showMenu: true,
+    showInput: false,
+    showEmpty: false,
     useListWrapper: false,
     onSelect: undefined,
   },
@@ -50,6 +55,7 @@ const explicitEditor = computed(() => (props.mode === "prop" ? props.adapter : u
       @select="props.onSelect"
     >
       <template #default="{ items }">
+        <JokiTriggerMenuInput v-if="props.showInput" aria-label="Native" />
         <slot />
         <JokiTriggerMenuContent
           style="background: white; border: 1px solid #ccc; min-width: 160px; max-height: 200px; overflow: auto"
@@ -64,7 +70,7 @@ const explicitEditor = computed(() => (props.mode === "prop" ? props.adapter : u
               {{ item.label }}
             </JokiTriggerMenuItem>
           </template>
-          <JokiTriggerMenuEmpty>No matches</JokiTriggerMenuEmpty>
+          <JokiTriggerMenuEmpty v-if="props.showEmpty">No matches</JokiTriggerMenuEmpty>
         </JokiTriggerMenuContent>
       </template>
     </JokiTriggerMenu>

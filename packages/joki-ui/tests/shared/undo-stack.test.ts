@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 import { textDiff } from "../../src/shared/text-editor.js";
 import { createUndoStack, type UndoStackOptions } from "../../src/shared/undo-stack.js";
@@ -58,13 +59,19 @@ describe("createUndoStack", () => {
     expect(stack.undo()).toBe("a");
   });
 
-  test("getter options apply dynamically after creation", () => {
-    let options: UndoStackOptions | undefined;
+  test("getter options apply dynamically after creation, including shrinking limit during a grouped edit", () => {
+    let options: UndoStackOptions | undefined = { limit: 5, groupDelay: 50 };
     const stack = createUndoStack(0, () => options);
-    options = { limit: 1, groupDelay: 50 };
     stack.record(1, { group: "typing", time: 0 });
-    stack.record(2, { group: "typing", time: 60 });
-    expect(stack.undo()).toBe(1);
+    options = { limit: 0, groupDelay: 50 };
+    stack.record(2, { group: "typing", time: 10 });
+    expect(stack.canUndo()).toBe(false);
+    expect(stack.undo()).toBeUndefined();
+
+    options = { limit: 1, groupDelay: 50 };
+    stack.record(3, { group: "typing", time: 100 });
+    stack.record(4, { group: "typing", time: 160 });
+    expect(stack.undo()).toBe(3);
     expect(stack.canUndo()).toBe(false);
   });
 
@@ -90,6 +97,107 @@ describe("createUndoStack", () => {
     expect(stack.canRedo()).toBe(false);
     expect(stack.undo()).toBeUndefined();
     expect(stack.redo()).toBeUndefined();
+  });
+
+  test("arbitrary sequences of record, seal, undo, redo, map, reset, and dynamic limits obey stack invariants", () => {
+    type Op =
+      | { readonly kind: "record"; readonly value: number; readonly group: string | undefined; readonly dt: number }
+      | { readonly kind: "seal" }
+      | { readonly kind: "undo" }
+      | { readonly kind: "redo" }
+      | { readonly kind: "map"; readonly delta: number }
+      | { readonly kind: "reset"; readonly value: number }
+      | { readonly kind: "options"; readonly limit: number; readonly groupDelay: number };
+
+    const opArb: fc.Arbitrary<Op> = fc.oneof(
+      fc.record({
+        kind: fc.constant("record" as const),
+        value: fc.integer({ min: -50, max: 50 }),
+        group: fc.constantFrom<string | undefined>(undefined, "insert", "delete"),
+        dt: fc.integer({ min: 0, max: 800 }),
+      }),
+      fc.constant({ kind: "seal" as const }),
+      fc.constant({ kind: "undo" as const }),
+      fc.constant({ kind: "redo" as const }),
+      fc.record({ kind: fc.constant("map" as const), delta: fc.integer({ min: -5, max: 5 }) }),
+      fc.record({ kind: fc.constant("reset" as const), value: fc.integer({ min: -50, max: 50 }) }),
+      fc.record({
+        kind: fc.constant("options" as const),
+        limit: fc.integer({ min: 0, max: 5 }),
+        groupDelay: fc.constantFrom(0, 100, 500),
+      }),
+    );
+
+    fc.assert(
+      fc.property(fc.array(opArb, { minLength: 1, maxLength: 40 }), (ops) => {
+        let opts: UndoStackOptions = { limit: 4, groupDelay: 200 };
+        const stack = createUndoStack(0, () => opts);
+        let entries = [0];
+        let cursor = 0;
+        let openGroup: { group: string; time: number } | null = null;
+        let now = 0;
+
+        for (const op of ops) {
+          switch (op.kind) {
+            case "options": {
+              opts = { limit: op.limit, groupDelay: op.groupDelay };
+              break;
+            }
+            case "record": {
+              now += op.dt;
+              stack.record(op.value, { group: op.group, time: now });
+              const limit = opts.limit ?? 100;
+              const groupDelay = opts.groupDelay ?? 500;
+              entries = entries.slice(0, cursor + 1);
+              const joins =
+                op.group !== undefined &&
+                openGroup !== null &&
+                openGroup.group === op.group &&
+                now - openGroup.time < groupDelay;
+              if (joins) entries[cursor] = op.value;
+              else entries.push(op.value);
+              const maxEntries = Math.max(0, limit) + 1;
+              if (entries.length > maxEntries) entries = entries.slice(entries.length - maxEntries);
+              cursor = entries.length - 1;
+              openGroup = op.group !== undefined ? { group: op.group, time: now } : null;
+              break;
+            }
+            case "seal": {
+              stack.seal();
+              openGroup = null;
+              break;
+            }
+            case "undo": {
+              openGroup = null;
+              const expected = cursor === 0 ? undefined : entries[--cursor];
+              expect(stack.undo()).toBe(expected);
+              break;
+            }
+            case "redo": {
+              openGroup = null;
+              const expected = cursor === entries.length - 1 ? undefined : entries[++cursor];
+              expect(stack.redo()).toBe(expected);
+              break;
+            }
+            case "map": {
+              stack.map((v) => v + op.delta);
+              entries = entries.map((v) => v + op.delta);
+              break;
+            }
+            case "reset": {
+              stack.reset(op.value);
+              entries = [op.value];
+              cursor = 0;
+              openGroup = null;
+              break;
+            }
+          }
+          expect(stack.canUndo()).toBe(cursor > 0);
+          expect(stack.canRedo()).toBe(cursor < entries.length - 1);
+        }
+      }),
+      { seed: 2026, numRuns: 100 },
+    );
   });
 });
 
