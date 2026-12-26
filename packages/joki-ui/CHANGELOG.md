@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.12.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.11.0...joki-ui@0.12.0) (2026-12-26)
+
+### Features
+
+- add JokiDatePicker family, draft machine, Field integration, and MBT ([#125](https://github.com/Hebilicious/joki-ui/pull/125), [`b514056`](https://github.com/Hebilicious/joki-ui/commit/b5140564e41d469b7ca8e11839567b6083ce171b))
+- add shared segmented date/time engine and JokiDateInput family ([#124](https://github.com/Hebilicious/joki-ui/pull/124), [`470b5b9`](https://github.com/Hebilicious/joki-ui/commit/470b5b9aea3f65a1d9c0e02ea83c77662ccb2b9c))
+- add JokiTokenInput inline token editor family ([#123](https://github.com/Hebilicious/joki-ui/pull/123), [`aa31633`](https://github.com/Hebilicious/joki-ui/commit/aa3163388afb81b0bcd3c2b6f78189cc3ae0ea4a))
+- add JokiResizable split-pane group, panel and handle ([#121](https://github.com/Hebilicious/joki-ui/pull/121), [`a5eb4c6`](https://github.com/Hebilicious/joki-ui/commit/a5eb4c6e2189c79bdb139eb7dd0a14442823aaa3))
+- add core JokiColorPicker root, machine, area, canvas, and sliders ([#119](https://github.com/Hebilicious/joki-ui/pull/119), [`9107cf7`](https://github.com/Hebilicious/joki-ui/commit/9107cf710ba12d6e223ae2ba21904f0eaf955426))
+
 ## [0.11.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.10.0...joki-ui@0.11.0) (2026-12-26)
 
 ### Features
