@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey } from "vue";
+import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
 import type { Color } from "./color-convert.js";
 import type { ColorGamut } from "./color-gamut.js";
 import type { Channel, ColorChannel, ColorPickerSpace } from "./color-picker-channels.js";
@@ -51,10 +51,29 @@ export interface ColorPickerSliderState extends ColorPickerState {
   readonly orientation: ColorPickerOrientation;
 }
 
+export interface ColorPickerSwatchItemState {
+  readonly selected: boolean;
+  readonly disabled: boolean;
+  readonly readonly: boolean;
+}
+
 export interface ColorPickerPublicApi {
   readonly getValue: () => string;
   readonly setValue: (value: string, options?: ColorPickerChangeOptions) => boolean;
   readonly focus: () => void;
+}
+
+export interface RegisteredSwatchItem {
+  readonly key: string;
+  readonly el: Readonly<ShallowRef<HTMLElement | null>>;
+  readonly value: () => string;
+}
+
+export interface JokiColorPickerSwatchesContext {
+  readonly registerItem: (entry: RegisteredSwatchItem) => void;
+  readonly isTabStop: (entry: RegisteredSwatchItem) => boolean;
+  readonly handleItemFocus: (entry: RegisteredSwatchItem) => void;
+  readonly handleItemKeydown: (event: KeyboardEvent, entry: RegisteredSwatchItem) => void;
 }
 
 export interface JokiColorPickerContext {
@@ -80,6 +99,21 @@ export interface JokiColorPickerContext {
     channel: ColorChannel | undefined,
     orientation: ColorPickerOrientation | undefined,
   ) => Record<string, unknown>;
+  readonly inputValue: () => string;
+  readonly inputAttrs: () => Record<string, unknown>;
+  readonly adoptInputText: (el: HTMLInputElement) => void;
+  readonly registerReconcile: (sync: () => void) => () => void;
+  readonly channelInputValue: (channel: ColorChannel | undefined) => string;
+  readonly channelInputAttrs: (channel: ColorChannel | undefined) => Record<string, unknown>;
+  readonly swatchAttrs: () => Record<string, unknown>;
+  readonly eyeDropperAttrs: (as: string, source: symbol) => Record<string, unknown>;
+  readonly detectEyeDropper: (el: HTMLElement | null) => void;
+  readonly cancelEyeDropper: (source: symbol) => void;
+  readonly swatchesAttrs: () => Record<string, unknown>;
+  readonly isSwatchSelected: (value: string) => boolean;
+  readonly chooseSwatch: (value: string, event?: Event) => boolean;
+  readonly swatchItemState: (value: string) => ColorPickerSwatchItemState;
+  readonly swatchItemAttrs: (value: string, as: string, tabIndex: number) => Record<string, unknown>;
 }
 
 export interface JokiColorPickerAreaContext {
@@ -95,6 +129,7 @@ export interface JokiColorPickerSliderContext {
 export const COLOR_PICKER: InjectionKey<JokiColorPickerContext> = Symbol("joki-color-picker");
 export const COLOR_PICKER_AREA: InjectionKey<JokiColorPickerAreaContext> = Symbol("joki-color-picker-area");
 export const COLOR_PICKER_SLIDER: InjectionKey<JokiColorPickerSliderContext> = Symbol("joki-color-picker-slider");
+export const COLOR_PICKER_SWATCHES: InjectionKey<JokiColorPickerSwatchesContext> = Symbol("joki-color-picker-swatches");
 
 const CONTROLLER_API = Symbol("joki-color-picker-controller-api");
 

@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { useFamily } from "../shared/context.js";
+import { COLOR_PICKER, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
+
+defineOptions({ inheritAttrs: false });
+
+defineSlots<{ default?(props: ColorPickerState): unknown }>();
+
+const props = withDefaults(
+  defineProps<{
+    readonly as?: string;
+  }>(),
+  {
+    as: "button",
+  },
+);
+
+const attrs = useAttrs();
+const picker = useFamily(COLOR_PICKER, "JokiColorPickerEyeDropper", "JokiColorPicker");
+const button = useTemplateRef<HTMLElement>("button");
+const source = Symbol("joki-color-picker-eyedropper");
+
+onMounted(() => {
+  picker.detectEyeDropper(button.value);
+});
+
+onBeforeUnmount(() => {
+  picker.cancelEyeDropper(source);
+});
+
+const bindings = computed(() => mergeProps(picker.eyeDropperAttrs(props.as, source), definedAttrs(attrs)));
+</script>
+
+<template>
+  <component :is="props.as" ref="button" v-bind="bindings">
+    <slot
+      :value="picker.state().value"
+      :color="picker.state().color"
+      :space="picker.state().space"
+      :disabled="picker.state().disabled"
+      :readonly="picker.state().readonly"
+      :required="picker.state().required"
+      :out-of-gamut="picker.state().outOfGamut"
+    />
+  </component>
+</template>
