@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.10.0...joki-ui@0.11.0) (2026-12-26)
+
+### Features
+
+- add shared date foundation, JokiCalendar family, and calendar ARIA pattern ([#118](https://github.com/Hebilicious/joki-ui/pull/118), [`cfbe411`](https://github.com/Hebilicious/joki-ui/commit/cfbe4117efbb5827e2a4945506847c06593e411c))
+- add JokiOtpInput family with paste, RTL, validation and JokiField wiring ([#117](https://github.com/Hebilicious/joki-ui/pull/117), [`f9bbab2`](https://github.com/Hebilicious/joki-ui/commit/f9bbab27cfdb0105e674bd41bc8dff1e7805eb6c))
+- add shared text-editor adapter, undo stack, and editor binding ([#116](https://github.com/Hebilicious/joki-ui/pull/116), [`e83ee87`](https://github.com/Hebilicious/joki-ui/commit/e83ee874a6300073de0a64aa2e50bd82b99f06fe))
+- add layout solver, storage, machine and window-splitter checker ([#114](https://github.com/Hebilicious/joki-ui/pull/114), [`5933aea`](https://github.com/Hebilicious/joki-ui/commit/5933aeaef99f7af9e44b64ab8bdb09a7ae683822))
+- add CSS Color 4 foundation and channel helpers ([#113](https://github.com/Hebilicious/joki-ui/pull/113), [`4631e41`](https://github.com/Hebilicious/joki-ui/commit/4631e41ffd8a354c668544859b14c864ca3d3901))
+
 ## [0.10.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.9.0...joki-ui@0.10.0) (2026-12-25)
 
 ### Features
