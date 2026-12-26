@@ -155,6 +155,9 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       if (controlled !== outputColor(color.value)) {
         const parsed = colorIn(controlled, space.value);
         if (parsed !== null) color.value = parsed;
+        if (actor.getSnapshot().matches("dragging")) {
+          actor.send({ type: "RECONCILE_DRAG", value: controlled });
+        }
       }
     });
   }

@@ -39,6 +39,7 @@ type ColorPickerMachineEvent =
       readonly reason: ColorPickerDragReason;
       readonly event: Event | undefined;
     }
+  | { readonly type: "RECONCILE_DRAG"; readonly value: string }
   | { readonly type: "POINTER_END"; readonly event: Event | undefined }
   | { readonly type: "POINTER_CANCEL"; readonly event: Event | undefined }
   | { readonly type: "TEXT_INPUT"; readonly text: string }
@@ -100,6 +101,7 @@ export const colorPickerMachine = setup({
     events: {
       POINTER_DOWN: types<Payload<"POINTER_DOWN">>(),
       POINTER_MOVE: types<Payload<"POINTER_MOVE">>(),
+      RECONCILE_DRAG: types<Payload<"RECONCILE_DRAG">>(),
       POINTER_END: types<Payload<"POINTER_END">>(),
       POINTER_CANCEL: types<Payload<"POINTER_CANCEL">>(),
       TEXT_INPUT: types<Payload<"TEXT_INPUT">>(),
@@ -156,6 +158,12 @@ export const colorPickerMachine = setup({
             lastChangedValue: event.changedValue,
             dragReason: event.reason === "drag" ? "drag" : (context.dragReason ?? "track-press"),
             lastEvent: event.event,
+          },
+        }),
+        RECONCILE_DRAG: ({ context, event }) => ({
+          context: {
+            ...context,
+            lastChangedValue: event.value,
           },
         }),
         POINTER_END: (args, enq) => {

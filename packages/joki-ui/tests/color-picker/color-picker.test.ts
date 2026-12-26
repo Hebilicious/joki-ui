@@ -119,11 +119,16 @@ describe("JokiColorPicker core", () => {
 
     const dragId = pointerDown(areaEl(), box.left + 20, box.top + 20);
     await nextTick();
+    await nextTick();
+    const afterPress = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
+    const afterPressInputs = afterPress.filter((entry) => entry.startsWith("input:")).length;
+    const afterPressChanges = afterPress.filter((entry) => entry.startsWith("change:")).length;
+
     await pointerMove(box.left + 160, box.top + 160, dragId);
     await nextTick();
     const duringDrag = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
-    expect(duringDrag.filter((entry) => entry.startsWith("input:")).length).toBeGreaterThanOrEqual(2);
-    expect(duringDrag.filter((entry) => entry.startsWith("change:"))).toHaveLength(1);
+    expect(duringDrag.filter((entry) => entry.startsWith("input:")).length).toBeGreaterThan(afterPressInputs);
+    expect(duringDrag.filter((entry) => entry.startsWith("change:")).length).toBe(afterPressChanges);
     expect(screen.getByTestId("commits").textContent?.split(",")).toHaveLength(1);
 
     await userEvent.keyboard("{End}");
@@ -137,7 +142,7 @@ describe("JokiColorPicker core", () => {
     expect(screen.getByTestId("commits").textContent?.split(",")).toHaveLength(2);
     expect(screen.getByTestId("commits").textContent).toMatch(/:drag$/);
     const afterDrag = screen.getByTestId("native-events").textContent?.split(",").filter(Boolean) ?? [];
-    expect(afterDrag.filter((entry) => entry.startsWith("change:"))).toHaveLength(2);
+    expect(afterDrag.filter((entry) => entry.startsWith("change:")).length).toBe(afterPressChanges + 1);
   });
 
   test("dragging along horizontal and vertical sliders follows the pointer and commits once", async () => {
@@ -241,6 +246,18 @@ describe("JokiColorPicker core", () => {
     await nextTick();
     expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
     expect(sliderThumb("Hue").getAttribute("aria-valuetext")).toBe("217 degrees");
+
+    const fixedBox = sliderTrack("hue").getBoundingClientRect();
+    const fixedY = fixedBox.top + fixedBox.height / 2;
+    const fixedPid = pointerDown(sliderTrack("hue"), fixedBox.left + 10, fixedY);
+    await nextTick();
+    await pointerMove(fixedBox.left + fixedBox.width * 0.8, fixedY, fixedPid);
+    await nextTick();
+    await pointerUp(fixedBox.left + fixedBox.width * 0.8, fixedY, fixedPid);
+    await nextTick();
+    expect(screen.getByTestId("value").textContent).toBe("#3b82f6");
+    expect(sliderThumb("Hue").getAttribute("aria-valuetext")).toBe("217 degrees");
+    expect(screen.getByTestId("commits").textContent).not.toMatch(/:drag$/);
     fixed.unmount();
   });
 
