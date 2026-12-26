@@ -28,6 +28,7 @@ import { toolbarPattern } from "./support/toolbar-pattern.ts";
 import { tooltipPattern } from "./support/tooltip-pattern.ts";
 import { tree } from "./support/tree-pattern.ts";
 import { triggerMenu } from "./support/trigger-menu-pattern.ts";
+import { windowSplitter } from "./support/window-splitter-pattern.ts";
 import { PatternRun, settle, StopPressing } from "./support/pattern-run.ts";
 
 /** The WAI-ARIA Authoring Practices patterns joki-ui has today, by their APG names. */
@@ -58,7 +59,8 @@ export type Pattern =
   | "toolbar"
   | "tooltip"
   | "tree"
-  | "trigger-menu";
+  | "trigger-menu"
+  | "window-splitter";
 
 const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOptions) => Promise<void>>> = {
   accordion,
@@ -88,6 +90,7 @@ const CHECKS: Readonly<Record<Pattern, (run: PatternRun, options: CheckPatternOp
   tooltip: tooltipPattern,
   tree,
   "trigger-menu": triggerMenu,
+  "window-splitter": windowSplitter,
 };
 
 /**
@@ -106,6 +109,7 @@ export interface CheckPatternOptions {
    * the start, and Escape leaves it shown, with focus on the combobox.
    */
   readonly alwaysExpanded?: boolean;
+  readonly collapsible?: boolean;
 }
 
 /** The problems a check found, before expected problems are taken out. */
