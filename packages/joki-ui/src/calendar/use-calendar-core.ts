@@ -185,19 +185,6 @@ function computeInitialMonth(
   return monthOf(clampDate(today, options.min, options.max));
 }
 
-function observePageLocale(el: HTMLElement, onChange: (locale: string | null) => void): () => void {
-  const update = () => {
-    onChange(resolvePageLocale(el) ?? null);
-  };
-  update();
-  if (typeof MutationObserver === "undefined") return () => {};
-  const observer = new MutationObserver(update);
-  for (let node: HTMLElement | null = el; node !== null; node = node.parentElement) {
-    observer.observe(node, { attributes: true, attributeFilter: ["lang"] });
-  }
-  return () => observer.disconnect();
-}
-
 export function useCalendarCore<
   ValueReason extends string = CalendarValueChangeReason,
   MonthReason extends string = CalendarMonthChangeReason,
@@ -235,8 +222,8 @@ export function useCalendarCore<
   const formDisabled = shallowRef(false);
 
   const inMonthDayElements = new Map<ISODate, HTMLElement>();
-  const dayRegistryVersion = shallowRef(0);
   let pointerEvent: PointerEvent | undefined;
+  let refusedDate: ISODate | null = null;
 
   const mode = computed<CalendarMode>(() => options.mode() ?? "single");
   const min = computed<ISODate | null>(() => dateOrNull(options.min()));
@@ -304,7 +291,7 @@ export function useCalendarCore<
         !sameCalendarValue(next, prev) &&
         snapshot.value.context.anchor !== null
       ) {
-        send({ type: "SYNC_VALUE" });
+        send({ type: "CLEAR_RANGE" });
       }
     },
   );
@@ -349,16 +336,11 @@ export function useCalendarCore<
     options.root,
     (el, _, onCleanup) => {
       if (el === null) return;
+      pageLocale.value = resolvePageLocale(el) ?? null;
       const stopFieldset = watchFieldsetDisabled(el, (next) => {
         formDisabled.value = next;
       });
-      const stopLocale = observePageLocale(el, (next) => {
-        pageLocale.value = next;
-      });
-      onCleanup(() => {
-        stopFieldset();
-        stopLocale();
-      });
+      onCleanup(stopFieldset);
     },
     { immediate: true },
   );
@@ -458,14 +440,14 @@ export function useCalendarCore<
     if (el === undefined || !el.isConnected) return false;
     el.focus({ preventScroll: true });
     if (el.ownerDocument.activeElement === el) {
-      send({ type: "FOCUS_SETTLED", date: target });
+      send({ type: "FOCUS_LANDED", date: target });
       return true;
     }
     return false;
   }
 
   watch(
-    [pendingDate, month, dayRegistryVersion],
+    [pendingDate, month],
     ([target]) => {
       if (target === null) return;
       tryFocusDateElement(target);
@@ -778,7 +760,6 @@ export function useCalendarCore<
   function registerDay(date: ISODate, outside: boolean, el: HTMLElement): () => void {
     if (outside) return () => {};
     inMonthDayElements.set(date, el);
-    dayRegistryVersion.value += 1;
     if (snapshot.value.context.pendingDate === date) {
       tryFocusDateElement(date);
     }
@@ -791,7 +772,7 @@ export function useCalendarCore<
 
   function onDayPointerdown(event: PointerEvent): void {
     pointerEvent = event;
-    send({ type: "CLEAR_REFUSED" });
+    refusedDate = null;
   }
 
   function onDayMousedown(date: ISODate, event: MouseEvent): void {
@@ -810,7 +791,7 @@ export function useCalendarCore<
     const ctx = snapshot.value.context;
     const press = pointerEvent;
     pointerEvent = undefined;
-    if (date === ctx.approved || date === ctx.pendingDate) {
+    if (date === ctx.pendingDate) {
       send({ type: "FOCUS_LANDED", date });
       return;
     }
@@ -822,7 +803,7 @@ export function useCalendarCore<
       options.onFocusedChange?.(date, details);
       if (details.canceled) {
         if (press !== undefined) {
-          send({ type: "REFUSE_FOCUS", date });
+          refusedDate = date;
         }
         inMonthDayElements.get(ctx.focused)?.focus({ preventScroll: true });
         return;
@@ -845,12 +826,12 @@ export function useCalendarCore<
       !outside &&
       !outOfBounds &&
       el.ownerDocument.activeElement !== el &&
-      (snapshot.value.context.refused !== date || event.detail === 0)
+      (refusedDate !== date || event.detail === 0)
     ) {
       el.focus({ preventScroll: true });
     }
     pointerEvent = undefined;
-    send({ type: "CLEAR_REFUSED" });
+    refusedDate = null;
     pick(date, event);
     if (outside && !outOfBounds && requestFocusChange(date, "item-press", event)) {
       if (reveal(date, "item-press", event)) {
@@ -967,13 +948,9 @@ export function useCalendarCore<
   });
 
   const family: CalendarFamily = {
-    ...publicApi,
     id,
     state,
     months,
-    mode,
-    disabled,
-    readonly,
     headingState,
     stepState,
     pressStep: (direction, event) => {

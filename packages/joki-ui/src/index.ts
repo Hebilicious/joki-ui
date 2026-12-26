@@ -75,11 +75,8 @@ export type {
   CalendarWeekdayState,
 } from "./calendar/calendar-model.js";
 export type {
-  DateField,
   DateMatcher,
   DateMatchers,
-  DateParts,
-  DatePattern,
   ISODate,
   ISOMonth,
 } from "./shared/date/index.js";

@@ -1,5 +1,5 @@
 import { accessibleName, isDisabled, isRtl, roleOf, tabStops, withRole } from "./pattern-dom.ts";
-import { findWidget, type PatternRun } from "./pattern-run.ts";
+import { findWidget, type Key, type PatternRun } from "./pattern-run.ts";
 
 function gridsOf(run: PatternRun): Element[] {
   const inside = withRole(run.root, ["grid"]);
@@ -11,6 +11,17 @@ function gridsOf(run: PatternRun): Element[] {
 function activeGridCell(run: PatternRun): Element | null {
   const active = run.active;
   return active !== null && roleOf(active) === "gridcell" ? active : null;
+}
+
+async function pressCell(
+  run: PatternRun,
+  key: Key,
+  failure = `after ${key}, focus left the calendar gridcells (APG date picker dialog).`,
+): Promise<Element | null> {
+  await run.press(key);
+  const cell = activeGridCell(run);
+  if (cell === null) run.problem(run.active, failure);
+  return cell;
 }
 
 function sameRowOrder(before: Element, after: Element): number | null {
@@ -108,14 +119,9 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
   }
   const startName = accessibleName(startCell);
 
-  await run.press(nextDay);
-  const afterNext = activeGridCell(run);
-  if (!afterNext) {
-    run.problem(run.active, `after ${nextDay}, focus left the calendar gridcells (APG date picker dialog).`);
-    return;
-  }
-  const afterNextName = accessibleName(afterNext);
-  const movedNext = afterNextName !== startName;
+  const afterNext = await pressCell(run, nextDay);
+  if (!afterNext) return;
+  const movedNext = accessibleName(afterNext) !== startName;
   if (movedNext && startCell.isConnected) {
     const delta = sameRowOrder(startCell, afterNext);
     if (delta !== null && delta !== 1) {
@@ -126,12 +132,8 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
     }
   }
 
-  await run.press(prevDay);
-  const afterPrev = activeGridCell(run);
-  if (!afterPrev) {
-    run.problem(run.active, `after ${prevDay}, focus left the calendar gridcells (APG date picker dialog).`);
-    return;
-  }
+  const afterPrev = await pressCell(run, prevDay);
+  if (!afterPrev) return;
   const afterPrevName = accessibleName(afterPrev);
   if (movedNext) {
     if (afterPrevName !== startName) {
@@ -147,21 +149,12 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
     );
   }
 
-  const beforeVert = activeGridCell(run);
-  const beforeVertName = beforeVert ? accessibleName(beforeVert) : "";
-  await run.press("ArrowDown");
-  const afterDown = activeGridCell(run);
-  if (!afterDown) {
-    run.problem(run.active, "after ArrowDown, focus left the calendar gridcells (APG date picker dialog).");
-    return;
-  }
+  const beforeVertName = accessibleName(afterPrev);
+  const afterDown = await pressCell(run, "ArrowDown");
+  if (!afterDown) return;
   const movedDown = accessibleName(afterDown) !== beforeVertName;
-  await run.press("ArrowUp");
-  const afterUp = activeGridCell(run);
-  if (!afterUp) {
-    run.problem(run.active, "after ArrowUp, focus left the calendar gridcells (APG date picker dialog).");
-    return;
-  }
+  const afterUp = await pressCell(run, "ArrowUp");
+  if (!afterUp) return;
   if (movedDown && accessibleName(afterUp) !== beforeVertName) {
     run.problem(
       afterUp,
@@ -169,29 +162,19 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
     );
   } else if (!movedDown && accessibleName(afterUp) === beforeVertName) {
     run.problem(
-      beforeVert,
+      afterPrev,
       "ArrowDown and ArrowUp did not move focus between weeks (APG date picker dialog).",
     );
   }
 
-  await run.press("Home");
-  const afterHome = activeGridCell(run);
-  if (!afterHome) {
-    run.problem(run.active, "after Home, focus left the calendar gridcells (APG date picker dialog).");
-    return;
-  }
+  const afterHome = await pressCell(run, "Home");
+  if (!afterHome) return;
   const homeName = accessibleName(afterHome);
-  await run.press("End");
-  const afterEnd = activeGridCell(run);
-  if (!afterEnd) {
-    run.problem(run.active, "after End, focus left the calendar gridcells (APG date picker dialog).");
-    return;
-  }
+  const afterEnd = await pressCell(run, "End");
+  if (!afterEnd) return;
   if (accessibleName(afterEnd) === homeName) {
     const row = afterHome.closest('[role="row"], tr');
-    const focusableInRow = row
-      ? [...row.querySelectorAll('[role="gridcell"][tabindex]')]
-      : [];
+    const focusableInRow = row ? [...row.querySelectorAll('[role="gridcell"][tabindex]')] : [];
     if (focusableInRow.length > 1) {
       run.problem(
         afterEnd,
@@ -201,19 +184,19 @@ export async function calendarPattern(run: PatternRun): Promise<void> {
   }
 
   const beforePageName = accessibleName(afterEnd);
-  await run.press("PageDown");
-  const afterPageDown = activeGridCell(run);
-  if (!afterPageDown) {
-    run.problem(run.active, "after PageDown, focus dropped on month turn (APG date picker dialog).");
-    return;
-  }
+  const afterPageDown = await pressCell(
+    run,
+    "PageDown",
+    "after PageDown, focus dropped on month turn (APG date picker dialog).",
+  );
+  if (!afterPageDown) return;
   const pageDownName = accessibleName(afterPageDown);
-  await run.press("PageUp");
-  const afterPageUp = activeGridCell(run);
-  if (!afterPageUp) {
-    run.problem(run.active, "after PageUp, focus dropped on month turn (APG date picker dialog).");
-    return;
-  }
+  const afterPageUp = await pressCell(
+    run,
+    "PageUp",
+    "after PageUp, focus dropped on month turn (APG date picker dialog).",
+  );
+  if (!afterPageUp) return;
   if (pageDownName === beforePageName && accessibleName(afterPageUp) === beforePageName) {
     run.problem(
       afterEnd,

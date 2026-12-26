@@ -685,30 +685,18 @@ describe("JokiCalendar accessibility and WAI-ARIA pattern", () => {
   });
 
   test("passes the calendar WAI-ARIA pattern in both LTR and RTL across modes", async () => {
-    await checkPatternInBothDirections("calendar", async (container) => {
-      render(CalendarPlayground, { container });
-      return container.querySelector(".calendar-root")!;
-    });
-
-    await checkPatternInBothDirections("calendar", async (container) => {
-      render(CalendarPlayground, { container, props: { mode: "multiple", initialValue: ["2026-10-10"] } });
-      return container.querySelector(".calendar-root")!;
-    });
-
-    await checkPatternInBothDirections("calendar", async (container) => {
-      render(CalendarPlayground, { container, props: { mode: "range" } });
-      return container.querySelector(".calendar-root")!;
-    });
-
-    await checkPatternInBothDirections("calendar", async (container) => {
-      render(CalendarPlayground, { container, props: { months: 2 } });
-      return container.querySelector(".calendar-root")!;
-    });
-
-    await checkPatternInBothDirections("calendar", async (container) => {
-      render(CalendarPlayground, { container, props: { readonly: true } });
-      return container.querySelector(".calendar-root")!;
-    });
+    for (const props of [
+      {},
+      { mode: "multiple" as const, initialValue: ["2026-10-10"] },
+      { mode: "range" as const },
+      { months: 2 },
+      { readonly: true },
+    ]) {
+      await checkPatternInBothDirections("calendar", async (container) => {
+        render(CalendarPlayground, { container, props });
+        return container.querySelector(".calendar-root")!;
+      });
+    }
   });
 
   test("parts used outside JokiCalendar or JokiCalendarGrid throw clear family errors", () => {

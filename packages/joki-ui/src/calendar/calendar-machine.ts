@@ -6,8 +6,6 @@ export interface CalendarMachineContext {
   readonly hover: ISODate | null;
   readonly focused: ISODate | null;
   readonly pendingDate: ISODate | null;
-  readonly approved: ISODate | null;
-  readonly refused: ISODate | null;
 }
 
 export const calendarMachine = setup({
@@ -17,12 +15,8 @@ export const calendarMachine = setup({
       START_RANGE: types<{ readonly anchor: ISODate }>(),
       HOVER_DAY: types<{ readonly date: ISODate }>(),
       CLEAR_RANGE: types<{}>(),
-      SYNC_VALUE: types<{}>(),
       NAVIGATE_TO: types<{ readonly date: ISODate }>(),
       FOCUS_LANDED: types<{ readonly date: ISODate }>(),
-      FOCUS_SETTLED: types<{ readonly date: ISODate }>(),
-      REFUSE_FOCUS: types<{ readonly date: ISODate }>(),
-      CLEAR_REFUSED: types<{}>(),
       RESET_FOCUS: types<{}>(),
     },
   },
@@ -34,8 +28,6 @@ export const calendarMachine = setup({
     hover: null,
     focused: null,
     pendingDate: null,
-    approved: null,
-    refused: null,
   },
   states: {
     selection: {
@@ -49,7 +41,6 @@ export const calendarMachine = setup({
             }),
             HOVER_DAY: () => ({}),
             CLEAR_RANGE: () => ({}),
-            SYNC_VALUE: () => ({}),
           },
         },
         pickingRange: {
@@ -60,10 +51,6 @@ export const calendarMachine = setup({
             HOVER_DAY: ({ context, event }) =>
               context.hover === event.date ? {} : { context: { ...context, hover: event.date } },
             CLEAR_RANGE: ({ context }) => ({
-              target: "idle",
-              context: { ...context, anchor: null, hover: null },
-            }),
-            SYNC_VALUE: ({ context }) => ({
               target: "idle",
               context: { ...context, anchor: null, hover: null },
             }),
@@ -82,35 +69,14 @@ export const calendarMachine = setup({
                 ...context,
                 focused: event.date,
                 pendingDate: event.date,
-                approved: event.date,
-                refused: null,
               },
             }),
-            FOCUS_LANDED: ({ context, event }) => ({
-              context: {
-                ...context,
-                focused: event.date,
-                approved: context.approved === event.date ? null : context.approved,
-              },
-            }),
-            FOCUS_SETTLED: () => ({}),
-            REFUSE_FOCUS: ({ context, event }) => ({
-              context: { ...context, refused: event.date },
-            }),
-            CLEAR_REFUSED: ({ context }) =>
-              context.refused === null ? {} : { context: { ...context, refused: null } },
-            RESET_FOCUS: ({ context }) =>
-              context.focused === null && context.approved === null && context.refused === null
+            FOCUS_LANDED: ({ context, event }) =>
+              context.focused === event.date
                 ? {}
-                : {
-                    context: {
-                      ...context,
-                      focused: null,
-                      pendingDate: null,
-                      approved: null,
-                      refused: null,
-                    },
-                  },
+                : { context: { ...context, focused: event.date } },
+            RESET_FOCUS: ({ context }) =>
+              context.focused === null ? {} : { context: { ...context, focused: null } },
           },
         },
         pendingFocus: {
@@ -120,44 +86,22 @@ export const calendarMachine = setup({
                 ...context,
                 focused: event.date,
                 pendingDate: event.date,
-                approved: event.date,
-                refused: null,
               },
             }),
-            FOCUS_SETTLED: ({ context, event }) =>
-              event.date !== context.pendingDate
-                ? {}
-                : {
-                    target: "idle",
-                    context: {
-                      ...context,
-                      focused: event.date,
-                      pendingDate: null,
-                      approved: context.approved === event.date ? null : context.approved,
-                    },
-                  },
             FOCUS_LANDED: ({ context, event }) => ({
               target: "idle",
               context: {
                 ...context,
                 focused: event.date,
                 pendingDate: null,
-                approved: context.approved === event.date ? null : context.approved,
               },
             }),
-            REFUSE_FOCUS: ({ context, event }) => ({
-              context: { ...context, refused: event.date },
-            }),
-            CLEAR_REFUSED: ({ context }) =>
-              context.refused === null ? {} : { context: { ...context, refused: null } },
             RESET_FOCUS: ({ context }) => ({
               target: "idle",
               context: {
                 ...context,
                 focused: null,
                 pendingDate: null,
-                approved: null,
-                refused: null,
               },
             }),
           },

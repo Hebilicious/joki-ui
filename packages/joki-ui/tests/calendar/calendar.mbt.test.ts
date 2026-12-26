@@ -3,7 +3,7 @@ import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/
 import * as fc from "fast-check";
 import { afterEach, describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
-import type { CalendarValue, ISODate, ISOMonth } from "../../src/index.ts";
+import { JokiCalendar, type CalendarValue, type ISODate, type ISOMonth } from "../../src/index.ts";
 import {
   calendarModel,
   MODEL_DATES,
@@ -18,7 +18,6 @@ import {
   type CalendarModelInput,
   type ModelNavKey,
 } from "./calendar.model.ts";
-import CalendarMbtFixture from "./fixtures/CalendarMbtFixture.vue";
 
 interface CalendarObservation {
   readonly month: ISOMonth;
@@ -43,7 +42,8 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
       const modelMonth = shallowRef<ISOMonth>(MODEL_INITIAL_MONTH);
 
       const view = render(
-        withProps(CalendarMbtFixture, () => ({
+        withProps(JokiCalendar, () => ({
+          class: "calendar-mbt",
           mode: input.mode,
           modelValue: controlled ? modelValue.value : undefined,
           month: controlled ? modelMonth.value : undefined,
@@ -57,6 +57,7 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
           minDays: input.minDays,
           maxDays: input.maxDays,
           today: MODEL_TODAY,
+          locale: "en-US",
           "onUpdate:modelValue": (next: CalendarValue) => {
             modelValue.value = next;
           },
@@ -225,11 +226,11 @@ describe("JokiCalendar model-based tests", () => {
       weekendUnavailable: true,
     };
     const planEvents = {
+      ...events,
       CLICK_DAY: {
         generate: fc.record({ date: fc.constantFrom("2026-10-12" as const, "2026-10-15" as const) }),
         offModel: "ignored" as const,
       },
-      CLICK_OUTSIDE_NEXT: { generate: fc.constant({}), offModel: "ignored" as const },
       HOVER_DAY: {
         generate: fc.record({ date: fc.constant("2026-10-15" as const) }),
         offModel: "ignored" as const,
@@ -242,11 +243,6 @@ describe("JokiCalendar model-based tests", () => {
         generate: fc.record({ key: fc.constant("Enter" as const) }),
         offModel: "ignored" as const,
       },
-      KEY_ESCAPE: { generate: fc.constant({}), offModel: "ignored" as const },
-      CLICK_NEXT: { generate: fc.constant({}), offModel: "ignored" as const },
-      CLICK_PREV: { generate: fc.constant({}), offModel: "ignored" as const },
-      TOGGLE_DISABLED: { generate: fc.constant({}), offModel: "ignored" as const },
-      TOGGLE_READONLY: { generate: fc.constant({}), offModel: "ignored" as const },
     };
     const { coverage } = await testPaths(calendarModel, {
       input,

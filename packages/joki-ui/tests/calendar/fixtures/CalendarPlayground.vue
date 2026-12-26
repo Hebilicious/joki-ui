@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, watch } from "vue";
+import { computed, shallowRef, watch } from "vue";
 import {
   createCalendarController,
   JokiCalendar,
@@ -168,6 +168,31 @@ function onAnchorChange(
   }
 }
 
+const calendarProps = computed(() => ({
+  mode: props.mode,
+  modelValue: props.controlled ? controlledValue.value : undefined,
+  defaultValue: props.controlled ? undefined : props.initialValue,
+  month: props.controlled ? controlledMonth.value : undefined,
+  defaultMonth: props.controlled ? undefined : props.initialMonth,
+  min: props.min,
+  max: props.max,
+  unavailable: props.unavailable,
+  disabled: props.disabled,
+  readonly: props.readonly,
+  deselectable: props.deselectable,
+  months: props.months,
+  pageBy: props.pageBy,
+  locale: props.locale,
+  weekStartsOn: props.weekStartsOn,
+  fixedWeeks: props.fixedWeeks,
+  showOutsideDays: props.showOutsideDays,
+  today: props.today,
+  minDays: props.minDays,
+  maxDays: props.maxDays,
+  allowUnavailable: props.allowUnavailable,
+  controller,
+}));
+
 function jumpToFuture(): void {
   controller.focus("2027-01-15");
 }
@@ -179,28 +204,7 @@ function jumpToFuture(): void {
       <JokiCalendar
         v-if="!props.selects && !props.customSlots"
         class="calendar-root"
-        :mode="props.mode"
-        :model-value="props.controlled ? controlledValue : undefined"
-        :default-value="props.controlled ? undefined : props.initialValue"
-        :month="props.controlled ? controlledMonth : undefined"
-        :default-month="props.controlled ? undefined : props.initialMonth"
-        :min="props.min"
-        :max="props.max"
-        :unavailable="props.unavailable"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :deselectable="props.deselectable"
-        :months="props.months"
-        :page-by="props.pageBy"
-        :locale="props.locale"
-        :week-starts-on="props.weekStartsOn"
-        :fixed-weeks="props.fixedWeeks"
-        :show-outside-days="props.showOutsideDays"
-        :today="props.today"
-        :min-days="props.minDays"
-        :max-days="props.maxDays"
-        :allow-unavailable="props.allowUnavailable"
-        :controller="controller"
+        v-bind="calendarProps"
         @value-change="onValueChange"
         @month-change="onMonthChange"
         @focused-change="onFocusedChange"
@@ -208,61 +212,39 @@ function jumpToFuture(): void {
       />
 
       <JokiCalendar
-        v-else-if="props.selects"
+        v-else
         class="calendar-root"
-        :mode="props.mode"
-        :model-value="props.controlled ? controlledValue : undefined"
-        :default-value="props.controlled ? undefined : props.initialValue"
-        :month="props.controlled ? controlledMonth : undefined"
-        :default-month="props.controlled ? undefined : props.initialMonth"
-        :min="props.min"
-        :max="props.max"
-        :unavailable="props.unavailable"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :months="props.months"
-        :locale="props.locale"
-        :today="props.today"
-        :controller="controller"
+        v-bind="calendarProps"
         @value-change="onValueChange"
         @month-change="onMonthChange"
         @focused-change="onFocusedChange"
         @anchor-change="onAnchorChange"
       >
-        <div>
-          <JokiCalendarPrevious />
-          <JokiCalendarHeading />
-          <JokiCalendarMonthSelect />
-          <JokiCalendarYearSelect />
-          <JokiCalendarNext />
-        </div>
-        <JokiCalendarGrid :offset="0" />
-      </JokiCalendar>
-
-      <JokiCalendar
-        v-else
-        class="calendar-root"
-        :mode="props.mode"
-        :default-value="props.initialValue"
-        :default-month="props.initialMonth"
-        :today="props.today"
-        :controller="controller"
-        @value-change="onValueChange"
-        @month-change="onMonthChange"
-      >
-        <div class="custom-header">
-          <JokiCalendarPrevious aria-label="Earlier">Prev</JokiCalendarPrevious>
-          <JokiCalendarHeading class="custom-heading" />
-          <JokiCalendarNext aria-label="Later">Next</JokiCalendarNext>
-        </div>
-        <JokiCalendarGrid :offset="0" class="custom-grid">
-          <JokiCalendarWeekdays v-slot="{ index }">
-            <JokiCalendarWeekday :index="index" class="custom-weekday" />
-          </JokiCalendarWeekdays>
-          <JokiCalendarWeeks v-slot="{ cell }">
-            <JokiCalendarDay :value="cell.date" class="custom-day" />
-          </JokiCalendarWeeks>
-        </JokiCalendarGrid>
+        <template v-if="props.selects">
+          <div>
+            <JokiCalendarPrevious />
+            <JokiCalendarHeading />
+            <JokiCalendarMonthSelect />
+            <JokiCalendarYearSelect />
+            <JokiCalendarNext />
+          </div>
+          <JokiCalendarGrid :offset="0" />
+        </template>
+        <template v-else>
+          <div class="custom-header">
+            <JokiCalendarPrevious aria-label="Earlier">Prev</JokiCalendarPrevious>
+            <JokiCalendarHeading class="custom-heading" />
+            <JokiCalendarNext aria-label="Later">Next</JokiCalendarNext>
+          </div>
+          <JokiCalendarGrid :offset="0" class="custom-grid">
+            <JokiCalendarWeekdays v-slot="{ index }">
+              <JokiCalendarWeekday :index="index" class="custom-weekday" />
+            </JokiCalendarWeekdays>
+            <JokiCalendarWeeks v-slot="{ cell }">
+              <JokiCalendarDay :value="cell.date" class="custom-day" />
+            </JokiCalendarWeeks>
+          </JokiCalendarGrid>
+        </template>
       </JokiCalendar>
     </fieldset>
     <button type="button" class="jump-button" @click="jumpToFuture">Jump to 2027</button>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { CALENDAR, CALENDAR_GRID } from "./calendar-context.js";
+import { CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarGridCell } from "./calendar-model.js";
 import JokiCalendarDay from "./JokiCalendarDay.vue";
 
@@ -20,7 +20,6 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const grid = useFamily(CALENDAR_GRID, "JokiCalendarWeeks", "JokiCalendarGrid");
-useFamily(CALENDAR, "JokiCalendarWeeks", "JokiCalendar");
 </script>
 
 <template>

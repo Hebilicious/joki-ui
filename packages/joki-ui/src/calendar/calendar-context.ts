@@ -4,7 +4,6 @@ import type {
   CalendarDayState,
   CalendarGridState,
   CalendarHeadingState,
-  CalendarMode,
   CalendarSelectState,
   CalendarState,
   CalendarStepState,
@@ -61,13 +60,10 @@ export interface CalendarPublicApi<
   readonly focus: (date?: ISODate) => void;
 }
 
-export interface CalendarFamily extends CalendarPublicApi {
+export interface CalendarFamily {
   readonly id: string;
   readonly state: ComputedRef<CalendarState>;
   readonly months: ComputedRef<number>;
-  readonly mode: ComputedRef<CalendarMode>;
-  readonly disabled: ComputedRef<boolean>;
-  readonly readonly: ComputedRef<boolean>;
   readonly headingState: ComputedRef<CalendarHeadingState>;
   readonly stepState: (direction: -1 | 1) => CalendarStepState;
   readonly pressStep: (direction: -1 | 1, event: Event) => void;
