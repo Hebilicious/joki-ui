@@ -33,6 +33,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
 | `JokiCalendar`    | `JokiCalendarHeading`, `JokiCalendarPrevious`, `JokiCalendarNext`, `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarGrid`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, `JokiCalendarDay` | WAI-ARIA calendar grid (single, multiple, range) |
 | `JokiCarousel`    | `JokiCarouselViewport`, `JokiCarouselContent`, `JokiCarouselItem`, `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, `JokiCarouselPlayToggle` | WAI-ARIA carousel with scroll snap, loop, and autoplay |
+| `JokiColorPicker` | `JokiColorPickerArea`, `JokiColorPickerAreaThumb`, `JokiColorPickerAreaCanvas`, `JokiColorPickerSlider`, `JokiColorPickerSliderThumb` | Color picker with 2D channel area, gamut-aware canvas, and channel sliders |
 | `JokiDrawer`      | `JokiDrawerTrigger`, `JokiDrawerContent`, `JokiDrawerTitle`, `JokiDrawerDescription`, `JokiDrawerClose`                                        | WAI-ARIA modal dialog sheet with swipe dismissal |
 | `JokiPopover`     | `JokiPopoverTrigger`, `JokiPopoverContent`                                                                                                     | A dialog or region opened beside a control      |
 | `JokiHoverCard`      | `JokiHoverCardTrigger`, `JokiHoverCardContent`                                                                                                 | Preview card on hover and keyboard focus        |
@@ -305,6 +306,36 @@ on keyboard focus or user paging, and respects `prefers-reduced-motion`.
   publishes `--joki-carousel-item-progress` (`-1.0000` to `1.0000`).
 - `JokiCarouselPrevious`, `JokiCarouselNext`, `JokiCarouselIndicatorGroup`, `JokiCarouselIndicator`, and
   `JokiCarouselPlayToggle` can also render outside `JokiCarousel` by passing a shared `controller`.
+
+### `JokiColorPicker`
+
+Unstyled color picker around one CSS color string, with a 2D channel area, gamut-aware canvas painter, 1D channel
+sliders, controller API, and `JokiField` / native form integration.
+
+| Prop / event / expose | Type                                                                            | Default                          | Meaning                                                                             |
+| --------------------- | ------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| `v-model`             | `string`                                                                        |                                  | Controlled CSS color value                                                          |
+| `defaultValue`        | `string`                                                                        | black in `space`/`format`        | Initial value when uncontrolled, and the value restored on form reset               |
+| `space`               | `"hsv" \| "hsl" \| "srgb" \| "oklch"`                                           | `"hsv"`                          | Color space edited by the parts (preserves hue across achromatic drags)             |
+| `format`              | `ColorFormat`                                                                   | `"hex"` for `"hsv"`, else `space`| Output CSS format                                                                   |
+| `gamut`               | `"srgb" \| "p3" \| false`                                                       | `"srgb"`                         | Display gamut enforced on output and snapped on commit (`false` allows any color)   |
+| `disabled`            | `boolean`                                                                       | `false`                          | Disables every part and omits the hidden input from form submission                 |
+| `readonly`            | `boolean`                                                                       | `false`                          | Keeps parts focusable and submitted while blocking changes                          |
+| `required`            | `boolean`                                                                       | `false`                          | Marks the root and parts with `data-required`                                       |
+| `name` / `form`       | `string`                                                                        |                                  | Name and form id for the internal `<input type="hidden">`                           |
+| `controller`          | `ColorPickerController`                                                         |                                  | External controller from `createColorPickerController()` (`getValue`, `setValue`, `focus`) |
+| `@value-change`       | `(value: string, details: ColorPickerValueChangeDetails) => void`               |                                  | Fires on each change with `details.reason`, `details.color`, and `details.cancel()` |
+| `@value-commit`       | `(value: string, details: ColorPickerValueCommitDetails) => void`               |                                  | Fires once an interaction ends (pointer lift, key press, or mid-drag lock)          |
+| `focus()` / `getValue()` / `setValue()` | exposed methods                                               |                                  | Focuses the area or slider thumb, reads the value, or writes any CSS color          |
+
+Parts:
+
+- `JokiColorPickerArea` (`x`, `y`, `as`): 2D drag surface publishing `--joki-color-area-background` for HSV/HSL.
+- `JokiColorPickerAreaThumb` (`x`, `y`, `as`): `role="slider"` with `aria-roledescription="2D slider"`, 2D arrow/Shift/Page/Home/End keyboard control, and `--joki-color-area-x`/`--joki-color-area-y`.
+- `JokiColorPickerAreaCanvas` (`x`, `y`): `<canvas aria-hidden="true">` painting `srgb` or `display-p3` gamut curves with 3x3 edge supersampling.
+- `JokiColorPickerSlider` (`channel`, `orientation`, `as`): 1D channel track publishing `--joki-color-slider-background`, `data-channel`, and `data-orientation`.
+- `JokiColorPickerSliderThumb` (`channel`, `orientation`, `as`): `role="slider"` publishing `--joki-color-slider-thumb-position`.
+- The root publishes `--joki-color-picker-color`, connects to an enclosing `JokiField`, and emits native `input` during drags and `change` on commit.
 
 ### `JokiDrawer`
 
