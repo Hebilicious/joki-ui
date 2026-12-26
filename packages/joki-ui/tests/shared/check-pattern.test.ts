@@ -423,4 +423,21 @@ describe("checkPattern", () => {
     const partialEnterFailure = await checkSplitter(["partial-enter"], true);
     expect(partialEnterFailure).toContain("Enter should collapse or expand to an endpoint (0 or 80), not 45");
   });
+
+  test("a calendar grid without name, 7 headers, aria-selected, single tab stop, or working keys fails", async () => {
+    const broken = render(
+      markup(
+        '<table role="grid"><thead><tr role="row"><th role="columnheader">Sun</th><th role="columnheader">Mon</th></tr></thead><tbody><tr role="row"><td role="gridcell" tabindex="0">1</td><td role="gridcell" tabindex="0" aria-selected="false">2</td></tr></tbody></table>',
+      ),
+    );
+    const failure = await checkPattern(broken.container, "calendar").then(
+      () => "passed",
+      (error: Error) => error.message,
+    );
+    expect(failure).toContain("has no accessible name");
+    expect(failure).toContain("has 2 columnheader elements; a calendar grid has 7 weekday headers");
+    expect(failure).toContain("has no aria-selected");
+    expect(failure).toContain("has 2 tab stops; a calendar grid has exactly one roving tab stop");
+    expect(failure).toContain("ArrowRight and ArrowLeft did not move focus to another day");
+  });
 });

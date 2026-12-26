@@ -39,6 +39,50 @@ export type {
 } from "./avatar/avatar-machine.js";
 export { default as JokiButton } from "./button/JokiButton.vue";
 export type { ButtonState, ButtonType } from "./button/button-machine.js";
+export { default as JokiCalendar } from "./calendar/JokiCalendar.vue";
+export { default as JokiCalendarDay } from "./calendar/JokiCalendarDay.vue";
+export { default as JokiCalendarGrid } from "./calendar/JokiCalendarGrid.vue";
+export { default as JokiCalendarHeading } from "./calendar/JokiCalendarHeading.vue";
+export { default as JokiCalendarMonthSelect } from "./calendar/JokiCalendarMonthSelect.vue";
+export { default as JokiCalendarNext } from "./calendar/JokiCalendarNext.vue";
+export { default as JokiCalendarPrevious } from "./calendar/JokiCalendarPrevious.vue";
+export { default as JokiCalendarWeekday } from "./calendar/JokiCalendarWeekday.vue";
+export { default as JokiCalendarWeekdays } from "./calendar/JokiCalendarWeekdays.vue";
+export { default as JokiCalendarWeeks } from "./calendar/JokiCalendarWeeks.vue";
+export { default as JokiCalendarYearSelect } from "./calendar/JokiCalendarYearSelect.vue";
+export {
+  createCalendarController,
+  type CalendarAnchorChangeReason,
+  type CalendarChangeDetails,
+  type CalendarChangeOptions,
+  type CalendarController,
+  type CalendarFocusedChangeReason,
+  type CalendarMonthChangeReason,
+  type CalendarPublicApi,
+  type CalendarValueChangeReason,
+} from "./calendar/calendar-context.js";
+export type {
+  CalendarDayState,
+  CalendarGridCell,
+  CalendarGridState,
+  CalendarHeadingState,
+  CalendarMode,
+  CalendarSelectOption,
+  CalendarSelectState,
+  CalendarState,
+  CalendarStepState,
+  CalendarValue,
+  CalendarWeekdayState,
+} from "./calendar/calendar-model.js";
+export type {
+  DateField,
+  DateMatcher,
+  DateMatchers,
+  DateParts,
+  DatePattern,
+  ISODate,
+  ISOMonth,
+} from "./shared/date/index.js";
 export { default as JokiCarousel } from "./carousel/JokiCarousel.vue";
 export { default as JokiCarouselContent } from "./carousel/JokiCarouselContent.vue";
 export { default as JokiCarouselIndicator } from "./carousel/JokiCarouselIndicator.vue";
