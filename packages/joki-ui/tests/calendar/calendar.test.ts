@@ -453,9 +453,11 @@ describe("JokiCalendar core behavior", () => {
     const maxRange = render(CalendarPlayground, {
       props: { mode: "range", initialMonth: "9999-12", today: "9999-12-30" },
     });
+    expect(maxRange.container.querySelectorAll('[role="gridcell"][data-value="9999-12-31"]')).toHaveLength(1);
     await userEvent.click(dayCell(maxRange.container, "9999-12-30"));
     await userEvent.click(dayCell(maxRange.container, "9999-12-31"));
     expect(statusText(maxRange.container)).toBe("value:9999-12-30,9999-12-31:item-press");
+    expect(gridStops(maxRange.container)).toEqual(["9999-12-31"]);
 
     cleanup();
     const controlledRange = render(CalendarPlayground, {
@@ -780,10 +782,9 @@ describe("JokiCalendar on the server", () => {
   });
 
   test("omits aria-current on the server when today is not passed and hydrates without mismatch", async () => {
-    const props = { defaultMonth: "2026-10" };
-    const html = await renderToHtml("./fixtures/CalendarSsr.vue", props);
+    const html = await renderToHtml("./fixtures/CalendarSsr.vue", { defaultMonth: undefined });
     expect(html).not.toContain('aria-current="date"');
-    const { container } = await hydrate(CalendarSsr, { html, props });
+    const { container } = await hydrate(CalendarSsr, { html, props: { defaultMonth: undefined } });
     expect(gridStops(container)).toHaveLength(1);
   });
 });

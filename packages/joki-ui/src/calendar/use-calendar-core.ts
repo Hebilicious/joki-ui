@@ -181,7 +181,7 @@ function computeInitialMonth(
   if (isISOMonth(options.defaultMonth)) return options.defaultMonth;
   const firstSelected = selectedDates(value)[0];
   if (firstSelected !== undefined) return monthOf(firstSelected);
-  const today = dateOrNull(options.today) ?? todayDate(options.timeZone);
+  const today = dateOrNull(options.today) ?? todayDate(options.timeZone ?? "UTC");
   return monthOf(clampDate(today, options.min, options.max));
 }
 
@@ -306,9 +306,30 @@ export function useCalendarCore<
     },
   );
 
+  const hasExplicitMonth =
+    isISOMonth(options.month()) ||
+    isISOMonth(options.defaultMonth()) ||
+    selectedDates(initialValue).length > 0 ||
+    dateOrNull(options.today()) !== null ||
+    options.timeZone() !== undefined;
+  let monthTouched = false;
+
   onMounted(() => {
     if (options.today() === undefined) {
-      mountedToday.value = todayDate(options.timeZone());
+      const clientToday = todayDate(options.timeZone());
+      mountedToday.value = clientToday;
+      if (!hasExplicitMonth && !monthTouched) {
+        localMonth.value = monthOf(clampDate(clientToday, min.value, max.value));
+      }
+    }
+  });
+
+  watch(disabled, (isNowDisabled) => {
+    if (!isNowDisabled) return;
+    const root = options.root.value;
+    const active = root?.ownerDocument.activeElement;
+    if (root !== null && active instanceof HTMLElement && root.contains(active)) {
+      active.blur();
     }
   });
 
@@ -501,6 +522,7 @@ export function useCalendarCore<
     options.onMonthChange?.(nextMonth, details);
     if (details.canceled) return false;
     if (!isISOMonth(options.month())) {
+      monthTouched = true;
       localMonth.value = nextMonth;
     }
     options.onUpdateMonth?.(nextMonth);

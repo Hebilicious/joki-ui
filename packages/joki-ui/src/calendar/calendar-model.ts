@@ -13,6 +13,7 @@ import {
   addYears,
   clampDate,
   daysBetween,
+  endOfMonth,
   endOfWeek,
   isISODate,
   monthGrid,
@@ -236,12 +237,16 @@ export function gridWeeks(
     readonly last: boolean;
   },
 ): CalendarGridCell[][] {
+  const seen = new Set<ISODate>();
   return monthGrid(`${month}-01`, options).map((week) =>
     week.map((date) => {
-      const outside = monthOf(date) !== month;
+      const duplicate = seen.has(date);
+      seen.add(date);
+      const outside = duplicate || monthOf(date) !== month;
       const hidden =
-        outside &&
-        (!options.showOutsideDays || (date < `${month}-01` ? !options.first : !options.last));
+        duplicate ||
+        (outside &&
+          (!options.showOutsideDays || (date < `${month}-01` ? !options.first : !options.last)));
       return { date, outside, hidden };
     }),
   );
@@ -253,6 +258,6 @@ export function visibleRange(
 ): { readonly start: ISODate; readonly end: ISODate } {
   return {
     start: `${first}-01`,
-    end: addDays(`${addMonthsTo(first, count)}-01`, -1),
+    end: endOfMonth(`${addMonthsTo(first, count - 1)}-01`),
   };
 }

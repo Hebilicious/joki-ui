@@ -141,9 +141,6 @@ function createCalendarSut(input: CalendarModelInput, controlled = false) {
           },
           TOGGLE_DISABLED: async () => {
             disabled.value = !disabled.value;
-            if (disabled.value && activeGridCell() !== null) {
-              activeGridCell()?.blur();
-            }
           },
           TOGGLE_READONLY: async () => {
             readonly.value = !readonly.value;

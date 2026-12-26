@@ -15,7 +15,7 @@ import {
 const props = withDefaults(
   defineProps<{
     readonly defaultValue?: CalendarValue | undefined;
-    readonly defaultMonth?: ISOMonth;
+    readonly defaultMonth?: ISOMonth | undefined;
     readonly months?: number;
     readonly today?: ISODate | undefined;
     readonly selects?: boolean;
@@ -23,7 +23,7 @@ const props = withDefaults(
   }>(),
   {
     defaultValue: undefined,
-    defaultMonth: "2026-10",
+    defaultMonth: undefined,
     months: 1,
     today: undefined,
     selects: false,

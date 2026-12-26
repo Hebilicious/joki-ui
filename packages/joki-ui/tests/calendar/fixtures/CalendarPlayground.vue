@@ -171,15 +171,6 @@ function onAnchorChange(
 function jumpToFuture(): void {
   controller.focus("2027-01-15");
 }
-
-function replaceControlledRange(): void {
-  controlledValue.value = ["2026-10-02", "2026-10-04"];
-}
-
-defineExpose({
-  controller,
-  replaceControlledRange,
-});
 </script>
 
 <template>
