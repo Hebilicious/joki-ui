@@ -493,23 +493,35 @@ describe("JokiColorPicker core", () => {
 
   test("SSR renders parts at default value and hydrates cleanly without mismatches", async () => {
     const html = await renderToHtml("./fixtures/ColorPickerShowcase.vue", { defaultValue: "#3b82f6" });
-    expect(html).toContain('role="group"');
-    expect(html).toContain("--joki-color-picker-color:");
-    expect(html).toContain("--joki-color-area-background:linear-gradient");
-    expect(html).toContain("--joki-color-slider-background:linear-gradient");
-    expect(html).toMatch(/aria-valuenow="217(\.\d+)?"/);
-    expect(html).toContain('aria-valuetext="217 degrees"');
-    expect(html).toContain('type="hidden"');
-    expect(html).toContain('value="#3b82f6"');
-    expect(html).toContain('type="number"');
-    expect(html).toContain('value="100"');
-    expect(html).toContain('role="img"');
-    expect(html).toContain('role="listbox"');
-    expect(html).toContain('data-state="checked"');
-    expect(html).not.toContain("data-unsupported");
-    const eyeDropperMatch = html.match(/<button[^>]*class="picker-eyedropper"[^>]*>/);
-    expect(eyeDropperMatch?.[0]).toBeTruthy();
-    expect(eyeDropperMatch?.[0]).not.toContain("disabled");
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const content = template.content;
+
+    const root = content.querySelector<HTMLElement>(".picker-root")!;
+    expect(root.getAttribute("role")).toBe("group");
+    expect(root.getAttribute("style")).toContain("--joki-color-picker-color:");
+    expect(content.querySelector(".picker-area")?.getAttribute("style")).toContain(
+      "--joki-color-area-background:linear-gradient",
+    );
+    expect(content.querySelector(".picker-slider-primary")?.getAttribute("style")).toContain(
+      "--joki-color-slider-background:linear-gradient",
+    );
+    const hueThumbEl = content.querySelector(".picker-slider-thumb-primary")!;
+    expect(hueThumbEl.getAttribute("aria-valuenow")).toMatch(/^217(\.\d+)?$/);
+    expect(hueThumbEl.getAttribute("aria-valuetext")).toBe("217 degrees");
+    expect(content.querySelector<HTMLInputElement>('input[type="hidden"]')?.getAttribute("value")).toBe("#3b82f6");
+    expect(content.querySelector<HTMLInputElement>(".picker-input")?.getAttribute("value")).toBe("#3b82f6");
+    const channelEl = content.querySelector<HTMLInputElement>(".picker-channel-input")!;
+    expect(channelEl.getAttribute("type")).toBe("number");
+    expect(channelEl.getAttribute("value")).toBe("100");
+    expect(content.querySelector(".picker-swatch")?.getAttribute("role")).toBe("img");
+    expect(content.querySelector(".picker-swatches")?.getAttribute("role")).toBe("listbox");
+    const ssrSwatches = [...content.querySelectorAll(".picker-swatch-item")];
+    expect(ssrSwatches.filter((el) => el.getAttribute("tabindex") === "0")).toHaveLength(1);
+    expect(ssrSwatches.some((el) => el.getAttribute("data-state") === "checked")).toBe(true);
+    const eyeDropperEl = content.querySelector(".picker-eyedropper")!;
+    expect(eyeDropperEl.hasAttribute("data-unsupported")).toBe(false);
+    expect(eyeDropperEl.hasAttribute("disabled")).toBe(false);
 
     const hydrated = await hydrate(ColorPickerShowcase, {
       html,
@@ -625,6 +637,36 @@ describe("JokiColorPicker core", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(input.value).toBe("#3b82f6"));
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "#ef4444");
+    const alphaBox = sliderTrack("alpha").getBoundingClientRect();
+    const alphaPid = pointerDown(sliderTrack("alpha"), alphaBox.left + alphaBox.width / 2, alphaBox.top + alphaBox.height / 2);
+    await nextTick();
+    await pointerUp(alphaBox.left + alphaBox.width / 2, alphaBox.top + alphaBox.height / 2, alphaPid);
+    expect(screen.getByTestId("value").textContent).toMatch(/^#ef4444[78][0-9a-f]$/);
+    expect(input.value).toBe(screen.getByTestId("value").textContent);
+  });
+
+  test("controlled form reset without defaultValue reconciles visible text and channel inputs to modelValue", async () => {
+    const view = render(ColorPickerShowcase, {
+      props: { modelValue: "#3b82f6", inForm: true, channelInputChannel: "alpha" },
+    });
+    const textInput = screen.getByRole<HTMLInputElement>("textbox", { name: "Color value" });
+    const alphaInput = screen.getByRole<HTMLInputElement>("spinbutton", { name: "Alpha" });
+    expect(textInput.value).toBe("#3b82f6");
+    expect(alphaInput.value).toBe("100");
+
+    await view.rerender({ modelValue: "#ef444480", inForm: true, channelInputChannel: "alpha" });
+    expect(textInput.value).toBe("#ef444480");
+    expect(alphaInput.value).toBe("50");
+
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => {
+      expect(textInput.value).toBe("#ef444480");
+      expect(alphaInput.value).toBe("50");
+    });
+    view.unmount();
   });
 
   test("channel input edits a channel in its own units, formats on-step, and re-syncs when unfocused", async () => {
@@ -760,8 +802,12 @@ describe("JokiColorPicker core", () => {
       let resolvePick: ((val: { sRGBHex: string }) => void) | undefined;
       let rejectPick: ((err: unknown) => void) | undefined;
       let capturedSignal: AbortSignal | undefined;
+      let shouldThrowSync = false;
       win.EyeDropper = class MockEyeDropper {
         open(options?: { signal?: AbortSignal }) {
+          if (shouldThrowSync) {
+            throw new DOMException("No user gesture", "NotAllowedError");
+          }
           capturedSignal = options?.signal;
           return new Promise<{ sRGBHex: string }>((resolve, reject) => {
             resolvePick = resolve;
@@ -770,12 +816,21 @@ describe("JokiColorPicker core", () => {
         }
       };
 
-      const supported = render(ColorPickerShowcase, { props: { defaultValue: "#3b82f6" } });
+      const supported = render(ColorPickerShowcase, {
+        props: { defaultValue: "#3b82f6", secondEyeDropper: true },
+      });
       const pickBtn = screen.getByRole<HTMLButtonElement>("button", { name: "Pick color" });
       await waitFor(() => expect(pickBtn.disabled).toBe(false));
       expect(pickBtn.hasAttribute("data-unsupported")).toBe(false);
 
+      shouldThrowSync = true;
       await userEvent.click(pickBtn);
+      await nextTick();
+      shouldThrowSync = false;
+
+      await userEvent.click(pickBtn);
+      expect(capturedSignal?.aborted).toBe(false);
+      await supported.rerender({ defaultValue: "#3b82f6", secondEyeDropper: false });
       expect(capturedSignal?.aborted).toBe(false);
       resolvePick?.({ sRGBHex: "#10b981" });
       await waitFor(() => expect(screen.getByTestId("value").textContent).toBe("#10b981"));

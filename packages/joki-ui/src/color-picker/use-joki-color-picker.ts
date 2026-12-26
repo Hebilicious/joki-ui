@@ -160,19 +160,17 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   let stopFieldset: (() => void) | undefined;
   let detachController: (() => void) | undefined;
   let activeDrag: PointerDragHandle | null = null;
-  let activeEyeDropper: AbortController | null = null;
   let controlledCheckQueued = false;
+  const reconcilers = new Set<() => void>();
 
   function stopActiveDrag(): void {
     activeDrag?.stop();
     activeDrag = null;
   }
 
-  function abortActiveEyeDropper(): void {
-    if (activeEyeDropper === null) return;
-    const controller = activeEyeDropper;
-    activeEyeDropper = null;
-    controller.abort();
+  function reconcileControls(): void {
+    syncHiddenInput();
+    for (const sync of reconcilers) sync();
   }
 
   function scheduleControlledReconcile(): void {
@@ -244,7 +242,10 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     input: {
       onDragCommit: handleDragCommit,
       onCancelDrag: stopActiveDrag,
-      onAbortEyeDropper: abortActiveEyeDropper,
+      onEyeDropperPick: ({ hex, event }) => {
+        if (stopped) return;
+        chooseColor(hex, { reason: "eye-dropper-pick", event });
+      },
     },
   });
   const snapshot = shallowRef(actor.getSnapshot());
@@ -414,6 +415,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   ): void {
     if (!preparePointerDrag(event)) return;
     event.preventDefault();
+    handleTextCommit(event);
     actor.send({ type: "POINTER_DOWN", source, startValue: value.value, event });
     if (!actor.getSnapshot().matches("dragging")) return;
 
@@ -654,42 +656,22 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     eyeDropperSupported.value = typeof view?.EyeDropper === "function";
   }
 
-  function cancelEyeDropper(): void {
-    if (!stopped && actor.getSnapshot().matches("picking")) {
-      actor.send({ type: "EYEDROPPER_CANCEL" });
-    } else {
-      abortActiveEyeDropper();
+  function cancelEyeDropper(source: symbol): void {
+    if (!stopped) {
+      actor.send({ type: "EYEDROPPER_CANCEL", source });
     }
   }
 
-  function pickFromScreen(el: HTMLElement | null, event: Event): void {
+  function pickFromScreen(el: HTMLElement | null, source: symbol, event: Event): void {
     const view = el?.ownerDocument.defaultView as EyeDropperWindow | null | undefined;
     const EyeDropperCtor = view?.EyeDropper;
     if (stopped || typeof EyeDropperCtor !== "function" || locked.value) return;
-    const before = actor.getSnapshot();
-    if (!before.matches("idle") && !before.matches("editingText")) return;
-    actor.send({ type: "EYEDROPPER_START" });
-    if (!actor.getSnapshot().matches("picking")) return;
-
-    const controller = new AbortController();
-    activeEyeDropper = controller;
-    void new EyeDropperCtor()
-      .open({ signal: controller.signal })
-      .then((result) => {
-        if (stopped || activeEyeDropper !== controller || !actor.getSnapshot().matches("picking")) return;
-        activeEyeDropper = null;
-        actor.send({ type: "EYEDROPPER_RESOLVE" });
-        if (typeof result?.sRGBHex === "string") {
-          chooseColor(result.sRGBHex, { reason: "eye-dropper-pick", event });
-        }
-      })
-      .catch(() => {
-        if (activeEyeDropper !== controller) return;
-        activeEyeDropper = null;
-        if (!stopped && actor.getSnapshot().matches("picking")) {
-          actor.send({ type: "EYEDROPPER_CANCEL" });
-        }
-      });
+    actor.send({
+      type: "EYEDROPPER_START",
+      source,
+      open: (signal) => new EyeDropperCtor().open({ signal }),
+      event,
+    });
   }
 
   function isSwatchSelected(swatchValue: string): boolean {
@@ -710,7 +692,10 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
 
   function reset(): void {
     if (stopped) return;
-    if (options.modelValue() !== undefined && options.defaultValue() === undefined) return;
+    if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
+      reconcileControls();
+      return;
+    }
     if (actor.getSnapshot().matches("editingText")) {
       actor.send({ type: "TEXT_REVERT" });
     }
@@ -718,7 +703,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     if (parsed !== null) {
       setColor(parsed, { reason: "reset" }, false);
     }
-    syncHiddenInput();
+    reconcileControls();
   }
 
   const publicApi = {
@@ -747,7 +732,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         rootEl,
         () => options.hiddenInput.value?.form ?? rootEl.closest("form"),
         reset,
-        syncHiddenInput,
+        reconcileControls,
       );
     }
     syncHiddenInput();
@@ -756,7 +741,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   onBeforeUnmount(() => {
     stopped = true;
     stopActiveDrag();
-    abortActiveEyeDropper();
+    reconcilers.clear();
     detachController?.();
     detachController = undefined;
     stopFieldset?.();
@@ -949,6 +934,12 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       };
     },
     adoptInputText,
+    registerReconcile(sync) {
+      reconcilers.add(sync);
+      return () => {
+        reconcilers.delete(sync);
+      };
+    },
     channelInputValue,
     channelInputAttrs(channelName) {
       const spec = channelOf(space.value, channelName);
@@ -988,7 +979,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         },
       };
     },
-    eyeDropperAttrs(as) {
+    eyeDropperAttrs(as, source) {
       const unsupported = eyeDropperSupported.value === false;
       return {
         type: as === "button" ? "button" : undefined,
@@ -997,7 +988,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         ...dataAttrs.value,
         onClick: (event: MouseEvent) => {
           const target = event.currentTarget;
-          pickFromScreen(target instanceof HTMLElement ? target : null, event);
+          pickFromScreen(target instanceof HTMLElement ? target : null, source, event);
         },
       };
     },

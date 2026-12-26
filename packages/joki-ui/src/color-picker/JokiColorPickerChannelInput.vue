@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, onMounted, onScopeDispose, useAttrs, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { ColorChannel } from "./color-picker-channels.js";
 import { COLOR_PICKER, definedAttrs } from "./color-picker-context.js";
@@ -20,16 +20,19 @@ const picker = useFamily(COLOR_PICKER, "JokiColorPickerChannelInput", "JokiColor
 const input = useTemplateRef<HTMLInputElement>("input");
 const initialValue = picker.channelInputValue(props.channel);
 
-function syncUnfocused(): void {
+function syncValue(force = false): void {
   const el = input.value;
-  if (el === null || el.ownerDocument.activeElement === el) return;
+  if (el === null) return;
+  if (!force && el.ownerDocument.activeElement === el) return;
   const next = picker.channelInputValue(props.channel);
   if (el.value !== next) el.value = next;
 }
 
-onMounted(syncUnfocused);
+onMounted(() => syncValue());
 
-watch(() => picker.channelInputValue(props.channel), syncUnfocused, { flush: "sync" });
+onScopeDispose(picker.registerReconcile(() => syncValue(true)));
+
+watch(() => picker.channelInputValue(props.channel), () => syncValue(), { flush: "sync" });
 
 const bindings = computed(() =>
   mergeProps({ "^value": initialValue }, picker.channelInputAttrs(props.channel), definedAttrs(attrs)),

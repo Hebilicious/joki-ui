@@ -19,16 +19,17 @@ const props = withDefaults(
 const attrs = useAttrs();
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerEyeDropper", "JokiColorPicker");
 const button = useTemplateRef<HTMLElement>("button");
+const source = Symbol("joki-color-picker-eyedropper");
 
 onMounted(() => {
   picker.detectEyeDropper(button.value);
 });
 
 onBeforeUnmount(() => {
-  picker.cancelEyeDropper();
+  picker.cancelEyeDropper(source);
 });
 
-const bindings = computed(() => mergeProps(picker.eyeDropperAttrs(props.as), definedAttrs(attrs)));
+const bindings = computed(() => mergeProps(picker.eyeDropperAttrs(props.as, source), definedAttrs(attrs)));
 </script>
 
 <template>

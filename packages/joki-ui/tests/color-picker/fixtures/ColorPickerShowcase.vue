@@ -47,6 +47,7 @@ const props = withDefaults(
     readonly swatches?: readonly string[] | undefined;
     readonly sliderOnly?: boolean;
     readonly swatchesOnly?: boolean;
+    readonly secondEyeDropper?: boolean;
     readonly dir?: "ltr" | "rtl" | undefined;
   }>(),
   {
@@ -71,6 +72,7 @@ const props = withDefaults(
     swatches: undefined,
     sliderOnly: false,
     swatchesOnly: false,
+    secondEyeDropper: false,
     dir: undefined,
   },
 );
@@ -171,6 +173,9 @@ function onNativeChange(event: Event): void {
               <JokiColorPickerInput class="picker-input" aria-label="Color value" />
               <JokiColorPickerChannelInput class="picker-channel-input" :channel="props.channelInputChannel" />
               <JokiColorPickerEyeDropper class="picker-eyedropper">Pick color</JokiColorPickerEyeDropper>
+              <JokiColorPickerEyeDropper v-if="props.secondEyeDropper" class="picker-eyedropper-extra">
+                Extra picker
+              </JokiColorPickerEyeDropper>
             </template>
 
             <JokiColorPickerSwatches v-if="!props.sliderOnly" class="picker-swatches" aria-label="Preset colors">

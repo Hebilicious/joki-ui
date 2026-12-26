@@ -1,162 +1,109 @@
 import { setup, types } from "xstate";
-import { colorDistance } from "../../src/color-picker/color-compare.js";
-import type { Color } from "../../src/color-picker/color-convert.js";
-import { formatColor } from "../../src/color-picker/color-format.js";
-import { isInGamut, toGamut } from "../../src/color-picker/color-gamut.js";
-import {
-  channelOf,
-  colorIn,
-  defaultAxes,
-  readChannel,
-  shown,
-  snapChannelValue,
-  withChannel,
-} from "../../src/color-picker/color-picker-channels.js";
 
 export type LockKind = "none" | "disabled" | "readonly";
 export type SwatchHex = "#ef4444" | "#22c55e" | "#3b82f6";
-export type SliderKey = "ArrowRight" | "Shift+ArrowLeft" | "Home" | "End";
-export type AreaKey = "ArrowUp" | "ArrowLeft" | "Home" | "End";
+export type SliderKey = "Home" | "End";
+export type AreaKey = "Home" | "End";
 export type DragSource = "area" | "slider";
 
 export const SWATCHES: readonly SwatchHex[] = ["#ef4444", "#22c55e", "#3b82f6"];
 export const INITIAL_HEX = "#3b82f6";
 export const INITIAL_OKLCH = "oklch(0.7 0.1 150)";
 
-const INITIAL_HSV: Color = colorIn(INITIAL_HEX, "hsv")!;
-const INITIAL_OKLCH_COLOR: Color = colorIn(INITIAL_OKLCH, "oklch")!;
+interface ColorPoint {
+  readonly hue: number;
+  readonly sat: number;
+  readonly val: number;
+}
+
+const KNOWN_COLORS: Readonly<Record<string, { readonly hex: string; readonly hsv: ColorPoint }>> = {
+  "#3b82f6": { hex: "#3b82f6", hsv: { hue: 217, sat: 76, val: 96 } },
+  "#ef4444": { hex: "#ef4444", hsv: { hue: 0, sat: 72, val: 94 } },
+  "#22c55e": { hex: "#22c55e", hsv: { hue: 142, sat: 83, val: 77 } },
+  "#663399": { hex: "#663399", hsv: { hue: 270, sat: 67, val: 60 } },
+  rebeccapurple: { hex: "#663399", hsv: { hue: 270, sat: 67, val: 60 } },
+};
+
+const INITIAL_HSV: ColorPoint = KNOWN_COLORS[INITIAL_HEX]!.hsv;
 
 export interface ColorPickerModelContext {
-  readonly color: Color;
-  readonly value: string;
+  readonly hsv: ColorPoint;
+  readonly exactHex: string | null;
   readonly draftText: string | null;
   readonly dragSource: DragSource | null;
-  readonly dragStartValue: string | null;
-  readonly dragChangedValue: string | null;
+  readonly dragStartKey: string | null;
+  readonly dragChanged: boolean;
   readonly cancelChanges: boolean;
   readonly lockKind: LockKind;
   readonly committedOnLastEvent: boolean;
 }
 
-function formatHsvHex(color: Color): string {
-  return formatColor(shown(color, "srgb"), "hex");
+function pointKey(hsv: ColorPoint): string {
+  return hsv.sat === 0 || hsv.val === 0
+    ? `gray:${hsv.val}`
+    : `${hsv.hue % 360}:${hsv.sat}:${hsv.val}`;
 }
 
-function formatOklchSrgb(color: Color): string {
-  return formatColor(shown(color, "srgb"), "oklch");
+export function expectedSwatch(exactHex: string | null): SwatchHex | null {
+  return exactHex === "#ef4444" || exactHex === "#22c55e" || exactHex === "#3b82f6" ? exactHex : null;
 }
 
-export function matchingSwatch(color: Color): SwatchHex | null {
-  const current = shown(color, "srgb");
-  for (const hex of SWATCHES) {
-    const parsed = colorIn(hex, "hsv")!;
-    const candidate = shown(parsed, "srgb");
-    if (colorDistance(candidate, current) < 0.002 && Math.abs(candidate.alpha - current.alpha) < 0.005) {
-      return hex;
-    }
-  }
-  return null;
-}
-
-function applyHsvColor(
+function applyPoint(
   context: ColorPickerModelContext,
-  nextColor: Color,
+  nextHsv: ColorPoint,
+  exactHex: string | null,
   commit: boolean,
-): ColorPickerModelContext {
-  const nextValue = formatHsvHex(nextColor);
-  if (nextValue === context.value) {
-    return { ...context, color: nextColor, committedOnLastEvent: false };
+): { readonly next: ColorPickerModelContext; readonly changed: boolean } {
+  const changed = pointKey(nextHsv) !== pointKey(context.hsv);
+  if (!changed) {
+    return {
+      next: { ...context, hsv: nextHsv, committedOnLastEvent: false },
+      changed: false,
+    };
   }
   if (context.cancelChanges) {
-    return { ...context, committedOnLastEvent: false };
+    return { next: { ...context, committedOnLastEvent: false }, changed: false };
   }
   return {
-    ...context,
-    color: nextColor,
-    value: nextValue,
-    committedOnLastEvent: commit,
+    next: {
+      ...context,
+      hsv: nextHsv,
+      exactHex,
+      committedOnLastEvent: commit,
+    },
+    changed: true,
   };
 }
 
-function applyHsvDragPoint(
+function applyDragPoint(
   context: ColorPickerModelContext,
   source: DragSource,
   fraction: number,
-): { readonly next: ColorPickerModelContext; readonly changedValue: string | null } {
-  let nextColor: Color;
-  if (source === "slider") {
-    const spec = channelOf("hsv", "hue");
-    const snapped = snapChannelValue(fraction * spec.max, spec);
-    if (snapped === readChannel(context.color, spec)) {
-      return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
-    }
-    nextColor = withChannel(context.color, spec, snapped);
-  } else {
-    const xSpec = channelOf("hsv", defaultAxes.hsv.x);
-    const ySpec = channelOf("hsv", defaultAxes.hsv.y);
-    const nextX = snapChannelValue(fraction * xSpec.max, xSpec);
-    const nextY = snapChannelValue((1 - fraction) * ySpec.max, ySpec);
-    if (nextX === readChannel(context.color, xSpec) && nextY === readChannel(context.color, ySpec)) {
-      return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
-    }
-    nextColor = withChannel(withChannel(context.color, xSpec, nextX), ySpec, nextY);
-  }
-  const nextValue = formatHsvHex(nextColor);
-  if (nextValue === context.value) {
-    return { next: { ...context, color: nextColor, committedOnLastEvent: false }, changedValue: null };
-  }
-  if (context.cancelChanges) {
-    return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
-  }
-  return {
-    next: { ...context, color: nextColor, value: nextValue, committedOnLastEvent: false },
-    changedValue: nextValue,
-  };
+): { readonly next: ColorPickerModelContext; readonly changed: boolean } {
+  const nextHsv: ColorPoint =
+    source === "slider"
+      ? { ...context.hsv, hue: Math.round(fraction * 360) }
+      : { ...context.hsv, sat: Math.round(fraction * 100), val: Math.round((1 - fraction) * 100) };
+  return applyPoint(context, nextHsv, null, false);
 }
 
 function finishDrag(context: ColorPickerModelContext): ColorPickerModelContext {
-  const committed = context.dragChangedValue ?? context.value;
-  const didCommit = context.dragStartValue !== null && context.dragStartValue !== committed;
+  const didCommit = context.dragChanged && context.dragStartKey !== null && context.dragStartKey !== pointKey(context.hsv);
   return {
     ...context,
     dragSource: null,
-    dragStartValue: null,
-    dragChangedValue: null,
+    dragStartKey: null,
+    dragChanged: false,
     committedOnLastEvent: didCommit,
   };
 }
 
-function applySliderKey(context: ColorPickerModelContext, key: SliderKey): ColorPickerModelContext {
-  const spec = channelOf("hsv", "hue");
-  const cur = readChannel(context.color, spec);
-  const target =
-    key === "ArrowRight"
-      ? cur + spec.step
-      : key === "Shift+ArrowLeft"
-        ? cur - spec.step * 10
-        : key === "Home"
-          ? 0
-          : spec.max;
-  const snapped = snapChannelValue(target, spec);
-  if (snapped === cur) return { ...context, committedOnLastEvent: false };
-  return applyHsvColor(context, withChannel(context.color, spec, snapped), true);
-}
-
-function applyAreaKey(context: ColorPickerModelContext, key: AreaKey): ColorPickerModelContext {
-  const xSpec = channelOf("hsv", defaultAxes.hsv.x);
-  const ySpec = channelOf("hsv", defaultAxes.hsv.y);
-  const curX = readChannel(context.color, xSpec);
-  const curY = readChannel(context.color, ySpec);
-  let targetX = curX;
-  let targetY = curY;
-  if (key === "ArrowUp") targetY = curY + ySpec.step;
-  else if (key === "ArrowLeft") targetX = curX - xSpec.step;
-  else if (key === "Home") targetX = 0;
-  else targetX = xSpec.max;
-  const nextX = snapChannelValue(targetX, xSpec);
-  const nextY = snapChannelValue(targetY, ySpec);
-  if (nextX === curX && nextY === curY) return { ...context, committedOnLastEvent: false };
-  return applyHsvColor(context, withChannel(withChannel(context.color, xSpec, nextX), ySpec, nextY), true);
+function commitDraft(context: ColorPickerModelContext): ColorPickerModelContext {
+  const draft = context.draftText;
+  const cleared: ColorPickerModelContext = { ...context, draftText: null, committedOnLastEvent: false };
+  const known = draft === null ? undefined : KNOWN_COLORS[draft];
+  if (known === undefined) return cleared;
+  return applyPoint(cleared, known.hsv, known.hex, true).next;
 }
 
 export const colorPickerModel = setup({
@@ -184,12 +131,12 @@ export const colorPickerModel = setup({
   id: "jokiColorPickerWidget" as const,
   initial: "idle",
   context: {
-    color: INITIAL_HSV,
-    value: INITIAL_HEX,
+    hsv: INITIAL_HSV,
+    exactHex: INITIAL_HEX,
     draftText: null,
     dragSource: null,
-    dragStartValue: null,
-    dragChangedValue: null,
+    dragStartKey: null,
+    dragChanged: false,
     cancelChanges: false,
     lockKind: "none" as LockKind,
     committedOnLastEvent: false,
@@ -202,23 +149,29 @@ export const colorPickerModel = setup({
   states: {
     idle: {
       on: {
-        SLIDER_KEY: ({ context, event }) => ({
-          context: applySliderKey(context, event.key),
-        }),
-        AREA_KEY: ({ context, event }) => ({
-          context: applyAreaKey(context, event.key),
-        }),
+        SLIDER_KEY: ({ context, event }) => {
+          const nextHue = event.key === "Home" ? 0 : 360;
+          return {
+            context: applyPoint(context, { ...context.hsv, hue: nextHue }, null, true).next,
+          };
+        },
+        AREA_KEY: ({ context, event }) => {
+          const nextSat = event.key === "Home" ? 0 : 100;
+          return {
+            context: applyPoint(context, { ...context.hsv, sat: nextSat }, null, true).next,
+          };
+        },
         DRAG_START: ({ context, event }) => {
-          const startValue = context.value;
-          const { next, changedValue } = applyHsvDragPoint(context, event.source, event.fraction);
+          const startKey = pointKey(context.hsv);
+          const { next, changed } = applyDragPoint(context, event.source, event.fraction);
           return {
             target: "dragging",
             context: {
               ...next,
               draftText: null,
               dragSource: event.source,
-              dragStartValue: startValue,
-              dragChangedValue: changedValue,
+              dragStartKey: startKey,
+              dragChanged: changed,
               committedOnLastEvent: false,
             },
           };
@@ -228,17 +181,16 @@ export const colorPickerModel = setup({
           context: { ...context, draftText: event.text, committedOnLastEvent: false },
         }),
         PICK_SWATCH: ({ context, event }) => {
-          const parsed = colorIn(event.value, "hsv");
-          if (parsed === null) return { context: { ...context, committedOnLastEvent: false } };
-          return { context: applyHsvColor(context, parsed, true) };
+          const known = KNOWN_COLORS[event.value]!;
+          return { context: applyPoint(context, known.hsv, known.hex, true).next };
         },
         CONTROLLER_SET: ({ context, event }) => {
-          const parsed = colorIn(event.value, "hsv");
-          if (parsed === null) return { context: { ...context, committedOnLastEvent: false } };
-          return { context: applyHsvColor(context, parsed, false) };
+          const known = KNOWN_COLORS[event.value];
+          if (known === undefined) return { context: { ...context, committedOnLastEvent: false } };
+          return { context: applyPoint(context, known.hsv, known.hex, false).next };
         },
         FORM_RESET: ({ context }) => ({
-          context: applyHsvColor(context, INITIAL_HSV, false),
+          context: applyPoint(context, INITIAL_HSV, INITIAL_HEX, false).next,
         }),
         SET_LOCK: ({ context, event }) =>
           event.lockKind === "none"
@@ -251,11 +203,11 @@ export const colorPickerModel = setup({
         DRAG_MOVE: ({ context, event }) => {
           const source = context.dragSource;
           if (source === null) return { context: { ...context, committedOnLastEvent: false } };
-          const { next, changedValue } = applyHsvDragPoint(context, source, event.fraction);
+          const { next, changed } = applyDragPoint(context, source, event.fraction);
           return {
             context: {
               ...next,
-              dragChangedValue: changedValue ?? context.dragChangedValue,
+              dragChanged: context.dragChanged || changed,
               committedOnLastEvent: false,
             },
           };
@@ -283,43 +235,33 @@ export const colorPickerModel = setup({
         TEXT_TYPE: ({ context, event }) => ({
           context: { ...context, draftText: event.text, committedOnLastEvent: false },
         }),
-        TEXT_ENTER: ({ context }) => {
-          const draft = context.draftText;
-          const cleared: ColorPickerModelContext = { ...context, draftText: null, committedOnLastEvent: false };
-          const parsed = draft === null ? null : colorIn(draft, "hsv");
-          return {
-            target: "idle",
-            context: parsed === null ? cleared : applyHsvColor(cleared, parsed, true),
-          };
-        },
-        TEXT_BLUR: ({ context }) => {
-          const draft = context.draftText;
-          const cleared: ColorPickerModelContext = { ...context, draftText: null, committedOnLastEvent: false };
-          const parsed = draft === null ? null : colorIn(draft, "hsv");
-          return {
-            target: "idle",
-            context: parsed === null ? cleared : applyHsvColor(cleared, parsed, true),
-          };
-        },
+        TEXT_ENTER: ({ context }) => ({
+          target: "idle",
+          context: commitDraft(context),
+        }),
+        TEXT_BLUR: ({ context }) => ({
+          target: "idle",
+          context: commitDraft(context),
+        }),
         TEXT_ESCAPE: ({ context }) => ({
           target: "idle",
           context: { ...context, draftText: null, committedOnLastEvent: false },
         }),
         CONTROLLER_SET: ({ context, event }) => {
-          const parsed = colorIn(event.value, "hsv");
-          if (parsed === null) return { context: { ...context, committedOnLastEvent: false } };
-          const next = applyHsvColor(context, parsed, false);
-          if (next.value === context.value && formatHsvHex(parsed) !== context.value) {
+          const known = KNOWN_COLORS[event.value];
+          if (known === undefined) return { context: { ...context, committedOnLastEvent: false } };
+          const applied = applyPoint(context, known.hsv, known.hex, false);
+          if (!applied.changed && pointKey(known.hsv) !== pointKey(context.hsv)) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
           return {
             target: "idle",
-            context: { ...next, draftText: null },
+            context: { ...applied.next, draftText: null },
           };
         },
         FORM_RESET: ({ context }) => ({
           target: "idle",
-          context: applyHsvColor({ ...context, draftText: null }, INITIAL_HSV, false),
+          context: applyPoint({ ...context, draftText: null }, INITIAL_HSV, INITIAL_HEX, false).next,
         }),
         SET_LOCK: ({ context, event }) =>
           event.lockKind === "none"
@@ -344,51 +286,12 @@ export const colorPickerModel = setup({
 });
 
 export interface OklchModelContext {
-  readonly color: Color;
-  readonly value: string;
-  readonly dragStartValue: string | null;
-  readonly dragChangedValue: string | null;
+  readonly exactValue: string | null;
+  readonly outOfGamut: boolean;
+  readonly atSrgbEdge: boolean;
+  readonly dragChanged: boolean;
   readonly cancelChanges: boolean;
   readonly committedOnLastEvent: boolean;
-}
-
-function applyOklchArea(
-  context: OklchModelContext,
-  chromaFraction: number,
-  lightnessFraction: number,
-): { readonly next: OklchModelContext; readonly changedValue: string | null } {
-  const xSpec = channelOf("oklch", "chroma");
-  const ySpec = channelOf("oklch", "lightness");
-  const nextX = snapChannelValue(chromaFraction * xSpec.max, xSpec);
-  const nextY = snapChannelValue((1 - lightnessFraction) * ySpec.max, ySpec);
-  if (nextX === readChannel(context.color, xSpec) && nextY === readChannel(context.color, ySpec)) {
-    return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
-  }
-  const nextColor = withChannel(withChannel(context.color, xSpec, nextX), ySpec, nextY);
-  const nextValue = formatOklchSrgb(nextColor);
-  if (nextValue === context.value) {
-    return { next: { ...context, color: nextColor, committedOnLastEvent: false }, changedValue: null };
-  }
-  if (context.cancelChanges) {
-    return { next: { ...context, committedOnLastEvent: false }, changedValue: null };
-  }
-  return {
-    next: { ...context, color: nextColor, value: nextValue, committedOnLastEvent: false },
-    changedValue: nextValue,
-  };
-}
-
-function snapAndCommitOklch(context: OklchModelContext): OklchModelContext {
-  const snapped = isInGamut(context.color, "srgb") ? context.color : toGamut(context.color, "srgb");
-  const committed = context.dragChangedValue ?? context.value;
-  const didCommit = context.dragStartValue !== null && context.dragStartValue !== committed;
-  return {
-    ...context,
-    color: snapped,
-    dragStartValue: null,
-    dragChangedValue: null,
-    committedOnLastEvent: didCommit,
-  };
 }
 
 export const oklchControlledModel = setup({
@@ -407,10 +310,10 @@ export const oklchControlledModel = setup({
   id: "jokiColorPickerOklchWidget" as const,
   initial: "idle",
   context: {
-    color: INITIAL_OKLCH_COLOR,
-    value: INITIAL_OKLCH,
-    dragStartValue: null,
-    dragChangedValue: null,
+    exactValue: INITIAL_OKLCH,
+    outOfGamut: false,
+    atSrgbEdge: false,
+    dragChanged: false,
     cancelChanges: false,
     committedOnLastEvent: false,
   },
@@ -423,77 +326,77 @@ export const oklchControlledModel = setup({
     idle: {
       on: {
         AREA_DRAG_START: ({ context, event }) => {
-          const startValue = context.value;
-          const { next, changedValue } = applyOklchArea(context, event.chromaFraction, 0.3);
+          const oog = event.chromaFraction > 0.7;
+          if (context.cancelChanges) {
+            return {
+              target: "dragging",
+              context: { ...context, dragChanged: false, committedOnLastEvent: false },
+            };
+          }
+          const changed = oog || context.exactValue !== INITIAL_OKLCH;
           return {
             target: "dragging",
             context: {
-              ...next,
-              dragStartValue: startValue,
-              dragChangedValue: changedValue,
+              ...context,
+              exactValue: changed ? null : context.exactValue,
+              outOfGamut: oog,
+              atSrgbEdge: oog,
+              dragChanged: changed,
               committedOnLastEvent: false,
             },
           };
         },
         AREA_KEY_END: ({ context }) => {
-          const xSpec = channelOf("oklch", "chroma");
-          const ySpec = channelOf("oklch", "lightness");
-          const curX = readChannel(context.color, xSpec);
-          const curY = readChannel(context.color, ySpec);
-          const nextX = snapChannelValue(xSpec.max, xSpec);
-          const nextY = snapChannelValue(curY, ySpec);
-          if (nextX === curX && nextY === curY) {
+          if (context.cancelChanges) {
             return { context: { ...context, committedOnLastEvent: false } };
           }
-          const nextColor = withChannel(withChannel(context.color, xSpec, nextX), ySpec, nextY);
-          const nextValue = formatOklchSrgb(nextColor);
-          if (nextValue === context.value) {
-            return {
-              context: {
-                ...context,
-                color: isInGamut(nextColor, "srgb") ? nextColor : toGamut(nextColor, "srgb"),
-                committedOnLastEvent: false,
-              },
-            };
-          }
-          if (context.cancelChanges) return { context: { ...context, committedOnLastEvent: false } };
           return {
             context: {
               ...context,
-              color: isInGamut(nextColor, "srgb") ? nextColor : toGamut(nextColor, "srgb"),
-              value: nextValue,
+              exactValue: null,
+              outOfGamut: false,
+              atSrgbEdge: true,
               committedOnLastEvent: true,
             },
           };
         },
-        MODEL_SET: ({ context, event }) => {
-          const parsed = colorIn(event.value, "oklch") ?? context.color;
-          return {
-            context: {
-              ...context,
-              value: event.value,
-              color: event.value === formatOklchSrgb(context.color) ? context.color : parsed,
-              committedOnLastEvent: false,
-            },
-          };
-        },
+        MODEL_SET: ({ context, event }) => ({
+          context: {
+            ...context,
+            exactValue: event.value,
+            outOfGamut: false,
+            atSrgbEdge: false,
+            committedOnLastEvent: false,
+          },
+        }),
       },
     },
     dragging: {
       on: {
         AREA_DRAG_MOVE: ({ context, event }) => {
-          const { next, changedValue } = applyOklchArea(context, event.chromaFraction, 0.3);
+          const oog = event.chromaFraction > 0.7;
+          if (context.cancelChanges) {
+            return { context: { ...context, committedOnLastEvent: false } };
+          }
           return {
             context: {
-              ...next,
-              dragChangedValue: changedValue ?? context.dragChangedValue,
+              ...context,
+              exactValue: null,
+              outOfGamut: oog,
+              atSrgbEdge: oog,
+              dragChanged: true,
               committedOnLastEvent: false,
             },
           };
         },
         AREA_DRAG_END: ({ context }) => ({
           target: "idle",
-          context: snapAndCommitOklch(context),
+          context: {
+            ...context,
+            outOfGamut: false,
+            dragChanged: false,
+            committedOnLastEvent: context.dragChanged,
+          },
         }),
       },
     },

@@ -102,12 +102,13 @@ export interface JokiColorPickerContext {
   readonly inputValue: () => string;
   readonly inputAttrs: () => Record<string, unknown>;
   readonly adoptInputText: (el: HTMLInputElement) => void;
+  readonly registerReconcile: (sync: () => void) => () => void;
   readonly channelInputValue: (channel: ColorChannel | undefined) => string;
   readonly channelInputAttrs: (channel: ColorChannel | undefined) => Record<string, unknown>;
   readonly swatchAttrs: () => Record<string, unknown>;
-  readonly eyeDropperAttrs: (as: string) => Record<string, unknown>;
+  readonly eyeDropperAttrs: (as: string, source: symbol) => Record<string, unknown>;
   readonly detectEyeDropper: (el: HTMLElement | null) => void;
-  readonly cancelEyeDropper: () => void;
+  readonly cancelEyeDropper: (source: symbol) => void;
   readonly swatchesAttrs: () => Record<string, unknown>;
   readonly isSwatchSelected: (value: string) => boolean;
   readonly chooseSwatch: (value: string, event?: Event) => boolean;
