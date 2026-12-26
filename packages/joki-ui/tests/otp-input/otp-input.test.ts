@@ -8,6 +8,12 @@ import {
   JokiOtpInputSeparator,
   JokiOtpInputSlot,
 } from "../../src/index.js";
+import {
+  accessibleName,
+  danglingReferences,
+  focusables,
+  tabStops,
+} from "../shared/support/pattern-dom.ts";
 import OtpInputForm from "./fixtures/OtpInputForm.vue";
 import SsrOtpInputFixture from "./fixtures/SsrOtpInputFixture.vue";
 
@@ -337,12 +343,19 @@ describe("JokiOtpInput controlled mode, cancelable valueChange, controller, and 
     await waitFor(() => expect(rejectedInput.value).toBe("12"));
   });
 
-  test("canceled valueChange keeps the code in uncontrolled and controlled modes", async () => {
+  test("canceled valueChange keeps the code on typing and fires only once on a canceled paste", async () => {
     const view = render(OtpInputForm, { props: { cancelChar: "5" } });
     const input = textbox();
     input.focus();
     await userEvent.keyboard("12345");
     await waitFor(() => expect(shownCode()).toBe("1234"));
+
+    const beforePasteCount = Number(screen.getByTestId("change-count").textContent);
+    dispatchPaste(input, "555555");
+    await nextTick();
+    expect(input.value).toBe("1234");
+    expect(shownCode()).toBe("1234");
+    expect(Number(screen.getByTestId("change-count").textContent)).toBe(beforePasteCount + 1);
     view.unmount();
 
     render(OtpInputForm, { props: { controlled: true, cancelChar: "5" } });
@@ -351,6 +364,13 @@ describe("JokiOtpInput controlled mode, cancelable valueChange, controller, and 
     await userEvent.keyboard("12345");
     await waitFor(() => expect(shownCode()).toBe("1234"));
     expect(screen.getByTestId("model-value").textContent).toBe("1234");
+
+    const beforeControlledPaste = Number(screen.getByTestId("change-count").textContent);
+    dispatchPaste(controlledInput, "654321");
+    await nextTick();
+    expect(controlledInput.value).toBe("1234");
+    expect(screen.getByTestId("model-value").textContent).toBe("1234");
+    expect(Number(screen.getByTestId("change-count").textContent)).toBe(beforeControlledPaste + 1);
   });
 
   test("controller and exposed methods fill, complete, clear, read, and focus the code", async () => {
@@ -517,23 +537,36 @@ describe("JokiOtpInput badge push-aside, accessibility, out-of-root errors, and 
     }
   });
 
-  test("exposes one accessible textbox, hides decorative parts with aria-hidden, and takes a single Tab stop in LTR and RTL", async () => {
+  test("exposes one accessible textbox with zero dangling ARIA refs at rest, while typing, and when disabled, and takes a single Tab stop in LTR and RTL", async () => {
     for (const dir of ["ltr", "rtl"] as const) {
-      const view = render(OtpInputForm, { props: { dir } });
+      const view = render(OtpInputForm, { props: { dir, withField: true } });
+      const input = textbox();
       expect(screen.getAllByRole("textbox")).toHaveLength(1);
+      expect(accessibleName(input)).toBe("Verification code");
+      expect(danglingReferences(view.container)).toEqual([]);
       expect(screen.getByTestId("otp-group").getAttribute("aria-hidden")).toBe("true");
       expect(screen.getByTestId("otp-separator").getAttribute("aria-hidden")).toBe("true");
       expect(slots().every((slot) => slot.getAttribute("aria-hidden") === "true")).toBe(true);
+      expect(focusables(screen.getByTestId("otp-group"))).toEqual([]);
+      expect(tabStops(root())).toEqual([input]);
 
       const before = screen.getByRole("button", { name: "Before" });
       const verify = screen.getByRole("button", { name: "Verify" });
       before.focus();
       await userEvent.tab();
-      expect(document.activeElement).toBe(textbox());
+      expect(document.activeElement).toBe(input);
+      await userEvent.keyboard("123");
+      expect(danglingReferences(view.container)).toEqual([]);
       await userEvent.tab();
       expect(document.activeElement).toBe(verify);
       view.unmount();
     }
+
+    const disabledView = render(OtpInputForm, { props: { disabled: true, withField: true } });
+    expect(danglingReferences(disabledView.container)).toEqual([]);
+    expect(accessibleName(textbox())).toBe("Verification code");
+    expect(tabStops(root())).toEqual([]);
+    disabledView.unmount();
   });
 
   test("parts throw a helpful error when used outside JokiOtpInput", () => {
@@ -593,5 +626,23 @@ describe("JokiOtpInput badge push-aside, accessibility, out-of-root errors, and 
       ).toBe("123459"),
     );
     expect(screen.getByTestId("ssr-complete-count").textContent).toBe("1");
+
+    const clearedView = await hydrate(SsrOtpInputFixture, {
+      html,
+      props: { defaultValue: "12", length: 6 },
+      beforeHydrate(container) {
+        container.querySelector<HTMLInputElement>("input[data-joki-otp-control]")!.value = "";
+      },
+    });
+    const clearedRoot = clearedView.container;
+    await waitFor(() =>
+      expect(clearedRoot.querySelector("[data-testid='ssr-last-change']")?.textContent).toBe(":restore"),
+    );
+    expect(clearedRoot.querySelector<HTMLInputElement>("input[data-joki-otp-control]")?.value).toBe("");
+    expect(
+      [...clearedRoot.querySelectorAll("[data-testid='ssr-slot']")]
+        .map((el) => el.textContent?.trim() ?? "")
+        .join(""),
+    ).toBe("");
   });
 });

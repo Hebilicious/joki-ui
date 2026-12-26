@@ -10,21 +10,26 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue: string;
+    readonly controlled?: boolean;
+    readonly modelValue?: string;
     readonly defaultValue?: string;
     readonly length?: number;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
     readonly dir?: "ltr" | "rtl";
+    readonly mask?: boolean | string;
     readonly cancelChar?: string | undefined;
     readonly controller?: OtpInputController | undefined;
   }>(),
   {
+    controlled: true,
+    modelValue: "",
     defaultValue: "12",
     length: 4,
     disabled: false,
     readonly: false,
     dir: "ltr",
+    mask: false,
     cancelChar: undefined,
     controller: undefined,
   },
@@ -50,11 +55,12 @@ function handleValueChange(value: string, details: OtpInputValueChangeDetails): 
         data-testid="mbt-root"
         aria-label="Code"
         name="code"
-        :model-value="props.modelValue"
+        :model-value="props.controlled ? props.modelValue : undefined"
         :default-value="props.defaultValue"
         :length="props.length"
         :disabled="props.disabled"
         :readonly="props.readonly"
+        :mask="props.mask"
         :controller="props.controller"
         style="display: inline-flex; gap: 4px"
         @update:model-value="(next) => emit('update:modelValue', next)"

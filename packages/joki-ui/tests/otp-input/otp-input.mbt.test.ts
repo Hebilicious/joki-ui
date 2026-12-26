@@ -6,19 +6,21 @@ import { describe, expect, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
 import { createOtpInputController } from "../../src/index.js";
-import { rootDataState, slotsOf } from "../../src/otp-input/otp-input-model.js";
 import ControlledOtpInputMbt from "./fixtures/ControlledOtpInputMbt.vue";
-import { otpInputMbtModel } from "./otp-input.model.ts";
+import {
+  controlledOtpInputMbtModel,
+  uncontrolledOtpInputMbtModel,
+} from "./otp-input.model.ts";
 
 interface OtpSlotObservation {
   readonly text: string;
   readonly state: "active" | "idle";
   readonly fakeCaret: boolean;
+  readonly masked: boolean;
 }
 
 interface OtpObservation {
   readonly value: string;
-  readonly modelValue: string;
   readonly rootState: "empty" | "partial" | "complete";
   readonly focused: boolean;
   readonly selection: readonly [number, number] | null;
@@ -39,24 +41,35 @@ function dispatchPaste(target: HTMLInputElement, text: string): void {
   );
 }
 
-function createOtpInputSut() {
-  return createSut(otpInputMbtModel, {
+function expectedMaskSymbol(mask: boolean | string): string | null {
+  if (mask === true) return "•";
+  return typeof mask === "string" && mask.length > 0 ? mask : null;
+}
+
+function createOtpInputSut(mode: "controlled" | "uncontrolled") {
+  const machine = mode === "controlled" ? controlledOtpInputMbtModel : uncontrolledOtpInputMbtModel;
+  return createSut(machine, {
     create: () => {
       const model = shallowRef("");
       const disabled = shallowRef(false);
       const readonly = shallowRef(false);
       const rtl = shallowRef(false);
+      const mask = shallowRef<boolean | string>(false);
+      const cancelChar = shallowRef<string | undefined>(undefined);
       const completeCount = shallowRef(0);
       const controller = createOtpInputController();
 
       const view = render(
         withProps(ControlledOtpInputMbt, () => ({
+          controlled: mode === "controlled",
           modelValue: model.value,
           defaultValue: "12",
           length: 4,
           disabled: disabled.value,
           readonly: readonly.value,
           dir: rtl.value ? ("rtl" as const) : ("ltr" as const),
+          mask: mask.value,
+          cancelChar: cancelChar.value,
           controller,
           "onUpdate:modelValue": (next: string) => {
             model.value = next;
@@ -76,8 +89,7 @@ function createOtpInputSut() {
       return {
         events: {
           FOCUS: async () => {
-            const el = input();
-            el.focus();
+            input().focus();
             await nextTick();
           },
           BLUR: async () => {
@@ -93,6 +105,11 @@ function createOtpInputSut() {
             const el = input();
             if (el.disabled || document.activeElement !== el) return;
             await userEvent.keyboard("{Backspace}");
+          },
+          DELETE: async () => {
+            const el = input();
+            if (el.disabled || document.activeElement !== el) return;
+            await userEvent.keyboard("{Delete}");
           },
           PRESS_KEY: async ({ key }) => {
             const el = input();
@@ -159,8 +176,16 @@ function createOtpInputSut() {
             await nextTick();
           },
           FORM_RESET: async () => {
+            const canceled = cancelChar.value !== undefined && "12".includes(cancelChar.value);
+            const expected = canceled ? input().value : "12";
+            const expectedRootState =
+              expected.length === 0 ? "empty" : expected.length >= 4 ? "complete" : "partial";
             form().reset();
-            await waitFor(() => expect(model.value).toBe("12"));
+            await waitFor(() => {
+              expect(input().value).toBe(expected);
+              expect(root().getAttribute("data-state")).toBe(expectedRootState);
+              if (mode === "controlled") expect(model.value).toBe(expected);
+            });
             await nextTick();
           },
           SET_DISABLED: async ({ value }) => {
@@ -175,6 +200,14 @@ function createOtpInputSut() {
             rtl.value = value;
             await nextTick();
           },
+          SET_MASK: async ({ value }) => {
+            mask.value = value;
+            await nextTick();
+          },
+          SET_CANCEL_CHAR: async ({ char }) => {
+            cancelChar.value = char ?? undefined;
+            await nextTick();
+          },
         },
         settle: async () => {
           await nextTick();
@@ -187,7 +220,6 @@ function createOtpInputSut() {
           const entry = data.get("code");
           return {
             value: el.value,
-            modelValue: model.value,
             rootState: root().getAttribute("data-state") as "empty" | "partial" | "complete",
             focused: isFocusedNow,
             selection: isFocusedNow ? [el.selectionStart ?? 0, el.selectionEnd ?? 0] : null,
@@ -195,6 +227,7 @@ function createOtpInputSut() {
               text: slot.textContent?.trim() ?? "",
               state: slot.getAttribute("data-state") as "active" | "idle",
               fakeCaret: slot.hasAttribute("data-fake-caret"),
+              masked: slot.hasAttribute("data-masked"),
             })),
             completeCount: completeCount.value,
             formSubmitsValue: typeof entry === "string" ? entry : null,
@@ -207,19 +240,29 @@ function createOtpInputSut() {
       };
     },
     projectModel: (snapshot): OtpObservation => {
-      const { value, length, focused, selection, disabled, completeCount } = snapshot.context;
-      const projectedSlots = slotsOf(value, length, focused ? selection : null);
+      const { value, length, focused, selection, disabled, mask, completeCount } = snapshot.context;
+      const maskGlyph = expectedMaskSymbol(mask);
+      const projectedSlots: OtpSlotObservation[] = [];
+      for (let index = 0; index < length; index += 1) {
+        const char = index < value.length ? value[index]! : null;
+        const active =
+          focused &&
+          (selection.start === selection.end
+            ? index === selection.start
+            : index >= selection.start && index < selection.end);
+        projectedSlots.push({
+          text: char === null ? "" : (maskGlyph ?? char),
+          state: active ? "active" : "idle",
+          fakeCaret: active && char === null,
+          masked: char !== null && maskGlyph !== null,
+        });
+      }
       return {
         value,
-        modelValue: value,
-        rootState: rootDataState(value, length),
+        rootState: value.length === 0 ? "empty" : value.length >= length ? "complete" : "partial",
         focused,
         selection: focused ? [selection.start, selection.end] : null,
-        slots: projectedSlots.map((slot) => ({
-          text: slot.char ?? "",
-          state: slot.active ? "active" : "idle",
-          fakeCaret: slot.hasFakeCaret,
-        })),
+        slots: projectedSlots,
         completeCount,
         formSubmitsValue: disabled ? null : value,
       };
@@ -228,8 +271,8 @@ function createOtpInputSut() {
 }
 
 describe("JokiOtpInput model-based tests", () => {
-  test("covers typing, middle-slot Backspace+retype with controlled caret preservation, paste, RTL arrows, controller, and reset", async () => {
-    const { coverage } = await testPaths(otpInputMbtModel, {
+  test("controlled: covers typing, middle-slot Backspace/Delete+retype, Unicode paste, cancellation, mask, RTL arrows, controller, and reset", async () => {
+    const { coverage } = await testPaths(controlledOtpInputMbtModel, {
       samples: 1,
       serializeState: (snapshot) =>
         JSON.stringify([
@@ -239,10 +282,13 @@ describe("JokiOtpInput model-based tests", () => {
           snapshot.context.disabled,
           snapshot.context.readonly,
           snapshot.context.rtl,
+          snapshot.context.mask !== false,
+          snapshot.context.cancelChar !== null,
         ]),
       events: {
         TYPE_CHAR: [
           { case: "digit", generate: fc.constant({ char: "7" }) },
+          { case: "canceled-digit", generate: fc.constant({ char: "5" }) },
           { case: "invalid", generate: fc.constant({ char: "x" }) },
         ],
         PRESS_KEY: [
@@ -252,7 +298,10 @@ describe("JokiOtpInput model-based tests", () => {
           { case: "end", generate: fc.constant({ key: "End" as const }) },
         ],
         CLICK_SLOT: [{ case: "slot-1", generate: fc.constant({ index: 1 }) }],
-        PASTE: [{ case: "full-dashed", generate: fc.constant({ text: "48-29" }) }],
+        PASTE: [
+          { case: "full-dashed", generate: fc.constant({ text: "48-29" }) },
+          { case: "unicode-fullwidth", generate: fc.constant({ text: "１２" }) },
+        ],
         CONTROLLER_SET: [{ case: "fill", generate: fc.constant({ value: "9012" }) }],
         SET_DISABLED: [
           { case: "disable", generate: fc.constant({ value: true }) },
@@ -266,20 +315,32 @@ describe("JokiOtpInput model-based tests", () => {
           { case: "rtl", generate: fc.constant({ value: true }) },
           { case: "ltr", generate: fc.constant({ value: false }) },
         ],
+        SET_MASK: [
+          { case: "mask-on", generate: fc.constant({ value: true }) },
+          { case: "mask-off", generate: fc.constant({ value: false }) },
+        ],
+        SET_CANCEL_CHAR: [
+          { case: "cancel-5", generate: fc.constant({ char: "5" }) },
+          { case: "cancel-off", generate: fc.constant({ char: null }) },
+        ],
       },
       cover: {
         requirements: {
-          "paste full code, click middle slot, Backspace, and retype in place": [
+          "paste full code, click middle slot, Backspace/Delete, and retype in place": [
             ({ event }) => event.type === "FOCUS",
-            ({ event }) => event.type === "PASTE",
+            ({ event }) => event.type === "PASTE" && event.text === "48-29",
             ({ event }) => event.type === "CLICK_SLOT",
             ({ event }) => event.type === "BACKSPACE",
+            ({ event }) => event.type === "DELETE",
             ({ event }) => event.type === "TYPE_CHAR" && event.char === "7",
           ],
-          "RTL arrow navigation, controller clear/set, and form reset": [
-            ({ event }) => event.type === "SET_RTL" && event.value,
-            ({ event }) => event.type === "CONTROLLER_SET",
+          "masking, cancellation, Unicode paste, RTL navigation, and form reset": [
+            ({ event }) => event.type === "SET_MASK" && event.value === true,
+            ({ event }) => event.type === "SET_CANCEL_CHAR" && event.char === "5",
             ({ event }) => event.type === "FOCUS",
+            ({ event }) => event.type === "TYPE_CHAR" && event.char === "5",
+            ({ event }) => event.type === "PASTE" && event.text === "１２",
+            ({ event }) => event.type === "SET_RTL" && event.value,
             ({ event }) => event.type === "PRESS_KEY" && event.key === "ArrowRight",
             ({ event }) => event.type === "FORM_RESET",
           ],
@@ -290,40 +351,53 @@ describe("JokiOtpInput model-based tests", () => {
           ],
         },
       },
-      sut: createOtpInputSut(),
+      sut: createOtpInputSut("controlled"),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
-  test("random interleavings of focus, typing, Backspace, slot clicks, arrows, paste, controller, readonly/disabled, RTL, and reset match the model", async () => {
-    const { coverage } = await propertyTest(otpInputMbtModel, {
-      seed: 2026,
-      numRuns: 15,
-      maxCommands: 12,
-      events: {
-        FOCUS: fc.constant({}),
-        BLUR: fc.constant({}),
-        TYPE_CHAR: fc.constantFrom({ char: "3" }, { char: "7" }, { char: "a" }),
-        BACKSPACE: fc.constant({}),
-        PRESS_KEY: fc.constantFrom(
-          { key: "ArrowLeft" as const },
-          { key: "ArrowRight" as const },
-          { key: "Home" as const },
-          { key: "End" as const },
-        ),
-        CLICK_SLOT: fc.constantFrom({ index: 0 }, { index: 1 }, { index: 2 }, { index: 3 }),
-        PASTE: fc.constantFrom({ text: "48-29" }, { text: "56" }, { text: "bad!" }),
-        CONTROLLER_SET: fc.constantFrom({ value: "9012" }, { value: "5" }),
-        CONTROLLER_CLEAR: fc.constant({}),
-        FORM_RESET: fc.constant({}),
-        SET_DISABLED: fc.record({ value: fc.boolean() }),
-        SET_READONLY: fc.record({ value: fc.boolean() }),
-        SET_RTL: fc.record({ value: fc.boolean() }),
-      },
-      sut: createOtpInputSut(),
-    });
+  test("controlled and uncontrolled random interleavings match the independent oracle", async () => {
+    for (const mode of ["controlled", "uncontrolled"] as const) {
+      const model =
+        mode === "controlled" ? controlledOtpInputMbtModel : uncontrolledOtpInputMbtModel;
+      const { coverage } = await propertyTest(model, {
+        seed: 2026,
+        numRuns: 12,
+        maxCommands: 12,
+        events: {
+          FOCUS: fc.constant({}),
+          BLUR: fc.constant({}),
+          TYPE_CHAR: fc.constantFrom({ char: "3" }, { char: "5" }, { char: "7" }, { char: "a" }),
+          BACKSPACE: fc.constant({}),
+          DELETE: fc.constant({}),
+          PRESS_KEY: fc.constantFrom(
+            { key: "ArrowLeft" as const },
+            { key: "ArrowRight" as const },
+            { key: "Home" as const },
+            { key: "End" as const },
+          ),
+          CLICK_SLOT: fc.constantFrom({ index: 0 }, { index: 1 }, { index: 2 }, { index: 3 }),
+          PASTE: fc.constantFrom(
+            { text: "48-29" },
+            { text: "１２" },
+            { text: "٤٨" },
+            { text: "5555" },
+            { text: "bad!" },
+          ),
+          CONTROLLER_SET: fc.constantFrom({ value: "9012" }, { value: "5" }),
+          CONTROLLER_CLEAR: fc.constant({}),
+          FORM_RESET: fc.constant({}),
+          SET_DISABLED: fc.record({ value: fc.boolean() }),
+          SET_READONLY: fc.record({ value: fc.boolean() }),
+          SET_RTL: fc.record({ value: fc.boolean() }),
+          SET_MASK: fc.constantFrom({ value: false }, { value: true }, { value: "*" }),
+          SET_CANCEL_CHAR: fc.constantFrom({ char: null }, { char: "5" }),
+        },
+        sut: createOtpInputSut(mode),
+      });
 
-    assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
+      assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
+    }
   });
 });

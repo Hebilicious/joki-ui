@@ -186,7 +186,9 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   const registeredSlots = new Map<HTMLElement, () => number>();
 
   let writing = false;
-  let inserting: { readonly reason: OtpInputValueChangeReason; readonly event: Event } | undefined;
+  let inserting:
+    | { readonly reason: OtpInputValueChangeReason; readonly event: Event; handled: boolean }
+    | undefined;
   let resetWatcher: FormResetWatcher | undefined;
   let badgeFrame: number | null = null;
 
@@ -396,11 +398,12 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
     reason: OtpInputValueChangeReason,
     event: Event,
   ): void {
-    inserting = { reason, event };
+    const pending = { reason, event, handled: false };
+    inserting = pending;
     try {
       el.setSelectionRange(0, el.value.length);
-      const inserted = el.ownerDocument.execCommand?.("insertText", false, value);
-      if (!inserted || el.value !== value) {
+      el.ownerDocument.execCommand?.("insertText", false, value);
+      if (!pending.handled) {
         el.value = value;
         el.dispatchEvent(new Event("input", { bubbles: true }));
       }
@@ -431,6 +434,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
 
   function handleTyped(el: HTMLInputElement, event: Event): void {
     if (writing) return;
+    if (inserting !== undefined) inserting.handled = true;
     const inputType = event instanceof InputEvent ? event.inputType : "";
     const composingEvent = event instanceof InputEvent && event.isComposing;
     if (composingEvent && !isComposingState()) {
@@ -728,7 +732,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
         });
       } else {
         const restored =
-          el.value.length > 0 &&
+          el.value !== el.defaultValue &&
           el.value !== currentValue.value &&
           isValidCode(el.value, pattern.value, length.value);
         if (restored) {

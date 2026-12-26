@@ -72,6 +72,7 @@ const model = shallowRef(props.initialModel);
 const fieldsetDisabled = shallowRef(false);
 const fieldDisabled = shallowRef(false);
 const lastChange = shallowRef("");
+const changeCount = shallowRef(0);
 const lastComplete = shallowRef("");
 const completeCount = shallowRef(0);
 const submitted = shallowRef("");
@@ -90,6 +91,7 @@ const secondHalf = computed(() => {
 });
 
 function handleValueChange(value: string, details: OtpInputValueChangeDetails): void {
+  changeCount.value += 1;
   if (props.cancelChar !== undefined && value.includes(props.cancelChar)) {
     details.cancel();
     return;
@@ -281,6 +283,7 @@ function handleSubmit(event: Event): void {
 
     <output data-testid="submitted">{{ submitted }}</output>
     <output data-testid="last-change">{{ lastChange }}</output>
+    <output data-testid="change-count">{{ changeCount }}</output>
     <output data-testid="last-complete">{{ lastComplete }}</output>
     <output data-testid="complete-count">{{ completeCount }}</output>
     <output data-testid="model-value">{{ model }}</output>
