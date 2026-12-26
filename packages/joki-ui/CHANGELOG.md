@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.12.0...joki-ui@0.13.0) (2026-12-26)
+
+### Features
+
+- add JokiTimeInput segmented time input family ([#128](https://github.com/Hebilicious/joki-ui/pull/128), [`c37564e`](https://github.com/Hebilicious/joki-ui/commit/c37564e5a76cc26589f113536463e6a0c8cc5d6a))
+- add input, swatch, swatches, eye-dropper, popover composition, and MBT suite ([#126](https://github.com/Hebilicious/joki-ui/pull/126), [`da7a080`](https://github.com/Hebilicious/joki-ui/commit/da7a080e59e9b5a5c3e32466e494220dd9d2a8aa))
+
 ## [0.12.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.11.0...joki-ui@0.12.0) (2026-12-26)
 
 ### Features
