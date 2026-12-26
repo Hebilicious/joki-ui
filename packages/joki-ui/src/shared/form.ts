@@ -69,6 +69,56 @@ function defaultSubmitButton(form: HTMLFormElement): HTMLButtonElement | HTMLInp
   );
 }
 
+const segmentInputs = /* @__PURE__ */ new WeakSet<HTMLInputElement>();
+const nudgedSubmitEvents = /* @__PURE__ */ new WeakSet<Event>();
+
+export type ValidityFlag = Exclude<keyof ValidityState, "valid">;
+
+const heldComponentValidity = /* @__PURE__ */ new WeakMap<
+  HTMLInputElement,
+  { message: string; app: string; flag: ValidityFlag | undefined }
+>();
+
+export function setComponentValidity(
+  el: HTMLInputElement,
+  message: string,
+  flag?: ValidityFlag,
+): void {
+  const held = heldComponentValidity.get(el);
+  if ((held?.message ?? "") === message && held?.flag === flag) return;
+  if (message) {
+    if (held !== undefined) {
+      held.message = message;
+      held.flag = flag;
+    } else {
+      heldComponentValidity.set(el, {
+        message,
+        app: el.validity.customError ? el.validationMessage : "",
+        flag,
+      });
+    }
+    el.setCustomValidity(message);
+  } else if (held !== undefined) {
+    heldComponentValidity.delete(el);
+    if (!el.willValidate || el.validationMessage === held.message) {
+      el.setCustomValidity(held.app);
+    }
+  }
+}
+
+export function componentFlagOf(el: HTMLElement): ValidityFlag | undefined {
+  if (!(el instanceof HTMLInputElement)) return undefined;
+  const held = heldComponentValidity.get(el);
+  return held !== undefined && el.validationMessage === held.message ? held.flag : undefined;
+}
+
+function blockingInputs(form: HTMLFormElement): HTMLInputElement[] {
+  return [...form.elements].filter(
+    (el): el is HTMLInputElement =>
+      el instanceof HTMLInputElement && BLOCKS_IMPLICIT_SUBMISSION.has(el.type),
+  );
+}
+
 export function submitImplicitly(form: HTMLFormElement | null | undefined): void {
   if (!form) return;
   const button = defaultSubmitButton(form);
@@ -76,10 +126,43 @@ export function submitImplicitly(form: HTMLFormElement | null | undefined): void
     if (!button.disabled) button.click();
     return;
   }
-  const blocking = [...form.elements].filter(
-    (el) => el instanceof HTMLInputElement && BLOCKS_IMPLICIT_SUBMISSION.has(el.type),
-  );
+  const blocking = blockingInputs(form).filter((el) => !segmentInputs.has(el));
   if (blocking.length <= 1) form.requestSubmit();
+}
+
+export function bindSegmentSubmit(input: HTMLInputElement): () => void {
+  segmentInputs.add(input);
+  const doc = input.ownerDocument;
+  const onKeydown = (event: KeyboardEvent) => {
+    const target = event.composedPath()[0];
+    const form = input.form;
+    if (
+      form === null ||
+      event.key !== "Enter" ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      nudgedSubmitEvents.has(event) ||
+      !(target instanceof HTMLInputElement) ||
+      target.form !== form ||
+      !BLOCKS_IMPLICIT_SUBMISSION.has(target.type)
+    ) {
+      return;
+    }
+    nudgedSubmitEvents.add(event);
+    const fields = blockingInputs(form);
+    if (
+      defaultSubmitButton(form) === undefined &&
+      fields.length > 1 &&
+      fields.filter((el) => !segmentInputs.has(el)).length <= 1
+    ) {
+      form.requestSubmit();
+    }
+  };
+  doc.addEventListener("keydown", onKeydown);
+  return () => {
+    segmentInputs.delete(input);
+    doc.removeEventListener("keydown", onKeydown);
+  };
 }
 
 export function watchFieldsetDisabled(el: Element, onChange: (disabled: boolean) => void): () => void {

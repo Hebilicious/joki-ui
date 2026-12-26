@@ -128,6 +128,24 @@ export {
   type ColorPickerValueChangeReason,
   type ColorPickerValueCommitDetails,
 } from "./color-picker/color-picker-context.js";
+export { default as JokiDateInput } from "./date-input/JokiDateInput.vue";
+export { default as JokiDateInputSegment } from "./date-input/JokiDateInputSegment.vue";
+export {
+  createDateInputController,
+  type DateInputChangeOptions,
+  type DateInputController,
+  type DateInputPublicApi,
+  type DateInputSegmentState,
+  type DateInputState,
+  type DateInputValueChangeDetails,
+  type DateInputValueChangeReason,
+} from "./date-input/date-input-context.js";
+export type {
+  DateInputGranularity,
+  DateInputSegmentData,
+  DateInputSegmentType,
+  HourCycle,
+} from "./shared/segmented-date-time/index.js";
 export { colorDistance, contrastRatio } from "./color-picker/color-compare.js";
 export { convertColor, type Color, type ColorSpace } from "./color-picker/color-convert.js";
 export {
