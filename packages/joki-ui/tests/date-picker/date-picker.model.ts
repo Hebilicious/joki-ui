@@ -1,10 +1,5 @@
 import { setup, types } from "xstate";
-import {
-  shortDate,
-  type DatePickerMode,
-  type DatePickerValue,
-} from "../../src/date-picker/date-picker-context.ts";
-import { parseDate, type ISODate } from "../../src/shared/date/index.ts";
+import type { DatePickerMode, DatePickerValue, ISODate } from "../../src/index.ts";
 
 export const MODEL_TODAY: ISODate = "2026-10-16";
 export const MODEL_MIN: ISODate = "2026-10-10";
@@ -24,6 +19,19 @@ export const MODEL_TEXTS: readonly string[] = [
   "bad-text",
   "",
 ];
+
+const MODEL_TEXT_ORACLE: Readonly<Record<string, ISODate | null | undefined>> = {
+  "10/14/2026": "2026-10-14",
+  "10/20/2026": "2026-10-20",
+  "10/28/2026": "2026-10-28",
+  "10/12/2026": "2026-10-12",
+  "10/15/2026": "2026-10-15",
+  "10/16/2026": "2026-10-16",
+  "10/18/2026": "2026-10-18",
+  "10/22/2026": "2026-10-22",
+  "bad-text": undefined,
+  "": null,
+};
 
 export interface DatePickerModelInput {
   readonly mode: DatePickerMode;
@@ -48,9 +56,12 @@ function isBlocked(date: ISODate): boolean {
   return date < MODEL_MIN || date > MODEL_MAX;
 }
 
-function parseModelText(text: string): ISODate | null | undefined {
-  if (text.trim() === "") return null;
-  return parseDate(text, "en-US", { referenceDate: MODEL_TODAY });
+function parseOracleText(text: string): ISODate | null | undefined {
+  return Object.hasOwn(MODEL_TEXT_ORACLE, text) ? MODEL_TEXT_ORACLE[text] : undefined;
+}
+
+export function formatOracleDate(date: ISODate): string {
+  return `${date.slice(5, 7)}/${date.slice(8, 10)}/${date.slice(0, 4)}`;
 }
 
 export function modelDateAt(ctx: DatePickerModelContext, index: 0 | 1): ISODate | null {
@@ -68,13 +79,13 @@ export function modelTextOf(ctx: DatePickerModelContext, index: 0 | 1): string {
   const draft = ctx.drafts[index];
   if (draft !== null) return draft;
   const date = modelDateAt(ctx, index);
-  return date !== null ? shortDate(date, "en-US") : "";
+  return date !== null ? formatOracleDate(date) : "";
 }
 
 function applyCommit(ctx: DatePickerModelContext, index: 0 | 1): DatePickerModelContext {
   const draft = ctx.drafts[index];
   if (draft === null) return ctx;
-  const parsed = parseModelText(draft);
+  const parsed = parseOracleText(draft);
   if (parsed === undefined || (parsed !== null && isBlocked(parsed))) {
     const nextInvalid: [boolean, boolean] = [ctx.invalid[0], ctx.invalid[1]];
     nextInvalid[index] = true;
@@ -93,9 +104,13 @@ function applyCommit(ctx: DatePickerModelContext, index: 0 | 1): DatePickerModel
 
   const otherIndex: 0 | 1 = index === 0 ? 1 : 0;
   const otherDraft = ctx.drafts[otherIndex];
-  const otherParsed = otherDraft === null ? modelDateAt(ctx, otherIndex) : parseModelText(otherDraft);
-  const start = index === 0 ? parsed : otherParsed;
-  const end = index === 1 ? parsed : otherParsed;
+  const otherParsed = otherDraft === null ? modelDateAt(ctx, otherIndex) : parseOracleText(otherDraft);
+  const otherValidDate =
+    otherParsed !== null && otherParsed !== undefined && isBlocked(otherParsed)
+      ? undefined
+      : otherParsed;
+  const start = index === 0 ? parsed : otherValidDate;
+  const end = index === 1 ? parsed : otherValidDate;
 
   if (start !== null && start !== undefined && end !== null && end !== undefined) {
     if (start > end) {
@@ -124,19 +139,18 @@ function applyCommit(ctx: DatePickerModelContext, index: 0 | 1): DatePickerModel
 
   const nextStartDraft =
     start !== null && start !== undefined
-      ? shortDate(start, "en-US")
+      ? formatOracleDate(start)
       : start === null
         ? ""
         : ctx.drafts[0];
   const nextEndDraft =
     end !== null && end !== undefined
-      ? shortDate(end, "en-US")
+      ? formatOracleDate(end)
       : end === null
         ? ""
         : ctx.drafts[1];
   const nextInvalid: [boolean, boolean] = [false, false];
-  nextInvalid[otherIndex] =
-    otherParsed === undefined || (otherParsed !== null && isBlocked(otherParsed));
+  nextInvalid[otherIndex] = otherValidDate === undefined;
   return {
     ...ctx,
     value: null,

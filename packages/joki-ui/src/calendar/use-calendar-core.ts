@@ -310,6 +310,7 @@ export function useCalendarCore<
         send({ type: "CLEAR_RANGE" });
       }
     },
+    { flush: "sync" },
   );
 
   const hasExplicitMonth =

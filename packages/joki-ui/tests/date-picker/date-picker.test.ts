@@ -424,6 +424,7 @@ describe("JokiDatePicker range mode", () => {
     expect(inputEl(view.container, "Start date").value).toBe("10/12/2026");
     expect(dialogEl(view.container)).not.toBeNull();
 
+    within(dialogEl(view.container)!).getByRole("button", { name: "Next month" }).focus();
     await userEvent.keyboard("{Escape}");
     expect(dialogEl(view.container)).not.toBeNull();
     expect(inputEl(view.container, "Start date").value).toBe("");
@@ -432,6 +433,42 @@ describe("JokiDatePicker range mode", () => {
     await waitFor(() => {
       expect(dialogEl(view.container)).toBeNull();
       expect(document.activeElement).toBe(triggerEl(view.container));
+    });
+  });
+
+  test("an out-of-bounds end date cannot be committed by subsequently entering a valid start date", async () => {
+    const view = render(DatePickerPlayground, {
+      props: { mode: "range", min: "2026-10-10", max: "2026-10-25" },
+    });
+    await typeAndEnter(view.container, "10/28/2026", "End date");
+    expect(inputEl(view.container, "End date").getAttribute("aria-invalid")).toBe("true");
+
+    await typeAndEnter(view.container, "10/14/2026", "Start date");
+    expect(inputEl(view.container, "Start date").hasAttribute("aria-invalid")).toBe(false);
+    expect(inputEl(view.container, "End date").getAttribute("aria-invalid")).toBe("true");
+    expect(inputEl(view.container, "End date").value).toBe("10/28/2026");
+    expect(statusText(view.container)).toBe("");
+
+    await userEvent.click(within(view.container).getByRole("button", { name: "Submit" }));
+    expect(submittedText(view.container)).toBe("");
+  });
+
+  test("clearing one end of a controlled range keeps the remaining end and anchor intact", async () => {
+    const view = render(DatePickerPlayground, {
+      props: {
+        mode: "range",
+        controlled: true,
+        initialValue: ["2026-10-12", "2026-10-15"],
+      },
+    });
+    await typeAndEnter(view.container, "", "End date");
+    await waitFor(() => {
+      expect(inputEl(view.container, "Start date").value).toBe("10/12/2026");
+      expect(inputEl(view.container, "End date").value).toBe("");
+    });
+    await userEvent.click(triggerEl(view.container));
+    await waitFor(() => {
+      expect(dayCell(view.container, "2026-10-12").hasAttribute("data-range-start")).toBe(true);
     });
   });
 
@@ -543,12 +580,14 @@ describe("JokiDatePicker inside JokiField", () => {
     expect(submittedText(view.container)).toBe(JSON.stringify([["dueDate", "2026-10-20"]]));
   });
 
-  test("removing a date picker whose text isn't a date leaves the field valid", async () => {
+  test("removing a date picker whose text isn't a date leaves the field valid and restores input validity", async () => {
     const view = render(DatePickerFieldFixture);
     const el = inputEl(view.container);
+    el.setCustomValidity("Caller error.");
     await userEvent.click(el);
     await userEvent.type(el, "not a date");
     await userEvent.tab();
+    expect(el.validationMessage).toBe(INVALID_DATE.message);
     await userEvent.click(within(view.container).getByRole("button", { name: "Submit" }));
     await waitFor(() => expect(view.container.querySelector(".field-error")).not.toBeNull());
 
@@ -558,6 +597,7 @@ describe("JokiDatePicker inside JokiField", () => {
       expect(view.container.querySelector(".field-error")).toBeNull();
       expect(view.container.querySelector(".field")?.hasAttribute("data-invalid")).toBe(false);
     });
+    expect(el.validationMessage).toBe("Caller error.");
   });
 });
 

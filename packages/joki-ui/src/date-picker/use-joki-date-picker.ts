@@ -61,7 +61,11 @@ import {
   type DatePickerValue,
   type DatePickerValueChangeReason,
 } from "./date-picker-context.js";
-import { datePickerDraftMachine, type DatePickerSlotIndex } from "./date-picker-draft-machine.js";
+import {
+  datePickerReconcileMachine,
+  datePickerSlotMachine,
+  type DatePickerSlotIndex,
+} from "./date-picker-draft-machine.js";
 
 const DEFAULT_PLACEMENT: PlacementOptions = {
   side: "bottom",
@@ -188,29 +192,49 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   );
 
   let disposed = false;
-  const draftActor = createActor(datePickerDraftMachine);
-  draftActor.start();
-  const draftSnapshot = shallowRef(draftActor.getSnapshot());
-  const draftSub = draftActor.subscribe((next) => {
-    draftSnapshot.value = next;
-  });
-  const sendDraft: typeof draftActor.send = (event) => {
-    if (!disposed) draftActor.send(event);
-  };
-
+  const startActor = createActor(datePickerSlotMachine);
+  const endActor = createActor(datePickerSlotMachine);
+  const reconcileActor = createActor(datePickerReconcileMachine);
   const focusActor = createActor(focusMachine);
+  startActor.start();
+  endActor.start();
+  reconcileActor.start();
   focusActor.start();
+
+  const startSnapshot = shallowRef(startActor.getSnapshot());
+  const endSnapshot = shallowRef(endActor.getSnapshot());
+  const startSub = startActor.subscribe((next) => {
+    startSnapshot.value = next;
+  });
+  const endSub = endActor.subscribe((next) => {
+    endSnapshot.value = next;
+  });
+
+  const slotActor = (index: DatePickerSlotIndex) => (index === 0 ? startActor : endActor);
+  const sendSlot = (index: DatePickerSlotIndex, event: Parameters<typeof startActor.send>[0]) => {
+    if (!disposed) slotActor(index).send(event);
+  };
+  const sendBothSlots = (event: Parameters<typeof startActor.send>[0]) => {
+    if (!disposed) {
+      startActor.send(event);
+      endActor.send(event);
+    }
+  };
+  const sendReconcile: typeof reconcileActor.send = (event) => {
+    if (!disposed) reconcileActor.send(event);
+  };
 
   onScopeDispose(() => {
     disposed = true;
-    draftSub.unsubscribe();
-    draftActor.stop();
+    startSub.unsubscribe();
+    endSub.unsubscribe();
+    startActor.stop();
+    endActor.stop();
+    reconcileActor.stop();
     focusActor.stop();
   });
 
   let resetWatcher: FormResetWatcher | undefined;
-  let awaitedReveal = false;
-  let lastCloseReason: DatePickerOpenChangeReason | null = null;
 
   const calendar = useCalendarCore<DatePickerValueChangeReason, DatePickerMonthChangeReason>({
     root: options.root,
@@ -276,23 +300,14 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   });
 
   function isSlotInvalid(index: DatePickerSlotIndex): boolean {
-    const snap = draftSnapshot.value;
-    const key = currentValueKey.value;
-    return index === 0
-      ? snap.matches({ start: "invalid" }) && snap.context.startDraftFor === key
-      : snap.matches({ end: "invalid" }) && snap.context.endDraftFor === key;
+    const snap = index === 0 ? startSnapshot.value : endSnapshot.value;
+    return snap.matches("invalid") && snap.context.draftFor === currentValueKey.value;
   }
 
   function slotDraft(index: DatePickerSlotIndex): string | null {
-    const snap = draftSnapshot.value;
-    const key = currentValueKey.value;
-    if (index === 0) {
-      return !snap.matches({ start: "clean" }) && snap.context.startDraftFor === key
-        ? snap.context.startDraft
-        : null;
-    }
-    return !snap.matches({ end: "clean" }) && snap.context.endDraftFor === key
-      ? snap.context.endDraft
+    const snap = index === 0 ? startSnapshot.value : endSnapshot.value;
+    return !snap.matches("clean") && snap.context.draftFor === currentValueKey.value
+      ? snap.context.draft
       : null;
   }
 
@@ -361,7 +376,8 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   }
 
   function clearDrafts(): void {
-    sendDraft({ type: "CLEAR_ALL", valueKey: currentValueKey.value });
+    sendBothSlots({ type: "CLEAR", valueKey: currentValueKey.value });
+    sendReconcile({ type: "CLEAR_PARTIAL_NULL" });
   }
 
   function showValue(): void {
@@ -374,10 +390,22 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   watch(
     currentValueKey,
     (nextKey) => {
-      sendDraft({ type: "SYNC_VALUE", valueKey: nextKey });
+      const snap = reconcileActor.getSnapshot();
+      const shouldReveal =
+        snap.matches({ pendingReveal: "awaiting" }) &&
+        snap.context.revealExpectedKey === nextKey;
+      const restoreAnchor =
+        snap.matches({ partialAnchor: "awaitingNull" }) && nextKey === "null"
+          ? snap.context.pendingAnchor
+          : null;
+      sendBothSlots({ type: "SYNC_VALUE", valueKey: nextKey });
+      sendReconcile({ type: "CLEAR_PARTIAL_NULL" });
+      sendReconcile({ type: "CLEAR_REVEAL" });
+      if (restoreAnchor !== null) {
+        calendar.startRange(restoreAnchor);
+      }
       resetWatcher?.invalidate();
-      if (awaitedReveal) {
-        awaitedReveal = false;
+      if (shouldReveal) {
         showValue();
       }
       syncAllInputs();
@@ -386,7 +414,7 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   );
 
   watch(
-    [() => calendar.locale.value, anchor, draftSnapshot],
+    [() => calendar.locale.value, anchor, startSnapshot, endSnapshot],
     () => {
       syncAllInputs();
     },
@@ -402,7 +430,10 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
 
   function setText(index: DatePickerSlotIndex, text: string): void {
     if (disposed) return;
-    sendDraft({ type: "TYPE", index, text, valueKey: currentValueKey.value });
+    const key = currentValueKey.value;
+    const otherIndex: DatePickerSlotIndex = index === 0 ? 1 : 0;
+    sendSlot(otherIndex, { type: "SYNC_VALUE", valueKey: key });
+    sendSlot(index, { type: "TYPE", text, valueKey: key });
   }
 
   function commitInput(index: DatePickerSlotIndex, event?: Event): void {
@@ -411,7 +442,7 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     if (draft === null) return;
     const parsed = readDate(draft);
     if (parsed === undefined || (parsed !== null && calendar.isBlockedDate(parsed))) {
-      sendDraft({ type: "MARK_INVALID", index, valueKey: currentValueKey.value });
+      sendSlot(index, { type: "MARK_INVALID", valueKey: currentValueKey.value });
       syncInputValidity(index);
       return;
     }
@@ -429,12 +460,15 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     const otherIndex: DatePickerSlotIndex = index === 0 ? 1 : 0;
     const otherDraft = slotDraft(otherIndex);
     const otherParsed = otherDraft === null ? dateAt(otherIndex) : readDate(otherDraft);
-    const start = index === 0 ? parsed : otherParsed;
-    const end = index === 1 ? parsed : otherParsed;
+    const otherBlocked =
+      otherParsed !== null && otherParsed !== undefined && calendar.isBlockedDate(otherParsed);
+    const otherValidDate = otherBlocked ? undefined : otherParsed;
+    const start = index === 0 ? parsed : otherValidDate;
+    const end = index === 1 ? parsed : otherValidDate;
 
     if (start !== null && start !== undefined && end !== null && end !== undefined) {
       if (start > end || !calendar.isAllowedRange(start, end)) {
-        sendDraft({ type: "MARK_INVALID", index, valueKey: currentValueKey.value });
+        sendSlot(index, { type: "MARK_INVALID", valueKey: currentValueKey.value });
         syncInputValidity(index);
         return;
       }
@@ -473,23 +507,41 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
           : otherIndex === 1
             ? otherDraft
             : slotDraft(1);
-    const otherStillInvalid =
-      otherParsed === undefined || (otherParsed !== null && calendar.isBlockedDate(otherParsed));
+    const otherStillInvalid = otherValidDate === undefined;
+    const partialAnchor = start !== null && start !== undefined ? start : null;
 
-    calendar.forceValue(null, "input-commit", event);
-    if (start !== null && start !== undefined) {
-      calendar.startRange(start);
+    const emittedNull = calendar.forceValue(null, "input-commit", event);
+    const awaitingNull =
+      emittedNull && options.modelValue() !== undefined && value.value !== null;
+    if (partialAnchor !== null) {
+      calendar.startRange(partialAnchor);
     } else {
       calendar.clearAnchor();
     }
-    sendDraft({
+    const key = currentValueKey.value;
+    sendSlot(0, {
       type: "COMMIT_PARTIAL",
-      valueKey: currentValueKey.value,
-      startDraft: nextStartDraft,
-      endDraft: nextEndDraft,
-      startInvalid: otherIndex === 0 ? otherStillInvalid : false,
-      endInvalid: otherIndex === 1 ? otherStillInvalid : false,
+      valueKey: key,
+      draft: nextStartDraft,
+      invalid: otherIndex === 0 ? otherStillInvalid : false,
+      awaitingNull,
     });
+    sendSlot(1, {
+      type: "COMMIT_PARTIAL",
+      valueKey: key,
+      draft: nextEndDraft,
+      invalid: otherIndex === 1 ? otherStillInvalid : false,
+      awaitingNull,
+    });
+    if (awaitingNull) {
+      sendReconcile({ type: "EXPECT_PARTIAL_NULL", anchor: partialAnchor });
+      void nextTick(() => {
+        sendBothSlots({ type: "SETTLE_PENDING" });
+        sendReconcile({ type: "CLEAR_PARTIAL_NULL" });
+      });
+    } else {
+      sendReconcile({ type: "CLEAR_PARTIAL_NULL" });
+    }
     syncAllInputs();
     if (parsed !== null) {
       calendar.reveal(parsed, "input-commit", event);
@@ -545,7 +597,10 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     options.onOpenChange(next, details);
     if (details.canceled) return false;
     if (!next) {
-      lastCloseReason = reason;
+      sendReconcile({ type: "REQUEST_CLOSE", reason });
+      if (options.open() !== undefined) {
+        void nextTick(() => sendReconcile({ type: "CLEAR_CLOSE" }));
+      }
     }
     if (options.open() === undefined) {
       localOpen.value = next;
@@ -606,6 +661,7 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     isOpen,
     (nowOpen, wasOpen) => {
       if (nowOpen) {
+        sendReconcile({ type: "CLEAR_CLOSE" });
         calendar.resetFocus();
         const firstSelected = selectedDates(value.value)[0] ?? anchor.value;
         if (firstSelected !== null && firstSelected !== undefined) {
@@ -638,8 +694,8 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
       if (typeof document !== "undefined") {
         document.removeEventListener("pointerdown", dismissFromOutside, true);
       }
-      const closeReason = lastCloseReason;
-      lastCloseReason = null;
+      const closeReason = reconcileActor.getSnapshot().context.closeReason;
+      sendReconcile({ type: "CLEAR_CLOSE" });
       const panel = elements.panel.value;
       const shouldRestore =
         wasOpen &&
@@ -691,7 +747,7 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
 
   function registerInput(index: DatePickerSlotIndex, el: HTMLInputElement | null): void {
     const prev = inputElements[index];
-    if (prev !== null && el === null && !prev.isConnected) {
+    if (prev !== null && el === null) {
       const cleared = setComponentValidity(prev, "");
       if (cleared) options.field?.checkValidity();
     }
@@ -877,7 +933,8 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
       if (held !== before || valueKey(held) === valueKey(asked)) {
         showValue();
       } else if (result && options.modelValue() !== undefined) {
-        awaitedReveal = true;
+        sendReconcile({ type: "REQUEST_REVEAL", expectedKey: valueKey(asked) });
+        void nextTick(() => sendReconcile({ type: "CLEAR_REVEAL" }));
       }
       return result;
     },
@@ -951,6 +1008,10 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
       }
     },
     onEscapeKey: (event) => {
+      if (mode.value === "range" && anchor.value !== null) {
+        calendar.clearAnchor();
+        return;
+      }
       dismiss("escape-key", event);
     },
     onExitComplete: () => {

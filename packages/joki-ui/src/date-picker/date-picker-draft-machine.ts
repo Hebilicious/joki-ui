@@ -1,324 +1,268 @@
 import { setup, types } from "xstate";
+import type { ISODate } from "../shared/date/index.js";
+import type { DatePickerOpenChangeReason } from "./date-picker-context.js";
 
 export type DatePickerSlotIndex = 0 | 1;
 
-export interface DatePickerDraftContext {
-  readonly startDraft: string | null;
-  readonly startDraftFor: string;
-  readonly endDraft: string | null;
-  readonly endDraftFor: string;
+export interface DatePickerSlotContext {
+  readonly draft: string | null;
+  readonly draftFor: string;
+  readonly awaitingNull: boolean;
 }
 
-export const datePickerDraftMachine = setup({
+export const datePickerSlotMachine = setup({
   schemas: {
-    context: types<DatePickerDraftContext>(),
+    context: types<DatePickerSlotContext>(),
     events: {
-      TYPE: types<{
-        readonly index: DatePickerSlotIndex;
-        readonly text: string;
-        readonly valueKey: string;
-      }>(),
-      MARK_INVALID: types<{
-        readonly index: DatePickerSlotIndex;
-        readonly valueKey: string;
-      }>(),
+      TYPE: types<{ readonly text: string; readonly valueKey: string }>(),
+      MARK_INVALID: types<{ readonly valueKey: string }>(),
       COMMIT_PARTIAL: types<{
         readonly valueKey: string;
-        readonly startDraft: string | null;
-        readonly endDraft: string | null;
-        readonly startInvalid: boolean;
-        readonly endInvalid: boolean;
+        readonly draft: string | null;
+        readonly invalid: boolean;
+        readonly awaitingNull: boolean;
       }>(),
-      CLEAR_ALL: types<{ readonly valueKey: string }>(),
+      CLEAR: types<{ readonly valueKey: string }>(),
       SYNC_VALUE: types<{ readonly valueKey: string }>(),
+      SETTLE_PENDING: types<{}>(),
     },
   },
 }).createMachine({
-  id: "jokiDatePickerDraft" as const,
-  type: "parallel",
+  id: "jokiDatePickerSlot" as const,
+  initial: "clean",
   context: {
-    startDraft: null,
-    startDraftFor: "",
-    endDraft: null,
-    endDraftFor: "",
+    draft: null,
+    draftFor: "",
+    awaitingNull: false,
   },
   states: {
-    start: {
-      initial: "clean",
+    clean: {
+      on: {
+        TYPE: ({ event }) => ({
+          target: "drafting",
+          context: { draft: event.text, draftFor: event.valueKey, awaitingNull: false },
+        }),
+        MARK_INVALID: () => ({}),
+        COMMIT_PARTIAL: ({ event }) =>
+          event.draft !== null
+            ? {
+                target: event.invalid ? "invalid" : "drafting",
+                context: {
+                  draft: event.draft,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              }
+            : {
+                context: {
+                  draft: null,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              },
+        CLEAR: ({ event }) => ({
+          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+        }),
+        SYNC_VALUE: ({ context, event }) =>
+          context.draftFor === event.valueKey && !context.awaitingNull
+            ? {}
+            : { context: { draft: null, draftFor: event.valueKey, awaitingNull: false } },
+        SETTLE_PENDING: ({ context }) =>
+          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+      },
+    },
+    drafting: {
+      on: {
+        TYPE: ({ event }) => ({
+          context: { draft: event.text, draftFor: event.valueKey, awaitingNull: false },
+        }),
+        MARK_INVALID: ({ context, event }) =>
+          context.draftFor === event.valueKey ? { target: "invalid" } : {},
+        COMMIT_PARTIAL: ({ event }) =>
+          event.draft === null
+            ? {
+                target: "clean",
+                context: {
+                  draft: null,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              }
+            : {
+                target: event.invalid ? "invalid" : "drafting",
+                context: {
+                  draft: event.draft,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              },
+        CLEAR: ({ event }) => ({
+          target: "clean",
+          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+        }),
+        SYNC_VALUE: ({ context, event }) => {
+          if (context.awaitingNull && event.valueKey === "null") {
+            return { context: { ...context, draftFor: event.valueKey, awaitingNull: false } };
+          }
+          return context.draftFor !== event.valueKey
+            ? {
+                target: "clean",
+                context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+              }
+            : {};
+        },
+        SETTLE_PENDING: ({ context }) =>
+          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+      },
+    },
+    invalid: {
+      on: {
+        MARK_INVALID: () => ({}),
+        TYPE: ({ context, event }) =>
+          context.draftFor === event.valueKey
+            ? { context: { ...context, draft: event.text, awaitingNull: false } }
+            : {
+                target: "drafting",
+                context: { draft: event.text, draftFor: event.valueKey, awaitingNull: false },
+              },
+        COMMIT_PARTIAL: ({ event }) =>
+          event.draft === null
+            ? {
+                target: "clean",
+                context: {
+                  draft: null,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              }
+            : {
+                target: event.invalid ? "invalid" : "drafting",
+                context: {
+                  draft: event.draft,
+                  draftFor: event.valueKey,
+                  awaitingNull: event.awaitingNull,
+                },
+              },
+        CLEAR: ({ event }) => ({
+          target: "clean",
+          context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+        }),
+        SYNC_VALUE: ({ context, event }) => {
+          if (context.awaitingNull && event.valueKey === "null") {
+            return { context: { ...context, draftFor: event.valueKey, awaitingNull: false } };
+          }
+          return context.draftFor !== event.valueKey
+            ? {
+                target: "clean",
+                context: { draft: null, draftFor: event.valueKey, awaitingNull: false },
+              }
+            : {};
+        },
+        SETTLE_PENDING: ({ context }) =>
+          context.awaitingNull ? { context: { ...context, awaitingNull: false } } : {},
+      },
+    },
+  },
+});
+
+export interface DatePickerReconcileContext {
+  readonly pendingAnchor: ISODate | null;
+  readonly revealExpectedKey: string | null;
+  readonly closeReason: DatePickerOpenChangeReason | null;
+}
+
+export const datePickerReconcileMachine = setup({
+  schemas: {
+    context: types<DatePickerReconcileContext>(),
+    events: {
+      EXPECT_PARTIAL_NULL: types<{ readonly anchor: ISODate | null }>(),
+      CLEAR_PARTIAL_NULL: types<{}>(),
+      REQUEST_REVEAL: types<{ readonly expectedKey: string }>(),
+      CLEAR_REVEAL: types<{}>(),
+      REQUEST_CLOSE: types<{ readonly reason: DatePickerOpenChangeReason }>(),
+      CLEAR_CLOSE: types<{}>(),
+    },
+  },
+}).createMachine({
+  id: "jokiDatePickerReconcile" as const,
+  type: "parallel",
+  context: {
+    pendingAnchor: null,
+    revealExpectedKey: null,
+    closeReason: null,
+  },
+  states: {
+    partialAnchor: {
+      initial: "idle",
       states: {
-        clean: {
+        idle: {
           on: {
-            TYPE: ({ context, event }) =>
-              event.index === 0
-                ? {
-                    target: "drafting",
-                    context: {
-                      ...context,
-                      startDraft: event.text,
-                      startDraftFor: event.valueKey,
-                    },
-                  }
-                : {},
-            MARK_INVALID: () => ({}),
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.startDraft !== null
-                ? {
-                    target: event.startInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      startDraft: event.startDraft,
-                      startDraftFor: event.valueKey,
-                    },
-                  }
-                : {},
-            CLEAR_ALL: ({ context, event }) => ({
-              context: { ...context, startDraft: null, startDraftFor: event.valueKey },
+            EXPECT_PARTIAL_NULL: ({ context, event }) => ({
+              target: "awaitingNull",
+              context: { ...context, pendingAnchor: event.anchor },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.startDraftFor === event.valueKey
-                ? {}
-                : { context: { ...context, startDraft: null, startDraftFor: event.valueKey } },
+            CLEAR_PARTIAL_NULL: () => ({}),
           },
         },
-        drafting: {
+        awaitingNull: {
           on: {
-            TYPE: ({ context, event }) => {
-              if (event.index === 0) {
-                return {
-                  context: {
-                    ...context,
-                    startDraft: event.text,
-                    startDraftFor: event.valueKey,
-                  },
-                };
-              }
-              return context.startDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {};
-            },
-            MARK_INVALID: ({ context, event }) =>
-              event.index === 0 && context.startDraftFor === event.valueKey
-                ? { target: "invalid" }
-                : {},
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.startDraft === null
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {
-                    target: event.startInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      startDraft: event.startDraft,
-                      startDraftFor: event.valueKey,
-                    },
-                  },
-            CLEAR_ALL: ({ context, event }) => ({
-              target: "clean",
-              context: { ...context, startDraft: null, startDraftFor: event.valueKey },
+            EXPECT_PARTIAL_NULL: ({ context, event }) => ({
+              context: { ...context, pendingAnchor: event.anchor },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.startDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {},
-          },
-        },
-        invalid: {
-          on: {
-            MARK_INVALID: () => ({}),
-            TYPE: ({ context, event }) => {
-              if (event.index === 0) {
-                if (context.startDraftFor === event.valueKey) {
-                  return { context: { ...context, startDraft: event.text } };
-                }
-                return {
-                  target: "drafting",
-                  context: {
-                    ...context,
-                    startDraft: event.text,
-                    startDraftFor: event.valueKey,
-                  },
-                };
-              }
-              return context.startDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {};
-            },
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.startDraft === null
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {
-                    target: event.startInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      startDraft: event.startDraft,
-                      startDraftFor: event.valueKey,
-                    },
-                  },
-            CLEAR_ALL: ({ context, event }) => ({
-              target: "clean",
-              context: { ...context, startDraft: null, startDraftFor: event.valueKey },
+            CLEAR_PARTIAL_NULL: ({ context }) => ({
+              target: "idle",
+              context: { ...context, pendingAnchor: null },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.startDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, startDraft: null, startDraftFor: event.valueKey },
-                  }
-                : {},
           },
         },
       },
     },
-    end: {
-      initial: "clean",
+    pendingReveal: {
+      initial: "idle",
       states: {
-        clean: {
+        idle: {
           on: {
-            MARK_INVALID: () => ({}),
-            TYPE: ({ context, event }) =>
-              event.index === 1
-                ? {
-                    target: "drafting",
-                    context: {
-                      ...context,
-                      endDraft: event.text,
-                      endDraftFor: event.valueKey,
-                    },
-                  }
-                : {},
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.endDraft !== null
-                ? {
-                    target: event.endInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      endDraft: event.endDraft,
-                      endDraftFor: event.valueKey,
-                    },
-                  }
-                : {},
-            CLEAR_ALL: ({ context, event }) => ({
-              context: { ...context, endDraft: null, endDraftFor: event.valueKey },
+            REQUEST_REVEAL: ({ context, event }) => ({
+              target: "awaiting",
+              context: { ...context, revealExpectedKey: event.expectedKey },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.endDraftFor === event.valueKey
-                ? {}
-                : { context: { ...context, endDraft: null, endDraftFor: event.valueKey } },
+            CLEAR_REVEAL: () => ({}),
           },
         },
-        drafting: {
+        awaiting: {
           on: {
-            TYPE: ({ context, event }) => {
-              if (event.index === 1) {
-                return {
-                  context: {
-                    ...context,
-                    endDraft: event.text,
-                    endDraftFor: event.valueKey,
-                  },
-                };
-              }
-              return context.endDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {};
-            },
-            MARK_INVALID: ({ context, event }) =>
-              event.index === 1 && context.endDraftFor === event.valueKey
-                ? { target: "invalid" }
-                : {},
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.endDraft === null
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {
-                    target: event.endInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      endDraft: event.endDraft,
-                      endDraftFor: event.valueKey,
-                    },
-                  },
-            CLEAR_ALL: ({ context, event }) => ({
-              target: "clean",
-              context: { ...context, endDraft: null, endDraftFor: event.valueKey },
+            REQUEST_REVEAL: ({ context, event }) => ({
+              context: { ...context, revealExpectedKey: event.expectedKey },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.endDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {},
+            CLEAR_REVEAL: ({ context }) => ({
+              target: "idle",
+              context: { ...context, revealExpectedKey: null },
+            }),
           },
         },
-        invalid: {
+      },
+    },
+    pendingClose: {
+      initial: "idle",
+      states: {
+        idle: {
           on: {
-            MARK_INVALID: () => ({}),
-            TYPE: ({ context, event }) => {
-              if (event.index === 1) {
-                if (context.endDraftFor === event.valueKey) {
-                  return { context: { ...context, endDraft: event.text } };
-                }
-                return {
-                  target: "drafting",
-                  context: {
-                    ...context,
-                    endDraft: event.text,
-                    endDraftFor: event.valueKey,
-                  },
-                };
-              }
-              return context.endDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {};
-            },
-            COMMIT_PARTIAL: ({ context, event }) =>
-              event.endDraft === null
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {
-                    target: event.endInvalid ? "invalid" : "drafting",
-                    context: {
-                      ...context,
-                      endDraft: event.endDraft,
-                      endDraftFor: event.valueKey,
-                    },
-                  },
-            CLEAR_ALL: ({ context, event }) => ({
-              target: "clean",
-              context: { ...context, endDraft: null, endDraftFor: event.valueKey },
+            REQUEST_CLOSE: ({ context, event }) => ({
+              target: "closing",
+              context: { ...context, closeReason: event.reason },
             }),
-            SYNC_VALUE: ({ context, event }) =>
-              context.endDraftFor !== event.valueKey
-                ? {
-                    target: "clean",
-                    context: { ...context, endDraft: null, endDraftFor: event.valueKey },
-                  }
-                : {},
+            CLEAR_CLOSE: () => ({}),
+          },
+        },
+        closing: {
+          on: {
+            REQUEST_CLOSE: ({ context, event }) => ({
+              context: { ...context, closeReason: event.reason },
+            }),
+            CLEAR_CLOSE: ({ context }) => ({
+              target: "idle",
+              context: { ...context, closeReason: null },
+            }),
           },
         },
       },

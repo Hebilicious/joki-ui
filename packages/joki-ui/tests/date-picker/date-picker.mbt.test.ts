@@ -1,12 +1,13 @@
-import { cleanup, render, withProps } from "@joki-ui/vapor-testing";
+import { cleanup, render, waitFor, withProps } from "@joki-ui/vapor-testing";
 import { assertTestCoverage, createSut, propertyTest, testPaths } from "@xstate/test";
 import * as fc from "fast-check";
-import { afterEach, describe, test } from "vite-plus/test";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 import type { DatePickerValue, ISODate } from "../../src/index.ts";
 import DatePickerPlayground from "./fixtures/DatePickerPlayground.vue";
 import {
   datePickerModel,
+  formatOracleDate,
   MODEL_DAYS,
   MODEL_MAX,
   MODEL_MIN,
@@ -162,8 +163,34 @@ function createDatePickerSut(input: DatePickerModelInput, controlled = false) {
             clearBtn().click();
           },
           RESET_FORM: async () => {
+            const expectedStart = controlled
+              ? startInput().value
+              : input.defaultValue === null
+                ? ""
+                : Array.isArray(input.defaultValue)
+                  ? formatOracleDate(input.defaultValue[0])
+                  : formatOracleDate(input.defaultValue);
+            const expectedEnd =
+              input.mode !== "range"
+                ? null
+                : controlled
+                  ? (endInput()?.value ?? "")
+                  : Array.isArray(input.defaultValue)
+                    ? formatOracleDate(input.defaultValue[1])
+                    : "";
+            const expectedClearState = controlled
+              ? clearBtn().getAttribute("data-state")
+              : input.defaultValue === null
+                ? "empty"
+                : "filled";
             resetBtn().click();
-            await new Promise((resolve) => setTimeout(resolve, 10));
+            await waitFor(() => {
+              expect(startInput().value).toBe(expectedStart);
+              if (expectedEnd !== null) {
+                expect(endInput()?.value).toBe(expectedEnd);
+              }
+              expect(clearBtn().getAttribute("data-state")).toBe(expectedClearState);
+            });
           },
         },
         settle: settleFrame,
