@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.9.0...joki-ui@0.10.0) (2026-12-25)
+
+### Features
+
+- add JokiRating family with half-star support and hover preview ([#108](https://github.com/Hebilicious/joki-ui/pull/108), [`5174adf`](https://github.com/Hebilicious/joki-ui/commit/5174adf9d28d5812ba6e5b64d853b1be9ce9fe53))
+- add JokiScrollArea family with overlay scrollbars and thumb drag ([#111](https://github.com/Hebilicious/joki-ui/pull/111), [`7f9305d`](https://github.com/Hebilicious/joki-ui/commit/7f9305df9f88f75907775550e4e85f200f9d5816))
+- add JokiPasswordInput family with visibility toggle and Field wiring ([#109](https://github.com/Hebilicious/joki-ui/pull/109), [`41286a3`](https://github.com/Hebilicious/joki-ui/commit/41286a39e2dcfa475304cffc5cb4ac811d2c0d53))
+- add JokiStepper family and stepper pattern ([#107](https://github.com/Hebilicious/joki-ui/pull/107), [`e26a9a7`](https://github.com/Hebilicious/joki-ui/commit/e26a9a7a8dfd53aa8e666ffa9ad105d3655a9028))
+
 ## [0.9.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.8.0...joki-ui@0.9.0) (2026-12-25)
 
 ### Features
