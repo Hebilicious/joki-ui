@@ -114,6 +114,14 @@ export function attachColorPickerController(
   };
 }
 
+export function definedAttrs(attrs: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value !== undefined) result[key] = value;
+  }
+  return result;
+}
+
 export function createColorPickerController(): ColorPickerController {
   const api = shallowRef<ColorPickerPublicApi | null>(null);
   return {

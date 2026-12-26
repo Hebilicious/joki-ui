@@ -5,6 +5,7 @@ import type { ColorChannel } from "./color-picker-channels.js";
 import {
   COLOR_PICKER,
   COLOR_PICKER_SLIDER,
+  definedAttrs,
   type ColorPickerOrientation,
   type ColorPickerSliderState,
 } from "./color-picker-context.js";
@@ -40,7 +41,7 @@ provideFamily(COLOR_PICKER_SLIDER, {
 
 const sliderState = computed(() => picker.sliderState(props.channel, resolvedOrientation.value));
 const bindings = computed(() =>
-  mergeProps(picker.sliderAttrs(props.channel, resolvedOrientation.value), attrs),
+  mergeProps(picker.sliderAttrs(props.channel, resolvedOrientation.value), definedAttrs(attrs)),
 );
 </script>
 

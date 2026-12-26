@@ -12,7 +12,7 @@ import { useFamily } from "../shared/context.js";
 import { convertColor, type Color } from "./color-convert.js";
 import type { ColorGamut } from "./color-gamut.js";
 import { withChannel, type Channel, type ColorChannel } from "./color-picker-channels.js";
-import { COLOR_PICKER, COLOR_PICKER_AREA } from "./color-picker-context.js";
+import { COLOR_PICKER, COLOR_PICKER_AREA, definedAttrs } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -44,7 +44,7 @@ const bindings = computed(() =>
         "pointer-events": "none",
       },
     },
-    attrs,
+    definedAttrs(attrs),
   ),
 );
 

@@ -7,6 +7,7 @@ import type { ColorGamut } from "./color-gamut.js";
 import type { ColorPickerSpace } from "./color-picker-channels.js";
 import {
   COLOR_PICKER,
+  definedAttrs,
   type ColorPickerChangeOptions,
   type ColorPickerController,
   type ColorPickerState,
@@ -97,7 +98,8 @@ if (field !== null) {
 
 const rootBindings = computed(() => {
   const base = picker.rootAttrs.value;
-  if (field === null) return mergeProps(base, attrs);
+  const passthrough = definedAttrs(attrs);
+  if (field === null) return mergeProps(base, passthrough);
   const {
     disabled: _disabled,
     name: _name,
@@ -105,12 +107,12 @@ const rootBindings = computed(() => {
     "data-required": _fieldRequired,
     ...restField
   } = field.attrs({
-    id: asString(attrs.id),
-    ariaLabel: asString(attrs["aria-label"]),
-    ariaLabelledBy: asString(attrs["aria-labelledby"]),
-    ariaDescribedBy: asString(attrs["aria-describedby"]),
+    id: asString(passthrough.id),
+    ariaLabel: asString(passthrough["aria-label"]),
+    ariaLabelledBy: asString(passthrough["aria-labelledby"]),
+    ariaDescribedBy: asString(passthrough["aria-describedby"]),
   });
-  const merged = mergeProps(restField, base, attrs);
+  const merged = mergeProps(restField, base, passthrough);
   if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
   return merged;
 });

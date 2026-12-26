@@ -2,7 +2,7 @@
 import { computed, inject, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { ColorChannel } from "./color-picker-channels.js";
-import { COLOR_PICKER, COLOR_PICKER_AREA, type ColorPickerState } from "./color-picker-context.js";
+import { COLOR_PICKER, COLOR_PICKER_AREA, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -26,7 +26,7 @@ const picker = useFamily(COLOR_PICKER, "JokiColorPickerAreaThumb", "JokiColorPic
 const area = inject(COLOR_PICKER_AREA, null);
 
 const bindings = computed(() =>
-  mergeProps(picker.areaThumbAttrs(props.x ?? area?.x(), props.y ?? area?.y()), attrs),
+  mergeProps(picker.areaThumbAttrs(props.x ?? area?.x(), props.y ?? area?.y()), definedAttrs(attrs)),
 );
 </script>
 

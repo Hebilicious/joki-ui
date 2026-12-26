@@ -2,7 +2,7 @@
 import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import type { ColorChannel } from "./color-picker-channels.js";
-import { COLOR_PICKER, COLOR_PICKER_AREA, type ColorPickerState } from "./color-picker-context.js";
+import { COLOR_PICKER, COLOR_PICKER_AREA, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -29,7 +29,7 @@ provideFamily(COLOR_PICKER_AREA, {
   y: () => props.y,
 });
 
-const bindings = computed(() => mergeProps(picker.areaAttrs(props.x, props.y), attrs));
+const bindings = computed(() => mergeProps(picker.areaAttrs(props.x, props.y), definedAttrs(attrs)));
 </script>
 
 <template>
