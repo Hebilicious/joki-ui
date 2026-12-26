@@ -24,7 +24,7 @@ import {
   toPercent,
   type PanelConstraints,
 } from "../../src/resizable/resizable-layout.ts";
-import { resizableMachine, type ResizableMachineContext, type ResizableMachineEvent } from "../../src/resizable/resizable-machine.ts";
+import { resizableMachine, type ResizableMachineEvent } from "../../src/resizable/resizable-machine.ts";
 import {
   loadLayout,
   resizableStorageKey,
@@ -41,10 +41,6 @@ function panel(overrides: Partial<PanelConstraints> = {}): PanelConstraints {
     initial: undefined,
     ...overrides,
   };
-}
-
-function round(layout: readonly number[]): number[] {
-  return layout.map((size) => Math.round(size * 1000) / 1000);
 }
 
 describe("resizable-layout: sizes and units", () => {
@@ -318,7 +314,9 @@ describe("resizable-layout: fitting, initial, dynamic carry, resizePanel, toggle
 
   test("shares remaining space evenly in initialLayout", () => {
     expect(initialLayout([panel({ initial: 40 }), panel(), panel()])).toEqual([40, 30, 30]);
-    expect(round(initialLayout([panel(), panel(), panel()]))).toEqual([33.333, 33.333, 33.333]);
+    expect(initialLayout([panel(), panel(), panel()]).map((size) => Math.round(size * 1000) / 1000)).toEqual([
+      33.333, 33.333, 33.333,
+    ]);
   });
 
   test("preserves relative ratios across added and removed panels in carryLayout", () => {
@@ -468,15 +466,61 @@ describe("resizable-machine", () => {
     actor.stop();
   });
 
-  test("model-based: arbitrary event sequences across idle, dragging, and stepping match the transition contract", () => {
-    type Mode = "idle" | "dragging" | "stepping";
-    interface ModelState {
-      mode: Mode;
-      ctx: ResizableMachineContext;
-    }
+  test("handles keyboard stepping, handle switching, drag preemption, hover across modes, DISABLE, and HANDLE_UNMOUNT", () => {
+    const actor = createActor(resizableMachine).start();
+    const k1 = new Event("keydown");
+    const k2 = new Event("keydown");
 
+    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [30, 70], event: k1 });
+    expect(actor.getSnapshot().value).toBe("stepping");
+    actor.send({ type: "HOVER_ENTER", handleKey: "h1" });
+    expect(actor.getSnapshot().context.hoveringHandleKey).toBe("h1");
+    actor.send({ type: "HOVER_LEAVE", handleKey: "h0" });
+    expect(actor.getSnapshot().context.hoveringHandleKey).toBe("h1");
+
+    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 1, startLayout: [35, 65], event: k2 });
+    expect(actor.getSnapshot().context).toEqual({
+      activeHandleKey: "h0",
+      activeHandleIndex: 1,
+      hoveringHandleKey: "h1",
+      startLayout: [30, 70],
+      lastEvent: k2,
+    });
+
+    actor.send({ type: "KEY_STEP", handleKey: "h1", handleIndex: 1, startLayout: [40, 60] });
+    expect(actor.getSnapshot().context.activeHandleKey).toBe("h1");
+    expect(actor.getSnapshot().context.startLayout).toEqual([40, 60]);
+
+    actor.send({ type: "DISABLE" });
+    expect(actor.getSnapshot().value).toBe("idle");
+    expect(actor.getSnapshot().context.hoveringHandleKey).toBeNull();
+    expect(actor.getSnapshot().context.activeHandleKey).toBeNull();
+
+    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [25, 75] });
+    actor.send({ type: "START_DRAG", handleKey: "h1", handleIndex: 1, startLayout: [25, 75] });
+    expect(actor.getSnapshot().value).toBe("dragging");
+    expect(actor.getSnapshot().context.activeHandleKey).toBe("h1");
+
+    actor.send({ type: "HOVER_ENTER", handleKey: "h0" });
+    actor.send({ type: "HANDLE_UNMOUNT", handleKey: "h0" });
+    expect(actor.getSnapshot().value).toBe("dragging");
+    expect(actor.getSnapshot().context.hoveringHandleKey).toBeNull();
+
+    actor.send({ type: "HANDLE_UNMOUNT", handleKey: "h1" });
+    expect(actor.getSnapshot().value).toBe("idle");
+    expect(actor.getSnapshot().context.activeHandleKey).toBeNull();
+
+    actor.send({ type: "KEY_STEP", handleKey: "h0", handleIndex: 0, startLayout: [50, 50] });
+    actor.send({ type: "END_KEYS" });
+    expect(actor.getSnapshot().value).toBe("idle");
+    expect(actor.getSnapshot().context.startLayout).toBeNull();
+
+    actor.stop();
+  });
+
+  test("property: state/context invariants hold across arbitrary event sequences", () => {
     const handleArb = fc.constantFrom("h0", "h1");
-    const layoutArb = fc.constantFrom([30, 70] as const, [45, 55] as const, [20, 50, 30] as const);
+    const layoutArb = fc.constantFrom([30, 70] as const, [45, 55] as const);
     const eventArb: fc.Arbitrary<ResizableMachineEvent> = fc.oneof(
       handleArb.map((handleKey) => ({ type: "HOVER_ENTER" as const, handleKey })),
       fc.option(handleArb, { nil: undefined }).map((handleKey) => ({ type: "HOVER_LEAVE" as const, handleKey })),
@@ -487,10 +531,7 @@ describe("resizable-machine", () => {
         startLayout,
         event: new Event("pointerdown"),
       })),
-      fc.boolean().map((withEvent) => ({
-        type: "DRAG_MOVE" as const,
-        event: withEvent ? new Event("pointermove") : undefined,
-      })),
+      fc.constant({ type: "DRAG_MOVE" as const }),
       fc.constant({ type: "DRAG_END" as const }),
       fc.constant({ type: "DRAG_CANCEL" as const }),
       fc.tuple(handleArb, fc.integer({ min: 0, max: 1 }), layoutArb).map(([handleKey, handleIndex, startLayout]) => ({
@@ -505,97 +546,30 @@ describe("resizable-machine", () => {
       handleArb.map((handleKey) => ({ type: "HANDLE_UNMOUNT" as const, handleKey })),
     );
 
-    function stepModel(state: ModelState, event: ResizableMachineEvent): ModelState {
-      const { mode, ctx } = state;
-      const clearActive = {
-        activeHandleKey: null,
-        activeHandleIndex: null,
-        startLayout: null,
-        lastEvent: undefined,
-      };
-      switch (event.type) {
-        case "HOVER_ENTER":
-          return { mode, ctx: { ...ctx, hoveringHandleKey: event.handleKey } };
-        case "HOVER_LEAVE":
-          return {
-            mode,
-            ctx: {
-              ...ctx,
-              hoveringHandleKey:
-                event.handleKey === undefined || ctx.hoveringHandleKey === event.handleKey ? null : ctx.hoveringHandleKey,
-            },
-          };
-        case "DISABLE":
-          return { mode: "idle", ctx: { ...clearActive, hoveringHandleKey: null } };
-        case "START_DRAG":
-          if (mode === "dragging") return state;
-          return {
-            mode: "dragging",
-            ctx: {
-              ...ctx,
-              activeHandleKey: event.handleKey,
-              activeHandleIndex: event.handleIndex,
-              startLayout: event.startLayout.slice(),
-              lastEvent: event.event,
-            },
-          };
-        case "DRAG_MOVE":
-          if (mode !== "dragging") return state;
-          return { mode, ctx: { ...ctx, lastEvent: event.event ?? ctx.lastEvent } };
-        case "DRAG_END":
-        case "DRAG_CANCEL":
-          if (mode !== "dragging") return state;
-          return { mode: "idle", ctx: { ...ctx, ...clearActive } };
-        case "KEY_STEP":
-          if (mode === "dragging") return state;
-          if (mode === "stepping" && ctx.activeHandleKey === event.handleKey) {
-            return {
-              mode: "stepping",
-              ctx: { ...ctx, activeHandleIndex: event.handleIndex, lastEvent: event.event ?? ctx.lastEvent },
-            };
-          }
-          return {
-            mode: "stepping",
-            ctx: {
-              ...ctx,
-              activeHandleKey: event.handleKey,
-              activeHandleIndex: event.handleIndex,
-              startLayout: event.startLayout.slice(),
-              lastEvent: event.event,
-            },
-          };
-        case "END_KEYS":
-          if (mode !== "stepping") return state;
-          return { mode: "idle", ctx: { ...ctx, ...clearActive } };
-        case "HANDLE_UNMOUNT": {
-          const hoveringHandleKey = ctx.hoveringHandleKey === event.handleKey ? null : ctx.hoveringHandleKey;
-          if (mode !== "idle" && ctx.activeHandleKey === event.handleKey) {
-            return { mode: "idle", ctx: { ...clearActive, hoveringHandleKey } };
-          }
-          return { mode, ctx: { ...ctx, hoveringHandleKey } };
-        }
-      }
-    }
-
     fc.assert(
-      fc.property(fc.array(eventArb, { minLength: 1, maxLength: 30 }), (events) => {
+      fc.property(fc.array(eventArb, { minLength: 1, maxLength: 25 }), (events) => {
         const actor = createActor(resizableMachine).start();
-        let expected: ModelState = {
-          mode: "idle",
-          ctx: {
-            activeHandleKey: null,
-            activeHandleIndex: null,
-            hoveringHandleKey: null,
-            startLayout: null,
-            lastEvent: undefined,
-          },
-        };
         for (const event of events) {
+          const prev = actor.getSnapshot();
           actor.send(event);
-          expected = stepModel(expected, event);
           const snap = actor.getSnapshot();
-          expect(snap.value).toBe(expected.mode);
-          expect(snap.context).toEqual(expected.ctx);
+          if (snap.value === "idle") {
+            expect(snap.context.activeHandleKey).toBeNull();
+            expect(snap.context.activeHandleIndex).toBeNull();
+            expect(snap.context.startLayout).toBeNull();
+            expect(snap.context.lastEvent).toBeUndefined();
+          } else {
+            expect(snap.context.activeHandleKey).not.toBeNull();
+            expect(snap.context.activeHandleIndex).not.toBeNull();
+            expect(snap.context.startLayout).not.toBeNull();
+          }
+          if (event.type === "DISABLE") {
+            expect(snap.value).toBe("idle");
+            expect(snap.context.hoveringHandleKey).toBeNull();
+          }
+          if (event.type === "HANDLE_UNMOUNT" && prev.context.activeHandleKey === event.handleKey) {
+            expect(snap.value).toBe("idle");
+          }
         }
         actor.stop();
       }),

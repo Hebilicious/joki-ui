@@ -28,8 +28,8 @@ export type ResizableMachineEvent =
       readonly event?: Event | undefined;
     }
   | { readonly type: "DRAG_MOVE"; readonly event?: Event | undefined }
-  | { readonly type: "DRAG_END"; readonly event?: Event | undefined }
-  | { readonly type: "DRAG_CANCEL"; readonly event?: Event | undefined }
+  | { readonly type: "DRAG_END" }
+  | { readonly type: "DRAG_CANCEL" }
   | {
       readonly type: "KEY_STEP";
       readonly handleKey: string;
@@ -37,7 +37,7 @@ export type ResizableMachineEvent =
       readonly startLayout: readonly number[];
       readonly event?: Event | undefined;
     }
-  | { readonly type: "END_KEYS"; readonly event?: Event | undefined }
+  | { readonly type: "END_KEYS" }
   | { readonly type: "DISABLE" }
   | { readonly type: "HANDLE_UNMOUNT"; readonly handleKey: string };
 
@@ -69,29 +69,6 @@ function enterDrag(
       activeHandleIndex: event.handleIndex,
       startLayout: event.startLayout.slice(),
       lastEvent: event.event,
-    },
-  };
-}
-
-function handleUnmount(
-  context: ResizableMachineContext,
-  handleKey: string,
-  active: boolean,
-) {
-  const hoveringHandleKey = nextHoverAfterLeave(context.hoveringHandleKey, handleKey);
-  if (active && context.activeHandleKey === handleKey) {
-    return {
-      target: "idle" as const,
-      context: {
-        ...CLEARED_INTERACTION,
-        hoveringHandleKey,
-      },
-    };
-  }
-  return {
-    context: {
-      ...context,
-      hoveringHandleKey,
     },
   };
 }
@@ -139,6 +116,24 @@ export const resizableMachine = setup({
         hoveringHandleKey: null,
       },
     }),
+    HANDLE_UNMOUNT: ({ context, event }) => {
+      const hoveringHandleKey = nextHoverAfterLeave(context.hoveringHandleKey, event.handleKey);
+      if (context.activeHandleKey === event.handleKey) {
+        return {
+          target: ".idle",
+          context: {
+            ...CLEARED_INTERACTION,
+            hoveringHandleKey,
+          },
+        };
+      }
+      return {
+        context: {
+          ...context,
+          hoveringHandleKey,
+        },
+      };
+    },
   },
   states: {
     idle: {
@@ -154,7 +149,6 @@ export const resizableMachine = setup({
             lastEvent: event.event,
           },
         }),
-        HANDLE_UNMOUNT: ({ context, event }) => handleUnmount(context, event.handleKey, false),
       },
     },
     dragging: {
@@ -179,7 +173,6 @@ export const resizableMachine = setup({
             ...CLEARED_INTERACTION,
           },
         }),
-        HANDLE_UNMOUNT: ({ context, event }) => handleUnmount(context, event.handleKey, true),
       },
     },
     stepping: {
@@ -208,7 +201,6 @@ export const resizableMachine = setup({
             ...CLEARED_INTERACTION,
           },
         }),
-        HANDLE_UNMOUNT: ({ context, event }) => handleUnmount(context, event.handleKey, true),
       },
     },
   },

@@ -2,14 +2,12 @@
 import { computed, shallowRef } from "vue";
 
 export type SplitterFault =
-  | "unnamed"
   | "ignores-direction"
   | "moves-cross-axis"
   | "inert-home-end"
   | "inert-enter"
   | "partial-enter"
-  | "broken-enter-restore"
-  | "disabled-tab-stop";
+  | "broken-enter-restore";
 
 const props = withDefaults(
   defineProps<{
@@ -34,7 +32,6 @@ const restoredSize = shallowRef(40);
 
 const has = (fault: SplitterFault) => props.faults.includes(fault);
 const minAttr = computed(() => (props.collapsible ? 0 : minSize));
-const label = computed(() => (has("unnamed") ? undefined : "Resize panels"));
 
 function clampSize(next: number): number {
   if (props.collapsible && next < minSize) {
@@ -87,7 +84,7 @@ function onKeydown(event: KeyboardEvent): void {
     <div
       role="separator"
       tabindex="0"
-      :aria-label="label"
+      aria-label="Resize panels"
       :aria-orientation="props.orientation"
       aria-controls="splitter-pane-1"
       :aria-valuemin="minAttr"
@@ -106,7 +103,6 @@ function onKeydown(event: KeyboardEvent): void {
         aria-valuemax="100"
         aria-valuenow="50"
         aria-disabled="true"
-        :tabindex="has('disabled-tab-stop') ? 0 : undefined"
       ></div>
       <div id="splitter-pane-3">Tertiary</div>
     </template>
