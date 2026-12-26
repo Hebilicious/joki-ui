@@ -670,6 +670,7 @@ describe("JokiColorPicker core", () => {
     await nextTick();
     expect(controlledModel.value).toBe("#ff0000");
     expect(draftInput.value).toBe("#ff0000");
+    expect(screen.getByTestId("commits").textContent).toBe("#00ff00:input-commit,#ff0000:track-press");
     controlledDraftDrag.unmount();
 
     const view = render(ColorPickerShowcase, {

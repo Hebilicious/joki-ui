@@ -225,7 +225,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
     meta: ChangeMeta,
   ): void {
     snapOutOfGamut();
-    const committed = lastChangedValue ?? value.value;
+    const committed = lastChangedValue ?? effectiveValue();
     if (startValue === null || startValue === committed) return;
     options.onValueCommit(committed, {
       reason: meta.reason,
