@@ -53,6 +53,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiCollapsible` | `JokiCollapsibleTrigger`, `JokiCollapsiblePanel`                                                                                               | WAI-ARIA disclosure, on `<details>`             |
 | `JokiTabs`        | `JokiTabsList`, `JokiTabsTab`, `JokiTabsPanel`                                                                                                 | WAI-ARIA tabs                                   |
 | `JokiTextarea`    |                                                                                                                                                | Auto-resizing `<textarea>` with submit shortcuts |
+| `JokiTimeInput`   | `JokiTimeInputSegment`                                                                                                                         | Locale-ordered segmented time spinbuttons        |
 | `JokiTimeline`    | `JokiTimelineItem`, `JokiTimelineMarker`, `JokiTimelineConnector`, `JokiTimelineTime`, `JokiTimelineTitle`, `JokiTimelineDescription`          | List or WAI-ARIA feed of dated events           |
 | `JokiField`       | `JokiFieldLabel`, `JokiFieldControl`, `JokiFieldDescription`, `JokiFieldError`, `JokiFieldSet`, `JokiFieldLegend`                              | Form field labelling, validation and grouping   |
 | `JokiFileInput`   | `JokiFileInputTrigger`, `JokiFileInputDropzone`, `JokiFileInputList`, `JokiFileInputItem`, `JokiFileInputItemRemove`                           | File picker, dropzone, validation and file list |
@@ -1841,6 +1842,46 @@ Parts: `JokiTooltipTrigger` (`as="button"` by default, exposes `focus()`) and `J
 - Opening and closing never move focus. Pressing Escape closes an open tooltip without closing an enclosing popover or dialog.
 - Touch hover and taps are ignored so touch users press the trigger directly.
 - Avoid native `disabled` on `JokiTooltipTrigger`: keyboard users cannot focus a disabled button, so a dev warning is logged. Use `aria-disabled="true"` and ignore clicks instead.
+
+### `JokiTimeInput`
+
+Locale-ordered segmented spinbuttons (`role="group"` containing `<input type="text" role="spinbutton">` segments and
+`aria-hidden="true"` literal separators) for hour, minute, optional second, and locale AM/PM day period that submit ISO
+times (`HH:mm` or `HH:mm:ss`) through a hidden `<input>`.
+
+| Prop / event    | Type                                                                    | Default       | Meaning                                                                                        |
+| --------------- | ----------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------- |
+| `v-model`       | `string \| null`                                                        |               | Controlled ISO time value (`null` while empty or partly filled)                                |
+| `defaultValue`  | `string \| null`                                                        |               | Initial value when uncontrolled, restored on form reset                                        |
+| `granularity`   | `"hour" \| "minute" \| "second"`                                        | `"minute"`    | Smallest unit shown (`"hour"`, `"minute"`, or `"second"`)                                      |
+| `hourCycle`     | `12 \| 24`                                                              | locale        | Clock format (`12` shows the AM/PM `dayPeriod` segment; `24` omits it)                         |
+| `min` / `max`   | `string`                                                                |               | Earliest and latest valid ISO time (`"09:00"`, `"17:30:00"`); values outside are invalid       |
+| `locale`        | `string`                                                                | page `[lang]` | Locale for segment order, separators, localized unit labels, AM/PM names, and default clock    |
+| `disabled`      | `boolean`                                                               | `false`       | Disables all segments and the hidden input (also inherits `JokiField` and `<fieldset disabled>`) |
+| `readonly`      | `boolean`                                                               | `false`       | Keeps segments focusable while blocking edits and validation errors                            |
+| `required`      | `boolean`                                                               | `false`       | Blocks form submission when empty                                                              |
+| `name` / `form` | `string`                                                                | `JokiField`   | Name and form association for the hidden `<input>`                                             |
+| `controller`    | `TimeInputController`                                                   |               | External controller from `createTimeInputController()`                                         |
+| `as`            | `string`                                                                | `"div"`       | Root element rendered for the group                                                            |
+| `@value-change` | `(value: string \| null, details: TimeInputValueChangeDetails) => void` |               | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "imperative"`) |
+
+```vue
+<JokiTimeInput v-model="time" name="startTime" min="09:00" max="17:30" />
+```
+
+- Without slot content, `JokiTimeInput` renders every segment in the locale's order with `JokiTimeInputSegment`. Pass a
+  default slot receiving `{ value, segments, disabled, readonly, required, invalid, empty }` for custom markup.
+- The root carries `data-state="empty" | "partial" | "filled"` plus `data-empty`, `data-disabled`, `data-readonly`,
+  `data-required`, and `data-invalid`. Each editable `JokiTimeInputSegment` carries `data-state="empty" | "filled"`,
+  `data-type`, `aria-label`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, `aria-valuetext` (`"Empty"` when
+  empty), and `aria-invalid`.
+- Typing digits fills each segment and auto-advances when complete (swallowing trailing separators like `:` or space),
+  typing `a`/`p` or the locale's day-period prefix toggles AM/PM in 12-hour mode, `ArrowLeft`/`ArrowRight` move between
+  segments (swapped in RTL), `ArrowUp`/`ArrowDown` wrap by 1, `PageUp`/`PageDown` step by 3 hours / 15 minutes / 15
+  seconds, `Home`/`End` jump to bounds, `Backspace` deletes or moves back, pasting parses ISO times, and `Enter`
+  finishes typing and submits the form.
+- Inside `JokiField`, clicking `JokiFieldLabel` focuses the first segment, and partial, out-of-range, or required
+  values report native constraint validation to `JokiFieldError`.
 
 ### `JokiTimeline`
 

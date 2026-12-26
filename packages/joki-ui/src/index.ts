@@ -152,6 +152,7 @@ export type {
   DateInputSegmentData,
   DateInputSegmentType,
   HourCycle,
+  TimeInputGranularity,
 } from "./shared/segmented-date-time/index.js";
 export { colorDistance, contrastRatio } from "./color-picker/color-compare.js";
 export { convertColor, type Color, type ColorSpace } from "./color-picker/color-convert.js";
@@ -510,6 +511,18 @@ export { default as JokiTabsPanel } from "./tabs/JokiTabsPanel.vue";
 export { default as JokiTabsTab } from "./tabs/JokiTabsTab.vue";
 export { default as JokiTextarea } from "./textarea/JokiTextarea.vue";
 export type { TextareaSubmitDetails, TextareaSubmitOn } from "./textarea/use-joki-textarea.js";
+export { default as JokiTimeInput } from "./time-input/JokiTimeInput.vue";
+export { default as JokiTimeInputSegment } from "./time-input/JokiTimeInputSegment.vue";
+export {
+  createTimeInputController,
+  type TimeInputChangeOptions,
+  type TimeInputController,
+  type TimeInputPublicApi,
+  type TimeInputSegmentState,
+  type TimeInputState,
+  type TimeInputValueChangeDetails,
+  type TimeInputValueChangeReason,
+} from "./time-input/time-input-context.js";
 export { default as JokiTimeline } from "./timeline/JokiTimeline.vue";
 export { default as JokiTimelineConnector } from "./timeline/JokiTimelineConnector.vue";
 export { default as JokiTimelineDescription } from "./timeline/JokiTimelineDescription.vue";
