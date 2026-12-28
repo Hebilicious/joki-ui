@@ -17,6 +17,10 @@ watch(
 onBeforeUnmount(() => {
   menu.listEl.value = null;
 });
+
+const listeners = {
+  onKeydown: menu.onListKeydown,
+};
 </script>
 
 <template>
@@ -25,7 +29,7 @@ onBeforeUnmount(() => {
     ref="list"
     :data-orientation="menu.orientation.value"
     :data-state="menu.open.value ? 'open' : 'closed'"
-    @keydown="menu.onListKeydown"
+    v-bind="listeners"
   >
     <slot :open="menu.open.value" :orientation="menu.orientation.value" />
   </component>

@@ -76,6 +76,10 @@ onBeforeUnmount(() => {
 });
 
 const tag = computed(() => props.as ?? (menu.nested ? "div" : "nav"));
+const listeners = {
+  onKeydown: menu.onRootKeydown,
+  onFocusout: menu.onFocusOut,
+};
 </script>
 
 <template>
@@ -86,8 +90,7 @@ const tag = computed(() => props.as ?? (menu.nested ? "div" : "nav"));
     :data-orientation="menu.orientation.value"
     :data-state="menu.open.value ? 'open' : 'closed'"
     :data-nested="menu.nested ? '' : undefined"
-    @keydown="menu.onRootKeydown"
-    @focusout="menu.onFocusOut"
+    v-bind="listeners"
   >
     <slot
       :value="menu.value.value"

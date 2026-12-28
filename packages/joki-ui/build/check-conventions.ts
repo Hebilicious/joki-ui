@@ -1,17 +1,7 @@
-/**
- * Deterministic conventions check for packages/joki-ui:
- * - Every .vue SFC in src/ uses <script setup lang="ts"> (without explicit vapor, since Vize compiles client as Vapor
- *   and server as SSR).
- * - No asChild prop in src/.
- * - State attributes use data-state rather than ui-sdk boolean data-* attributes (data-open, data-checked, ...).
- * - CSS custom properties in src/ use the --joki- prefix.
- * - Every Joki*.vue in src/<family>/ is re-exported by name from src/index.ts, and src/index.ts has no default export.
- * - Every component family folder in src/ (excluding shared and early) has a matching tests/<family>/ folder with at
- *   least one .test.ts file.
- */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "vue/compiler-sfc";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const srcDir = join(packageDir, "src");
@@ -42,6 +32,36 @@ function walk(dir: string): string[] {
   return results;
 }
 
+// Vize compiles static event/model bindings on <component> or child components to `on*: () =>` getters without
+// `[listenerGetters]`, which Vue 3.6.0-rc.20 does not unwrap; `v-bind` emits dynamic sources instead.
+function findStaticComponentListeners(source: string, filename: string): string[] {
+  const { descriptor } = parse(source, { filename });
+  const root = descriptor.template?.ast;
+  if (!root) return [];
+
+  const findings: string[] = [];
+  const visit = (nodes: typeof root.children): void => {
+    for (const node of nodes) {
+      if (node.type !== 1) continue;
+      if (node.tagType === 1) {
+        for (const prop of node.props) {
+          if (prop.type !== 7) continue;
+          const isOn = prop.name === "on";
+          const isModel = prop.name === "model";
+          const isBoundOnProp = prop.name === "bind" && prop.arg?.type === 4 && /^on[A-Z]/.test(prop.arg.content);
+          if (isOn || isModel || isBoundOnProp) {
+            findings.push(`<${node.tag}> ${prop.rawName ?? prop.name}`);
+          }
+        }
+      }
+      visit(node.children);
+    }
+  };
+
+  visit(root.children);
+  return findings;
+}
+
 const problems: string[] = [];
 const srcFiles = walk(srcDir);
 
@@ -55,6 +75,10 @@ for (const file of srcFiles) {
       problems.push(`${rel}: SFC must use <script setup lang="ts">`);
     } else if (/\bvapor\b/.test(scriptTag)) {
       problems.push(`${rel}: omit explicit "vapor" on <script setup> (Vize compiles client as Vapor and server as SSR)`);
+    }
+
+    for (const hit of findStaticComponentListeners(content, rel)) {
+      problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
     }
   }
 

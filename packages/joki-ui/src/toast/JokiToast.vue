@@ -50,6 +50,8 @@ function onPointerdown(event: PointerEvent): void {
   if (!el) return;
   region.startSwipe(scope.toast().id, el, event);
 }
+
+const listeners = { onKeydown, onPointerdown };
 </script>
 
 <template>
@@ -68,8 +70,7 @@ function onPointerdown(event: PointerEvent): void {
       '--joki-toast-index': String(scope.item().index),
       touchAction: scope.toast().dismissible ? 'none' : undefined,
     }"
-    @keydown="onKeydown"
-    @pointerdown="onPointerdown"
+    v-bind="listeners"
   >
     <slot
       :toast="scope.toast()"

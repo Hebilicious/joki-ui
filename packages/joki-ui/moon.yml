@@ -17,7 +17,7 @@ fileGroups:
 
 tasks:
   conventions:
-    description: "Check deterministic component conventions: script setup lang=ts, no asChild, data-state, --joki-* CSS vars, exports and family test folders."
+    description: "Check deterministic component conventions: script setup lang=ts, no asChild, v-bind listeners on components, data-state, --joki-* CSS vars, exports and family test folders."
     command: "node"
     args: ["build/check-conventions.ts"]
     inputs: ["src/**/*", "tests/**/*", "build/check-conventions.ts"]

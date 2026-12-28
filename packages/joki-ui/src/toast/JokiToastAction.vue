@@ -34,6 +34,8 @@ function onClick(event: MouseEvent): void {
     event,
   });
 }
+
+const listeners = { onClick };
 </script>
 
 <template>
@@ -44,7 +46,7 @@ function onClick(event: MouseEvent): void {
     :data-pending="button.pending.value ? '' : undefined"
     :aria-busy="button.pending.value ? 'true' : undefined"
     :aria-disabled="button.pending.value ? 'true' : undefined"
-    @click="onClick"
+    v-bind="listeners"
   >
     <slot :pending="button.pending.value" :error="button.error.value">{{ scope.toast().action?.label }}</slot>
   </component>

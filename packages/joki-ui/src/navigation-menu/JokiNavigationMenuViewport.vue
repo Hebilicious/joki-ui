@@ -62,6 +62,15 @@ onBeforeUnmount(() => {
   if (viewportRef.value !== null) leaveTopLayer(viewportRef.value);
   menu.viewportEl.value = null;
 });
+
+const listeners = {
+  onKeydown: (event: KeyboardEvent) => {
+    if (viewportRef.value !== null) menu.onSurfaceKeydown(event, viewportRef.value);
+  },
+  onPointerenter: menu.onSurfacePointerEnter,
+  onPointerleave: menu.onSurfacePointerLeave,
+  onFocusout: menu.onFocusOut,
+};
 </script>
 
 <template>
@@ -76,10 +85,7 @@ onBeforeUnmount(() => {
     :hidden="presence.present.value ? undefined : ''"
     :data-state="presence.state.value"
     :data-orientation="menu.orientation.value"
-    @keydown="(event: KeyboardEvent) => viewportRef !== null && menu.onSurfaceKeydown(event, viewportRef)"
-    @pointerenter="menu.onSurfacePointerEnter"
-    @pointerleave="menu.onSurfacePointerLeave"
-    @focusout="menu.onFocusOut"
+    v-bind="listeners"
   >
     <slot :open="menu.open.value" :orientation="menu.orientation.value" />
   </component>

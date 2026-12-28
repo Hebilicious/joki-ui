@@ -22,6 +22,7 @@ const props = withDefaults(
     readonly label?: string | undefined;
     readonly animate?: boolean;
     readonly useDefaultSlot?: boolean;
+    readonly onCloseClick?: (() => void) | undefined;
   }>(),
   {
     toaster: undefined,
@@ -33,6 +34,7 @@ const props = withDefaults(
     label: undefined,
     animate: false,
     useDefaultSlot: false,
+    onCloseClick: undefined,
   },
 );
 </script>
@@ -70,7 +72,7 @@ const props = withDefaults(
           <JokiToastTitle v-if="item.title !== undefined" class="toast-title" />
           <JokiToastDescription v-if="item.description !== undefined" class="toast-description" />
           <JokiToastAction v-if="item.action !== undefined" class="toast-action" />
-          <JokiToastClose class="toast-close">Dismiss</JokiToastClose>
+          <JokiToastClose class="toast-close" v-bind="props.onCloseClick ? { onClick: props.onCloseClick } : undefined">Dismiss</JokiToastClose>
         </JokiToast>
       </template>
     </JokiToastRegion>

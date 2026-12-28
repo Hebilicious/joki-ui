@@ -17,7 +17,10 @@ const htmlFor = computed(() => {
   if (field === null || props.as !== "label") return undefined;
   return field.labelFor();
 });
-const dataAttrs = computed(() => field?.dataAttrs() ?? {});
+const bindings = computed(() => ({
+  ...field?.dataAttrs(),
+  onClick,
+}));
 
 function onClick(event: MouseEvent): void {
   if (field === null) return;
@@ -42,7 +45,7 @@ if (field !== null) {
 </script>
 
 <template>
-  <component :is="props.as" ref="label" :id="id" :for="htmlFor" v-bind="dataAttrs" @click="onClick">
+  <component :is="props.as" ref="label" :id="id" :for="htmlFor" v-bind="bindings">
     <slot />
   </component>
 </template>
