@@ -46,10 +46,10 @@ function findStaticComponentListeners(source: string, filename: string): string[
       if (node.tagType === 1) {
         for (const prop of node.props) {
           if (prop.type !== 7) continue;
-          const isStaticOn = prop.name === "on" && prop.arg !== undefined;
+          const isOn = prop.name === "on";
           const isModel = prop.name === "model";
           const isBoundOnProp = prop.name === "bind" && prop.arg?.type === 4 && /^on[A-Z]/.test(prop.arg.content);
-          if (isStaticOn || isModel || isBoundOnProp) {
+          if (isOn || isModel || isBoundOnProp) {
             findings.push(`<${node.tag}> ${prop.rawName ?? prop.name}`);
           }
         }
