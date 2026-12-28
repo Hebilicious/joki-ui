@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from "vue";
+import { computed, onBeforeUnmount } from "vue";
 import { useFamily } from "../shared/context.js";
 import { INPUT_GROUP } from "./input-context.js";
 
@@ -13,6 +13,11 @@ function onClick(event: MouseEvent): void {
   if (event.defaultPrevented) return;
   group.clear(event);
 }
+
+const bindings = computed(() => ({
+  ...group.dataAttrs(),
+  onClick,
+}));
 </script>
 
 <template>
@@ -20,8 +25,7 @@ function onClick(event: MouseEvent): void {
     :is="props.as"
     v-if="group.canClear()"
     :type="props.as === 'button' ? 'button' : undefined"
-    v-bind="group.dataAttrs()"
-    @click="onClick"
+    v-bind="bindings"
   >
     <slot />
   </component>

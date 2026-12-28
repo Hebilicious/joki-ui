@@ -8,16 +8,13 @@ project:
 toolchains:
   default: ["javascript", "node", "pnpm"]
 
-# The workspace-wide inputs are in `.moon/tasks/all.yml`.
 fileGroups:
   sources: ["src/**/*", "tests/**/*", "tsconfig.json", "vitest.config.ts"]
-  # The tests import @joki-ui/vapor-testing from its source, through its package.json `exports`, and Vite compiles
-  # that source with the package's own tsconfig.json.
   vaporTesting: ["/packages/vapor-testing/src/**/*", "/packages/vapor-testing/package.json", "/packages/vapor-testing/tsconfig.json"]
 
 tasks:
   conventions:
-    description: "Check deterministic component conventions: script setup lang=ts, no asChild, data-state, --joki-* CSS vars, exports and family test folders."
+    description: "Check deterministic component conventions: script setup lang=ts, no asChild, v-bind listeners on components, data-state, --joki-* CSS vars, exports and family test folders."
     command: "node"
     args: ["build/check-conventions.ts"]
     inputs: ["src/**/*", "tests/**/*", "build/check-conventions.ts"]
@@ -39,8 +36,6 @@ tasks:
     description: "Build the same docs page with joki-ui and with ui-sdk, and fail unless joki-ui ships less JavaScript."
     command: "node"
     args: ["size/check-size.ts"]
-    # Vite compiles the fixture's TypeScript with tsconfig.json. The lockfile and the workspace's overrides are
-    # implicit inputs of every task (.moon/tasks/all.yml).
     inputs: ["src/**/*", "size/**/*", "tsconfig.json"]
 
   lighthouse:
@@ -50,7 +45,6 @@ tasks:
     deps: ["vapor-testing:browser"]
     options:
       cache: false
-      # The Lighthouse jobs in CI run it with their own arguments; `moon ci` must not run it without them.
       runInCI: false
 
   build:

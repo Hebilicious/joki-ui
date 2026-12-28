@@ -69,6 +69,15 @@ function onKeydown(event: KeyboardEvent): void {
   menu.onTriggerKeydown(itemValue.value, event);
 }
 
+const listeners = {
+  onPointerdown: onPointerDown,
+  onPointerenter: (event: PointerEvent) => menu.onTriggerPointerEnter(itemValue.value, event, props.disabled),
+  onPointermove: (event: PointerEvent) => menu.onTriggerPointerMove(itemValue.value, event, props.disabled),
+  onPointerleave: (event: PointerEvent) => menu.onTriggerPointerLeave(itemValue.value, event),
+  onClick,
+  onKeydown,
+};
+
 defineExpose({ focus: () => triggerRef.value?.focus() });
 </script>
 
@@ -84,12 +93,7 @@ defineExpose({ focus: () => triggerRef.value?.focus() });
     :aria-disabled="props.as !== 'button' && props.disabled ? 'true' : undefined"
     :data-disabled="props.disabled ? '' : undefined"
     :data-state="isOpen ? 'open' : 'closed'"
-    @pointerdown="onPointerDown"
-    @pointerenter="(event: PointerEvent) => menu.onTriggerPointerEnter(itemValue, event, props.disabled)"
-    @pointermove="(event: PointerEvent) => menu.onTriggerPointerMove(itemValue, event, props.disabled)"
-    @pointerleave="(event: PointerEvent) => menu.onTriggerPointerLeave(itemValue, event)"
-    @click="onClick"
-    @keydown="onKeydown"
+    v-bind="listeners"
   >
     <slot :open="isOpen" :disabled="props.disabled" />
   </component>

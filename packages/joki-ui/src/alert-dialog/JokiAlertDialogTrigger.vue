@@ -5,6 +5,12 @@ import { ALERT_DIALOG } from "./alert-dialog-context.js";
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
 const dialog = useFamily(ALERT_DIALOG, "JokiAlertDialogTrigger", "JokiAlertDialog");
 
+const listeners = {
+  onClick: () => {
+    dialog.open.value = true;
+  },
+};
+
 defineExpose({ focus: () => dialog.elements.trigger()?.focus() });
 </script>
 
@@ -17,7 +23,7 @@ defineExpose({ focus: () => dialog.elements.trigger()?.focus() });
     :aria-expanded="dialog.open.value"
     :aria-controls="dialog.elements.panelId"
     :data-state="dialog.open.value ? 'open' : 'closed'"
-    @click="dialog.open.value = true"
+    v-bind="listeners"
   >
     <slot :open="dialog.open.value" />
   </component>

@@ -1,14 +1,3 @@
-/**
- * Deterministic conventions check for packages/joki-ui:
- * - Every .vue SFC in src/ uses <script setup lang="ts"> (without explicit vapor, since Vize compiles client as Vapor
- *   and server as SSR).
- * - No asChild prop in src/.
- * - State attributes use data-state rather than ui-sdk boolean data-* attributes (data-open, data-checked, ...).
- * - CSS custom properties in src/ use the --joki- prefix.
- * - Every Joki*.vue in src/<family>/ is re-exported by name from src/index.ts, and src/index.ts has no default export.
- * - Every component family folder in src/ (excluding shared and early) has a matching tests/<family>/ folder with at
- *   least one .test.ts file.
- */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +31,97 @@ function walk(dir: string): string[] {
   return results;
 }
 
+// Vize compiles static event/model bindings on <component> or child components to `on*: () =>` getters without
+// `[listenerGetters]`, which Vue 3.6.0-rc.20 does not unwrap; `v-bind` emits dynamic sources instead.
+function findStaticComponentListeners(source: string): string[] {
+  const templateMatch = /^<template\b[^>]*>([\s\S]*)^<\/template>/m.exec(source);
+  if (!templateMatch?.[1]) return [];
+  const template = templateMatch[1];
+  const findings: string[] = [];
+
+  let i = 0;
+  while (i < template.length) {
+    if (template.startsWith("<!--", i)) {
+      const end = template.indexOf("-->", i + 4);
+      i = end === -1 ? template.length : end + 3;
+      continue;
+    }
+    if (template[i] !== "<" || i + 1 >= template.length) {
+      i++;
+      continue;
+    }
+    const next = template[i + 1];
+    if (next === "/" || next === "!") {
+      i++;
+      continue;
+    }
+    const tagStart = i + 1;
+    let j = tagStart;
+    while (j < template.length && /[A-Za-z0-9_-]/.test(template[j] ?? "")) j++;
+    const tagName = template.slice(tagStart, j);
+    const isComponentTag = tagName === "component" || /^[A-Z]/.test(tagName) || tagName.includes("-");
+    const attrsStart = j;
+
+    let quote: string | null = null;
+    while (j < template.length) {
+      const ch = template[j];
+      if (quote !== null) {
+        if (ch === "\\" && j + 1 < template.length) {
+          j += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        break;
+      }
+      j++;
+    }
+
+    if (isComponentTag) {
+      const attrs = template.slice(attrsStart, j);
+      let k = 0;
+      while (k < attrs.length) {
+        while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
+        if (k >= attrs.length || attrs[k] === "/") break;
+        const nameStart = k;
+        while (k < attrs.length && !/[\s=/>]/.test(attrs[k] ?? "")) k++;
+        const name = attrs.slice(nameStart, k);
+        while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
+        if (attrs[k] === "=") {
+          k++;
+          while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
+          const q = attrs[k];
+          if (q === '"' || q === "'") {
+            k++;
+            while (k < attrs.length && attrs[k] !== q) {
+              if (attrs[k] === "\\") k++;
+              k++;
+            }
+            if (k < attrs.length) k++;
+          } else {
+            while (k < attrs.length && !/\s/.test(attrs[k] ?? "")) k++;
+          }
+        }
+        if (
+          name.startsWith("@") ||
+          name.startsWith("v-on:") ||
+          name === "v-on" ||
+          name.startsWith("v-model") ||
+          /^(:|v-bind:)on[A-Z]/.test(name)
+        ) {
+          findings.push(`<${tagName}> ${name}`);
+        }
+      }
+    }
+
+    i = j + 1;
+  }
+
+  return findings;
+}
+
 const problems: string[] = [];
 const srcFiles = walk(srcDir);
 
@@ -55,6 +135,10 @@ for (const file of srcFiles) {
       problems.push(`${rel}: SFC must use <script setup lang="ts">`);
     } else if (/\bvapor\b/.test(scriptTag)) {
       problems.push(`${rel}: omit explicit "vapor" on <script setup> (Vize compiles client as Vapor and server as SSR)`);
+    }
+
+    for (const hit of findStaticComponentListeners(content)) {
+      problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
     }
   }
 

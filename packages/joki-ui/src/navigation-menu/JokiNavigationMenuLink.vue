@@ -27,6 +27,10 @@ watch(
 onBeforeUnmount(() => {
   menu.unregisterLink(linkRef.value);
 });
+
+const listeners = {
+  onClick: (event: MouseEvent) => menu.onLinkClick(event, props.closeOnSelect),
+};
 </script>
 
 <template>
@@ -36,7 +40,7 @@ onBeforeUnmount(() => {
     data-joki-nav-link=""
     :aria-current="props.current ? 'page' : undefined"
     :data-current="props.current ? '' : undefined"
-    @click="(event: MouseEvent) => menu.onLinkClick(event, props.closeOnSelect)"
+    v-bind="listeners"
   >
     <slot :current="props.current" />
   </component>

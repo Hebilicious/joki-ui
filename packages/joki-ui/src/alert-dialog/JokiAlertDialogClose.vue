@@ -4,6 +4,11 @@ import { ALERT_DIALOG } from "./alert-dialog-context.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
 const dialog = useFamily(ALERT_DIALOG, "JokiAlertDialogClose", "JokiAlertDialog");
+const listeners = {
+  onClick: () => {
+    dialog.open.value = false;
+  },
+};
 </script>
 
 <template>
@@ -11,7 +16,7 @@ const dialog = useFamily(ALERT_DIALOG, "JokiAlertDialogClose", "JokiAlertDialog"
     :is="props.as"
     :type="props.as === 'button' ? 'button' : undefined"
     :data-joki-close="dialog.elements.panelId"
-    @click="dialog.open.value = false"
+    v-bind="listeners"
   >
     <slot />
   </component>

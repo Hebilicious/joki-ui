@@ -17,10 +17,16 @@ provideFamily(DRAWER, {
   side: () => props.side,
   dismissible: () => props.dismissible,
 });
+
+const listeners = {
+  "onUpdate:open": (next: boolean) => {
+    open.value = next;
+  },
+};
 </script>
 
 <template>
-  <JokiDialog v-model:open="open" :dismissible="props.dismissible">
+  <JokiDialog :open="open" :dismissible="props.dismissible" v-bind="listeners">
     <slot :open="open" />
   </JokiDialog>
 </template>

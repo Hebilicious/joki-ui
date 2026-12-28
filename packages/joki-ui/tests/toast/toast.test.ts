@@ -29,6 +29,7 @@ function mountToast(
     label?: string;
     animate?: boolean;
     useDefaultSlot?: boolean;
+    onCloseClick?: () => void;
   } = {},
   container?: HTMLElement,
 ) {
@@ -158,6 +159,19 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await userEvent.click(within(region).getByRole("button", { name: "Close" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(regionEl().getAttribute("role")).toBeNull());
+  });
+
+  test("JokiToastClose runs a call-site click listener alongside dismissal", async () => {
+    const onCloseClick = vi.fn();
+    const { toaster, items } = mountToast({ onCloseClick });
+
+    toaster("Saved", { duration: Infinity });
+    await nextTick();
+    expect(items()).toHaveLength(1);
+
+    await userEvent.click(within(items()[0]!).getByRole("button", { name: "Dismiss" }));
+    expect(onCloseClick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(items()).toHaveLength(0));
   });
 
   test("updates an existing id in place and ignores updates after dismissal", async () => {
