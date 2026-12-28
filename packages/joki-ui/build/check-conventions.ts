@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "vue/compiler-sfc";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const srcDir = join(packageDir, "src");
@@ -33,92 +34,31 @@ function walk(dir: string): string[] {
 
 // Vize compiles static event/model bindings on <component> or child components to `on*: () =>` getters without
 // `[listenerGetters]`, which Vue 3.6.0-rc.20 does not unwrap; `v-bind` emits dynamic sources instead.
-function findStaticComponentListeners(source: string): string[] {
-  const templateMatch = /^<template\b[^>]*>([\s\S]*)^<\/template>/m.exec(source);
-  if (!templateMatch?.[1]) return [];
-  const template = templateMatch[1];
+function findStaticComponentListeners(source: string, filename: string): string[] {
+  const { descriptor } = parse(source, { filename });
+  const root = descriptor.template?.ast;
+  if (!root) return [];
+
   const findings: string[] = [];
-
-  let i = 0;
-  while (i < template.length) {
-    if (template.startsWith("<!--", i)) {
-      const end = template.indexOf("-->", i + 4);
-      i = end === -1 ? template.length : end + 3;
-      continue;
-    }
-    if (template[i] !== "<" || i + 1 >= template.length) {
-      i++;
-      continue;
-    }
-    const next = template[i + 1];
-    if (next === "/" || next === "!") {
-      i++;
-      continue;
-    }
-    const tagStart = i + 1;
-    let j = tagStart;
-    while (j < template.length && /[A-Za-z0-9_-]/.test(template[j] ?? "")) j++;
-    const tagName = template.slice(tagStart, j);
-    const isComponentTag = tagName === "component" || /^[A-Z]/.test(tagName) || tagName.includes("-");
-    const attrsStart = j;
-
-    let quote: string | null = null;
-    while (j < template.length) {
-      const ch = template[j];
-      if (quote !== null) {
-        if (ch === "\\" && j + 1 < template.length) {
-          j += 2;
-          continue;
-        }
-        if (ch === quote) quote = null;
-      } else if (ch === '"' || ch === "'") {
-        quote = ch;
-      } else if (ch === ">") {
-        break;
-      }
-      j++;
-    }
-
-    if (isComponentTag) {
-      const attrs = template.slice(attrsStart, j);
-      let k = 0;
-      while (k < attrs.length) {
-        while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
-        if (k >= attrs.length || attrs[k] === "/") break;
-        const nameStart = k;
-        while (k < attrs.length && !/[\s=/>]/.test(attrs[k] ?? "")) k++;
-        const name = attrs.slice(nameStart, k);
-        while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
-        if (attrs[k] === "=") {
-          k++;
-          while (k < attrs.length && /\s/.test(attrs[k] ?? "")) k++;
-          const q = attrs[k];
-          if (q === '"' || q === "'") {
-            k++;
-            while (k < attrs.length && attrs[k] !== q) {
-              if (attrs[k] === "\\") k++;
-              k++;
-            }
-            if (k < attrs.length) k++;
-          } else {
-            while (k < attrs.length && !/\s/.test(attrs[k] ?? "")) k++;
+  const visit = (nodes: typeof root.children): void => {
+    for (const node of nodes) {
+      if (node.type !== 1) continue;
+      if (node.tagType === 1) {
+        for (const prop of node.props) {
+          if (prop.type !== 7) continue;
+          const isStaticOn = prop.name === "on" && prop.arg !== undefined;
+          const isModel = prop.name === "model";
+          const isBoundOnProp = prop.name === "bind" && prop.arg?.type === 4 && /^on[A-Z]/.test(prop.arg.content);
+          if (isStaticOn || isModel || isBoundOnProp) {
+            findings.push(`<${node.tag}> ${prop.rawName ?? prop.name}`);
           }
         }
-        if (
-          name.startsWith("@") ||
-          name.startsWith("v-on:") ||
-          name === "v-on" ||
-          name.startsWith("v-model") ||
-          /^(:|v-bind:)on[A-Z]/.test(name)
-        ) {
-          findings.push(`<${tagName}> ${name}`);
-        }
       }
+      visit(node.children);
     }
+  };
 
-    i = j + 1;
-  }
-
+  visit(root.children);
   return findings;
 }
 
@@ -137,7 +77,7 @@ for (const file of srcFiles) {
       problems.push(`${rel}: omit explicit "vapor" on <script setup> (Vize compiles client as Vapor and server as SSR)`);
     }
 
-    for (const hit of findStaticComponentListeners(content)) {
+    for (const hit of findStaticComponentListeners(content, rel)) {
       problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
     }
   }
