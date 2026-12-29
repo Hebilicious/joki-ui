@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shallowRef } from "vue";
 import {
   JokiMenu,
   JokiMenuContent,
@@ -26,10 +27,15 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{ select: [name: string] }>();
+const archiveAborted = shallowRef(false);
 let resolveDeferredArchive: (() => void) | undefined;
 
 function handleAction(value: string, context: MenuActionContext): void | PromiseLike<unknown> {
   if (props.deferArchive && value === "archive") {
+    archiveAborted.value = false;
+    context.signal.addEventListener("abort", () => {
+      archiveAborted.value = true;
+    });
     return new Promise<void>((resolve) => {
       resolveDeferredArchive = resolve;
     });
@@ -55,6 +61,7 @@ function formatError(error: unknown): string {
 <template>
   <button type="button">Elsewhere</button>
   <button v-if="props.deferArchive" type="button" @click="finishArchive">Finish archive</button>
+  <output v-if="props.deferArchive" data-testid="archive-aborted">{{ archiveAborted }}</output>
   <JokiMenu v-model:open="open" @action="handleAction">
     <JokiMenuTrigger>Actions</JokiMenuTrigger>
     <JokiMenuContent aria-label="Actions">
@@ -65,7 +72,8 @@ function formatError(error: unknown): string {
         @select="emit('select', 'rename')"
       >
         Rename
-        <span data-testid="state-rename">{{ JSON.stringify({ pending, error: formatError(error) }) }}</span>
+        <span data-testid="pending-rename">{{ pending }}</span>
+        <span data-testid="error-rename">{{ formatError(error) }}</span>
       </JokiMenuItem>
       <JokiMenuItem
         v-slot="{ pending, error }"
@@ -75,7 +83,8 @@ function formatError(error: unknown): string {
         @select="emit('select', 'archive')"
       >
         Archive
-        <span data-testid="state-archive">{{ JSON.stringify({ pending, error: formatError(error) }) }}</span>
+        <span data-testid="pending-archive">{{ pending }}</span>
+        <span data-testid="error-archive">{{ formatError(error) }}</span>
       </JokiMenuItem>
       <JokiMenuItem
         v-slot="{ pending, error }"
@@ -83,7 +92,8 @@ function formatError(error: unknown): string {
         value="delete"
       >
         Delete
-        <span data-testid="state-delete">{{ JSON.stringify({ pending, error: formatError(error) }) }}</span>
+        <span data-testid="pending-delete">{{ pending }}</span>
+        <span data-testid="error-delete">{{ formatError(error) }}</span>
       </JokiMenuItem>
       <JokiMenuItem value="">Empty value</JokiMenuItem>
       <JokiMenuItem @select="emit('select', 'plain')">Plain select</JokiMenuItem>

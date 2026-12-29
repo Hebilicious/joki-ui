@@ -208,7 +208,6 @@ export const checkableMenuModel = setup({
 });
 
 export interface ActionMenuModelContext {
-  readonly itemStatus: "idle" | "pending" | "failed";
   readonly runs: number;
   readonly aborts: number;
   readonly errorText: string;
@@ -233,7 +232,6 @@ export const actionMenuModel = setup({
   id: "jokiActionMenuWidget" as const,
   initial: "closed",
   context: {
-    itemStatus: "idle",
     runs: 0,
     aborts: 0,
     errorText: "",
@@ -244,7 +242,7 @@ export const actionMenuModel = setup({
       on: {
         OPEN_CLICK: ({ context }) => ({
           target: "open",
-          context: { ...context, itemStatus: "idle", errorText: "", focus: "menu" },
+          context: { ...context, errorText: "", focus: "menu" },
         }),
       },
     },
@@ -253,48 +251,29 @@ export const actionMenuModel = setup({
       on: {
         ESCAPE: ({ context }) => ({
           target: "closed",
-          context: {
-            ...context,
-            itemStatus: "idle",
-            aborts: context.aborts + (context.itemStatus === "pending" ? 1 : 0),
-            errorText: "",
-            focus: "trigger",
-          },
+          context: { ...context, errorText: "", focus: "trigger" },
         }),
         CLICK_ELSEWHERE: ({ context }) => ({
           target: "closed",
-          context: {
-            ...context,
-            itemStatus: "idle",
-            aborts: context.aborts + (context.itemStatus === "pending" ? 1 : 0),
-            errorText: "",
-            focus: "elsewhere",
-          },
+          context: { ...context, errorText: "", focus: "elsewhere" },
         }),
       },
       states: {
         ready: {
+          initial: "idle",
           on: {
             ACTIVATE_SYNC: ({ context }) => ({
               target: "#jokiActionMenuWidget.closed",
-              context: {
-                ...context,
-                itemStatus: "idle",
-                runs: context.runs + 1,
-                errorText: "",
-                focus: "trigger",
-              },
+              context: { ...context, runs: context.runs + 1, errorText: "", focus: "trigger" },
             }),
             ACTIVATE_ASYNC: ({ context }) => ({
               target: "pending",
-              context: {
-                ...context,
-                itemStatus: "pending",
-                runs: context.runs + 1,
-                errorText: "",
-                focus: "menu",
-              },
+              context: { ...context, runs: context.runs + 1, errorText: "", focus: "menu" },
             }),
+          },
+          states: {
+            idle: {},
+            failed: {},
           },
         },
         pending: {
@@ -302,21 +281,19 @@ export const actionMenuModel = setup({
             REPRESS_PENDING: () => ({}),
             RESOLVE: ({ context }) => ({
               target: "#jokiActionMenuWidget.closed",
-              context: {
-                ...context,
-                itemStatus: "idle",
-                errorText: "",
-                focus: "trigger",
-              },
+              context: { ...context, errorText: "", focus: "trigger" },
             }),
             REJECT: ({ context }) => ({
-              target: "ready",
-              context: {
-                ...context,
-                itemStatus: "failed",
-                errorText: "boom",
-                focus: "menu",
-              },
+              target: "ready.failed",
+              context: { ...context, errorText: "boom", focus: "menu" },
+            }),
+            ESCAPE: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, aborts: context.aborts + 1, errorText: "", focus: "trigger" },
+            }),
+            CLICK_ELSEWHERE: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, aborts: context.aborts + 1, errorText: "", focus: "elsewhere" },
             }),
           },
         },

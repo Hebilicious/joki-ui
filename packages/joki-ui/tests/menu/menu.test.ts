@@ -370,7 +370,8 @@ describe("JokiMenu @action handler", () => {
     expect(archive.getAttribute("aria-disabled")).toBe("true");
     expect(archive.hasAttribute("data-disabled")).toBe(false);
     expect(archive.hasAttribute("data-error")).toBe(false);
-    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({ pending: true, error: "" });
+    expect(screen.getByTestId("pending-archive").textContent).toBe("true");
+    expect(screen.getByTestId("error-archive").textContent).toBe("");
     expect(rename.hasAttribute("data-pending")).toBe(false);
     expect(rename.hasAttribute("aria-busy")).toBe(false);
 
@@ -453,28 +454,22 @@ describe("JokiMenu @action handler", () => {
     expect(archive.hasAttribute("aria-busy")).toBe(false);
     expect(archive.hasAttribute("aria-disabled")).toBe(false);
     expect(archive.getAttribute("data-error")).toBe("");
-    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({
-      pending: false,
-      error: "Archive failed",
-    });
+    expect(screen.getByTestId("pending-archive").textContent).toBe("false");
+    expect(screen.getByTestId("error-archive").textContent).toBe("Archive failed");
     expect(signals[0]!.aborted).toBe(false);
 
     await userEvent.click(del);
     expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
     expect(del.getAttribute("data-error")).toBe("");
-    expect(JSON.parse(screen.getByTestId("state-delete").textContent!)).toEqual({
-      pending: false,
-      error: "SyncDenied",
-    });
+    expect(screen.getByTestId("pending-delete").textContent).toBe("false");
+    expect(screen.getByTestId("error-delete").textContent).toBe("SyncDenied");
 
     await userEvent.click(archive);
     expect(attempt).toBe(2);
     expect(archive.hasAttribute("data-error")).toBe(false);
     expect(archive.getAttribute("data-pending")).toBe("");
-    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({
-      pending: true,
-      error: "",
-    });
+    expect(screen.getByTestId("pending-archive").textContent).toBe("true");
+    expect(screen.getByTestId("error-archive").textContent).toBe("");
     expect(signals.at(-1)!.aborted).toBe(false);
 
     pending!.resolve();
@@ -483,10 +478,8 @@ describe("JokiMenu @action handler", () => {
     await userEvent.click(button());
     const reopenedDelete = screen.getByRole("menuitem", { name: /Delete/ });
     expect(reopenedDelete.hasAttribute("data-error")).toBe(false);
-    expect(JSON.parse(screen.getByTestId("state-delete").textContent!)).toEqual({
-      pending: false,
-      error: "",
-    });
+    expect(screen.getByTestId("pending-delete").textContent).toBe("false");
+    expect(screen.getByTestId("error-delete").textContent).toBe("");
   });
 
   test("aborts the signal on unmount while pending and ignores late settlement", async () => {
@@ -530,8 +523,8 @@ describe("JokiMenu @action handler", () => {
 
   test("aborts the signal when the menu closes while pending and suppresses late settlement across reopen", async () => {
     const open = shallowRef(false);
-    let firstPending: Deferred | null = null;
-    let firstSignal: AbortSignal | null = null;
+    const pendingRuns: Deferred[] = [];
+    const signals: AbortSignal[] = [];
 
     render(
       withProps(ActionMenu, () => ({
@@ -540,29 +533,40 @@ describe("JokiMenu @action handler", () => {
           open.value = next;
         },
         handler: (_value: string, { signal }: MenuActionContext) => {
-          firstSignal = signal;
-          firstPending = createDeferred();
-          signal.addEventListener("abort", () => {
-            firstPending?.reject(new DOMException("Aborted", "AbortError"));
-          });
-          return firstPending.promise;
+          signals.push(signal);
+          const deferred = createDeferred();
+          pendingRuns.push(deferred);
+          return deferred.promise;
         },
       })),
     );
 
     await userEvent.click(button());
     await userEvent.click(screen.getByRole("menuitem", { name: /Archive/ }));
-    expect(firstSignal!.aborted).toBe(false);
+    expect(signals[0]!.aborted).toBe(false);
 
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull());
-    expect(firstSignal!.aborted).toBe(true);
+    expect(signals[0]!.aborted).toBe(true);
 
     await userEvent.click(button());
+    pendingRuns[0]!.resolve();
+    await Promise.resolve();
+    await nextTick();
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("menuitem", { name: /Archive/ }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull());
+    expect(signals[1]!.aborted).toBe(true);
+
+    await userEvent.click(button());
+    pendingRuns[1]!.reject(new Error("late failure"));
     await Promise.resolve();
     await nextTick();
     expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /Archive/ }).hasAttribute("data-error")).toBe(false);
+    expect(screen.getByTestId("error-archive").textContent).toBe("");
   });
 
   test("aborts a pending menu action when switching menus in a JokiMenubar", async () => {
@@ -605,7 +609,8 @@ describe("JokiMenu @action handler", () => {
     await userEvent.click(archive);
     expect(archive.getAttribute("data-pending")).toBe("");
     expect(archive.getAttribute("aria-busy")).toBe("true");
-    await userEvent.click(within(container).getByRole("button", { name: "Finish archive" }));
+    within(container).getByRole("button", { name: "Finish archive" }).click();
     await waitFor(() => expect(within(container).queryByRole("menu", { name: "Actions" })).toBeNull());
+    expect(within(container).getByTestId("archive-aborted").textContent).toBe("false");
   });
 });

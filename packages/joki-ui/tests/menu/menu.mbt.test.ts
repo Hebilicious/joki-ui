@@ -494,13 +494,7 @@ function createActionMenuSut() {
                 : archive.hasAttribute("data-error")
                   ? "failed"
                   : "idle";
-          const slot =
-            menu !== null
-              ? (JSON.parse(screen.getByTestId("state-archive").textContent!) as {
-                  readonly pending: boolean;
-                  readonly error: string;
-                })
-              : null;
+          const errorText = menu !== null ? (screen.getByTestId("error-archive").textContent ?? "") : "";
           return {
             open: menu !== null,
             modelOpen: open.value,
@@ -509,7 +503,7 @@ function createActionMenuSut() {
             ariaDisabled: archive?.getAttribute("aria-disabled") ?? null,
             runs,
             aborts,
-            errorText: slot?.error ?? "",
+            errorText,
             focus,
           };
         },
@@ -521,11 +515,16 @@ function createActionMenuSut() {
     },
     projectModel: (snapshot): ActionMenuObservation => {
       const isOpen = snapshot.matches("open");
-      const isPending = isOpen && snapshot.context.itemStatus === "pending";
+      const isPending = snapshot.matches({ open: "pending" });
+      const itemStatus = isPending
+        ? "pending"
+        : snapshot.matches({ open: { ready: "failed" } })
+          ? "failed"
+          : "idle";
       return {
         open: isOpen,
         modelOpen: isOpen,
-        itemStatus: isOpen ? snapshot.context.itemStatus : "idle",
+        itemStatus,
         ariaBusy: isPending ? "true" : null,
         ariaDisabled: isPending ? "true" : null,
         runs: snapshot.context.runs,
@@ -560,6 +559,12 @@ describe("JokiMenu async @action model-based tests", () => {
           "outside click while pending aborts signal": [
             ({ event }) => event.type === "OPEN_CLICK",
             ({ event }) => event.type === "ACTIVATE_ASYNC",
+            ({ event }) => event.type === "CLICK_ELSEWHERE",
+          ],
+          "Escape and outside click while idle close without aborting": [
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ESCAPE",
+            ({ event }) => event.type === "OPEN_CLICK",
             ({ event }) => event.type === "CLICK_ELSEWHERE",
           ],
         },

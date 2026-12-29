@@ -1,4 +1,4 @@
-import { createCallbackLogic, setup, types } from "xstate";
+import { createAsyncLogic, setup, types } from "xstate";
 
 export interface MenuActionContext {
   readonly signal: AbortSignal;
@@ -31,11 +31,6 @@ interface MenuActionMachineContext {
   readonly error: unknown;
 }
 
-interface AwaitActionInput {
-  readonly promise: PromiseLike<unknown>;
-  readonly controller: AbortController;
-}
-
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return (
     value !== null &&
@@ -45,26 +40,27 @@ function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   );
 }
 
-const awaitActionActor = createCallbackLogic<{ type: never }, AwaitActionInput>(
-  ({ input, sendBack }) => {
-    let settled = false;
-    let active = true;
-    void Promise.resolve(input.promise).then(
+const awaitActionActor = createAsyncLogic({
+  schemas: {
+    input: types<PendingRun>(),
+    output: types<void>(),
+  },
+  run: ({ input, signal }) => {
+    const onAbort = (): void => {
+      input.controller.abort();
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    return Promise.resolve(input.promise).then(
       () => {
-        settled = true;
-        if (active) sendBack({ type: "SETTLED" });
+        signal.removeEventListener("abort", onAbort);
       },
       (error: unknown) => {
-        settled = true;
-        if (active) sendBack({ type: "FAILED", error });
+        signal.removeEventListener("abort", onAbort);
+        throw error;
       },
     );
-    return () => {
-      active = false;
-      if (!settled) input.controller.abort();
-    };
   },
-);
+});
 
 export const menuActionMachine = setup({
   schemas: {
@@ -77,8 +73,6 @@ export const menuActionMachine = setup({
         readonly closeOnSelect: boolean;
         readonly onSelect?: () => void;
       }>(),
-      SETTLED: types<{}>(),
-      FAILED: types<{ readonly error: unknown }>(),
       CANCEL: types<{}>(),
     },
   },
@@ -158,14 +152,13 @@ export const menuActionMachine = setup({
     pending: {
       invoke: {
         src: "awaitAction",
-        input: ({ context }) => ({
-          promise: context.activeRun?.promise ?? Promise.resolve(),
-          controller: context.activeRun?.controller ?? new AbortController(),
-        }),
-      },
-      on: {
-        ACTIVATE: () => ({}),
-        SETTLED: (args, enq) => {
+        input: ({ context }) => {
+          if (context.activeRun === null) {
+            throw new Error("menuActionMachine entered pending without an active run");
+          }
+          return context.activeRun;
+        },
+        onDone: (args, enq) => {
           if (args.context.activeRun?.closeOnSelect) {
             enq(args.actions.complete, args);
           }
@@ -174,10 +167,13 @@ export const menuActionMachine = setup({
             context: { ...args.context, activeRun: null, error: undefined },
           };
         },
-        FAILED: ({ context, event }) => ({
+        onError: ({ context, event }) => ({
           target: "ready.failed",
           context: { ...context, activeRun: null, error: event.error },
         }),
+      },
+      on: {
+        ACTIVATE: () => ({}),
         CANCEL: ({ context }) => ({
           target: "ready.idle",
           context: { ...context, activeRun: null, error: undefined },
