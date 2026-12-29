@@ -516,7 +516,7 @@ describe("JokiMenu @action handler", () => {
     expect(abortEvents).toBe(1);
 
     pending!.resolve();
-    await Promise.resolve();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     await nextTick();
     expect(open.value).toBe(true);
   });
@@ -551,7 +551,7 @@ describe("JokiMenu @action handler", () => {
 
     await userEvent.click(button());
     pendingRuns[0]!.resolve();
-    await Promise.resolve();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     await nextTick();
     expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
 
@@ -562,7 +562,7 @@ describe("JokiMenu @action handler", () => {
 
     await userEvent.click(button());
     pendingRuns[1]!.reject(new Error("late failure"));
-    await Promise.resolve();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     await nextTick();
     expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: /Archive/ }).hasAttribute("data-error")).toBe(false);
