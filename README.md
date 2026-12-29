@@ -123,6 +123,7 @@ The [package README](packages/joki-ui/README.md) has the full reference:
 
 | Section | Contents |
 | --- | --- |
+| [Nuxt](packages/joki-ui/README.md#nuxt) | `joki-ui/nuxt`: auto-imports every `Joki*` component and enables Nuxt's Vue Vapor interop with no injected styles |
 | [Components](packages/joki-ui/README.md#components) | The props, events and keyboard of each component |
 | [Before hydration](packages/joki-ui/README.md#before-hydration-joki-uiearly) | `joki-ui/early`: a small inline script that opens dialogs and selects tabs before the app loads |
 | [Placement](packages/joki-ui/README.md#placement) | Where a popup opens, with a script or with CSS anchor positioning |

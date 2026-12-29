@@ -50,6 +50,7 @@ packages {
     "packages/joki-ui/size/**"
     "packages/joki-ui/consumer/**"
     "packages/joki-ui/build/check-conventions.ts"
+    "packages/joki-ui/build/check-nuxt.ts"
     "packages/joki-ui/build/check-package.ts"
     "packages/joki-ui/build/publish.ts"
     "packages/joki-ui/moon.yml"

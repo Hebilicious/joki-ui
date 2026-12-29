@@ -20,7 +20,7 @@ const FORBIDDEN_DATA_ATTRS = new Set([
   "data-selected",
 ]);
 
-const NON_FAMILY_DIRS = new Set(["shared", "early"]);
+const NON_FAMILY_DIRS = new Set(["shared", "early", "nuxt"]);
 
 function walk(dir: string): string[] {
   const results: string[] = [];
@@ -137,6 +137,23 @@ for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
     : [];
   if (testFiles.length === 0) {
     problems.push(`tests/${entry.name}/: missing browser test file (*.test.ts) for component family "${entry.name}"`);
+  }
+}
+
+const nuxtComponentsPath = join(srcDir, "nuxt/components.ts");
+const nuxtComponentsContent = readFileSync(nuxtComponentsPath, "utf8");
+const nuxtComponents = new Set<string>();
+for (const match of nuxtComponentsContent.matchAll(/"(Joki[A-Za-z0-9]+)"/g)) {
+  if (match[1]) nuxtComponents.add(match[1]);
+}
+for (const name of exportedComponents) {
+  if (!nuxtComponents.has(name)) {
+    problems.push(`src/nuxt/components.ts: missing auto-import registration for ${name}`);
+  }
+}
+for (const name of nuxtComponents) {
+  if (!exportedComponents.has(name)) {
+    problems.push(`src/nuxt/components.ts: unknown component ${name} (not exported by src/index.ts)`);
   }
 }
 

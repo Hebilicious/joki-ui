@@ -35,7 +35,11 @@ try {
   const tarball = readdirSync(project).find((file) => file.endsWith(".tgz"));
   if (!tarball) throw new Error("pnpm pack wrote no tarball");
 
-  cpSync(join(packageDir, "consumer"), project, { recursive: true });
+  const nuxtConsumerDir = join(packageDir, "consumer/nuxt");
+  cpSync(join(packageDir, "consumer"), project, {
+    recursive: true,
+    filter: (source) => source !== nuxtConsumerDir,
+  });
   const dependencies = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue"].map((name) => [name, catalogVersion(name)]),
   );

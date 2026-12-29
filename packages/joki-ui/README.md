@@ -21,6 +21,26 @@ Each module ships as its own file, and the package declares no side effects, so 
 components it imports: an app that uses only `JokiPopover` carries none of the Select's or the Menu's code. CI checks
 this on the packed package.
 
+## Nuxt
+
+Add `"joki-ui/nuxt"` to `modules` in `nuxt.config.ts` (Nuxt 4+ with Vue 3.6+):
+
+```ts
+export default defineNuxtConfig({
+  modules: ["joki-ui/nuxt"],
+  // Optional: prepend a prefix to auto-imported component names (defaults to "").
+  jokiUi: {
+    prefix: "",
+  },
+});
+```
+
+- Every exported `Joki*` component is auto-imported in templates without manual imports, at priority `-1` so local
+  `components/` override them without duplicate-component warnings.
+- The module enables `vue.vapor = true` so Nuxt installs Vue's `vaporInteropPlugin` for SSR and client hydration in
+  both regular and `<script setup lang="ts" vapor>` pages.
+- The module injects no CSS or stylesheets and carries no runtime dependencies.
+
 ## Components
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
