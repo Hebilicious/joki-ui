@@ -1,10 +1,15 @@
 name: Release npm
 
-# Publishes the version a release tag names, with npm trusted publishing: npm trusts this workflow of this repository
-# (OIDC), so there is no npm token, and every version carries provenance. See .agents/skills/npm-release.
+# npm trusts this workflow of this repository (OIDC), so there is no npm token, and every version carries provenance.
 on:
   push:
     tags: ["joki-ui@*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact version in packages/joki-ui/package.json on main to publish"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,15 +22,19 @@ concurrency:
 jobs:
   publish:
     name: publish to npm
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+      - uses: titon/setup-toolchain@c4aa12fe097d6e6170213db1e7dbe63ab1e23955 # v0.6.6
         with:
           auto-install: true
+      - run: proto install proto 0.65.3
       - run: pnpm install --frozen-lockfile
       - run: moon run verify
       - name: Publish
-        run: node packages/joki-ui/build/publish.ts --version "${GITHUB_REF_NAME#joki-ui@}"
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node packages/joki-ui/build/publish.ts --version "${INPUT_VERSION:-${GITHUB_REF_NAME#joki-ui@}}"
