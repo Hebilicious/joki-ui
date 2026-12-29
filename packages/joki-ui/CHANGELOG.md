@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.13.1...joki-ui@0.14.0) (2026-12-29)
+
+### Features
+
+- add joki-ui/nuxt module for component auto-imports and Vapor SSR ([#137](https://github.com/Hebilicious/joki-ui/pull/137), [`36afee6`](https://github.com/Hebilicious/joki-ui/commit/36afee610f0910d841c3ae4db908cdf8ac64cd31))
+- add async @action handler and pending/error item state ([#135](https://github.com/Hebilicious/joki-ui/pull/135), [`8a9a696`](https://github.com/Hebilicious/joki-ui/commit/8a9a6962eda7ac907ec953ac3073e7c697cdd8d1))
+
 ## [0.13.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.13.0...joki-ui@0.13.1) (2026-12-28)
 
 ### Fixes
