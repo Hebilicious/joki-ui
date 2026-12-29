@@ -33,7 +33,7 @@ jobs:
 
       # 1. The toolchain, keyed on the versions that decide it. On a hit nothing is downloaded, and `proto install`
       # does not run: it looks up every pinned version over the network, which took 6 s with every tool installed.
-      # Moon downloads its toolchain plugins (5 s) into ~/.moon/plugins on its first run, and proto 0.63.1 into
+      # Moon downloads its toolchain plugins (5 s) into ~/.moon/plugins on its first run, and proto 0.65.3 into
       # ~/.proto. Each Moon run then compiles those WASM plugins into ~/.cache/wasmtime: 8 s in CI, 17 s locally from
       # an empty folder, and 0.3 s once it is full. wasmtime keys that code on the CPU's instruction set, and GitHub's
       # runners have several CPU models (AMD EPYC 7763 and 9V74, Intel Xeon 6975P): code compiled on one is compiled
@@ -60,7 +60,7 @@ jobs:
       - &toolchain-install
         name: Install the toolchain
         if: steps.toolchain.outputs.cache-matched-key == ''
-        uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+        uses: titon/setup-toolchain@c4aa12fe097d6e6170213db1e7dbe63ab1e23955 # v0.6.6
         with:
           auto-install: true
           # The cache above holds more than this action caches: ~/.proto/bin, ~/.proto/shims, ~/.moon/plugins and

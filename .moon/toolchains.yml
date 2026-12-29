@@ -14,4 +14,4 @@ system:
   plugin: "registry://ghcr.io/titon/system_toolchain:1.0.4"
 
 proto:
-  version: "0.63.1"
+  version: "0.65.3"
