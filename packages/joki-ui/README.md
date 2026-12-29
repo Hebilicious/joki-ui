@@ -23,7 +23,7 @@ this on the packed package.
 
 ## Nuxt
 
-Add `"joki-ui/nuxt"` to `modules` in `nuxt.config.ts` (Nuxt 4+ with Vue 3.6+):
+Add `"joki-ui/nuxt"` to `modules` in `nuxt.config.ts` (Nuxt 4.6+ with Vue 3.6+):
 
 ```ts
 export default defineNuxtConfig({

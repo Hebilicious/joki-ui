@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
+import { onMounted, shallowRef } from "vue";
 import {
   fromText,
   type JokiAutocompleteItemData,
@@ -8,6 +8,11 @@ import {
   type JokiTreeItemData,
   type TriggerDefinition,
 } from "joki-ui";
+
+const hydrated = shallowRef(false);
+onMounted(() => {
+  hydrated.value = true;
+});
 
 const autocompleteItems: readonly JokiAutocompleteItemData[] = [
   { value: "apple", label: "Apple" },
@@ -62,7 +67,7 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
 </script>
 
 <template>
-  <main>
+  <main :data-hydrated="hydrated ? 'true' : undefined">
     <h1>joki-ui Nuxt showcase</h1>
 
     <JokiAccordion>
@@ -106,7 +111,21 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
 
     <JokiButton>Action button</JokiButton>
 
-    <JokiCalendar v-model="calendarValue" default-month="2026-10" today="2026-10-16" locale="en-US" />
+    <JokiCalendar v-model="calendarValue" default-month="2026-10" today="2026-10-16" locale="en-US">
+      <JokiCalendarPrevious />
+      <JokiCalendarHeading />
+      <JokiCalendarMonthSelect />
+      <JokiCalendarYearSelect />
+      <JokiCalendarNext />
+      <JokiCalendarGrid>
+        <JokiCalendarWeekdays v-slot="{ index }">
+          <JokiCalendarWeekday :index="index" />
+        </JokiCalendarWeekdays>
+        <JokiCalendarWeeks v-slot="{ cell }">
+          <JokiCalendarDay :value="cell.date" />
+        </JokiCalendarWeeks>
+      </JokiCalendarGrid>
+    </JokiCalendar>
 
     <JokiCarousel aria-label="Slides">
       <JokiCarouselPlayToggle aria-label="Play slides">Play</JokiCarouselPlayToggle>
@@ -186,7 +205,11 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
       <JokiCommandStatus />
     </JokiCommand>
 
-    <JokiDateInput v-model="dateInputValue" locale="en-US" aria-label="Event date" />
+    <JokiDateInput v-model="dateInputValue" locale="en-US" aria-label="Event date">
+      <template #default="{ segments }">
+        <JokiDateInputSegment v-for="segment in segments" :key="segment.key" :segment="segment" />
+      </template>
+    </JokiDateInput>
 
     <JokiDatePicker v-model="datePickerValue" today="2026-10-16" locale="en-US">
       <JokiDatePickerInput aria-label="Due date" />
@@ -233,7 +256,12 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
     <JokiFileInput>
       <JokiFileInputDropzone>Drop files</JokiFileInputDropzone>
       <JokiFileInputTrigger>Browse</JokiFileInputTrigger>
-      <JokiFileInputList />
+      <JokiFileInputList v-slot="{ value: files }">
+        <JokiFileInputItem v-for="file in files" :key="file.name" :file="file">
+          {{ file.name }}
+          <JokiFileInputItemRemove>Remove</JokiFileInputItemRemove>
+        </JokiFileInputItem>
+      </JokiFileInputList>
     </JokiFileInput>
 
     <JokiHoverCard>
@@ -428,7 +456,11 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
 
     <JokiTextarea v-model="textareaValue" aria-label="Notes" />
 
-    <JokiTimeInput v-model="timeInputValue" locale="en-US" aria-label="Meeting time" />
+    <JokiTimeInput v-model="timeInputValue" locale="en-US" aria-label="Meeting time">
+      <template #default="{ segments }">
+        <JokiTimeInputSegment v-for="segment in segments" :key="segment.key" :segment="segment" />
+      </template>
+    </JokiTimeInput>
 
     <JokiTimeline aria-label="Activity">
       <JokiTimelineItem>
@@ -440,7 +472,16 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
       </JokiTimelineItem>
     </JokiTimeline>
 
-    <JokiToastRegion aria-label="Notifications" />
+    <JokiToastRegion aria-label="Notifications">
+      <template #default="{ toast: item }">
+        <JokiToast>
+          <JokiToastTitle v-if="item.title !== undefined" />
+          <JokiToastDescription v-if="item.description !== undefined" />
+          <JokiToastAction v-if="item.action !== undefined" />
+          <JokiToastClose>Dismiss</JokiToastClose>
+        </JokiToast>
+      </template>
+    </JokiToastRegion>
 
     <JokiToggle v-model:pressed="togglePressed">Bold</JokiToggle>
     <JokiToggleGroup v-model="toggleGroupValue" aria-label="Align">

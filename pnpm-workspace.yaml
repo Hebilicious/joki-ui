@@ -53,5 +53,3 @@ catalog:
   vize: "0.832.0"
   vue: "3.6.0-rc.17"
   xstate: "6.0.0-beta.13"
-allowBuilds:
-  esbuild: set this to true or false

@@ -5,9 +5,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { JOKI_COMPONENTS } from "../src/nuxt/components.ts";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
+
+const showcasePage = readFileSync(join(packageDir, "consumer/nuxt/pages/index.vue"), "utf8");
+const missingFromShowcase = JOKI_COMPONENTS.filter((name) => !showcasePage.includes(`<${name}`));
+if (missingFromShowcase.length > 0) {
+  throw new Error(
+    `consumer/nuxt/pages/index.vue is missing exported component(s): ${missingFromShowcase.join(", ")}`,
+  );
+}
 
 function catalogVersion(name: string): string {
   const yaml = readFileSync(join(workspace, "pnpm-workspace.yaml"), "utf8");
@@ -170,10 +179,10 @@ try {
     }
 
     const browser = await chromium.launch({ headless: true });
+    const warnings: string[] = [];
+    const errors: string[] = [];
     try {
       const page = await browser.newPage();
-      const warnings: string[] = [];
-      const errors: string[] = [];
       page.on("console", (message) => {
         if (message.type() === "warning") warnings.push(message.text());
         if (message.type() === "error") errors.push(message.text());
@@ -181,6 +190,7 @@ try {
       page.on("pageerror", (error) => errors.push(String(error)));
 
       await page.goto(`${baseUrl}/`, { waitUntil: "load" });
+      await page.locator('main[data-hydrated="true"]').waitFor({ timeout: 10_000 });
       await page.locator('[data-testid="popover-trigger"]').click();
       await page.locator('[data-testid="popover-content"][data-state="open"]').waitFor({ timeout: 10_000 });
       if ((await page.getAttribute('[data-testid="popover-trigger"]', "aria-expanded")) !== "true") {
@@ -210,6 +220,7 @@ try {
       if (styleCount > 0) throw new Error(`Expected 0 style elements in Chromium, found ${styleCount}`);
 
       await page.goto(`${baseUrl}/vapor`, { waitUntil: "load" });
+      await page.locator('main[data-hydrated="true"]').waitFor({ timeout: 10_000 });
       await page.locator('[data-testid="vapor-popover-trigger"]').click();
       await page.locator('[data-testid="vapor-popover-content"][data-state="open"]').waitFor({ timeout: 10_000 });
       await page.locator('[data-testid="vapor-switch"]').click();
@@ -227,6 +238,10 @@ try {
       if (warnings.length > 0) {
         throw new Error(`Unexpected console warnings during Nuxt hydration:\n${warnings.join("\n")}`);
       }
+    } catch (error) {
+      if (warnings.length > 0) console.error("Browser console warnings:\n", warnings.join("\n"));
+      if (errors.length > 0) console.error("Browser console/page errors:\n", errors.join("\n"));
+      throw error;
     } finally {
       await browser.close();
     }
@@ -253,8 +268,8 @@ try {
   }
 
   console.log(
-    `Nuxt ${nuxtVersion} + Vue ${vueVersion} consumer built, server-rendered all widget families without styles, ` +
-      `hydrated both VDOM and Vapor pages in Chromium with 0 warnings/errors, and verified custom prefix (${tarball}).`,
+    `Nuxt ${nuxtVersion} + Vue ${vueVersion} consumer built, server-rendered all ${JOKI_COMPONENTS.length} exported parts without styles, ` +
+      `hydrated VDOM and Vapor routes in Chromium with 0 warnings/errors, and verified custom prefix (${tarball}).`,
   );
 } finally {
   rmSync(project, { recursive: true, force: true });

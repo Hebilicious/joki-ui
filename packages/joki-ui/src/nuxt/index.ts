@@ -21,7 +21,7 @@ const MODULE_META: ModuleMeta = {
   name: "joki-ui",
   configKey: "jokiUi",
   compatibility: {
-    nuxt: "^4.0.0 || ^5.0.0-0",
+    nuxt: "^4.6.0 || ^5.0.0-0",
   },
 };
 

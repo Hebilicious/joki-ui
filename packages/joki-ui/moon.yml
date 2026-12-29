@@ -72,4 +72,4 @@ tasks:
     command: "node"
     args: ["build/check-nuxt.ts"]
     deps: ["build", "vapor-testing:browser"]
-    inputs: ["consumer/nuxt/**/*", "build/check-nuxt.ts"]
+    inputs: ["consumer/nuxt/**/*", "build/check-nuxt.ts", "src/nuxt/components.ts", "README.md", "LICENSE"]
