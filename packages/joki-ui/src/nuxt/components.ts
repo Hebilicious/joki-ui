@@ -265,5 +265,3 @@ export const JOKI_COMPONENTS = [
   "JokiTriggerMenuList",
   "JokiTriggerMenuStatus",
 ] as const;
-
-export type JokiComponentName = (typeof JOKI_COMPONENTS)[number];

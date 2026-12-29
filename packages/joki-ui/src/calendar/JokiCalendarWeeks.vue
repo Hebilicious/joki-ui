@@ -33,7 +33,7 @@ const grid = useFamily(CALENDAR_GRID, "JokiCalendarWeeks", "JokiCalendarGrid");
       <CalendarCell
         v-for="(cell, cellIndex) in week"
         :key="`${grid.state.value.month}-${weekIndex}-${cellIndex}-${cell.date}`"
-        :cell="cell"
+        :hidden="cell.hidden"
       >
         <slot :cell="cell">
           <JokiCalendarDay :value="cell.date" />

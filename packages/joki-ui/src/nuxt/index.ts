@@ -1,7 +1,5 @@
 import type { Component, ModuleMeta, Nuxt, NuxtModule } from "@nuxt/schema";
-import { JOKI_COMPONENTS, type JokiComponentName } from "./components.js";
-
-export { JOKI_COMPONENTS, type JokiComponentName };
+import { JOKI_COMPONENTS } from "./components.js";
 
 export interface ModuleOptions {
   /** Prepended to every auto-imported component name. Empty by default because exports already start with `Joki`. */
@@ -27,26 +25,6 @@ const MODULE_META: ModuleMeta = {
 
 const COMPONENT_PRIORITY = -1;
 
-function splitWords(value: string): string[] {
-  return value
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
-    .split(/[^A-Za-z0-9]+/)
-    .filter((part) => part.length > 0);
-}
-
-function toPascalCase(value: string): string {
-  return splitWords(value)
-    .map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`)
-    .join("");
-}
-
-function toKebabCase(value: string): string {
-  return splitWords(value)
-    .map((part) => part.toLowerCase())
-    .join("-");
-}
-
 function resolveModuleOptions(inlineOptions?: Partial<ModuleOptions>, nuxt?: Nuxt): Required<ModuleOptions> {
   const configOptions = nuxt?.options.jokiUi;
   return {
@@ -54,10 +32,14 @@ function resolveModuleOptions(inlineOptions?: Partial<ModuleOptions>, nuxt?: Nux
   };
 }
 
-function toComponentRegistration(exportName: JokiComponentName, prefix: string): Component {
-  const fullName = `${prefix}${exportName}`;
-  const pascalName = toPascalCase(fullName);
-  const kebabName = toKebabCase(fullName);
+function toComponentRegistration(exportName: string, prefix: string): Component {
+  const words = `${prefix}${exportName}`
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+    .split(/[^A-Za-z0-9]+/)
+    .filter((part) => part.length > 0);
+  const pascalName = words.map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`).join("");
+  const kebabName = words.map((part) => part.toLowerCase()).join("-");
   return {
     export: exportName,
     filePath: "joki-ui",

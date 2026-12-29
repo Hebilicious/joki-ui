@@ -2,18 +2,11 @@ import type { Component, Nuxt } from "@nuxt/schema";
 import { describe, expect, it } from "vitest";
 import jokiUiModule, { type ModuleOptions } from "../../src/nuxt/index.ts";
 
-interface StubNuxt {
-  readonly nuxt: Nuxt;
-  readonly components: Component[];
-  readonly extendComponents: () => void;
-}
-
-function createStubNuxt(options: { jokiUi?: ModuleOptions; initialComponents?: Component[] } = {}): StubNuxt {
+function createStubNuxt(options: { jokiUi?: ModuleOptions; initialComponents?: Component[] } = {}) {
   const components: Component[] = [...(options.initialComponents ?? [])];
   const listeners: Array<(list: Component[]) => void> = [];
   const stub = {
     options: {
-      css: [] as string[],
       vue: { vapor: false },
       _requiredModules: {} as Record<string, boolean>,
       ...(options.jokiUi !== undefined ? { jokiUi: options.jokiUi } : {}),
