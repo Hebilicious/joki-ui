@@ -36,10 +36,4 @@ jobs:
       - name: Publish
         env:
           INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            version="${INPUT_VERSION}"
-          else
-            version="${GITHUB_REF_NAME#joki-ui@}"
-          fi
-          node packages/joki-ui/build/publish.ts --version "$version"
+        run: node packages/joki-ui/build/publish.ts --version "${INPUT_VERSION:-${GITHUB_REF_NAME#joki-ui@}}"
