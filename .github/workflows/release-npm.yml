@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version in packages/joki-ui/package.json to publish (optional; defaults to package.json)"
-        required: false
+        description: "Exact version in packages/joki-ui/package.json on main to publish"
+        required: true
         type: string
 
 permissions:
@@ -22,6 +22,7 @@ concurrency:
 jobs:
   publish:
     name: publish to npm
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +38,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            version="${INPUT_VERSION:-$(node -p 'require("./packages/joki-ui/package.json").version')}"
+            version="${INPUT_VERSION}"
           else
             version="${GITHUB_REF_NAME#joki-ui@}"
           fi

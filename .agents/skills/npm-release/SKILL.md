@@ -55,7 +55,7 @@ Check it: `npm trust list joki-ui` (needs 2FA), or `https://www.npmjs.com/packag
 
 1. `gh run view <run id> --log-failed`.
 2. `ENEEDAUTH`, or `404` on the publish: the package is not on npm, or its trusted publisher is missing or expired. Add it again with the `npm trust github` command above.
-3. `gh run rerun <run id> --failed`: it skips a version that is on npm already. If the failure required a workflow or config fix on `main`, trigger a fresh publish for `main`'s current version with `gh workflow run release-npm.yml --ref main`.
+3. `gh run rerun <run id> --failed`: it skips a version that is on npm already. If the failure required a workflow or config fix on `main`, trigger a fresh publish for the missing version with `gh workflow run release-npm.yml --ref main -f version=<version>`.
 4. Never publish the missing version from a computer.
 
 ## npm login from an agent's shell
