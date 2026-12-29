@@ -311,6 +311,11 @@ export { default as JokiMenuItem } from "./menu/JokiMenuItem.vue";
 export { default as JokiMenuRadioGroup } from "./menu/JokiMenuRadioGroup.vue";
 export { default as JokiMenuRadioItem } from "./menu/JokiMenuRadioItem.vue";
 export { default as JokiMenuTrigger } from "./menu/JokiMenuTrigger.vue";
+export type {
+  MenuActionContext,
+  MenuActionHandler,
+  MenuItemState,
+} from "./menu/menu-action-machine.js";
 export { default as JokiMenubar } from "./menubar/JokiMenubar.vue";
 export type { MenubarOrientation } from "./menubar/menubar-context.js";
 export { default as JokiMeter } from "./meter/JokiMeter.vue";

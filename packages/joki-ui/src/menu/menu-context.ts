@@ -1,4 +1,5 @@
 import type { ComputedRef, InjectionKey, Ref, ShallowRef } from "vue";
+import type { MenuActionHandler } from "./menu-action-machine.js";
 import type { JokiMenuItemOptions, useJokiMenu } from "./use-joki-menu.js";
 import type { PartElements } from "../shared/context.js";
 
@@ -7,6 +8,7 @@ type Menu = ReturnType<typeof useJokiMenu>;
 export interface MenuFamily {
   readonly elements: PartElements;
   readonly open: Ref<boolean>;
+  readonly action: () => MenuActionHandler | undefined;
   readonly hasTrigger: () => boolean;
   readonly registerTrigger: () => void;
   readonly trigger: Menu["trigger"] & { readonly id: string };

@@ -1,12 +1,16 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, within, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
+import { nextTick, shallowRef } from "vue";
 
+import type { MenuActionContext } from "../../src/index.ts";
 import JokiMenuCheckboxItem from "../../src/menu/JokiMenuCheckboxItem.vue";
 import JokiMenuRadioGroup from "../../src/menu/JokiMenuRadioGroup.vue";
 import JokiMenuRadioItem from "../../src/menu/JokiMenuRadioItem.vue";
 import JokiMenuTrigger from "../../src/menu/JokiMenuTrigger.vue";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import ActionMenu from "./fixtures/ActionMenu.vue";
+import ActionMenubar from "./fixtures/ActionMenubar.vue";
 import ActionsMenu from "./fixtures/ActionsMenu.vue";
 import CheckableMenu from "./fixtures/CheckableMenu.vue";
 
@@ -282,5 +286,326 @@ describe("JokiMenu checkbox and radio on the server", () => {
     await userEvent.click(hydratedName);
     expect(hydratedName.getAttribute("aria-checked")).toBe("true");
     expect(within(container).getByRole("menuitemradio", { name: "Date" }).getAttribute("aria-checked")).toBe("false");
+  });
+});
+
+interface Deferred {
+  readonly promise: Promise<void>;
+  readonly resolve: () => void;
+  readonly reject: (reason?: unknown) => void;
+}
+
+function createDeferred(): Deferred {
+  let resolve!: () => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("JokiMenu @action handler", () => {
+  test("passes the chosen item value and an active AbortSignal to @action while preserving @select", async () => {
+    const calls: Array<{ readonly value: string; readonly abortedAtStart: boolean; readonly signal: AbortSignal }> = [];
+    const view = render(ActionMenu, {
+      props: {
+        handler: (value: string, { signal }: MenuActionContext) => {
+          calls.push({ value, abortedAtStart: signal.aborted, signal });
+        },
+      },
+    });
+
+    await userEvent.click(button());
+    await userEvent.click(screen.getByRole("menuitem", { name: /Rename/ }));
+    expect(calls.map((c) => [c.value, c.abortedAtStart, c.signal.aborted])).toEqual([["rename", false, false]]);
+    expect(view.emitted("select")).toEqual([["rename"]]);
+    expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull();
+
+    await userEvent.click(button());
+    await userEvent.click(screen.getByRole("menuitem", { name: "Empty value" }));
+    expect(calls.map((c) => c.value)).toEqual(["rename", ""]);
+    expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull();
+
+    await userEvent.click(button());
+    await userEvent.click(screen.getByRole("menuitem", { name: "Plain select" }));
+    expect(calls.map((c) => c.value)).toEqual(["rename", ""]);
+    expect(view.emitted("select")).toEqual([["rename"], ["plain"]]);
+    expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull();
+  });
+
+  test("keeps an item pending while a returned Promise runs, ignores repeated presses, and closes on resolve without aborting", async () => {
+    let pending: Deferred | null = null;
+    const signals: AbortSignal[] = [];
+    const calls: string[] = [];
+
+    const view = render(ActionMenu, {
+      props: {
+        handler: (value: string, { signal }: MenuActionContext) => {
+          calls.push(value);
+          signals.push(signal);
+          pending = createDeferred();
+          return pending.promise;
+        },
+      },
+    });
+
+    await userEvent.click(button());
+    const archive = screen.getByRole("menuitem", { name: /Archive/ });
+    const rename = screen.getByRole("menuitem", { name: /Rename/ });
+
+    expect(archive.hasAttribute("data-pending")).toBe(false);
+    expect(archive.hasAttribute("aria-busy")).toBe(false);
+    expect(archive.hasAttribute("aria-disabled")).toBe(false);
+
+    archive.click();
+    archive.click();
+    await nextTick();
+
+    expect(calls).toEqual(["archive"]);
+    expect(view.emitted("select")).toEqual([["archive"]]);
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+    expect(archive.getAttribute("data-pending")).toBe("");
+    expect(archive.getAttribute("aria-busy")).toBe("true");
+    expect(archive.getAttribute("aria-disabled")).toBe("true");
+    expect(archive.hasAttribute("data-disabled")).toBe(false);
+    expect(archive.hasAttribute("data-error")).toBe(false);
+    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({ pending: true, error: "" });
+    expect(rename.hasAttribute("data-pending")).toBe(false);
+    expect(rename.hasAttribute("aria-busy")).toBe(false);
+
+    archive.focus();
+    await userEvent.click(archive, { force: true });
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    expect(calls).toEqual(["archive"]);
+    expect(view.emitted("select")).toEqual([["archive"]]);
+    expect(signals[0]!.aborted).toBe(false);
+
+    pending!.resolve();
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull());
+    expect(signals[0]!.aborted).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(button()));
+  });
+
+  test("honors closeOnSelect=false after an async action resolves and works on non-button items", async () => {
+    let pending: Deferred | null = null;
+    render(ActionMenu, {
+      props: {
+        itemAs: "div",
+        stayOpenOnArchive: true,
+        handler: () => {
+          pending = createDeferred();
+          return pending.promise;
+        },
+      },
+    });
+
+    await userEvent.click(button());
+    const archive = screen.getByRole("menuitem", { name: /Archive/ });
+    expect(archive.tagName).toBe("DIV");
+    archive.focus();
+    await userEvent.keyboard(" ");
+
+    expect(archive.getAttribute("data-pending")).toBe("");
+    expect(archive.getAttribute("aria-busy")).toBe("true");
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+
+    pending!.resolve();
+    await waitFor(() => expect(archive.hasAttribute("data-pending")).toBe(false));
+    expect(archive.hasAttribute("aria-busy")).toBe(false);
+    expect(archive.hasAttribute("aria-disabled")).toBe(false);
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+  });
+
+  test("leaves the menu open with error state on rejection or sync throw, and clears error on retry or close", async () => {
+    let attempt = 0;
+    let pending: Deferred | null = null;
+    const signals: AbortSignal[] = [];
+
+    render(ActionMenu, {
+      props: {
+        handler: (value: string, { signal }: MenuActionContext) => {
+          signals.push(signal);
+          if (value === "delete") {
+            throw { tag: "SyncDenied" };
+          }
+          attempt += 1;
+          pending = createDeferred();
+          return pending.promise;
+        },
+      },
+    });
+
+    await userEvent.click(button());
+    const archive = screen.getByRole("menuitem", { name: /Archive/ });
+    const del = screen.getByRole("menuitem", { name: /Delete/ });
+
+    await userEvent.click(archive);
+    expect(archive.getAttribute("data-pending")).toBe("");
+
+    pending!.reject(new Error("Archive failed"));
+    await waitFor(() => expect(archive.hasAttribute("data-pending")).toBe(false));
+
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+    expect(archive.hasAttribute("aria-busy")).toBe(false);
+    expect(archive.hasAttribute("aria-disabled")).toBe(false);
+    expect(archive.getAttribute("data-error")).toBe("");
+    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({
+      pending: false,
+      error: "Archive failed",
+    });
+    expect(signals[0]!.aborted).toBe(false);
+
+    await userEvent.click(del);
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+    expect(del.getAttribute("data-error")).toBe("");
+    expect(JSON.parse(screen.getByTestId("state-delete").textContent!)).toEqual({
+      pending: false,
+      error: "SyncDenied",
+    });
+
+    await userEvent.click(archive);
+    expect(attempt).toBe(2);
+    expect(archive.hasAttribute("data-error")).toBe(false);
+    expect(archive.getAttribute("data-pending")).toBe("");
+    expect(JSON.parse(screen.getByTestId("state-archive").textContent!)).toEqual({
+      pending: true,
+      error: "",
+    });
+    expect(signals.at(-1)!.aborted).toBe(false);
+
+    pending!.resolve();
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull());
+
+    await userEvent.click(button());
+    const reopenedDelete = screen.getByRole("menuitem", { name: /Delete/ });
+    expect(reopenedDelete.hasAttribute("data-error")).toBe(false);
+    expect(JSON.parse(screen.getByTestId("state-delete").textContent!)).toEqual({
+      pending: false,
+      error: "",
+    });
+  });
+
+  test("aborts the signal on unmount while pending and ignores late settlement", async () => {
+    const open = shallowRef(false);
+    let pending: Deferred | null = null;
+    let capturedSignal: AbortSignal | null = null;
+    let abortEvents = 0;
+
+    const view = render(
+      withProps(ActionMenu, () => ({
+        open: open.value,
+        "onUpdate:open": (next: boolean) => {
+          open.value = next;
+        },
+        handler: (_value: string, { signal }: MenuActionContext) => {
+          capturedSignal = signal;
+          signal.addEventListener("abort", () => {
+            abortEvents += 1;
+          });
+          pending = createDeferred();
+          return pending.promise;
+        },
+      })),
+    );
+
+    await userEvent.click(button());
+    const archive = screen.getByRole("menuitem", { name: /Archive/ });
+    await userEvent.click(archive);
+    expect(archive.getAttribute("data-pending")).toBe("");
+    expect(capturedSignal!.aborted).toBe(false);
+
+    view.unmount();
+    expect(capturedSignal!.aborted).toBe(true);
+    expect(abortEvents).toBe(1);
+
+    pending!.resolve();
+    await Promise.resolve();
+    await nextTick();
+    expect(open.value).toBe(true);
+  });
+
+  test("aborts the signal when the menu closes while pending and suppresses late settlement across reopen", async () => {
+    const open = shallowRef(false);
+    let firstPending: Deferred | null = null;
+    let firstSignal: AbortSignal | null = null;
+
+    render(
+      withProps(ActionMenu, () => ({
+        open: open.value,
+        "onUpdate:open": (next: boolean) => {
+          open.value = next;
+        },
+        handler: (_value: string, { signal }: MenuActionContext) => {
+          firstSignal = signal;
+          firstPending = createDeferred();
+          signal.addEventListener("abort", () => {
+            firstPending?.reject(new DOMException("Aborted", "AbortError"));
+          });
+          return firstPending.promise;
+        },
+      })),
+    );
+
+    await userEvent.click(button());
+    await userEvent.click(screen.getByRole("menuitem", { name: /Archive/ }));
+    expect(firstSignal!.aborted).toBe(false);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu", { name: "Actions" })).toBeNull());
+    expect(firstSignal!.aborted).toBe(true);
+
+    await userEvent.click(button());
+    await Promise.resolve();
+    await nextTick();
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /Archive/ }).hasAttribute("data-error")).toBe(false);
+  });
+
+  test("aborts a pending menu action when switching menus in a JokiMenubar", async () => {
+    let fileSignal: AbortSignal | null = null;
+    render(ActionMenubar, {
+      props: {
+        handler: (_value: string, { signal }: MenuActionContext) => {
+          fileSignal = signal;
+          return new Promise<void>(() => {});
+        },
+      },
+    });
+
+    await userEvent.click(screen.getByRole("menuitem", { name: "File" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Save" }));
+    expect(screen.getByRole("menuitem", { name: "Save" }).getAttribute("data-pending")).toBe("");
+    expect(fileSignal!.aborted).toBe(false);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(screen.getByRole("menu", { name: "Edit" })).toBeTruthy());
+    expect(fileSignal!.aborted).toBe(true);
+  });
+
+  test("hydrates an ActionMenu rendered on the server without mismatch and runs async @action", async () => {
+    const props = { open: true, deferArchive: true };
+    const html = await renderToHtml("./fixtures/ActionMenu.vue", props);
+    const page = document.createElement("div");
+    page.innerHTML = html;
+
+    const ssrArchive = [...page.querySelectorAll('[role="menuitem"]')].find((el) =>
+      el.textContent?.includes("Archive"),
+    )!;
+    expect(ssrArchive.hasAttribute("data-pending")).toBe(false);
+    expect(ssrArchive.hasAttribute("data-error")).toBe(false);
+    expect(ssrArchive.hasAttribute("aria-busy")).toBe(false);
+
+    const { container } = await hydrate(ActionMenu, { html, props });
+
+    const archive = within(container).getByRole("menuitem", { name: /Archive/ });
+    await userEvent.click(archive);
+    expect(archive.getAttribute("data-pending")).toBe("");
+    expect(archive.getAttribute("aria-busy")).toBe("true");
+    await userEvent.click(within(container).getByRole("button", { name: "Finish archive" }));
+    await waitFor(() => expect(within(container).queryByRole("menu", { name: "Actions" })).toBeNull());
   });
 });
