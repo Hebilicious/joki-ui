@@ -1,10 +1,15 @@
 name: Release npm
 
-# Publishes the version a release tag names, with npm trusted publishing: npm trusts this workflow of this repository
-# (OIDC), so there is no npm token, and every version carries provenance. See .agents/skills/npm-release.
+# npm trusts this workflow of this repository (OIDC), so there is no npm token, and every version carries provenance.
 on:
   push:
     tags: ["joki-ui@*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version in packages/joki-ui/package.json to publish (optional; defaults to package.json)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -28,4 +33,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: moon run verify
       - name: Publish
-        run: node packages/joki-ui/build/publish.ts --version "${GITHUB_REF_NAME#joki-ui@}"
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION:-$(node -p 'require("./packages/joki-ui/package.json").version')}"
+          else
+            version="${GITHUB_REF_NAME#joki-ui@}"
+          fi
+          node packages/joki-ui/build/publish.ts --version "$version"
