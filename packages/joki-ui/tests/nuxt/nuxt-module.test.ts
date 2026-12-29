@@ -77,11 +77,12 @@ describe("joki-ui/nuxt module", () => {
     const stub = createStubNuxt({ initialComponents: [appComponent] });
 
     jokiUiModule({}, stub.nuxt);
-    jokiUiModule({}, stub.nuxt);
+    jokiUiModule({ prefix: "Ignored" }, stub.nuxt);
     stub.extendComponents();
 
     const buttons = stub.components.filter((component) => component.pascalName === "JokiButton");
     expect(buttons).toHaveLength(1);
     expect(buttons[0]?.filePath).toBe("/app/components/JokiButton.vue");
+    expect(stub.components.some((component) => component.pascalName === "IgnoredJokiPopover")).toBe(false);
   });
 });

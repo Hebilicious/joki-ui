@@ -11,7 +11,7 @@ const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
 
 const showcasePage = readFileSync(join(packageDir, "consumer/nuxt/pages/index.vue"), "utf8");
-const missingFromShowcase = JOKI_COMPONENTS.filter((name) => !showcasePage.includes(`<${name}`));
+const missingFromShowcase = JOKI_COMPONENTS.filter((name) => !new RegExp(`<${name}[\\s/>]`).test(showcasePage));
 if (missingFromShowcase.length > 0) {
   throw new Error(
     `consumer/nuxt/pages/index.vue is missing exported component(s): ${missingFromShowcase.join(", ")}`,
@@ -161,6 +161,8 @@ try {
       'role="radiogroup"',
       'role="toolbar"',
       'role="separator"',
+      "notes.txt",
+      "Remove",
     ]) {
       if (!indexHtml.includes(expected)) {
         throw new Error(`SSR HTML of / is missing expected markup "${expected}"`);
@@ -191,6 +193,9 @@ try {
 
       await page.goto(`${baseUrl}/`, { waitUntil: "load" });
       await page.locator('main[data-hydrated="true"]').waitFor({ timeout: 10_000 });
+      await page.getByText("All changes stored").waitFor({ timeout: 10_000 });
+      await page.getByRole("button", { name: "Undo" }).waitFor({ timeout: 10_000 });
+      await page.getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 10_000 });
       await page.locator('[data-testid="popover-trigger"]').click();
       await page.locator('[data-testid="popover-content"][data-state="open"]').waitFor({ timeout: 10_000 });
       if ((await page.getAttribute('[data-testid="popover-trigger"]', "aria-expanded")) !== "true") {
@@ -268,8 +273,9 @@ try {
   }
 
   console.log(
-    `Nuxt ${nuxtVersion} + Vue ${vueVersion} consumer built, server-rendered all ${JOKI_COMPONENTS.length} exported parts without styles, ` +
-      `hydrated VDOM and Vapor routes in Chromium with 0 warnings/errors, and verified custom prefix (${tarball}).`,
+    `Nuxt ${nuxtVersion} + Vue ${vueVersion} consumer built, rendered all ${JOKI_COMPONENTS.length} exported parts ` +
+      `(SSR plus client-mounted toast parts) without styles, hydrated VDOM and Vapor routes in Chromium with ` +
+      `0 warnings/errors, and verified custom prefix (${tarball}).`,
   );
 } finally {
   rmSync(project, { recursive: true, force: true });

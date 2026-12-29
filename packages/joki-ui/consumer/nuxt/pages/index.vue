@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, shallowRef } from "vue";
 import {
+  createToaster,
   fromText,
   type JokiAutocompleteItemData,
   type JokiCommandItemData,
@@ -64,6 +65,15 @@ const datePickerValue = shallowRef<string | null>("2026-10-16");
 const dateInputValue = shallowRef<string | null>("2026-10-16");
 const timeInputValue = shallowRef<string | null>("09:30");
 const tokenValue = fromText("Hello [@Ada](user:ada)");
+const initialFiles = [new File(["hello"], "notes.txt", { type: "text/plain" })];
+const showcaseToaster = createToaster();
+showcaseToaster({
+  id: "saved",
+  title: "Saved",
+  description: "All changes stored",
+  duration: Number.POSITIVE_INFINITY,
+  action: { label: "Undo", onAction: () => {} },
+});
 </script>
 
 <template>
@@ -253,7 +263,7 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
       </JokiField>
     </JokiFieldSet>
 
-    <JokiFileInput>
+    <JokiFileInput :default-value="initialFiles">
       <JokiFileInputDropzone>Drop files</JokiFileInputDropzone>
       <JokiFileInputTrigger>Browse</JokiFileInputTrigger>
       <JokiFileInputList v-slot="{ value: files }">
@@ -472,7 +482,7 @@ const tokenValue = fromText("Hello [@Ada](user:ada)");
       </JokiTimelineItem>
     </JokiTimeline>
 
-    <JokiToastRegion aria-label="Notifications">
+    <JokiToastRegion :toaster="showcaseToaster" aria-label="Notifications">
       <template #default="{ toast: item }">
         <JokiToast>
           <JokiToastTitle v-if="item.title !== undefined" />
