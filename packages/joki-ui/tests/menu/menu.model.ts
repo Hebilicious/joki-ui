@@ -206,3 +206,98 @@ export const checkableMenuModel = setup({
     },
   },
 });
+
+export interface ActionMenuModelContext {
+  readonly runs: number;
+  readonly aborts: number;
+  readonly errorText: string;
+  readonly focus: "initial" | "menu" | "trigger" | "elsewhere";
+}
+
+export const actionMenuModel = setup({
+  schemas: {
+    context: types<ActionMenuModelContext>(),
+    events: {
+      OPEN_CLICK: types<{}>(),
+      ACTIVATE_SYNC: types<{}>(),
+      ACTIVATE_ASYNC: types<{}>(),
+      REPRESS_PENDING: types<{}>(),
+      RESOLVE: types<{}>(),
+      REJECT: types<{}>(),
+      ESCAPE: types<{}>(),
+      CLICK_ELSEWHERE: types<{}>(),
+    },
+  },
+}).createMachine({
+  id: "jokiActionMenuWidget" as const,
+  initial: "closed",
+  context: {
+    runs: 0,
+    aborts: 0,
+    errorText: "",
+    focus: "initial",
+  },
+  states: {
+    closed: {
+      on: {
+        OPEN_CLICK: ({ context }) => ({
+          target: "open",
+          context: { ...context, errorText: "", focus: "menu" },
+        }),
+      },
+    },
+    open: {
+      initial: "ready",
+      on: {
+        ESCAPE: ({ context }) => ({
+          target: "closed",
+          context: { ...context, errorText: "", focus: "trigger" },
+        }),
+        CLICK_ELSEWHERE: ({ context }) => ({
+          target: "closed",
+          context: { ...context, errorText: "", focus: "elsewhere" },
+        }),
+      },
+      states: {
+        ready: {
+          initial: "idle",
+          on: {
+            ACTIVATE_SYNC: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, runs: context.runs + 1, errorText: "", focus: "trigger" },
+            }),
+            ACTIVATE_ASYNC: ({ context }) => ({
+              target: "pending",
+              context: { ...context, runs: context.runs + 1, errorText: "", focus: "menu" },
+            }),
+          },
+          states: {
+            idle: {},
+            failed: {},
+          },
+        },
+        pending: {
+          on: {
+            REPRESS_PENDING: () => ({}),
+            RESOLVE: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, errorText: "", focus: "trigger" },
+            }),
+            REJECT: ({ context }) => ({
+              target: "ready.failed",
+              context: { ...context, errorText: "boom", focus: "menu" },
+            }),
+            ESCAPE: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, aborts: context.aborts + 1, errorText: "", focus: "trigger" },
+            }),
+            CLICK_ELSEWHERE: ({ context }) => ({
+              target: "#jokiActionMenuWidget.closed",
+              context: { ...context, aborts: context.aborts + 1, errorText: "", focus: "elsewhere" },
+            }),
+          },
+        },
+      },
+    },
+  },
+});

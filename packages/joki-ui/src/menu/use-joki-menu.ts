@@ -22,6 +22,8 @@ export interface JokiMenuItemOptions {
   readonly role?: MenuItemRole;
   readonly checked?: boolean;
   readonly disabled?: boolean;
+  readonly pending?: boolean;
+  readonly hasError?: boolean;
   readonly closeOnSelect?: boolean;
   readonly onSelect?: () => void;
 }
@@ -219,8 +221,10 @@ export function useJokiMenu(options: JokiMenuOptions) {
       };
     },
     item(key: string, item: JokiMenuItemOptions = {}) {
+      const unavailable = Boolean(item.disabled || item.pending);
+
       function activate(): void {
-        if (item.disabled) return;
+        if (unavailable) return;
         item.onSelect?.();
         if (item.closeOnSelect ?? true) options.open.value = false;
       }
@@ -231,7 +235,10 @@ export function useJokiMenu(options: JokiMenuOptions) {
         "data-joki-item": key,
         "data-highlighted": highlighted.value === key ? "" : undefined,
         "data-disabled": item.disabled ? "" : undefined,
-        "aria-disabled": item.disabled ? ("true" as const) : undefined,
+        "data-pending": item.pending ? "" : undefined,
+        "data-error": item.hasError ? "" : undefined,
+        "aria-disabled": unavailable ? ("true" as const) : undefined,
+        "aria-busy": item.pending ? ("true" as const) : undefined,
         ...(item.checked !== undefined
           ? {
               "aria-checked": item.checked ? ("true" as const) : ("false" as const),
@@ -239,14 +246,22 @@ export function useJokiMenu(options: JokiMenuOptions) {
             }
           : {}),
         onPointermove: (event: PointerEvent) => {
-          if (!item.disabled && event.currentTarget instanceof HTMLElement) roving.focus(event.currentTarget);
+          if (!unavailable && event.currentTarget instanceof HTMLElement) roving.focus(event.currentTarget);
         },
         onClick: (event: MouseEvent) => {
           if (event.defaultPrevented) return;
+          if (unavailable) {
+            event.preventDefault();
+            return;
+          }
           activate();
         },
         onKeydown: (event: KeyboardEvent) => {
           if (event.defaultPrevented || isInputMethodKeydown(event)) return;
+          if (unavailable) {
+            if (event.key === "Enter" || event.key === " ") event.preventDefault();
+            return;
+          }
           const target = event.currentTarget;
           if (event.key === "Enter") {
             if (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement) {
@@ -261,7 +276,7 @@ export function useJokiMenu(options: JokiMenuOptions) {
           }
         },
         onKeyup: (event: KeyboardEvent) => {
-          if (event.defaultPrevented || isInputMethodKeydown(event)) return;
+          if (event.defaultPrevented || isInputMethodKeydown(event) || unavailable) return;
           if (event.key === " " && !(event.currentTarget instanceof HTMLButtonElement)) {
             activate();
           }

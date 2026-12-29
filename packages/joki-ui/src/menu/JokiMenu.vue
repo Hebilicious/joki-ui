@@ -6,6 +6,7 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import { useJokiMenu } from "./use-joki-menu.js";
 import { partElements, provideFamily } from "../shared/context.js";
+import type { MenuActionHandler } from "./menu-action-machine.js";
 import { MENU } from "./menu-context.js";
 
 const open = defineModel<boolean>("open", { default: false });
@@ -15,8 +16,9 @@ const props = withDefaults(
     readonly anchor?: PlacementAnchor;
     readonly returnFocus?: HTMLElement | null;
     readonly disabled?: boolean;
+    readonly onAction?: MenuActionHandler | undefined;
   }>(),
-  { placement: () => ({}), returnFocus: null, disabled: false },
+  { placement: () => ({}), returnFocus: null, disabled: false, onAction: undefined },
 );
 
 const menubar = inject(MENUBAR, null);
@@ -47,6 +49,7 @@ const menu = useJokiMenu({
 provideFamily(MENU, {
   elements,
   open,
+  action: () => props.onAction,
   hasTrigger: () => hasTrigger.value,
   registerTrigger() {
     hasTrigger.value = true;

@@ -536,12 +536,21 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 | `anchor`       | `PlacementAnchor`     | trigger | What the menu opens beside instead, such as an element or the point a context menu was opened at |
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
 | `disabled`     | `boolean`             | `false` | Prevents the trigger from opening the menu while keeping it focusable with `aria-disabled`       |
+| `@action`      | `MenuActionHandler`   |         | Runs `(value, { signal }) => void \| PromiseLike<unknown>` for `JokiMenuItem` parts with `value` |
 
 Arrow keys, Home and End move between enabled items, typing jumps to an item, Enter, Space, or a click activates it,
 and Escape or Tab closes the menu. `JokiMenuTrigger` accepts `as` (`"button"`), `disabled`, and `focusableWhenDisabled`
 (defaults to `false` standalone and `true` inside `JokiToolbar`, where it joins the toolbar's roving focus).
-`JokiMenuItem` takes `disabled`, `closeOnSelect` (default `true`), and `as`, and emits `select`; choosing an item
-closes the menu unless `closeOnSelect` is `false`. A disabled item stays focusable and carries `aria-disabled`.
+`JokiMenuItem` takes `value`, `disabled`, `closeOnSelect` (default `true`), and `as`, emits `select`, and passes
+`{ disabled, pending, error }` to its default slot; choosing an item closes the menu unless `closeOnSelect` is `false`.
+A disabled item stays focusable and carries `aria-disabled`.
+
+When `JokiMenu` has an `@action` handler and a `JokiMenuItem` has a `value`, choosing that item calls
+`@action(value, { signal })` (per-item `@select` still fires as well). If the handler returns a Promise, the item sets
+`data-pending`, `aria-busy="true"`, and `aria-disabled="true"`, keeps the menu open, and ignores repeated presses until
+it settles. Resolving closes the menu (when `closeOnSelect` is `true`); rejecting or throwing leaves the menu open and
+sets `data-error` plus the slot's `error` on that item until the next press or close. Closing or unmounting the menu
+while pending aborts `signal`.
 
 Checkable menu items:
 

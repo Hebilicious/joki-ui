@@ -5,9 +5,11 @@ import { userEvent } from "vite-plus/test/browser";
 import { describe, test } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
+import type { MenuActionContext } from "../../src/index.ts";
+import ActionMenu from "./fixtures/ActionMenu.vue";
 import CheckableMenuMbt from "./fixtures/CheckableMenuMbt.vue";
 import ControlledMenu from "./fixtures/ControlledMenu.vue";
-import { checkableMenuModel, menuModel } from "./menu.model.ts";
+import { actionMenuModel, checkableMenuModel, menuModel } from "./menu.model.ts";
 
 interface MenuObservation {
   readonly open: boolean;
@@ -379,6 +381,216 @@ describe("JokiMenu model-based tests", () => {
         CLICK_ELSEWHERE: { generate: fc.constant({}), offModel: "unsendable" },
       },
       sut: createCheckableMenuSut(),
+    });
+
+    assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
+  });
+});
+
+interface ActionMenuObservation {
+  readonly open: boolean;
+  readonly modelOpen: boolean;
+  readonly itemStatus: "idle" | "pending" | "failed";
+  readonly ariaBusy: string | null;
+  readonly ariaDisabled: string | null;
+  readonly runs: number;
+  readonly aborts: number;
+  readonly errorText: string;
+  readonly focus: "initial" | "menu" | "trigger" | "elsewhere";
+}
+
+function createActionMenuSut() {
+  return createSut(actionMenuModel, {
+    create: () => {
+      const open = shallowRef(false);
+      let runs = 0;
+      let aborts = 0;
+      let pendingResolve: (() => void) | null = null;
+      let pendingReject: ((reason?: unknown) => void) | null = null;
+
+      const view = render(
+        withProps(ActionMenu, () => ({
+          open: open.value,
+          "onUpdate:open": (next: boolean) => {
+            open.value = next;
+          },
+          handler: (value: string, { signal }: MenuActionContext) => {
+            runs += 1;
+            if (value === "rename") return;
+            signal.addEventListener("abort", () => {
+              aborts += 1;
+            });
+            return new Promise<void>((resolve, reject) => {
+              pendingResolve = resolve;
+              pendingReject = reject;
+            });
+          },
+        })),
+      );
+
+      const triggerEl = () => screen.getByRole("button", { name: "Actions" });
+      const elsewhereEl = () => screen.getByRole("button", { name: "Elsewhere" });
+
+      return {
+        events: {
+          OPEN_CLICK: async () => {
+            await userEvent.click(triggerEl());
+          },
+          ACTIVATE_SYNC: async () => {
+            await userEvent.click(screen.getByRole("menuitem", { name: /Rename/ }));
+          },
+          ACTIVATE_ASYNC: async () => {
+            await userEvent.click(screen.getByRole("menuitem", { name: /Archive/ }));
+          },
+          REPRESS_PENDING: async () => {
+            const archive = screen.getByRole("menuitem", { name: /Archive/ });
+            archive.click();
+            await userEvent.keyboard("{Enter}");
+          },
+          RESOLVE: async () => {
+            const resolve = pendingResolve;
+            pendingResolve = null;
+            pendingReject = null;
+            resolve?.();
+            await Promise.resolve();
+          },
+          REJECT: async () => {
+            const reject = pendingReject;
+            pendingResolve = null;
+            pendingReject = null;
+            reject?.(new Error("boom"));
+            await Promise.resolve();
+          },
+          ESCAPE: async () => {
+            await userEvent.keyboard("{Escape}");
+          },
+          CLICK_ELSEWHERE: async () => {
+            await userEvent.click(elsewhereEl());
+          },
+        },
+        settle: async () => {
+          await nextTick();
+          await nextTick();
+        },
+        read: (): ActionMenuObservation => {
+          const trigger = triggerEl();
+          const elsewhere = elsewhereEl();
+          const menu = screen.queryByRole("menu", { name: "Actions" });
+          const archive = menu !== null ? screen.getByRole("menuitem", { name: /Archive/ }) : null;
+          const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          const inMenu = menu !== null && active !== null && menu.contains(active);
+          const focus = inMenu
+            ? "menu"
+            : active === trigger
+              ? "trigger"
+              : active === elsewhere
+                ? "elsewhere"
+                : "initial";
+          const itemStatus =
+            archive === null
+              ? "idle"
+              : archive.hasAttribute("data-pending")
+                ? "pending"
+                : archive.hasAttribute("data-error")
+                  ? "failed"
+                  : "idle";
+          const errorText = menu !== null ? (screen.getByTestId("error-archive").textContent ?? "") : "";
+          return {
+            open: menu !== null,
+            modelOpen: open.value,
+            itemStatus,
+            ariaBusy: archive?.getAttribute("aria-busy") ?? null,
+            ariaDisabled: archive?.getAttribute("aria-disabled") ?? null,
+            runs,
+            aborts,
+            errorText,
+            focus,
+          };
+        },
+        dispose: () => {
+          view.unmount();
+          cleanup();
+        },
+      };
+    },
+    projectModel: (snapshot): ActionMenuObservation => {
+      const isOpen = snapshot.matches("open");
+      const isPending = snapshot.matches({ open: "pending" });
+      const itemStatus = isPending
+        ? "pending"
+        : snapshot.matches({ open: { ready: "failed" } })
+          ? "failed"
+          : "idle";
+      return {
+        open: isOpen,
+        modelOpen: isOpen,
+        itemStatus,
+        ariaBusy: isPending ? "true" : null,
+        ariaDisabled: isPending ? "true" : null,
+        runs: snapshot.context.runs,
+        aborts: snapshot.context.aborts,
+        errorText: isOpen ? snapshot.context.errorText : "",
+        focus: snapshot.context.focus,
+      };
+    },
+  });
+}
+
+describe("JokiMenu async @action model-based tests", () => {
+  test("covers sync action, pending re-press suppression, rejection recovery, and abort on Escape or outside click", async () => {
+    const { coverage } = await testPaths(actionMenuModel, {
+      cover: {
+        requirements: {
+          "async action rejects, retries, ignores re-press while pending, and closes on resolve": [
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ACTIVATE_ASYNC",
+            ({ event }) => event.type === "REPRESS_PENDING",
+            ({ event }) => event.type === "REJECT",
+            ({ event }) => event.type === "ACTIVATE_ASYNC",
+            ({ event }) => event.type === "RESOLVE",
+          ],
+          "Escape while pending aborts signal and next open runs sync action": [
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ACTIVATE_ASYNC",
+            ({ event }) => event.type === "ESCAPE",
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ACTIVATE_SYNC",
+          ],
+          "outside click while pending aborts signal": [
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ACTIVATE_ASYNC",
+            ({ event }) => event.type === "CLICK_ELSEWHERE",
+          ],
+          "Escape and outside click while idle close without aborting": [
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "ESCAPE",
+            ({ event }) => event.type === "OPEN_CLICK",
+            ({ event }) => event.type === "CLICK_ELSEWHERE",
+          ],
+        },
+      },
+      sut: createActionMenuSut(),
+    });
+
+    assertTestCoverage(coverage, { transitions: 1, stateNodes: 1, sutComparisons: 1 });
+  });
+
+  test("random interleavings of sync/async actions, re-presses, settlements, and dismissal match the model", async () => {
+    const { coverage } = await propertyTest(actionMenuModel, {
+      seed: 2028,
+      numRuns: 15,
+      maxCommands: 10,
+      events: {
+        OPEN_CLICK: { generate: fc.constant({}), offModel: "unsendable" },
+        ACTIVATE_SYNC: { generate: fc.constant({}), offModel: "unsendable" },
+        ACTIVATE_ASYNC: { generate: fc.constant({}), offModel: "unsendable" },
+        REPRESS_PENDING: { generate: fc.constant({}), offModel: "unsendable" },
+        RESOLVE: { generate: fc.constant({}), offModel: "unsendable" },
+        REJECT: { generate: fc.constant({}), offModel: "unsendable" },
+        ESCAPE: { generate: fc.constant({}), offModel: "ignored" },
+        CLICK_ELSEWHERE: { generate: fc.constant({}), offModel: "unsendable" },
+      },
+      sut: createActionMenuSut(),
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
