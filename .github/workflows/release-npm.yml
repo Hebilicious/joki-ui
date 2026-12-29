@@ -31,6 +31,7 @@ jobs:
       - uses: titon/setup-toolchain@c4aa12fe097d6e6170213db1e7dbe63ab1e23955 # v0.6.6
         with:
           auto-install: true
+      - run: proto install proto 0.65.3
       - run: pnpm install --frozen-lockfile
       - run: moon run verify
       - name: Publish
