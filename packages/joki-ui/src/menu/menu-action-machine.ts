@@ -95,36 +95,31 @@ export const menuActionMachine = setup({
         ACTIVATE: (args, enq) => {
           const { context, event } = args;
           event.onSelect?.();
-          if (event.value === undefined || event.action === undefined) {
-            if (event.closeOnSelect) enq(args.actions.complete, args);
-            return {
-              target: ".idle",
-              context: { ...context, activeRun: null, error: undefined },
-            };
-          }
-          const controller = new AbortController();
-          let result: unknown;
-          try {
-            result = event.action(event.value, { signal: controller.signal });
-          } catch (caught) {
-            return {
-              target: ".failed",
-              context: { ...context, activeRun: null, error: caught },
-            };
-          }
-          if (isPromiseLike(result)) {
-            return {
-              target: "pending",
-              context: {
-                ...context,
-                activeRun: {
-                  promise: result,
-                  controller,
-                  closeOnSelect: event.closeOnSelect,
+          if (event.value !== undefined && event.action !== undefined) {
+            const controller = new AbortController();
+            let result: unknown;
+            try {
+              result = event.action(event.value, { signal: controller.signal });
+            } catch (caught) {
+              return {
+                target: ".failed",
+                context: { ...context, activeRun: null, error: caught },
+              };
+            }
+            if (isPromiseLike(result)) {
+              return {
+                target: "pending",
+                context: {
+                  ...context,
+                  activeRun: {
+                    promise: result,
+                    controller,
+                    closeOnSelect: event.closeOnSelect,
+                  },
+                  error: undefined,
                 },
-                error: undefined,
-              },
-            };
+              };
+            }
           }
           if (event.closeOnSelect) enq(args.actions.complete, args);
           return {

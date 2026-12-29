@@ -50,11 +50,7 @@ function finishArchive(): void {
 
 function formatError(error: unknown): string {
   if (error === undefined) return "";
-  if (error instanceof Error) return error.message;
-  if (typeof error === "object" && error !== null && "tag" in error) {
-    return String((error as { readonly tag: unknown }).tag);
-  }
-  return String(error);
+  return error instanceof Error ? error.message : String(error);
 }
 </script>
 

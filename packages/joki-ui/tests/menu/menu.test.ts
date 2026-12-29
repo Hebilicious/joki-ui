@@ -431,7 +431,7 @@ describe("JokiMenu @action handler", () => {
         handler: (value: string, { signal }: MenuActionContext) => {
           signals.push(signal);
           if (value === "delete") {
-            throw { tag: "SyncDenied" };
+            throw "SyncDenied";
           }
           attempt += 1;
           pending = createDeferred();
