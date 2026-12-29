@@ -30,8 +30,13 @@ for (const target of ["client", "server"] as const) {
       // client build hydrates it.
       ssr: target === "server",
       minify: false,
-      // The two public entries: the components (`joki-ui`), and the inline-script functions (`joki-ui/early`).
-      lib: { entry: { index: "src/index.ts", "early/index": "src/early/index.ts" }, formats: ["es"] },
+      lib: {
+        entry:
+          target === "client"
+            ? { index: "src/index.ts", "early/index": "src/early/index.ts", "nuxt/index": "src/nuxt/index.ts" }
+            : { index: "src/index.ts" },
+        formats: ["es"],
+      },
       rolldownOptions: {
         external,
         // One file per source module, and `"sideEffects": false` in package.json: an app's bundler then keeps only

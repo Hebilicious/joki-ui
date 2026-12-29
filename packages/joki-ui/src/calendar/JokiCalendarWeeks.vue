@@ -3,6 +3,7 @@ import { useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarGridCell } from "./calendar-model.js";
+import CalendarCell from "./CalendarCell.vue";
 import JokiCalendarDay from "./JokiCalendarDay.vue";
 
 defineOptions({ inheritAttrs: false });
@@ -29,15 +30,15 @@ const grid = useFamily(CALENDAR_GRID, "JokiCalendarWeeks", "JokiCalendarGrid");
       :key="`${grid.state.value.month}-${weekIndex}-${week[0]!.date}`"
       role="row"
     >
-      <template
+      <CalendarCell
         v-for="(cell, cellIndex) in week"
         :key="`${grid.state.value.month}-${weekIndex}-${cellIndex}-${cell.date}`"
+        :hidden="cell.hidden"
       >
-        <td v-if="cell.hidden" />
-        <slot v-else :cell="cell">
+        <slot :cell="cell">
           <JokiCalendarDay :value="cell.date" />
         </slot>
-      </template>
+      </CalendarCell>
     </tr>
   </component>
 </template>

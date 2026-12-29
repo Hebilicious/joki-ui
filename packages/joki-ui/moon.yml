@@ -66,3 +66,10 @@ tasks:
     args: ["build/check-package.ts"]
     deps: ["build"]
     inputs: ["consumer/**/*", "build/check-package.ts", "README.md", "LICENSE"]
+
+  nuxt:
+    description: "Pack the package, install it in a standalone Nuxt app, build it, server-render all widget families, and verify hydration in Chromium."
+    command: "node"
+    args: ["build/check-nuxt.ts"]
+    deps: ["build", "vapor-testing:browser"]
+    inputs: ["consumer/nuxt/**/*", "build/check-nuxt.ts", "src/nuxt/components.ts", "README.md", "LICENSE"]
