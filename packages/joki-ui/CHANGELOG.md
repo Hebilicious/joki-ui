@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.13.0...joki-ui@0.13.1) (2026-12-28)
+
+### Fixes
+
+- bind Vapor component event listeners via v-bind ([#131](https://github.com/Hebilicious/joki-ui/pull/131), [`93317ca`](https://github.com/Hebilicious/joki-ui/commit/93317ca32749d35aa342c25ddb13196a5db5c9eb))
+
 ## [0.13.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.12.0...joki-ui@0.13.0) (2026-12-26)
 
 ### Features
