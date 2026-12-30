@@ -107,7 +107,7 @@ jobs:
             echo "browser=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          moon query tasks --affected --downstream deep > "$RUNNER_TEMP/affected.json"
+          moon query tasks --affected --dependents deep > "$RUNNER_TEMP/affected.json"
           jq -r '"Affected tasks: \([.tasks[][] | .target] | join(", "))"' "$RUNNER_TEMP/affected.json"
           jq -r '"tasks=\([.tasks[][]] | length > 0)"' "$RUNNER_TEMP/affected.json" >> "$GITHUB_OUTPUT"
           jq -r '"browser=\([.tasks[][] | select(.id == "browser" or any(.deps[]?; .target == "vapor-testing:browser"))] | length > 0)"' \
