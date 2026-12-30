@@ -149,9 +149,10 @@ moon run verify   # every check, as in CI
 
 | Command | Use |
 | --- | --- |
-| `moon run verify` | Run every check: the types and the browser tests of each package, the size against ui-sdk, and the npm package as an app installs it |
+| `moon run verify` | Run every check: lint, conventions, types, browser tests, size against ui-sdk, bundle comparison, and the npm package in standalone Vite and Nuxt apps |
 | `moon run joki-ui:test` | Run the tests of joki-ui, in Chromium |
 | `moon run joki-ui:typecheck` | Check the types of joki-ui |
+| `moon run joki-ui:nuxt` | Pack joki-ui into a standalone Nuxt app and check SSR and Chromium hydration |
 | `moon run joki-ui:size` | Compare the bundle size with ui-sdk |
 | `moon run bundle-eval:compare` | Compare the bundle size with Reka UI, Headless UI, Ark UI and ui-sdk ([bundle eval](packages/bundle-eval/README.md)) |
 
