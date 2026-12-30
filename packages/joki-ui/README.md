@@ -23,12 +23,36 @@ this on the packed package.
 
 ## Nuxt
 
-Add `"joki-ui/nuxt"` to `modules` in `nuxt.config.ts` (Nuxt 4.6+ with Vue 3.6+):
+Install `joki-ui` with its peer dependencies (`xstate` and `@xstate/vue`), then add `"joki-ui/nuxt"` to `modules` in
+`nuxt.config.ts` (Nuxt 4.6+ with Vue 3.6+):
+
+```sh
+pnpm add joki-ui xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+```
+
+While Vue 3.6 is in prerelease, Nuxt 4 releases that depend on Vue 3.5 (such as Nuxt 4.7.1) do not resolve Vue 3.6
+RC on their own. Pin `vue` and `@vue/*` to the same Vue 3.6 release in your package manager overrides (for example,
+`pnpm-workspace.yaml`) so Nuxt keeps `vue.vapor` enabled:
+
+```yaml
+overrides:
+  vue: "3.6.0-rc.17"
+  "@vue/shared": "3.6.0-rc.17"
+  "@vue/runtime-dom": "3.6.0-rc.17"
+  "@vue/runtime-core": "3.6.0-rc.17"
+  "@vue/runtime-vapor": "3.6.0-rc.17"
+  "@vue/reactivity": "3.6.0-rc.17"
+  "@vue/compiler-sfc": "3.6.0-rc.17"
+  "@vue/compiler-dom": "3.6.0-rc.17"
+  "@vue/compiler-core": "3.6.0-rc.17"
+  "@vue/server-renderer": "3.6.0-rc.17"
+```
 
 ```ts
 export default defineNuxtConfig({
   modules: ["joki-ui/nuxt"],
   // Optional: prepend a prefix to auto-imported component names (defaults to "").
+  // Inline module options (`["joki-ui/nuxt", { prefix: "Ui" }]`) take precedence over `jokiUi`.
   jokiUi: {
     prefix: "",
   },
@@ -37,6 +61,9 @@ export default defineNuxtConfig({
 
 - Every exported `Joki*` component is auto-imported in templates without manual imports, at priority `-1` so local
   `components/` override them without duplicate-component warnings.
+- Non-component exports such as controllers, composables, and helpers (`toast`, `createToaster`,
+  `createCalendarController`, `useFieldControl`, `fromText`) are not auto-imported; import them explicitly from
+  `"joki-ui"`.
 - The module enables `vue.vapor = true` so Nuxt installs Vue's `vaporInteropPlugin` for SSR and client hydration in
   both regular and `<script setup lang="ts" vapor>` pages.
 - The module injects no CSS or stylesheets and carries no runtime dependencies.
@@ -2206,7 +2233,9 @@ stack above an open panel.
 ## Tests
 
 `moon run joki-ui:test` runs the library's tests in Chromium through
-[`@joki-ui/vapor-testing`](../vapor-testing/README.md); `moon run joki-ui:typecheck` checks its types.
+[`@joki-ui/vapor-testing`](../vapor-testing/README.md); `moon run joki-ui:typecheck` checks its types;
+`moon run joki-ui:package` packs and tests the library in a standalone Vite consumer; and `moon run joki-ui:nuxt`
+packs and tests `joki-ui/nuxt` SSR and Chromium hydration in a standalone Nuxt app.
 
 ## Size against ui-sdk
 
