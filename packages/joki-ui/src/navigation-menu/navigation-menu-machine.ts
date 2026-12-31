@@ -1,4 +1,4 @@
-import { setup, types } from "xstate";
+import { createCallbackLogic, setup, types } from "xstate";
 
 export type NavigationMenuValueChangeReason =
   | "trigger-hover"
@@ -201,6 +201,119 @@ export const navigationMenuMachine = setup({
           target: "closed",
           context: transitionToClosed(context),
         }),
+      },
+    },
+  },
+});
+
+export interface TriggerPressMachineInput {
+  readonly getTrigger: () => HTMLElement | null;
+}
+
+interface TriggerPressMachineContext {
+  readonly getTrigger: () => HTMLElement | null;
+  readonly pointerId: number | null;
+  readonly pointerType: string | null;
+}
+
+const trackTriggerPointerActor = createCallbackLogic<
+  { type: never },
+  { readonly getTrigger: () => HTMLElement | null }
+>(({ input, sendBack }) => {
+  const doc = input.getTrigger()?.ownerDocument ?? null;
+  const view = doc?.defaultView ?? null;
+  if (doc === null) return () => {};
+  const onPointerUp = (event: PointerEvent) => {
+    const trigger = input.getTrigger();
+    const inside = trigger !== null && event.target instanceof Node && trigger.contains(event.target);
+    sendBack({ type: "POINTER_UP", pointerId: event.pointerId, inside });
+  };
+  const onPointerCancel = (event: PointerEvent) => {
+    sendBack({ type: "POINTER_CANCEL", pointerId: event.pointerId });
+  };
+  const onWindowBlur = () => {
+    sendBack({ type: "RESET" });
+  };
+  doc.addEventListener("pointerup", onPointerUp, true);
+  doc.addEventListener("pointercancel", onPointerCancel, true);
+  view?.addEventListener("blur", onWindowBlur);
+  return () => {
+    doc.removeEventListener("pointerup", onPointerUp, true);
+    doc.removeEventListener("pointercancel", onPointerCancel, true);
+    view?.removeEventListener("blur", onWindowBlur);
+  };
+});
+
+function clearTriggerPress(context: TriggerPressMachineContext): TriggerPressMachineContext {
+  return {
+    ...context,
+    pointerId: null,
+    pointerType: null,
+  };
+}
+
+export const triggerPressMachine = setup({
+  schemas: {
+    input: types<TriggerPressMachineInput>(),
+    context: types<TriggerPressMachineContext>(),
+    events: {
+      POINTER_DOWN: types<{ readonly pointerId: number; readonly pointerType: string }>(),
+      POINTER_UP: types<{ readonly pointerId: number; readonly inside: boolean }>(),
+      POINTER_CANCEL: types<{ readonly pointerId: number }>(),
+      RESET: types<{}>(),
+    },
+  },
+  actors: {
+    trackPointer: trackTriggerPointerActor,
+  },
+}).createMachine({
+  id: "jokiNavigationMenuTriggerPress" as const,
+  initial: "idle",
+  context: ({ input }) => ({
+    getTrigger: input.getTrigger,
+    pointerId: null,
+    pointerType: null,
+  }),
+  on: {
+    POINTER_DOWN: ({ context, event }) => ({
+      target: ".pressing",
+      context: {
+        ...context,
+        pointerId: event.pointerId,
+        pointerType: event.pointerType,
+      },
+    }),
+    RESET: ({ context }) =>
+      context.pointerId === null && context.pointerType === null
+        ? {}
+        : {
+            target: ".idle",
+            context: clearTriggerPress(context),
+          },
+  },
+  states: {
+    idle: {},
+    pressing: {
+      invoke: {
+        src: "trackPointer",
+        input: ({ context }) => ({ getTrigger: context.getTrigger }),
+      },
+      on: {
+        POINTER_UP: ({ context, event }) => {
+          if (event.pointerId !== context.pointerId) return {};
+          return event.inside
+            ? { target: "released", context: { ...context, pointerId: null } }
+            : { target: "idle", context: clearTriggerPress(context) };
+        },
+        POINTER_CANCEL: ({ context, event }) =>
+          event.pointerId === context.pointerId
+            ? { target: "idle", context: clearTriggerPress(context) }
+            : {},
+      },
+    },
+    released: {
+      after: {
+        0: ({ context }) => ({ target: "idle", context: clearTriggerPress(context) }),
       },
     },
   },

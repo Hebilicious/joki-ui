@@ -17,11 +17,11 @@ import BadTriggerUsage from "./fixtures/BadTriggerUsage.vue";
 import SiteNavMenu from "./fixtures/SiteNavMenu.vue";
 
 function pointerEvent(
-  type: "pointerenter" | "pointermove" | "pointerleave" | "pointerdown",
+  type: "pointerenter" | "pointermove" | "pointerleave" | "pointerdown" | "pointerup" | "pointercancel",
   options: { clientX?: number; clientY?: number; pointerType?: string; relatedTarget?: EventTarget | null } = {},
 ): PointerEvent {
   return new PointerEvent(type, {
-    bubbles: type === "pointermove" || type === "pointerdown",
+    bubbles: type !== "pointerenter" && type !== "pointerleave",
     pointerType: options.pointerType ?? "mouse",
     clientX: options.clientX ?? 0,
     clientY: options.clientY ?? 0,
@@ -216,6 +216,36 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
 
     await userEvent.click(products);
     expect(products.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  test("cancelled or abandoned pointer press clears stale pointer type before a zero-detail click on a hover-open menu", async () => {
+    render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
+    const products = screen.getByRole("button", { name: "Products" });
+    const after = screen.getByRole("button", { name: "After" });
+    const pc = centerOf(products);
+
+    products.dispatchEvent(pointerEvent("pointerenter", { clientX: pc.x, clientY: pc.y }));
+    await nextTick();
+    expect(products.getAttribute("aria-expanded")).toBe("true");
+
+    products.dispatchEvent(pointerEvent("pointerdown", { clientX: pc.x, clientY: pc.y }));
+    products.dispatchEvent(pointerEvent("pointercancel", { clientX: pc.x, clientY: pc.y }));
+    products.click();
+    await nextTick();
+    expect(products.getAttribute("aria-expanded")).toBe("false");
+
+    products.dispatchEvent(pointerEvent("pointerleave", { clientX: 0, clientY: 0, relatedTarget: after }));
+    await nextTick();
+    products.dispatchEvent(pointerEvent("pointerenter", { clientX: pc.x, clientY: pc.y }));
+    await nextTick();
+    expect(products.getAttribute("aria-expanded")).toBe("true");
+
+    products.dispatchEvent(pointerEvent("pointerdown", { clientX: pc.x, clientY: pc.y }));
+    after.dispatchEvent(pointerEvent("pointerup"));
+    expect(products.getAttribute("aria-expanded")).toBe("true");
+    products.click();
+    await nextTick();
+    expect(products.getAttribute("aria-expanded")).toBe("false");
   });
 });
 

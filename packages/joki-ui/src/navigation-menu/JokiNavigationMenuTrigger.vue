@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { useActorRef } from "@xstate/vue";
 import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
-import type { NavigationMenuOpener } from "./navigation-menu-machine.js";
+import { triggerPressMachine, type NavigationMenuOpener } from "./navigation-menu-machine.js";
 
 const props = withDefaults(
   defineProps<{
@@ -23,7 +24,9 @@ const itemValue = computed(() => item.value());
 const isOpen = computed(() => menu.value.value === itemValue.value);
 const controlsVisible = computed(() => isOpen.value || menu.presentContents.value.has(itemValue.value));
 
-let lastPointerType: string | null = null;
+const press = useActorRef(triggerPressMachine, {
+  input: { getTrigger: () => triggerRef.value },
+});
 
 watch(
   [itemValue, triggerRef],
@@ -42,24 +45,26 @@ onBeforeUnmount(() => {
 });
 
 function onPointerDown(event: PointerEvent): void {
-  lastPointerType = event.pointerType;
+  if (props.disabled || event.button !== 0) return;
+  press.send({ type: "POINTER_DOWN", pointerId: event.pointerId, pointerType: event.pointerType });
 }
 
 function onClick(event: MouseEvent): void {
+  const pointerType = press.getSnapshot().context.pointerType;
+  press.send({ type: "RESET" });
   if (props.disabled) return;
   const by: Exclude<NavigationMenuOpener, "hover" | "imperative"> =
-    event.detail === 0 && lastPointerType === null
+    event.detail === 0 && pointerType === null
       ? "keyboard"
-      : lastPointerType === "touch"
+      : pointerType === "touch"
         ? "touch"
         : "pointer";
-  lastPointerType = null;
   menu.onTriggerPress(itemValue.value, by, event);
 }
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Enter" || event.key === " ") {
-    lastPointerType = null;
+    press.send({ type: "RESET" });
     if (props.as !== "button" && !props.disabled) {
       event.preventDefault();
       menu.onTriggerPress(itemValue.value, "keyboard", event);
