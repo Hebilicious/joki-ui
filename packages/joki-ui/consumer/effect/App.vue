@@ -45,6 +45,10 @@ void _triggerLoader;
 void _runToast;
 
 const chosen = shallowRef<string | undefined>(undefined);
+
+function isStringError(value: unknown): value is string {
+  return typeof value === "string";
+}
 </script>
 
 <template>
@@ -53,7 +57,7 @@ const chosen = shallowRef<string | undefined>(undefined);
       <JokiMenuTrigger>Effect Menu</JokiMenuTrigger>
       <JokiMenuContent aria-label="Effect Menu">
         <JokiMenuItem value="save" v-slot="{ error }">
-          Save {{ extractEffectError<string>(error) ?? "" }}
+          Save {{ extractEffectError(error, isStringError) ?? "" }}
         </JokiMenuItem>
       </JokiMenuContent>
     </JokiMenu>

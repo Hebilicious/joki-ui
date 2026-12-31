@@ -1,14 +1,34 @@
-import { defaultRegistry, injectRegistry } from "@effect/atom-vue";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Result from "effect/Result";
-import { computed, hasInjectionContext, isRef, shallowRef, watchEffect, type Ref } from "vue";
+import {
+  computed,
+  hasInjectionContext,
+  inject,
+  isRef,
+  shallowRef,
+  watchEffect,
+  type InjectionKey,
+  type Ref,
+} from "vue";
 import type { ComboboxStatus } from "../combobox/combobox-context.js";
 import type { AsyncOptionsPage } from "../combobox/use-async-options.js";
 import { normalizeOptionsPage } from "./normalize-page.js";
+
+// Matches @effect/atom-vue's `registryKey = Symbol.for("@effect/atom-vue/registryKey")` without importing @effect/atom-vue at runtime.
+const ATOM_REGISTRY_KEY = Symbol.for(
+  "@effect/atom-vue/registryKey",
+) as InjectionKey<AtomRegistry.AtomRegistry>;
+
+let fallbackRegistry: AtomRegistry.AtomRegistry | undefined;
+
+function getFallbackRegistry(): AtomRegistry.AtomRegistry {
+  fallbackRegistry ??= AtomRegistry.make();
+  return fallbackRegistry;
+}
 
 export type AtomOptionsSource<Item, E = unknown> =
   | Atom.Atom<AsyncResult.AsyncResult<AsyncOptionsPage<Item>, E>>
@@ -84,7 +104,8 @@ function deriveState<Item, E>(
 
 function resolveRegistry(explicit: AtomRegistry.AtomRegistry | undefined): AtomRegistry.AtomRegistry {
   if (explicit !== undefined) return explicit;
-  return hasInjectionContext() ? injectRegistry() : defaultRegistry;
+  const injected = hasInjectionContext() ? inject(ATOM_REGISTRY_KEY, undefined) : undefined;
+  return injected ?? getFallbackRegistry();
 }
 
 export function useAtomOptions<Item, E = unknown>(

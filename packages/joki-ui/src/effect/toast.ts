@@ -3,7 +3,13 @@ import type * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Result from "effect/Result";
-import { toast as defaultToaster, type ToastDismissDetails, type Toaster, type ToastOptions, type ToastType } from "../toast/toaster.js";
+import {
+  toast as defaultToaster,
+  type ToastDismissDetails,
+  type Toaster,
+  type ToastOptions,
+  type ToastType,
+} from "../toast/toaster.js";
 import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
 
 export type EffectToastSuccessMessage<A> = string | ToastOptions | ((value: A) => string | ToastOptions);
@@ -43,15 +49,21 @@ export interface UseEffectToastDefaults<R = never, ER = never> {
   readonly interruptOnDismiss?: boolean | undefined;
 }
 
-interface ActiveEffectToast {
+type LifecyclePhase = "starting" | "active" | "closed";
+
+interface ToastLifecycle {
   readonly token: symbol;
   readonly controller: AbortController;
-  readonly interruptOnDismiss: boolean;
+  readonly phase: () => LifecyclePhase;
+  readonly bindId: (id: string) => void;
+  readonly dismiss: () => void;
+  readonly supersede: () => void;
+  readonly settle: (type: ToastType, next: ToastOptions | undefined) => void;
 }
 
-const activeToastsByToaster = new WeakMap<Toaster, Map<string, ActiveEffectToast>>();
+const activeToastsByToaster = new WeakMap<Toaster, Map<string, ToastLifecycle>>();
 
-function getActiveMap(toaster: Toaster): Map<string, ActiveEffectToast> {
+function getActiveMap(toaster: Toaster): Map<string, ToastLifecycle> {
   let map = activeToastsByToaster.get(toaster);
   if (map === undefined) {
     map = new Map();
@@ -64,6 +76,81 @@ function toToastOptions(input: string | ToastOptions): ToastOptions {
   return typeof input === "string" ? { title: input } : input;
 }
 
+function createToastLifecycle(
+  toaster: Toaster,
+  activeMap: Map<string, ToastLifecycle>,
+  interruptOnDismiss: boolean,
+  userOnDismiss: ((details: ToastDismissDetails) => void) | undefined,
+): ToastLifecycle {
+  const token = Symbol("joki-effect-toast");
+  const controller = new AbortController();
+  let phase: LifecyclePhase = "starting";
+  let toastId: string | undefined;
+
+  function unregister(): void {
+    if (toastId !== undefined && activeMap.get(toastId)?.token === token) {
+      activeMap.delete(toastId);
+    }
+  }
+
+  function closeAndAbort(): void {
+    if (phase === "closed") return;
+    phase = "closed";
+    unregister();
+    if (interruptOnDismiss) {
+      controller.abort();
+    }
+  }
+
+  const lifecycle: ToastLifecycle = {
+    token,
+    controller,
+    phase: () => phase,
+    bindId(id: string) {
+      toastId = id;
+      if (phase !== "starting") return;
+      const present = toaster.toasts().find((item) => item.id === id);
+      if (present === undefined || present.type !== "loading") {
+        phase = "closed";
+        return;
+      }
+      const existing = activeMap.get(id);
+      if (existing !== undefined && existing.token !== token) {
+        existing.supersede();
+      }
+      phase = "active";
+      activeMap.set(id, lifecycle);
+    },
+    dismiss: closeAndAbort,
+    supersede: closeAndAbort,
+    settle(type: ToastType, next: ToastOptions | undefined) {
+      if (phase !== "active" || toastId === undefined) return;
+      if (activeMap.get(toastId)?.token !== token) {
+        phase = "closed";
+        return;
+      }
+      phase = "closed";
+      activeMap.delete(toastId);
+
+      const current = toaster.toasts().find((item) => item.id === toastId);
+      if (current === undefined || current.type !== "loading") return;
+
+      if (next === undefined) {
+        toaster.dismiss(toastId);
+        return;
+      }
+
+      toaster.update(toastId, {
+        ...next,
+        type: next.type ?? type,
+        onDismiss: next.onDismiss ?? userOnDismiss,
+      });
+    },
+  };
+
+  return lifecycle;
+}
+
 function runEffectToast<A, E, R, ER>(
   runtime: ManagedRuntime.ManagedRuntime<R, ER>,
   toaster: Toaster,
@@ -73,69 +160,38 @@ function runEffectToast<A, E, R, ER>(
   toastExtra?: ToastOptions,
 ): string {
   const activeMap = getActiveMap(toaster);
-  const token = Symbol("joki-effect-toast");
-  const controller = new AbortController();
-
   const loadingBase = toToastOptions(messages.loading);
   const mergedLoading: ToastOptions = toastExtra ? { ...loadingBase, ...toastExtra } : loadingBase;
   const userOnDismiss = mergedLoading.onDismiss;
 
   const existingId = mergedLoading.id;
   if (existingId !== undefined) {
-    const previous = activeMap.get(existingId);
-    if (previous !== undefined) {
-      activeMap.delete(existingId);
-      if (previous.interruptOnDismiss) {
-        previous.controller.abort();
-      }
-    }
+    activeMap.get(existingId)?.supersede();
   }
 
-  let toastId = "";
+  const lifecycle = createToastLifecycle(toaster, activeMap, interruptOnDismiss, userOnDismiss);
+
   const id = toaster.loading({
     ...mergedLoading,
     onDismiss: (details: ToastDismissDetails) => {
       userOnDismiss?.(details);
       if (details.canceled) return;
-      const active = activeMap.get(toastId);
-      if (active?.token !== token) return;
-      activeMap.delete(toastId);
-      if (interruptOnDismiss) {
-        controller.abort();
-      }
+      lifecycle.dismiss();
     },
   });
-  toastId = id;
 
-  activeMap.set(id, { token, controller, interruptOnDismiss });
+  lifecycle.bindId(id);
+  if (lifecycle.phase() !== "active") {
+    return id;
+  }
 
-  const settle = (type: ToastType, next: ToastOptions | undefined): void => {
-    const active = activeMap.get(id);
-    if (active?.token !== token) return;
-    activeMap.delete(id);
-
-    const current = toaster.toasts().find((item) => item.id === id);
-    if (current === undefined || current.type !== "loading") return;
-
-    if (next === undefined) {
-      toaster.dismiss(id);
-      return;
-    }
-
-    toaster.update(id, {
-      ...next,
-      type: next.type ?? type,
-      onDismiss: next.onDismiss ?? userOnDismiss,
-    });
-  };
-
-  void runtime.runPromiseExit(effect, { signal: controller.signal }).then((exit) => {
-    if (controller.signal.aborted) return;
+  void runtime.runPromiseExit(effect, { signal: lifecycle.controller.signal }).then((exit) => {
+    if (lifecycle.controller.signal.aborted || lifecycle.phase() !== "active") return;
 
     if (Exit.isSuccess(exit)) {
       const msg = messages.success;
       const resolved = msg === undefined ? undefined : toToastOptions(typeof msg === "function" ? msg(exit.value) : msg);
-      settle("success", resolved);
+      lifecycle.settle("success", resolved);
       return;
     }
 
@@ -145,7 +201,7 @@ function runEffectToast<A, E, R, ER>(
       const msg = messages.error;
       const resolved =
         msg === undefined ? undefined : toToastOptions(typeof msg === "function" ? msg(foundError.success, cause) : msg);
-      settle("error", resolved);
+      lifecycle.settle("error", resolved);
       return;
     }
 
@@ -154,13 +210,13 @@ function runEffectToast<A, E, R, ER>(
       const msg = messages.defect;
       const resolved =
         msg === undefined ? undefined : toToastOptions(typeof msg === "function" ? msg(foundDefect.success, cause) : msg);
-      settle("error", resolved);
+      lifecycle.settle("error", resolved);
       return;
     }
 
     const msg = messages.interrupt;
     const resolved = msg === undefined ? undefined : toToastOptions(typeof msg === "function" ? msg(cause) : msg);
-    settle("default", resolved);
+    lifecycle.settle("default", resolved);
   });
 
   return id;

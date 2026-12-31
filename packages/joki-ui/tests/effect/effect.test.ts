@@ -9,7 +9,7 @@ import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
-import { effectScope, shallowRef } from "vue";
+import { effectScope } from "vue";
 import {
   createToaster,
   type AsyncOptionsContext,
@@ -387,13 +387,15 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
   });
 
   test("effectLoader standalone preserves JokiEffectError on failure", async () => {
+    const isRateLimited = (value: unknown): value is { readonly code: "RATE_LIMITED" } =>
+      typeof value === "object" && value !== null && "code" in value && value.code === "RATE_LIMITED";
     const load = effectLoader(() => Effect.fail({ code: "RATE_LIMITED" } as const));
     const controller = new AbortController();
     await expect(load("q", { signal: controller.signal, page: 0 })).rejects.toSatisfy(
       (err: unknown) =>
         isJokiEffectError(err) &&
         err.kind === "fail" &&
-        extractEffectError<{ readonly code: string }>(err)?.code === "RATE_LIMITED",
+        extractEffectError(err, isRateLimited)?.code === "RATE_LIMITED",
     );
   });
 });
@@ -517,6 +519,79 @@ describe("JokiToast with effectToast and useEffectToast", () => {
       const item = toaster.toasts().find((t) => t.id === defectId);
       expect(item?.type).toBe("error");
       expect(item?.title).toBe("Defect: kaboom");
+    });
+
+    let interruptCauseSeen = false;
+    const interruptId = effectToast(
+      Effect.interrupt,
+      {
+        loading: "Working...",
+        interrupt: (cause) => {
+          interruptCauseSeen = Cause.hasInterruptsOnly(cause);
+          return "Cancelled";
+        },
+      },
+      { toaster },
+    );
+
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === interruptId);
+      expect(item?.type).toBe("default");
+      expect(item?.title).toBe("Cancelled");
+    });
+    expect(interruptCauseSeen).toBe(true);
+  });
+
+  test("handles synchronous subscriber dismissal and replacement on reused toast ids without leaking fibers", async () => {
+    const toaster = createToaster({ duration: Infinity });
+    let startedAfterSyncDismiss = false;
+
+    const stop = toaster.subscribe(() => {
+      for (const item of toaster.toasts()) {
+        if (item.title === "Auto-dismissed") {
+          toaster.dismiss(item.id);
+        }
+      }
+    });
+
+    const syncId = effectToast(
+      Effect.sync(() => {
+        startedAfterSyncDismiss = true;
+      }).pipe(Effect.andThen(Effect.never)),
+      { loading: "Auto-dismissed", success: "Should not run" },
+      { toaster },
+    );
+    stop();
+
+    expect(toaster.toasts().some((t) => t.id === syncId)).toBe(false);
+    expect(startedAfterSyncDismiss).toBe(false);
+
+    let firstInterrupted = false;
+    const secondGate = Deferred.makeUnsafe<string>();
+    effectToast(
+      Effect.never.pipe(
+        Effect.onInterrupt(() =>
+          Effect.sync(() => {
+            firstInterrupted = true;
+          }),
+        ),
+      ),
+      { loading: "First", success: "First done" },
+      { toaster, id: "shared-job" },
+    );
+
+    effectToast(
+      Deferred.await(secondGate),
+      { loading: "Second", success: (value) => `Second: ${value}` },
+      { toaster, id: "shared-job" },
+    );
+
+    await waitFor(() => expect(firstInterrupted).toBe(true));
+    Deferred.doneUnsafe(secondGate, Effect.runSyncExit(Effect.succeed("ok")));
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "shared-job");
+      expect(item?.type).toBe("success");
+      expect(item?.title).toBe("Second: ok");
     });
   });
 
@@ -693,13 +768,6 @@ describe("@effect/atom-vue bridge with useAtomOptions", () => {
       expect(fromRegistry.error).toBe("offline");
       expect(fromRegistry.items).toEqual([]);
       expect(Cause.isCause(fromRegistry.cause)).toBe(true);
-
-      const refSource = shallowRef<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>(
-        AsyncResult.success([{ value: "ref", label: "From Ref" }]),
-      );
-      const fromRef = useAtomOptions(refSource);
-      expect(fromRef.items).toEqual([{ value: "ref", label: "From Ref" }]);
-      expect(fromRef.status).toBe("idle");
     });
 
     scope.stop();

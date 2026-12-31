@@ -75,15 +75,16 @@ Core `"joki-ui"` has zero Effect dependencies; `effect` and `@effect/atom-vue` a
 
 ```sh
 pnpm add effect
-# Optional: also install @effect/atom-vue if you use useAtomOptions
+# Optional: also install @effect/atom-vue if you use its Vue composables (`useAtomValue`, `registryKey`, etc.)
 pnpm add @effect/atom-vue
 ```
 
-`build.ts` marks `effect`, `effect/*`, and `@effect/atom-vue` as external and emits one module per file with
-`"sideEffects": false`. The `@effect/atom-vue` runtime import is isolated in `atom.js` (and `atom.d.ts` only
-references `effect/reactivity/*` types), so bundlers tree-shake it away when `useAtomOptions` is unused and type
-checking works without `@effect/atom-vue` installed. If you import `"joki-ui/effect"` in unbundled Node ESM (such as
-unbundled SSR), install `@effect/atom-vue` alongside `effect`.
+`build.ts` marks `effect` and `effect/*` as external and emits one module per file with `"sideEffects": false`.
+`joki-ui/effect` has no runtime import of `@effect/atom-vue` — `useAtomOptions` uses `effect/reactivity/*` directly
+and reads the registry provided under `@effect/atom-vue`'s `registryKey`, accepts `{ registry }`, or accepts a
+`useAtomValue` ref directly (falling back to a lazy `AtomRegistry` when none is provided). Consumers that install
+only `effect` work in bundled builds, unbundled Node ESM/SSR, and strict TypeScript (`skipLibCheck: false`) without
+installing `@effect/atom-vue`.
 
 ### Runtime DI
 
@@ -103,8 +104,9 @@ Across Promise boundaries (`JokiMenu`, `useAsyncOptions`, `JokiTriggerMenu`), fa
 
 - `JokiEffectError<E>` — `Error` subclass exposing `cause: Cause<E>`, `kind: "fail" | "die" | "interrupt"`,
   `error: E | undefined`, `defect: unknown`, and `isInterrupted: boolean`.
-- `isJokiEffectError(value)`, `extractEffectCause<E>(value)`, `extractEffectError<E>(value, predicate?)` — inspect
-  and narrow typed failures inside slot props such as `JokiMenuItem`'s `v-slot="{ error }"`.
+- `isJokiEffectError(value)`, `extractEffectCause(value)`, `extractEffectError(value, predicate)` — preserve inferred
+  error types from typed `JokiEffectError<E>` / `Cause<E>` inputs, and narrow `unknown` slot props such as
+  `JokiMenuItem`'s `v-slot="{ error }"` with a runtime type guard.
 
 ### Menu actions, async options, trigger menus, toasts, and atoms
 
@@ -122,7 +124,7 @@ Across Promise boundaries (`JokiMenu`, `useAsyncOptions`, `JokiTriggerMenu`), fa
 import * as Effect from "effect/Effect";
 import { JokiMenu, JokiMenuContent, JokiMenuItem, JokiMenuTrigger } from "joki-ui";
 import { extractEffectError, provideJokiLayer, useEffectAction } from "joki-ui/effect";
-import { AppLayer, ArchiveService, type ArchiveError } from "./services";
+import { AppLayer, ArchiveService, isArchiveError } from "./services";
 
 provideJokiLayer(AppLayer);
 
@@ -137,7 +139,7 @@ const onAction = useEffectAction((value) =>
     <JokiMenuContent aria-label="Actions">
       <JokiMenuItem v-slot="{ pending, error }" value="archive">
         {{ pending ? "Archiving..." : "Archive" }}
-        <span v-if="error">{{ extractEffectError<ArchiveError>(error)?.message }}</span>
+        <span v-if="error">{{ extractEffectError(error, isArchiveError)?.message }}</span>
       </JokiMenuItem>
     </JokiMenuContent>
   </JokiMenu>

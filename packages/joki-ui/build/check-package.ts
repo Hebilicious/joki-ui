@@ -30,6 +30,7 @@ function run(command: string, args: readonly string[], cwd: string): string {
 }
 
 const project = mkdtempSync(join(tmpdir(), "joki-ui-consumer-"));
+const effectOnlyProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-only-consumer-"));
 const effectProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-consumer-"));
 try {
   run("pnpm", ["pack", "--pack-destination", project], packageDir);
@@ -64,10 +65,13 @@ try {
   );
   run("pnpm", ["install", "--ignore-workspace"], project);
 
-  for (const entryFile of ["dist/client/index.js", "dist/server/index.js"]) {
-    const entrySource = readFileSync(join(project, "node_modules/joki-ui", entryFile), "utf8");
-    if (/\b(?:effect|@effect\/atom-vue)\b/.test(entrySource)) {
-      throw new Error(`Core joki-ui entry ${entryFile} must not reference effect or @effect/atom-vue.`);
+  for (const dir of ["dist/client", "dist/server"]) {
+    const baseDir = join(project, "node_modules/joki-ui", dir);
+    for (const file of walkJsFiles(baseDir, join(baseDir, "effect"))) {
+      const source = readFileSync(file, "utf8");
+      if (/(?:from|import)\s*["'](?:effect(?:\/|["'])|@effect\/atom-vue["'])/.test(source)) {
+        throw new Error(`Core joki-ui module ${file} must not import effect or @effect/atom-vue.`);
+      }
     }
   }
 
@@ -133,6 +137,47 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   );
   if (vueOrXState.length > 0) throw new Error(`The joki-ui/early inline script bundles runtime deps:\n${vueOrXState.join("\n")}`);
 
+  const effectOnlyDeps = Object.fromEntries(
+    ["vue", "xstate", "@xstate/vue", "effect"].map((name) => [name, catalogVersion(name)]),
+  );
+  writeFileSync(
+    join(effectOnlyProject, "package.json"),
+    JSON.stringify(
+      {
+        name: "joki-ui-effect-only-consumer",
+        private: true,
+        type: "module",
+        dependencies: { "joki-ui": `file:${join(project, tarball)}`, ...effectOnlyDeps },
+        devDependencies,
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(effectOnlyProject, "tsconfig.json"),
+    readFileSync(join(effectConsumerDir, "tsconfig.json"), "utf8"),
+  );
+  writeFileSync(
+    join(effectOnlyProject, "index.ts"),
+    `import * as Effect from "effect/Effect";
+import { effectAction, useJokiRuntime } from "joki-ui/effect";
+
+const handler = effectAction(() => Effect.void);
+const controller = new AbortController();
+await handler("save", { signal: controller.signal });
+const result = await useJokiRuntime().runPromise(Effect.succeed("ok"));
+if (result !== "ok") throw new Error("Unexpected Effect-only runtime result");
+`,
+  );
+  run("pnpm", ["install", "--ignore-workspace"], effectOnlyProject);
+  run(
+    join(effectOnlyProject, "node_modules/.bin/vize"),
+    ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."],
+    effectOnlyProject,
+  );
+  run("node", ["index.ts"], effectOnlyProject);
+
   cpSync(effectConsumerDir, effectProject, { recursive: true });
   const effectDeps = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue", "effect", "@effect/atom-vue"].map((name) => [name, catalogVersion(name)]),
@@ -191,12 +236,24 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
       "the select, and none of the other families' code. Its joki-ui/early inline script, minified, is " +
       `${Buffer.byteLength(early.code)} B (${gzipSync(early.code, { level: 9 }).length} B gzip), from ` +
-      `${early.modules.length} modules, none of them Vue's or XState's. joki-ui/effect type-checks, builds for ` +
-      "client and server, and renders cleanly on SSR.",
+      `${early.modules.length} modules, none of them Vue's or XState's. joki-ui/effect type-checks and runs ` +
+      "natively with Effect alone (without @effect/atom-vue), and builds for client, server, and SSR with @effect/atom-vue.",
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
+  rmSync(effectOnlyProject, { recursive: true, force: true });
   rmSync(effectProject, { recursive: true, force: true });
+}
+
+function walkJsFiles(dir: string, skipDir: string): string[] {
+  const results: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (full === skipDir) continue;
+    if (entry.isDirectory()) results.push(...walkJsFiles(full, skipDir));
+    else if (entry.name.endsWith(".js")) results.push(full);
+  }
+  return results;
 }
 
 /** The inline script the consumer's build bundles from joki-ui/early, with the modules it is made of. */

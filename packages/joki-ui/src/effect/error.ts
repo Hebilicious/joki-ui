@@ -53,18 +53,21 @@ export function isJokiEffectError(value: unknown): value is JokiEffectError<unkn
   );
 }
 
-export function extractEffectCause<E = unknown>(value: unknown): Cause.Cause<E> | null {
-  if (isJokiEffectError(value)) return value.cause as Cause.Cause<E>;
-  if (Cause.isCause(value)) return value as Cause.Cause<E>;
+export function extractEffectCause<E>(value: JokiEffectError<E> | Cause.Cause<E>): Cause.Cause<E>;
+export function extractEffectCause(value: unknown): Cause.Cause<unknown> | null;
+export function extractEffectCause(value: unknown): Cause.Cause<unknown> | null {
+  if (isJokiEffectError(value)) return value.cause;
+  if (Cause.isCause(value)) return value;
   return null;
 }
 
+export function extractEffectError<E>(value: JokiEffectError<E> | Cause.Cause<E>): E | null;
 export function extractEffectError<E>(value: unknown, predicate: (error: unknown) => error is E): E | null;
-export function extractEffectError<E = unknown>(value: unknown): E | null;
-export function extractEffectError<E = unknown>(
+export function extractEffectError(value: unknown): unknown;
+export function extractEffectError<E>(
   value: unknown,
   predicate?: (error: unknown) => error is E,
-): E | null {
+): unknown {
   const cause = extractEffectCause(value);
   if (cause === null) return null;
   const found = Cause.findError(cause);
@@ -72,7 +75,7 @@ export function extractEffectError<E = unknown>(
   if (predicate !== undefined) {
     return predicate(found.success) ? found.success : null;
   }
-  return found.success as E;
+  return found.success;
 }
 
 export async function runEffectWithSignal<A, E, R, ER>(
