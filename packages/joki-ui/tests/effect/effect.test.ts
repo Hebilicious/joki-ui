@@ -624,6 +624,54 @@ describe("JokiToast with effectToast and useEffectToast", () => {
     });
     expect(reentrantNewInterrupted).toBe(false);
 
+    const onInterruptGate = Deferred.makeUnsafe<string>();
+    let thirdInterrupted = false;
+    let middleStarted = false;
+    effectToast(
+      Effect.never.pipe(
+        Effect.onInterrupt(() =>
+          Effect.sync(() => {
+            effectToast(
+              Deferred.await(onInterruptGate).pipe(
+                Effect.onInterrupt(() =>
+                  Effect.sync(() => {
+                    thirdInterrupted = true;
+                  }),
+                ),
+              ),
+              { loading: "Third", success: (value) => `Third: ${value}` },
+              { toaster, id: "interrupt-reentrant-job" },
+            );
+          }),
+        ),
+      ),
+      { loading: "First", success: "First done" },
+      { toaster, id: "interrupt-reentrant-job" },
+    );
+
+    effectToast(
+      Effect.sync(() => {
+        middleStarted = true;
+      }).pipe(Effect.andThen(Effect.never)),
+      { loading: "Middle", success: "Middle done" },
+      { toaster, id: "interrupt-reentrant-job" },
+    );
+
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "interrupt-reentrant-job");
+      expect(item?.title).toBe("Third");
+    });
+    expect(middleStarted).toBe(false);
+    expect(thirdInterrupted).toBe(false);
+
+    Deferred.doneUnsafe(onInterruptGate, Effect.runSyncExit(Effect.succeed("safe")));
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "interrupt-reentrant-job");
+      expect(item?.type).toBe("success");
+      expect(item?.title).toBe("Third: safe");
+    });
+    expect(thirdInterrupted).toBe(false);
+
     let firstInterrupted = false;
     const secondGate = Deferred.makeUnsafe<string>();
     effectToast(
