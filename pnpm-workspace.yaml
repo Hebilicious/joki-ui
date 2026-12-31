@@ -31,6 +31,7 @@ minimumReleaseAgeExclude:
 catalogMode: strict
 catalog:
   "@ark-ui/vue": 5.40.3
+  "@effect/atom-vue": "4.2.3"
   "@headlessui/vue": 1.7.23
   "@nuxt/schema": "4.7.1"
   "@testing-library/dom": "^10.4.2"
@@ -42,6 +43,7 @@ catalog:
   "@vue/runtime-vapor": "3.6.0-rc.17"
   "@xstate/test": "2.0.0-beta.8"
   "@xstate/vue": "6.0.0-beta.2"
+  effect: "4.2.3"
   fast-check: "4.11.1"
   lighthouse: "13.6.0"
   nuxt: "4.7.1"

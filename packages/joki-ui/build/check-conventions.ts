@@ -20,7 +20,7 @@ const FORBIDDEN_DATA_ATTRS = new Set([
   "data-selected",
 ]);
 
-const NON_FAMILY_DIRS = new Set(["shared", "early", "nuxt"]);
+const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt"]);
 
 function walk(dir: string): string[] {
   const results: string[] = [];

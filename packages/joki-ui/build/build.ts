@@ -12,7 +12,7 @@ import { build } from "vite-plus";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-const external = ["vue", /^@vue\//, "xstate", /^@xstate\//];
+const external = ["vue", /^@vue\//, "xstate", /^@xstate\//, "effect", /^effect\//, "@effect/atom-vue"];
 
 rmSync(dist, { recursive: true, force: true });
 
@@ -33,8 +33,13 @@ for (const target of ["client", "server"] as const) {
       lib: {
         entry:
           target === "client"
-            ? { index: "src/index.ts", "early/index": "src/early/index.ts", "nuxt/index": "src/nuxt/index.ts" }
-            : { index: "src/index.ts" },
+            ? {
+                index: "src/index.ts",
+                "early/index": "src/early/index.ts",
+                "effect/index": "src/effect/index.ts",
+                "nuxt/index": "src/nuxt/index.ts",
+              }
+            : { index: "src/index.ts", "effect/index": "src/effect/index.ts" },
         formats: ["es"],
       },
       rolldownOptions: {

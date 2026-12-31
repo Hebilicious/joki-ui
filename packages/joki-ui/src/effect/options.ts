@@ -1,0 +1,141 @@
+import * as Cause from "effect/Cause";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import type * as ManagedRuntime from "effect/ManagedRuntime";
+import { computed, onMounted } from "vue";
+import type { ComboboxStatus } from "../combobox/combobox-context.js";
+import {
+  useAsyncOptions,
+  type AsyncOptionsContext,
+  type AsyncOptionsLoader,
+  type AsyncOptionsPage,
+} from "../combobox/use-async-options.js";
+import { extractEffectCause, extractEffectError, isJokiEffectError, runEffectWithSignal } from "./error.js";
+import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
+
+export type EffectOptionsLoader<Item, E = unknown, R = never> = (
+  query: string,
+  context: AsyncOptionsContext,
+) => Effect.Effect<AsyncOptionsPage<Item>, E, R>;
+
+export interface EffectLoaderOptions<R = never, ER = never> {
+  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
+}
+
+export interface EffectOptionsConfig<R = never, ER = never> {
+  readonly debounce?: Duration.Input | undefined;
+  readonly immediate?: boolean | undefined;
+  readonly minLength?: number | undefined;
+  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
+}
+
+export interface EffectOptionsResult<Item, E = unknown> {
+  readonly items: readonly Item[];
+  readonly status: ComboboxStatus;
+  readonly error: E | null;
+  readonly cause: Cause.Cause<E> | null;
+  readonly hasMore: boolean;
+  setQuery(next: string): void;
+  reload(): void;
+  loadMore(): void;
+  cancel(): void;
+}
+
+export function effectLoader<Item, E>(load: EffectOptionsLoader<Item, E, never>): AsyncOptionsLoader<Item>;
+export function effectLoader<Item, E, R, ER>(
+  load: EffectOptionsLoader<Item, E, R>,
+  options: { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> },
+): AsyncOptionsLoader<Item>;
+export function effectLoader<Item, E, R = never, ER = never>(
+  load: EffectOptionsLoader<Item, E, R>,
+  options?: EffectLoaderOptions<R, ER>,
+): AsyncOptionsLoader<Item> {
+  const runtime = (options?.runtime ?? getDefaultRuntime()) as ManagedRuntime.ManagedRuntime<R, ER>;
+  return (query, context) =>
+    runEffectWithSignal(
+      runtime,
+      Effect.suspend(() => load(query, context)),
+      context.signal,
+    );
+}
+
+function toNonNegativeDuration(input: Duration.Input): Duration.Duration {
+  const duration = Duration.fromInputUnsafe(input);
+  return Duration.isGreaterThan(duration, Duration.zero) ? duration : Duration.zero;
+}
+
+export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
+  load: EffectOptionsLoader<Item, E, R>,
+  config: EffectOptionsConfig<R, ER> = {},
+): EffectOptionsResult<Item, E | ER> {
+  const debounce = toNonNegativeDuration(config.debounce ?? 200);
+  const hasDebounce = Duration.isGreaterThan(debounce, Duration.zero);
+  const runtime = resolveRuntime(config.runtime);
+  let shouldDebounce = false;
+
+  const base = useAsyncOptions<Item>(
+    (query, context) => {
+      const debounced = shouldDebounce && hasDebounce;
+      shouldDebounce = false;
+      const loadEffect = Effect.suspend(() => load(query, context));
+      const program = debounced ? Effect.sleep(debounce).pipe(Effect.andThen(loadEffect)) : loadEffect;
+      return runEffectWithSignal(runtime, program, context.signal);
+    },
+    {
+      debounce: 0,
+      immediate: false,
+      ...(config.minLength === undefined ? {} : { minLength: config.minLength }),
+    },
+  );
+
+  if (config.immediate) {
+    onMounted(() => {
+      shouldDebounce = false;
+      base.reload();
+    });
+  }
+
+  const cause = computed<Cause.Cause<E | ER> | null>(() => {
+    const raw = base.error;
+    return isJokiEffectError(raw) ? (extractEffectCause(raw) as Cause.Cause<E | ER>) : null;
+  });
+
+  const error = computed<E | ER | null>(() => {
+    const currentCause = cause.value;
+    return currentCause === null ? null : extractEffectError(currentCause);
+  });
+
+  return {
+    get items() {
+      return base.items;
+    },
+    get status() {
+      return base.status;
+    },
+    get error() {
+      return error.value;
+    },
+    get cause() {
+      return cause.value;
+    },
+    get hasMore() {
+      return base.hasMore;
+    },
+    setQuery(next: string): void {
+      shouldDebounce = true;
+      base.setQuery(next);
+    },
+    reload(): void {
+      shouldDebounce = false;
+      base.reload();
+    },
+    loadMore(): void {
+      shouldDebounce = false;
+      base.loadMore();
+    },
+    cancel(): void {
+      shouldDebounce = false;
+      base.cancel();
+    },
+  };
+}

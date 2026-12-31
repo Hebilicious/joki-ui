@@ -167,6 +167,9 @@ catalogs:
     '@ark-ui/vue':
       specifier: 5.40.3
       version: 5.40.3
+    '@effect/atom-vue':
+      specifier: 4.2.3
+      version: 4.2.3
     '@headlessui/vue':
       specifier: 1.7.23
       version: 1.7.23
@@ -200,6 +203,9 @@ catalogs:
     '@xstate/vue':
       specifier: 6.0.0-beta.2
       version: 6.0.0-beta.2
+    effect:
+      specifier: 4.2.3
+      version: 4.2.3
     fast-check:
       specifier: 4.11.1
       version: 4.11.1
@@ -284,6 +290,9 @@ importers:
 
   packages/joki-ui:
     devDependencies:
+      '@effect/atom-vue':
+        specifier: 'catalog:'
+        version: 4.2.3(effect@4.2.3)(vue@3.6.0-rc.17)
       '@joki-ui/vapor-testing':
         specifier: workspace:*
         version: link:../vapor-testing
@@ -310,10 +319,13 @@ importers:
         version: 3.6.0-rc.17(@vue/runtime-dom@3.6.0-rc.17)
       '@xstate/test':
         specifier: 'catalog:'
-        version: 2.0.0-beta.8(fast-check@4.11.1)(vitest@5.1.0)(xstate@6.0.0-beta.13)(zod@4.6.7)
+        version: 2.0.0-beta.8(effect@4.2.3)(fast-check@4.11.1)(vitest@5.1.0)(xstate@6.0.0-beta.13)(zod@4.6.7)
       '@xstate/vue':
         specifier: 'catalog:'
         version: 6.0.0-beta.2(vue@3.6.0-rc.17)(xstate@6.0.0-beta.13)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.3
       fast-check:
         specifier: 'catalog:'
         version: 4.11.1
@@ -413,6 +425,12 @@ packages:
 
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
+
+  '@effect/atom-vue@4.2.3':
+    resolution: {integrity: sha512-yi5Dkn4pq0TBaWGSJX37JUrIc0WNk0X2RZ/wLsSa6n5CQDUf6aHEnc6xbljPX78rZnndK66vvuNfEJR5nPYQAg==}
+    peerDependencies:
+      effect: ^4.2.3
+      vue: '>=3.5.39 <4.0.0'
 
   '@floating-ui/core@1.8.0':
     resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
@@ -2006,6 +2024,9 @@ packages:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
+
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
 
@@ -2794,6 +2815,11 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.7
 
   '@blazediff/core@1.10.0': {}
+
+  '@effect/atom-vue@4.2.3(effect@4.2.3)(vue@3.6.0-rc.17)':
+    dependencies:
+      effect: 4.2.3
+      vue: 3.6.0-rc.17
 
   '@floating-ui/core@1.8.0':
     dependencies:
@@ -3614,10 +3640,11 @@ snapshots:
     dependencies:
       vue: 3.6.0-rc.17
 
-  '@xstate/test@2.0.0-beta.8(fast-check@4.11.1)(vitest@5.1.0)(xstate@6.0.0-beta.13)(zod@4.6.7)':
+  '@xstate/test@2.0.0-beta.8(effect@4.2.3)(fast-check@4.11.1)(vitest@5.1.0)(xstate@6.0.0-beta.13)(zod@4.6.7)':
     dependencies:
       xstate: 6.0.0-beta.13
     optionalDependencies:
+      effect: 4.2.3
       fast-check: 4.11.1
       vitest: 5.1.0(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(@vitest/browser-playwright@5.1.0)(@vitest/browser-preview@5.1.0)(@vitest/ui@5.1.0)(@voidzero-dev/vite-plus-core@8.3.8000(@types/node@24.19.2))
       zod: 4.6.7
@@ -4360,6 +4387,8 @@ snapshots:
       type-fest: 5.10.0
 
   dotenv@17.4.2: {}
+
+  effect@4.2.3: {}
 
   emoji-regex@10.6.0: {}
 

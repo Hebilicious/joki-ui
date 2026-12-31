@@ -13,6 +13,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./early": "./src/early/index.ts",
+    "./effect": "./src/effect/index.ts",
     "./nuxt": "./src/nuxt/index.ts"
   },
   "files": [
@@ -30,6 +31,11 @@
         "types": "./dist/types/early/index.d.ts",
         "default": "./dist/client/early/index.js"
       },
+      "./effect": {
+        "types": "./dist/types/effect/index.d.ts",
+        "node": "./dist/server/effect/index.js",
+        "default": "./dist/client/effect/index.js"
+      },
       "./nuxt": {
         "types": "./dist/types/nuxt/index.d.ts",
         "default": "./dist/client/nuxt/index.js"
@@ -37,17 +43,26 @@
     }
   },
   "peerDependencies": {
+    "@effect/atom-vue": "^4.2.3",
     "@nuxt/schema": "^4.6.0 || ^5.0.0-0",
     "@xstate/vue": "^6.0.0-beta.2",
+    "effect": "^4.2.3",
     "vue": "^3.6.0-rc.16",
     "xstate": "^6.0.0-beta.13"
   },
   "peerDependenciesMeta": {
+    "@effect/atom-vue": {
+      "optional": true
+    },
     "@nuxt/schema": {
+      "optional": true
+    },
+    "effect": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@effect/atom-vue": "catalog:",
     "@joki-ui/vapor-testing": "workspace:*",
     "@nuxt/schema": "catalog:",
     "@types/node": "catalog:",
@@ -58,6 +73,7 @@
     "@vue/runtime-vapor": "catalog:",
     "@xstate/test": "catalog:",
     "@xstate/vue": "catalog:",
+    "effect": "catalog:",
     "fast-check": "catalog:",
     "lighthouse": "catalog:",
     "playwright": "catalog:",
