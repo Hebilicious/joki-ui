@@ -30,15 +30,17 @@ function run(command: string, args: readonly string[], cwd: string): string {
 }
 
 const project = mkdtempSync(join(tmpdir(), "joki-ui-consumer-"));
+const effectProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-consumer-"));
 try {
   run("pnpm", ["pack", "--pack-destination", project], packageDir);
   const tarball = readdirSync(project).find((file) => file.endsWith(".tgz"));
   if (!tarball) throw new Error("pnpm pack wrote no tarball");
 
   const nuxtConsumerDir = join(packageDir, "consumer/nuxt");
+  const effectConsumerDir = join(packageDir, "consumer/effect");
   cpSync(join(packageDir, "consumer"), project, {
     recursive: true,
-    filter: (source) => source !== nuxtConsumerDir,
+    filter: (source) => source !== nuxtConsumerDir && source !== effectConsumerDir,
   });
   const dependencies = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue"].map((name) => [name, catalogVersion(name)]),
@@ -61,6 +63,13 @@ try {
     ),
   );
   run("pnpm", ["install", "--ignore-workspace"], project);
+
+  for (const entryFile of ["dist/client/index.js", "dist/server/index.js"]) {
+    const entrySource = readFileSync(join(project, "node_modules/joki-ui", entryFile), "utf8");
+    if (/\b(?:effect|@effect\/atom-vue)\b/.test(entrySource)) {
+      throw new Error(`Core joki-ui entry ${entryFile} must not reference effect or @effect/atom-vue.`);
+    }
+  }
 
   run(join(project, "node_modules/.bin/vize"), ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."], project);
 
@@ -102,6 +111,7 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   }
   const foreignCode = [
     ...otherJokiComponents,
+    "JokiEffectError",
     "showModal",
     "listbox",
     "menuitem",
@@ -118,18 +128,75 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   if (!isBundledScript(early)) throw new Error("The consumer's build wrote no inline script for joki-ui/early");
   const fromJokiUi = early.modules.filter((id) => /[\\/]node_modules[\\/]joki-ui[\\/]dist[\\/]client[\\/]early[\\/]/.test(id));
   if (fromJokiUi.length === 0) throw new Error(`The inline script holds no module of joki-ui/early:\n${early.modules.join("\n")}`);
-  const vueOrXState = early.modules.filter((id) => /[\\/]node_modules[\\/](vue|@vue|xstate|@xstate)[\\/]/.test(id));
-  if (vueOrXState.length > 0) throw new Error(`The joki-ui/early inline script bundles Vue or XState:\n${vueOrXState.join("\n")}`);
+  const vueOrXState = early.modules.filter((id) =>
+    /[\\/]node_modules[\\/](vue|@vue|xstate|@xstate|effect|@effect)[\\/]/.test(id),
+  );
+  if (vueOrXState.length > 0) throw new Error(`The joki-ui/early inline script bundles runtime deps:\n${vueOrXState.join("\n")}`);
+
+  cpSync(effectConsumerDir, effectProject, { recursive: true });
+  const effectDeps = Object.fromEntries(
+    ["vue", "xstate", "@xstate/vue", "effect", "@effect/atom-vue"].map((name) => [name, catalogVersion(name)]),
+  );
+  writeFileSync(
+    join(effectProject, "package.json"),
+    JSON.stringify(
+      {
+        name: "joki-ui-effect-consumer",
+        private: true,
+        type: "module",
+        dependencies: { "joki-ui": `file:${join(project, tarball)}`, ...effectDeps },
+        devDependencies,
+      },
+      null,
+      2,
+    ),
+  );
+  run("pnpm", ["install", "--ignore-workspace"], effectProject);
+  run(
+    join(effectProject, "node_modules/.bin/vize"),
+    ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."],
+    effectProject,
+  );
+  const effectBuild = join(effectProject, "build.ts");
+  writeFileSync(
+    effectBuild,
+    `import vize from "@vizejs/vite-plugin";
+import { build } from "vite-plus";
+const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: true })];
+await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
+await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
+`,
+  );
+  run("node", [effectBuild], effectProject);
+
+  const effectServer: unknown = await import(pathToFileURL(join(effectProject, "dist/server/entry-server.js")).href);
+  if (
+    typeof effectServer !== "object" ||
+    effectServer === null ||
+    !("render" in effectServer) ||
+    typeof effectServer.render !== "function"
+  ) {
+    throw new Error("The joki-ui/effect consumer's server build has no render function");
+  }
+  const effectHtml: unknown = await effectServer.render();
+  if (typeof effectHtml !== "string") throw new Error("The joki-ui/effect consumer's server render returned no string");
+  for (const expected of ["Effect Menu", 'role="combobox"']) {
+    if (!effectHtml.includes(expected)) {
+      throw new Error(`The joki-ui/effect rendered page lacks ${expected}:\n${effectHtml}`);
+    }
+  }
 
   console.log(
     `The published package installs, type-checks, builds and renders on the server (${tarball}). An app with only ` +
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
       "the select, and none of the other families' code. Its joki-ui/early inline script, minified, is " +
       `${Buffer.byteLength(early.code)} B (${gzipSync(early.code, { level: 9 }).length} B gzip), from ` +
-      `${early.modules.length} modules, none of them Vue's or XState's.`,
+      `${early.modules.length} modules, none of them Vue's or XState's. joki-ui/effect type-checks, builds for ` +
+      "client and server, and renders cleanly on SSR.",
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
+  rmSync(effectProject, { recursive: true, force: true });
 }
 
 /** The inline script the consumer's build bundles from joki-ui/early, with the modules it is made of. */

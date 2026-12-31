@@ -68,6 +68,82 @@ export default defineNuxtConfig({
   both regular and `<script setup lang="ts" vapor>` pages.
 - The module injects no CSS or stylesheets and carries no runtime dependencies.
 
+## Effect (`joki-ui/effect`)
+
+First-class Effect v4 (`effect` `^4.2.3`) integration is shipped via the optional `"joki-ui/effect"` subpath export.
+Core `"joki-ui"` has zero Effect dependencies; `effect` and `@effect/atom-vue` are optional peer dependencies.
+
+```sh
+pnpm add effect
+# Optional: also install @effect/atom-vue if you use useAtomOptions
+pnpm add @effect/atom-vue
+```
+
+`build.ts` marks `effect`, `effect/*`, and `@effect/atom-vue` as external and emits one module per file with
+`"sideEffects": false`. The `@effect/atom-vue` runtime import is isolated in `atom.js` (and `atom.d.ts` only
+references `effect/reactivity/*` types), so bundlers tree-shake it away when `useAtomOptions` is unused and type
+checking works without `@effect/atom-vue` installed. If you import `"joki-ui/effect"` in unbundled Node ESM (such as
+unbundled SSR), install `@effect/atom-vue` alongside `effect`.
+
+### Runtime DI
+
+Provide a `ManagedRuntime` or `Layer` once in an ancestor (or the same component) and consume it from descendant
+composables:
+
+- `provideJokiRuntime(runtime)` — provides an existing `ManagedRuntime` via Vue DI (`JOKI_RUNTIME`).
+- `provideJokiLayer(layer, options?)` — builds a `ManagedRuntime` from `layer`, provides it, and disposes it
+  automatically via `onScopeDispose`.
+- `useJokiRuntime<R, ER>()` — returns the provided runtime, falling back to a lazy `Layer.empty` runtime so
+  `Effect<A, E, never>` works without setup.
+
+### Typed errors and `Cause<E>`
+
+Across Promise boundaries (`JokiMenu`, `useAsyncOptions`, `JokiTriggerMenu`), failures reject with
+`JokiEffectError<E>` instead of squashing `Cause<E>` to `unknown`:
+
+- `JokiEffectError<E>` — `Error` subclass exposing `cause: Cause<E>`, `kind: "fail" | "die" | "interrupt"`,
+  `error: E | undefined`, `defect: unknown`, and `isInterrupted: boolean`.
+- `isJokiEffectError(value)`, `extractEffectCause<E>(value)`, `extractEffectError<E>(value, predicate?)` — inspect
+  and narrow typed failures inside slot props such as `JokiMenuItem`'s `v-slot="{ error }"`.
+
+### Menu actions, async options, trigger menus, toasts, and atoms
+
+| Export | Target | Behavior |
+| --- | --- | --- |
+| `effectAction` / `useEffectAction` | `JokiMenu` `@action` | Runs `Effect<unknown, E, R>`, keeps the item pending, interrupts the fiber on close/unmount (`AbortSignal`), and surfaces `JokiEffectError<E>` in the item error slot |
+| `effectLoader` | `useAsyncOptions` (`JokiSelect`, `JokiCombobox`, `JokiAutocomplete`) | Adapts `(query, { signal, page }) => Effect<AsyncOptionsPage<Item>, E, R>` to `AsyncOptionsLoader<Item>` with fiber interruption on `AbortSignal` |
+| `useEffectOptions` | `JokiCombobox`, `JokiSelect`, `JokiAutocomplete` | Debounces via Effect's `Clock` (`Effect.sleep`, testable deterministically with `effect/testing/TestClock`), interrupts superseded fibers on query change/cancel/unmount, supports pagination (`loadMore`), and exposes typed `error: E \| null` and `cause: Cause<E> \| null` |
+| `effectTriggerLoader` / `useEffectTriggerLoader` | `JokiTriggerMenu` | Adapts `(query, { signal }) => Effect<readonly Item[], E, R>` with fiber interruption on query change or dismiss |
+| `effectToast` / `useEffectToast` | `Toaster` / `JokiToastRegion` | Runs `Effect<A, E, R>` with typed `success(value)`, `error(error, cause)`, `defect(defect, cause)`, and `interrupt(cause)` callbacks; dismissing the loading toast interrupts the fiber by default (`interruptOnDismiss: true`) |
+| `useAtomOptions` | `@effect/atom-vue` + `JokiCombobox` / `JokiSelect` / `JokiAutocomplete` | Bridges `Atom<AsyncResult<AsyncOptionsPage<Item>, E>>` (including `AtomHttpApi` / `AtomRpc` atoms) or a `useAtomValue` ref into reactive `items`, `status`, `waiting`, `error`, `cause`, and `hasMore` |
+
+```vue
+<script setup lang="ts" vapor>
+import * as Effect from "effect/Effect";
+import { JokiMenu, JokiMenuContent, JokiMenuItem, JokiMenuTrigger } from "joki-ui";
+import { extractEffectError, provideJokiLayer, useEffectAction } from "joki-ui/effect";
+import { AppLayer, ArchiveService, type ArchiveError } from "./services";
+
+provideJokiLayer(AppLayer);
+
+const onAction = useEffectAction((value) =>
+  Effect.flatMap(ArchiveService, (svc) => svc.run(value)),
+);
+</script>
+
+<template>
+  <JokiMenu :on-action="onAction">
+    <JokiMenuTrigger>Actions</JokiMenuTrigger>
+    <JokiMenuContent aria-label="Actions">
+      <JokiMenuItem v-slot="{ pending, error }" value="archive">
+        {{ pending ? "Archiving..." : "Archive" }}
+        <span v-if="error">{{ extractEffectError<ArchiveError>(error)?.message }}</span>
+      </JokiMenuItem>
+    </JokiMenuContent>
+  </JokiMenu>
+</template>
+```
+
 ## Components
 
 Each widget is a family: a root that owns the state, and parts that render inside it.
