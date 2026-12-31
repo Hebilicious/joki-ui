@@ -283,9 +283,11 @@ function runEffectToast<A, E, R, ER>(
       },
       onExit: (id, exit) => {
         if (activeMap.get(id) !== entry) return;
-        let resolved: { readonly type: ToastType; readonly options: ToastOptions | undefined };
+        let resolved: { readonly type: ToastType; readonly options: ToastOptions | undefined } | undefined;
         let stillOwned = false;
         try {
+          const before = toaster.toasts().find((item) => item.id === id);
+          if (before === undefined || before.type !== "loading") return;
           resolved = resolveExitToast(exit as Exit.Exit<A, E | ER>, messages);
           stillOwned = activeMap.get(id) === entry;
         } finally {
@@ -293,7 +295,7 @@ function runEffectToast<A, E, R, ER>(
             activeMap.delete(id);
           }
         }
-        if (!stillOwned) return;
+        if (!stillOwned || resolved === undefined) return;
         const current = toaster.toasts().find((item) => item.id === id);
         if (current === undefined || current.type !== "loading") return;
         if (resolved.options === undefined) {
