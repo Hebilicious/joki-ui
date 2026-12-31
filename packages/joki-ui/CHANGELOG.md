@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.14.0...joki-ui@0.15.0) (2026-12-31)
+
+### Features
+
+- add joki-ui/effect subpath for Effect v4 integration ([#142](https://github.com/Hebilicious/joki-ui/pull/142), [`b5b9cda`](https://github.com/Hebilicious/joki-ui/commit/b5b9cda1f83da0a291584f30df2251140cb582ba))
+
+### Fixes
+
+- clear trigger pointer press state on cancellation ([#140](https://github.com/Hebilicious/joki-ui/pull/140), [`db2578b`](https://github.com/Hebilicious/joki-ui/commit/db2578b74ac1a9e0a58506e0a89c4e4037f27f99))
+
 ## [0.14.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.13.1...joki-ui@0.14.0) (2026-12-29)
 
 ### Features
