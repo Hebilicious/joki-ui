@@ -179,7 +179,6 @@ const effectToastMachine = setup({
       },
       on: {
         EXITED: (args, enq) => {
-          enq(args.actions.unregister, args);
           enq(args.actions.applyExit, args);
           return { target: "settled" };
         },
@@ -283,17 +282,28 @@ function runEffectToast<A, E, R, ER>(
         }
       },
       onExit: (id, exit) => {
+        if (activeMap.get(id) !== entry) return;
+        let resolved: { readonly type: ToastType; readonly options: ToastOptions | undefined };
+        let stillOwned = false;
+        try {
+          resolved = resolveExitToast(exit as Exit.Exit<A, E | ER>, messages);
+          stillOwned = activeMap.get(id) === entry;
+        } finally {
+          if (activeMap.get(id) === entry) {
+            activeMap.delete(id);
+          }
+        }
+        if (!stillOwned) return;
         const current = toaster.toasts().find((item) => item.id === id);
         if (current === undefined || current.type !== "loading") return;
-        const { type, options } = resolveExitToast(exit as Exit.Exit<A, E | ER>, messages);
-        if (options === undefined) {
+        if (resolved.options === undefined) {
           toaster.dismiss(id);
           return;
         }
         toaster.update(id, {
-          ...options,
-          type: options.type ?? type,
-          onDismiss: options.onDismiss ?? userOnDismiss,
+          ...resolved.options,
+          type: resolved.options.type ?? resolved.type,
+          onDismiss: resolved.options.onDismiss ?? userOnDismiss,
         });
       },
     },

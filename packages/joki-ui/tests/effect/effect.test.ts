@@ -672,6 +672,36 @@ describe("JokiToast with effectToast and useEffectToast", () => {
     });
     expect(thirdInterrupted).toBe(false);
 
+    const chainedGate = Deferred.makeUnsafe<string>();
+    effectToast(
+      Effect.succeed("step-1"),
+      {
+        loading: "Step 1",
+        success: (value) => {
+          effectToast(
+            Deferred.await(chainedGate),
+            { loading: "Step 2", success: (next) => `Chained: ${next}` },
+            { toaster, id: "chained-job" },
+          );
+          return `Ignored: ${value}`;
+        },
+      },
+      { toaster, id: "chained-job" },
+    );
+
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "chained-job");
+      expect(item?.type).toBe("loading");
+      expect(item?.title).toBe("Step 2");
+    });
+
+    Deferred.doneUnsafe(chainedGate, Effect.runSyncExit(Effect.succeed("done")));
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "chained-job");
+      expect(item?.type).toBe("success");
+      expect(item?.title).toBe("Chained: done");
+    });
+
     let firstInterrupted = false;
     const secondGate = Deferred.makeUnsafe<string>();
     effectToast(
