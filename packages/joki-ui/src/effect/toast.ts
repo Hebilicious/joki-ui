@@ -38,17 +38,13 @@ export interface EffectToastMessages<A, E> {
   readonly interrupt?: EffectToastInterruptMessage<E> | undefined;
 }
 
-export interface EffectToastOptions<R = never, ER = never> extends ToastOptions {
-  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-  readonly toaster?: Toaster | undefined;
-  readonly interruptOnDismiss?: boolean | undefined;
-}
-
 export interface UseEffectToastDefaults<R = never, ER = never> {
   readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
   readonly toaster?: Toaster | undefined;
   readonly interruptOnDismiss?: boolean | undefined;
 }
+
+export interface EffectToastOptions<R = never, ER = never> extends ToastOptions, UseEffectToastDefaults<R, ER> {}
 
 interface ActiveToastEntry {
   readonly seq: number;

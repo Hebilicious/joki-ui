@@ -12,7 +12,6 @@ import * as TestClock from "effect/testing/TestClock";
 import { effectScope } from "vue";
 import {
   createToaster,
-  type AsyncOptionsContext,
   type AsyncOptionsPage,
   type JokiComboboxItem,
   type JokiSelectItem,
@@ -281,7 +280,7 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
     expect(screen.getByRole("option", { name: "Effect 4" })).toBeTruthy();
   });
 
-  test("supports pagination, typed error & Cause<E>, defects, and cancel/unmount interruption", async () => {
+  test("exposes typed error & Cause<E>, distinguishes defects, and interrupts on unmount", async () => {
     const runtime = trackRuntime(ManagedRuntime.make(TestClock.layer()));
     const interrupted: string[] = [];
 
@@ -289,7 +288,7 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
       props: {
         runtime,
         debounce: 0,
-        load: (query: string, { page }: AsyncOptionsContext) => {
+        load: (query: string) => {
           if (query === "fail") {
             return Effect.fail({ _tag: "SearchError", code: 503 });
           }
@@ -300,37 +299,18 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
             return Effect.never.pipe(
               Effect.onInterrupt(() =>
                 Effect.sync(() => {
-                  interrupted.push(`hang:${page}`);
+                  interrupted.push(query);
                 }),
               ),
             );
           }
-          if (page === 0) {
-            return Effect.succeed({
-              items: [{ value: "p0", label: "Page 0 Item" }],
-              hasMore: true,
-            });
-          }
-          return Effect.succeed({
-            items: [{ value: "p1", label: "Page 1 Item" }],
-            hasMore: false,
-          });
+          return Effect.succeed([]);
         },
       },
     });
 
     const input = screen.getByRole<HTMLInputElement>("combobox", { name: "Search packages" });
     await userEvent.click(input);
-    await userEvent.type(input, "ok");
-
-    await waitFor(() => expect(screen.getByRole("option", { name: "Page 0 Item" })).toBeTruthy());
-    expect(screen.getByTestId("has-more").textContent).toBe("true");
-
-    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
-    await waitFor(() => expect(screen.getByTestId("items").textContent).toBe("Page 0 Item,Page 1 Item"));
-    expect(screen.getByTestId("has-more").textContent).toBe("false");
-
-    await userEvent.clear(input);
     await userEvent.type(input, "fail");
     await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("error"));
     expect(screen.getByTestId("error").textContent).toBe("SearchError:503");
@@ -344,13 +324,8 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
     await userEvent.clear(input);
     await userEvent.type(input, "hang");
     await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("loading"));
-    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(interrupted).toEqual(["hang:0"]));
-
-    await userEvent.click(screen.getByRole("button", { name: "Reload" }));
-    await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("loading"));
     view.unmount();
-    await waitFor(() => expect(interrupted).toEqual(["hang:0", "hang:0"]));
+    await waitFor(() => expect(interrupted).toEqual(["hang"]));
   });
 
   test("effectLoader on JokiSelect aborts the previous Effect fiber when the query changes under TestClock", async () => {

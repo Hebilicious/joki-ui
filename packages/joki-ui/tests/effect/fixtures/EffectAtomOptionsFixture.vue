@@ -8,15 +8,14 @@ const props = withDefaults(
   defineProps<{
     readonly registry: AtomRegistry.AtomRegistry;
     readonly getAtom: (query: string) => Atom.Atom<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>;
-    readonly keepPrevious?: boolean | undefined;
     readonly viaRef?: boolean | undefined;
   }>(),
-  { keepPrevious: true, viaRef: false },
+  { viaRef: false },
 );
 
 provide(registryKey, props.registry);
 </script>
 
 <template>
-  <EffectAtomOptionsChild :get-atom="props.getAtom" :keep-previous="props.keepPrevious" :via-ref="props.viaRef" />
+  <EffectAtomOptionsChild :get-atom="props.getAtom" :via-ref="props.viaRef" />
 </template>

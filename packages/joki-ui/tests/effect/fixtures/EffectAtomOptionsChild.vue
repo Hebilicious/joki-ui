@@ -15,17 +15,16 @@ import { useAtomOptions } from "../../../src/effect/index.js";
 const props = withDefaults(
   defineProps<{
     readonly getAtom: (query: string) => Atom.Atom<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>;
-    readonly keepPrevious?: boolean | undefined;
     readonly viaRef?: boolean | undefined;
   }>(),
-  { keepPrevious: true, viaRef: false },
+  { viaRef: false },
 );
 
 const query = shallowRef("initial");
 const model = shallowRef<string | null>(null);
 const options = props.viaRef
-  ? useAtomOptions(useAtomValue(() => props.getAtom(query.value)), { keepPrevious: props.keepPrevious })
-  : useAtomOptions(() => props.getAtom(query.value), { keepPrevious: props.keepPrevious });
+  ? useAtomOptions(useAtomValue(() => props.getAtom(query.value)))
+  : useAtomOptions(() => props.getAtom(query.value));
 
 function switchQuery(next: string): void {
   query.value = next;

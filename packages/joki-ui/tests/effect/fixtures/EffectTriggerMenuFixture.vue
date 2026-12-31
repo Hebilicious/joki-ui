@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type * as ManagedRuntime from "effect/ManagedRuntime";
 import {
   JokiTriggerMenu,
   JokiTriggerMenuContent,
@@ -10,19 +9,13 @@ import {
   type TriggerDefinition,
 } from "../../../src/index.js";
 import {
-  provideJokiRuntime,
   useEffectTriggerLoader,
   type EffectTriggerItemsLoader,
 } from "../../../src/effect/index.js";
 
 const props = defineProps<{
   readonly load: EffectTriggerItemsLoader<JokiTriggerMenuItemData, unknown, never>;
-  readonly runtime?: ManagedRuntime.ManagedRuntime<never, never> | undefined;
 }>();
-
-if (props.runtime !== undefined) {
-  provideJokiRuntime(props.runtime);
-}
 
 const loader = useEffectTriggerLoader(props.load);
 const triggers: readonly TriggerDefinition[] = [{ char: "@", items: loader }];
@@ -30,7 +23,7 @@ const triggers: readonly TriggerDefinition[] = [{ char: "@", items: loader }];
 
 <template>
   <JokiTriggerMenu :triggers="triggers">
-    <template #default="{ items, status }">
+    <template #default="{ items }">
       <JokiTriggerMenuInput aria-label="Composer" />
       <JokiTriggerMenuContent>
         <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
@@ -38,7 +31,6 @@ const triggers: readonly TriggerDefinition[] = [{ char: "@", items: loader }];
         </JokiTriggerMenuItem>
       </JokiTriggerMenuContent>
       <JokiTriggerMenuStatus />
-      <output data-testid="trigger-status">{{ status }}</output>
     </template>
   </JokiTriggerMenu>
 </template>

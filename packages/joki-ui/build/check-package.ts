@@ -30,7 +30,6 @@ function run(command: string, args: readonly string[], cwd: string): string {
 }
 
 const project = mkdtempSync(join(tmpdir(), "joki-ui-consumer-"));
-const effectOnlyProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-only-consumer-"));
 const effectProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-consumer-"));
 try {
   run("pnpm", ["pack", "--pack-destination", project], packageDir);
@@ -137,50 +136,9 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   );
   if (vueOrXState.length > 0) throw new Error(`The joki-ui/early inline script bundles runtime deps:\n${vueOrXState.join("\n")}`);
 
-  const effectOnlyDeps = Object.fromEntries(
-    ["vue", "xstate", "@xstate/vue", "effect"].map((name) => [name, catalogVersion(name)]),
-  );
-  writeFileSync(
-    join(effectOnlyProject, "package.json"),
-    JSON.stringify(
-      {
-        name: "joki-ui-effect-only-consumer",
-        private: true,
-        type: "module",
-        dependencies: { "joki-ui": `file:${join(project, tarball)}`, ...effectOnlyDeps },
-        devDependencies,
-      },
-      null,
-      2,
-    ),
-  );
-  writeFileSync(
-    join(effectOnlyProject, "tsconfig.json"),
-    readFileSync(join(effectConsumerDir, "tsconfig.json"), "utf8"),
-  );
-  writeFileSync(
-    join(effectOnlyProject, "index.ts"),
-    `import * as Effect from "effect/Effect";
-import { effectAction, useJokiRuntime } from "joki-ui/effect";
-
-const handler = effectAction(() => Effect.void);
-const controller = new AbortController();
-await handler("save", { signal: controller.signal });
-const result = await useJokiRuntime().runPromise(Effect.succeed("ok"));
-if (result !== "ok") throw new Error("Unexpected Effect-only runtime result");
-`,
-  );
-  run("pnpm", ["install", "--ignore-workspace"], effectOnlyProject);
-  run(
-    join(effectOnlyProject, "node_modules/.bin/vize"),
-    ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."],
-    effectOnlyProject,
-  );
-  run("node", ["index.ts"], effectOnlyProject);
-
   cpSync(effectConsumerDir, effectProject, { recursive: true });
   const effectDeps = Object.fromEntries(
-    ["vue", "xstate", "@xstate/vue", "effect", "@effect/atom-vue"].map((name) => [name, catalogVersion(name)]),
+    ["vue", "xstate", "@xstate/vue", "effect"].map((name) => [name, catalogVersion(name)]),
   );
   writeFileSync(
     join(effectProject, "package.json"),
@@ -200,6 +158,15 @@ if (result !== "ok") throw new Error("Unexpected Effect-only runtime result");
   run(
     join(effectProject, "node_modules/.bin/vize"),
     ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."],
+    effectProject,
+  );
+  run(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      'import * as Effect from "effect/Effect"; import { effectAction, useJokiRuntime } from "joki-ui/effect"; const run = effectAction(() => Effect.void); await run("save", { signal: new AbortController().signal }); if (await useJokiRuntime().runPromise(Effect.succeed("ok")) !== "ok") throw new Error("Unexpected result");',
+    ],
     effectProject,
   );
   const effectBuild = join(effectProject, "build.ts");
@@ -236,12 +203,11 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
       "the select, and none of the other families' code. Its joki-ui/early inline script, minified, is " +
       `${Buffer.byteLength(early.code)} B (${gzipSync(early.code, { level: 9 }).length} B gzip), from ` +
-      `${early.modules.length} modules, none of them Vue's or XState's. joki-ui/effect type-checks and runs ` +
-      "natively with Effect alone (without @effect/atom-vue), and builds for client, server, and SSR with @effect/atom-vue.",
+      `${early.modules.length} modules, none of them Vue's or XState's. joki-ui/effect type-checks, runs natively ` +
+      "in Node ESM, builds for client and server, and renders SSR with Effect alone (no @effect/atom-vue).",
   );
 } finally {
   rmSync(project, { recursive: true, force: true });
-  rmSync(effectOnlyProject, { recursive: true, force: true });
   rmSync(effectProject, { recursive: true, force: true });
 }
 

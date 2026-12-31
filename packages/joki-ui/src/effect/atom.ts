@@ -16,7 +16,6 @@ import {
 } from "vue";
 import type { ComboboxStatus } from "../combobox/combobox-context.js";
 import type { AsyncOptionsPage } from "../combobox/use-async-options.js";
-import { normalizeOptionsPage } from "./normalize-page.js";
 
 // Matches @effect/atom-vue's `registryKey = Symbol.for("@effect/atom-vue/registryKey")` without importing @effect/atom-vue at runtime.
 const ATOM_REGISTRY_KEY = Symbol.for(
@@ -28,6 +27,15 @@ let fallbackRegistry: AtomRegistry.AtomRegistry | undefined;
 function getFallbackRegistry(): AtomRegistry.AtomRegistry {
   fallbackRegistry ??= AtomRegistry.make();
   return fallbackRegistry;
+}
+
+function normalizeOptionsPage<Item>(result: AsyncOptionsPage<Item>): {
+  readonly items: readonly Item[];
+  readonly hasMore: boolean;
+} {
+  return "items" in result
+    ? { items: result.items, hasMore: Boolean(result.hasMore) }
+    : { items: result, hasMore: false };
 }
 
 export type AtomOptionsSource<Item, E = unknown> =
@@ -50,19 +58,10 @@ export interface AtomOptionsResult<Item, E = unknown> {
   readonly hasMore: boolean;
 }
 
-interface DerivedAtomState<Item, E> {
-  readonly items: readonly Item[];
-  readonly status: ComboboxStatus;
-  readonly waiting: boolean;
-  readonly error: E | null;
-  readonly cause: Cause.Cause<E> | null;
-  readonly hasMore: boolean;
-}
-
 function deriveState<Item, E>(
   current: AsyncResult.AsyncResult<AsyncOptionsPage<Item>, E>,
   keepPrevious: boolean,
-): DerivedAtomState<Item, E> {
+): Omit<AtomOptionsResult<Item, E>, "result"> {
   if (AsyncResult.isInitial(current)) {
     return {
       items: [],

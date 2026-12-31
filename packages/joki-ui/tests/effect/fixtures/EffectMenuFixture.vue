@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import * as Cause from "effect/Cause";
-import type * as ManagedRuntime from "effect/ManagedRuntime";
 import {
   JokiMenu,
   JokiMenuContent,
@@ -11,7 +10,6 @@ import {
   extractEffectCause,
   extractEffectError,
   isJokiEffectError,
-  provideJokiRuntime,
   useEffectAction,
   type EffectMenuActionHandler,
 } from "../../../src/effect/index.js";
@@ -32,16 +30,9 @@ function isArchiveDenied(value: unknown): value is ArchiveDeniedError {
   );
 }
 
-const open = defineModel<boolean>("open", { default: false });
-
 const props = defineProps<{
   readonly handler: EffectMenuActionHandler<ArchiveDeniedError, never>;
-  readonly runtime?: ManagedRuntime.ManagedRuntime<never, never> | undefined;
 }>();
-
-if (props.runtime !== undefined) {
-  provideJokiRuntime(props.runtime);
-}
 
 const onAction = useEffectAction(props.handler);
 
@@ -59,7 +50,7 @@ function hasCause(error: unknown): string {
 </script>
 
 <template>
-  <JokiMenu v-model:open="open" :on-action="onAction">
+  <JokiMenu :on-action="onAction">
     <JokiMenuTrigger>Actions</JokiMenuTrigger>
     <JokiMenuContent aria-label="Actions">
       <JokiMenuItem v-slot="{ pending, error }" value="archive">
@@ -68,11 +59,7 @@ function hasCause(error: unknown): string {
         <span data-testid="error-archive">{{ formatTypedError(error) }}</span>
         <span data-testid="has-cause-archive">{{ hasCause(error) }}</span>
       </JokiMenuItem>
-      <JokiMenuItem v-slot="{ pending, error }" value="delete">
-        Delete
-        <span data-testid="pending-delete">{{ pending }}</span>
-        <span data-testid="error-delete">{{ formatTypedError(error) }}</span>
-      </JokiMenuItem>
+      <JokiMenuItem value="delete">Delete</JokiMenuItem>
     </JokiMenuContent>
   </JokiMenu>
 </template>

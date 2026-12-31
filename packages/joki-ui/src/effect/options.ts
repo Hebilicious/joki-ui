@@ -1,20 +1,16 @@
-import { useActorRef, useSelector } from "@xstate/vue";
 import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
-import * as Result from "effect/Result";
-import { onMounted } from "vue";
-import { createCallbackLogic, setup, types } from "xstate";
+import { computed } from "vue";
 import type { ComboboxStatus } from "../combobox/combobox-context.js";
-import type {
-  AsyncOptionsContext,
-  AsyncOptionsLoader,
-  AsyncOptionsPage,
+import {
+  useAsyncOptions,
+  type AsyncOptionsContext,
+  type AsyncOptionsLoader,
+  type AsyncOptionsPage,
 } from "../combobox/use-async-options.js";
-import { runEffectWithSignal } from "./error.js";
-import { normalizeOptionsPage } from "./normalize-page.js";
+import { extractEffectCause, extractEffectError, isJokiEffectError, runEffectWithSignal } from "./error.js";
 import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
 
 export type EffectOptionsLoader<Item, E = unknown, R = never> = (
@@ -63,200 +59,6 @@ export function effectLoader<Item, E, R = never, ER = never>(
     );
 }
 
-interface MachineInput {
-  readonly run: (
-    query: string,
-    page: number,
-    debounced: boolean,
-    signal: AbortSignal,
-  ) => Promise<Exit.Exit<AsyncOptionsPage<unknown>, unknown>>;
-  readonly minLength: number;
-}
-
-interface MachineContext {
-  readonly input: MachineInput;
-  readonly query: string;
-  readonly loadedQuery: string | null;
-  readonly items: readonly unknown[];
-  readonly cause: Cause.Cause<unknown> | null;
-  readonly hasMore: boolean;
-  readonly page: number;
-  readonly requestedPage: number;
-  readonly debounced: boolean;
-}
-
-type MachineEvent =
-  | { readonly type: "SET_QUERY"; readonly query: string }
-  | { readonly type: "RELOAD" }
-  | { readonly type: "LOAD_MORE" }
-  | { readonly type: "CANCEL" }
-  | { readonly type: "LOADED"; readonly result: AsyncOptionsPage<unknown>; readonly page: number }
-  | { readonly type: "FAILED"; readonly cause: Cause.Cause<unknown> };
-
-type Payload<Type extends MachineEvent["type"]> = Omit<Extract<MachineEvent, { type: Type }>, "type">;
-
-interface RunLoadInput {
-  readonly run: MachineInput["run"];
-  readonly query: string;
-  readonly page: number;
-  readonly debounced: boolean;
-}
-
-const runLoadActor = createCallbackLogic<{ type: never }, RunLoadInput>(({ input, sendBack }) => {
-  const controller = new AbortController();
-
-  void input.run(input.query, input.page, input.debounced, controller.signal).then((exit) => {
-    if (controller.signal.aborted) return;
-    if (Exit.isSuccess(exit)) {
-      sendBack({ type: "LOADED", result: exit.value, page: input.page });
-    } else {
-      sendBack({ type: "FAILED", cause: exit.cause });
-    }
-  });
-
-  return () => {
-    controller.abort();
-  };
-});
-
-function isTooShort(query: string, minLength: number): boolean {
-  return query.trim().length < minLength;
-}
-
-function resetShortQuery(context: MachineContext, query: string): MachineContext {
-  return {
-    ...context,
-    query,
-    loadedQuery: null,
-    items: [],
-    cause: null,
-    hasMore: false,
-    page: 0,
-    requestedPage: 0,
-    debounced: false,
-  };
-}
-
-function handleSetQuery(context: MachineContext, query: string, activeLoading: boolean) {
-  if (query === context.query && activeLoading) return {};
-  if (isTooShort(query, context.input.minLength)) {
-    return { target: "idle" as const, context: resetShortQuery(context, query) };
-  }
-  return {
-    target: "loading" as const,
-    reenter: true,
-    context: { ...context, query, cause: null, requestedPage: 0, debounced: true },
-  };
-}
-
-function handleReload(context: MachineContext) {
-  if (isTooShort(context.query, context.input.minLength)) {
-    return { target: "idle" as const, context: resetShortQuery(context, context.query) };
-  }
-  return {
-    target: "loading" as const,
-    reenter: true,
-    context: { ...context, cause: null, requestedPage: 0, debounced: false },
-  };
-}
-
-function handleLoadMore(context: MachineContext, nextPage: number) {
-  if (
-    !context.hasMore ||
-    context.loadedQuery !== context.query ||
-    isTooShort(context.query, context.input.minLength)
-  ) {
-    return {};
-  }
-  return {
-    target: "loading" as const,
-    context: { ...context, cause: null, requestedPage: nextPage, debounced: false },
-  };
-}
-
-const effectOptionsMachine = setup({
-  schemas: {
-    input: types<MachineInput>(),
-    context: types<MachineContext>(),
-    events: {
-      SET_QUERY: types<Payload<"SET_QUERY">>(),
-      RELOAD: types<Payload<"RELOAD">>(),
-      LOAD_MORE: types<Payload<"LOAD_MORE">>(),
-      CANCEL: types<Payload<"CANCEL">>(),
-      LOADED: types<Payload<"LOADED">>(),
-      FAILED: types<Payload<"FAILED">>(),
-    },
-  },
-  actors: {
-    runLoad: runLoadActor,
-  },
-}).createMachine({
-  id: "jokiEffectOptions" as const,
-  initial: "idle",
-  context: ({ input }) => ({
-    input,
-    query: "",
-    loadedQuery: null,
-    items: [],
-    cause: null,
-    hasMore: false,
-    page: 0,
-    requestedPage: 0,
-    debounced: false,
-  }),
-  states: {
-    idle: {
-      on: {
-        SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
-        RELOAD: ({ context }) => handleReload(context),
-        LOAD_MORE: ({ context }) => handleLoadMore(context, context.page + 1),
-      },
-    },
-    loading: {
-      invoke: {
-        src: "runLoad",
-        input: ({ context }) => ({
-          run: context.input.run,
-          query: context.query,
-          page: context.requestedPage,
-          debounced: context.debounced,
-        }),
-      },
-      on: {
-        SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, true),
-        RELOAD: ({ context }) => handleReload(context),
-        CANCEL: { target: "idle" },
-        LOADED: ({ context, event }) => {
-          const { items, hasMore } = normalizeOptionsPage(event.result);
-          return {
-            target: "idle",
-            context: {
-              ...context,
-              loadedQuery: context.query,
-              items: event.page === 0 ? items : [...context.items, ...items],
-              hasMore,
-              page: event.page,
-              cause: null,
-            },
-          };
-        },
-        FAILED: ({ context, event }) => ({
-          target: "error",
-          context: { ...context, cause: event.cause },
-        }),
-      },
-    },
-    error: {
-      on: {
-        SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, false),
-        RELOAD: ({ context }) => handleReload(context),
-        LOAD_MORE: ({ context }) => handleLoadMore(context, context.requestedPage),
-        CANCEL: { target: "idle" },
-      },
-    },
-  },
-});
-
 function toNonNegativeDuration(input: Duration.Input): Duration.Duration {
   const duration = Duration.fromInputUnsafe(input);
   return Duration.isGreaterThan(duration, Duration.zero) ? duration : Duration.zero;
@@ -268,48 +70,39 @@ export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
 ): EffectOptionsResult<Item, E | ER> {
   const debounce = toNonNegativeDuration(config.debounce ?? 200);
   const hasDebounce = Duration.isGreaterThan(debounce, Duration.zero);
-  const minLength = config.minLength ?? 0;
-  const immediate = config.immediate ?? false;
   const runtime = resolveRuntime(config.runtime);
+  let debounceNext = false;
 
-  const actor = useActorRef(effectOptionsMachine, {
-    input: {
-      run: (query, page, debounced, signal) => {
-        const loadEffect = Effect.suspend(() => load(query, { signal, page }));
-        const program = debounced && hasDebounce ? Effect.sleep(debounce).pipe(Effect.andThen(loadEffect)) : loadEffect;
-        return runtime.runPromiseExit(program, { signal });
-      },
-      minLength,
+  const base = useAsyncOptions<Item>(
+    (query, context) => {
+      const shouldDebounce = debounceNext && hasDebounce;
+      const loadEffect = Effect.suspend(() => load(query, context));
+      const program = shouldDebounce ? Effect.sleep(debounce).pipe(Effect.andThen(loadEffect)) : loadEffect;
+      return runEffectWithSignal(runtime, program, context.signal);
     },
+    {
+      debounce: 0,
+      ...(config.minLength === undefined ? {} : { minLength: config.minLength }),
+      ...(config.immediate === undefined ? {} : { immediate: config.immediate }),
+    },
+  );
+
+  const cause = computed<Cause.Cause<E | ER> | null>(() => {
+    const raw = base.error;
+    return isJokiEffectError(raw) ? (extractEffectCause(raw) as Cause.Cause<E | ER>) : null;
   });
 
-  if (immediate && !isTooShort("", minLength)) {
-    onMounted(() => {
-      actor.send({ type: "RELOAD" });
-    });
-  }
-
-  const items = useSelector(actor, (snapshot) => snapshot.context.items as readonly Item[]);
-  const cause = useSelector(actor, (snapshot) => snapshot.context.cause as Cause.Cause<E | ER> | null);
-  const error = useSelector<typeof actor, E | ER | null>(actor, (snapshot) => {
-    const currentCause = snapshot.context.cause as Cause.Cause<E | ER> | null;
-    if (currentCause === null) return null;
-    const found = Cause.findError(currentCause);
-    return Result.isSuccess(found) ? found.success : null;
-  });
-  const hasMore = useSelector(actor, (snapshot) => snapshot.context.hasMore);
-  const status = useSelector<typeof actor, ComboboxStatus>(actor, (snapshot) => {
-    if (snapshot.matches("loading")) return "loading";
-    if (snapshot.matches("error")) return "error";
-    return "idle";
+  const error = computed<E | ER | null>(() => {
+    const currentCause = cause.value;
+    return currentCause === null ? null : extractEffectError(currentCause);
   });
 
   return {
     get items() {
-      return items.value;
+      return base.items;
     },
     get status() {
-      return status.value;
+      return base.status;
     },
     get error() {
       return error.value;
@@ -318,19 +111,24 @@ export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
       return cause.value;
     },
     get hasMore() {
-      return hasMore.value;
+      return base.hasMore;
     },
     setQuery(next: string): void {
-      actor.send({ type: "SET_QUERY", query: next });
+      debounceNext = true;
+      try {
+        base.setQuery(next);
+      } finally {
+        debounceNext = false;
+      }
     },
     reload(): void {
-      actor.send({ type: "RELOAD" });
+      base.reload();
     },
     loadMore(): void {
-      actor.send({ type: "LOAD_MORE" });
+      base.loadMore();
     },
     cancel(): void {
-      actor.send({ type: "CANCEL" });
+      base.cancel();
     },
   };
 }

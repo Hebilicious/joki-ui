@@ -1,50 +1,28 @@
 <script setup lang="ts">
 import type * as Effect from "effect/Effect";
-import type * as ManagedRuntime from "effect/ManagedRuntime";
 import {
   JokiToast,
   JokiToastClose,
   JokiToastDescription,
   JokiToastRegion,
   JokiToastTitle,
-  type ToastDismissDetails,
   type Toaster,
 } from "../../../src/index.js";
 import {
-  provideJokiRuntime,
   useEffectToast,
   type EffectToastMessages,
 } from "../../../src/effect/index.js";
 
-const props = withDefaults(
-  defineProps<{
-    readonly toaster: Toaster;
-    readonly runtime?: ManagedRuntime.ManagedRuntime<never, never> | undefined;
-    readonly createEffect: () => Effect.Effect<string, { readonly code: string }, never>;
-    readonly messages: EffectToastMessages<string, { readonly code: string }>;
-    readonly interruptOnDismiss?: boolean | undefined;
-    readonly onDismiss?: ((details: ToastDismissDetails) => void) | undefined;
-  }>(),
-  {
-    runtime: undefined,
-    interruptOnDismiss: undefined,
-    onDismiss: undefined,
-  },
-);
+const props = defineProps<{
+  readonly toaster: Toaster;
+  readonly createEffect: () => Effect.Effect<string, { readonly code: string }, never>;
+  readonly messages: EffectToastMessages<string, { readonly code: string }>;
+}>();
 
-if (props.runtime !== undefined) {
-  provideJokiRuntime(props.runtime);
-}
-
-const runToast = useEffectToast({
-  toaster: props.toaster,
-  interruptOnDismiss: props.interruptOnDismiss,
-});
+const runToast = useEffectToast({ toaster: props.toaster });
 
 function trigger(): void {
-  runToast(props.createEffect(), props.messages, {
-    onDismiss: props.onDismiss,
-  });
+  runToast(props.createEffect(), props.messages);
 }
 </script>
 

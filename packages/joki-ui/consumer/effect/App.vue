@@ -1,8 +1,10 @@
 <script setup lang="ts" vapor>
-import { AsyncResult, Atom, AtomRegistry, registryKey } from "@effect/atom-vue";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { provide, shallowRef } from "vue";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { shallowRef } from "vue";
 import {
   JokiCombobox,
   JokiComboboxContent,
@@ -28,12 +30,10 @@ import {
 provideJokiLayer(Layer.empty);
 
 const registry = AtomRegistry.make();
-provide(registryKey, registry);
-
 const staticAtom = Atom.make(
   AsyncResult.success<readonly JokiComboboxItem<string>[], string>([{ value: "alpha", label: "Alpha" }]),
 );
-const atomOptions = useAtomOptions(() => staticAtom);
+const atomOptions = useAtomOptions(() => staticAtom, { registry });
 
 const asyncOptions = useEffectOptions<JokiComboboxItem<string>, string>((query) =>
   Effect.succeed([{ value: query || "init", label: query || "Init" }]),

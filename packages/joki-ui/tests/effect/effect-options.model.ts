@@ -11,6 +11,24 @@ export interface EffectOptionsModelContext {
   readonly stalePending: boolean;
 }
 
+function setQueryTransition(
+  context: EffectOptionsModelContext,
+  query: "a" | "b",
+  markStale: boolean,
+) {
+  if (context.query === query) return {};
+  return {
+    target: "debouncing" as const,
+    context: {
+      ...context,
+      query,
+      errorCode: null,
+      requestedPage: 0,
+      ...(markStale ? { stalePending: true } : {}),
+    },
+  };
+}
+
 export const effectOptionsModel = setup({
   schemas: {
     context: types<EffectOptionsModelContext>(),
@@ -39,23 +57,15 @@ export const effectOptionsModel = setup({
     errorCode: null,
     stalePending: false,
   },
+  on: {
+    RESOLVE_STALE: ({ context }) =>
+      context.stalePending ? { context: { ...context, stalePending: false } } : {},
+  },
   states: {
     idle: {
       on: {
-        QUERY_A: ({ context }) =>
-          context.query === "a"
-            ? {}
-            : {
-                target: "debouncing",
-                context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
-              },
-        QUERY_B: ({ context }) =>
-          context.query === "b"
-            ? {}
-            : {
-                target: "debouncing",
-                context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
-              },
+        QUERY_A: ({ context }) => setQueryTransition(context, "a", false),
+        QUERY_B: ({ context }) => setQueryTransition(context, "b", false),
         RELOAD: ({ context }) => ({
           target: "fetching",
           context: { ...context, errorCode: null, requestedPage: 0 },
@@ -67,58 +77,24 @@ export const effectOptionsModel = setup({
             context: { ...context, errorCode: null, requestedPage: context.page + 1 },
           };
         },
-        RESOLVE_STALE: ({ context }) =>
-          context.stalePending ? { context: { ...context, stalePending: false } } : {},
       },
     },
     debouncing: {
       on: {
-        QUERY_A: ({ context }) =>
-          context.query === "a"
-            ? {}
-            : { target: "debouncing", context: { ...context, query: "a", errorCode: null, requestedPage: 0 } },
-        QUERY_B: ({ context }) =>
-          context.query === "b"
-            ? {}
-            : { target: "debouncing", context: { ...context, query: "b", errorCode: null, requestedPage: 0 } },
+        QUERY_A: ({ context }) => setQueryTransition(context, "a", false),
+        QUERY_B: ({ context }) => setQueryTransition(context, "b", false),
         ADVANCE_DEBOUNCE: { target: "fetching" },
         RELOAD: ({ context }) => ({
           target: "fetching",
           context: { ...context, errorCode: null, requestedPage: 0 },
         }),
         CANCEL: { target: "idle" },
-        RESOLVE_STALE: ({ context }) =>
-          context.stalePending ? { context: { ...context, stalePending: false } } : {},
       },
     },
     fetching: {
       on: {
-        QUERY_A: ({ context }) =>
-          context.query === "a"
-            ? {}
-            : {
-                target: "debouncing",
-                context: {
-                  ...context,
-                  query: "a",
-                  errorCode: null,
-                  requestedPage: 0,
-                  stalePending: true,
-                },
-              },
-        QUERY_B: ({ context }) =>
-          context.query === "b"
-            ? {}
-            : {
-                target: "debouncing",
-                context: {
-                  ...context,
-                  query: "b",
-                  errorCode: null,
-                  requestedPage: 0,
-                  stalePending: true,
-                },
-              },
+        QUERY_A: ({ context }) => setQueryTransition(context, "a", true),
+        QUERY_B: ({ context }) => setQueryTransition(context, "b", true),
         RESOLVE_ACTIVE: ({ context }) => {
           const label = `${context.query}:p${context.requestedPage}`;
           const items = context.requestedPage === 0 ? [label] : [...context.items, label];
@@ -154,26 +130,12 @@ export const effectOptionsModel = setup({
             stalePending: true,
           },
         }),
-        RESOLVE_STALE: ({ context }) =>
-          context.stalePending ? { context: { ...context, stalePending: false } } : {},
       },
     },
     error: {
       on: {
-        QUERY_A: ({ context }) =>
-          context.query === "a"
-            ? {}
-            : {
-                target: "debouncing",
-                context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
-              },
-        QUERY_B: ({ context }) =>
-          context.query === "b"
-            ? {}
-            : {
-                target: "debouncing",
-                context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
-              },
+        QUERY_A: ({ context }) => setQueryTransition(context, "a", false),
+        QUERY_B: ({ context }) => setQueryTransition(context, "b", false),
         RELOAD: ({ context }) => ({
           target: "fetching",
           context: { ...context, errorCode: null, requestedPage: 0 },
@@ -186,8 +148,6 @@ export const effectOptionsModel = setup({
           };
         },
         CANCEL: { target: "idle" },
-        RESOLVE_STALE: ({ context }) =>
-          context.stalePending ? { context: { ...context, stalePending: false } } : {},
       },
     },
   },
