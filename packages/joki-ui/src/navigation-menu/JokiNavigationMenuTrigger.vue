@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { useActorRef } from "@xstate/vue";
 import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
-import type { NavigationMenuOpener } from "./navigation-menu-machine.js";
+import { triggerPressMachine, type NavigationMenuOpener } from "./navigation-menu-machine.js";
 
 const props = withDefaults(
   defineProps<{
@@ -23,30 +24,9 @@ const itemValue = computed(() => item.value());
 const isOpen = computed(() => menu.value.value === itemValue.value);
 const controlsVisible = computed(() => isOpen.value || menu.presentContents.value.has(itemValue.value));
 
-type PointerPressState =
-  | { readonly kind: "idle" }
-  | {
-      readonly kind: "pressing";
-      readonly pointerId: number;
-      readonly pointerType: string;
-      readonly cleanup: () => void;
-    }
-  | {
-      readonly kind: "released";
-      readonly pointerType: string;
-      readonly cancelReset: () => void;
-    };
-
-let pointerPress: PointerPressState = { kind: "idle" };
-
-function resetPointerPress(): void {
-  if (pointerPress.kind === "pressing") {
-    pointerPress.cleanup();
-  } else if (pointerPress.kind === "released") {
-    pointerPress.cancelReset();
-  }
-  pointerPress = { kind: "idle" };
-}
+const press = useActorRef(triggerPressMachine, {
+  input: { getTrigger: () => triggerRef.value },
+});
 
 watch(
   [itemValue, triggerRef],
@@ -63,69 +43,27 @@ watch(
 watch(
   () => props.disabled,
   (disabled) => {
-    if (disabled) resetPointerPress();
+    if (disabled) press.send({ type: "RESET" });
   },
   { flush: "sync" },
 );
 
 onBeforeUnmount(() => {
-  resetPointerPress();
   menu.registerTrigger(itemValue.value, null, () => props.disabled);
 });
 
 function onPointerDown(event: PointerEvent): void {
   if (props.disabled || event.button !== 0) return;
-  resetPointerPress();
-
-  const doc = triggerRef.value?.ownerDocument ?? null;
-  const view = doc?.defaultView ?? null;
-  const { pointerId, pointerType } = event;
-
-  const onDocumentPointerUp = (upEvent: PointerEvent): void => {
-    if (pointerPress.kind !== "pressing" || upEvent.pointerId !== pointerId) return;
-    const releasedInside =
-      upEvent.target instanceof Node && Boolean(triggerRef.value?.contains(upEvent.target));
-    resetPointerPress();
-    if (!releasedInside || view === null) return;
-    const timer = view.setTimeout(resetPointerPress, 0);
-    pointerPress = {
-      kind: "released",
-      pointerType,
-      cancelReset: () => view.clearTimeout(timer),
-    };
-  };
-
-  const onDocumentPointerCancel = (cancelEvent: PointerEvent): void => {
-    if (pointerPress.kind === "pressing" && cancelEvent.pointerId === pointerId) {
-      resetPointerPress();
-    }
-  };
-
-  doc?.addEventListener("pointerup", onDocumentPointerUp, true);
-  doc?.addEventListener("pointercancel", onDocumentPointerCancel, true);
-  view?.addEventListener("blur", resetPointerPress);
-
-  pointerPress = {
-    kind: "pressing",
-    pointerId,
-    pointerType,
-    cleanup: () => {
-      doc?.removeEventListener("pointerup", onDocumentPointerUp, true);
-      doc?.removeEventListener("pointercancel", onDocumentPointerCancel, true);
-      view?.removeEventListener("blur", resetPointerPress);
-    },
-  };
+  press.send({ type: "POINTER_DOWN", pointerId: event.pointerId, pointerType: event.pointerType });
 }
 
 function onPointerCancel(event: PointerEvent): void {
-  if (pointerPress.kind === "pressing" && event.pointerId === pointerPress.pointerId) {
-    resetPointerPress();
-  }
+  press.send({ type: "POINTER_CANCEL", pointerId: event.pointerId });
 }
 
 function onClick(event: MouseEvent): void {
-  const pointerType = pointerPress.kind === "idle" ? null : pointerPress.pointerType;
-  resetPointerPress();
+  const pointerType = press.getSnapshot().context.pointerType;
+  press.send({ type: "RESET" });
   if (props.disabled) return;
   const by: Exclude<NavigationMenuOpener, "hover" | "imperative"> =
     event.detail === 0 && pointerType === null
@@ -138,7 +76,7 @@ function onClick(event: MouseEvent): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Enter" || event.key === " ") {
-    resetPointerPress();
+    press.send({ type: "RESET" });
     if (props.as !== "button" && !props.disabled) {
       event.preventDefault();
       menu.onTriggerPress(itemValue.value, "keyboard", event);
