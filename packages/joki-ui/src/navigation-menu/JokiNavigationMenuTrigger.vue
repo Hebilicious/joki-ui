@@ -40,14 +40,6 @@ watch(
   { immediate: true, flush: "sync" },
 );
 
-watch(
-  () => props.disabled,
-  (disabled) => {
-    if (disabled) press.send({ type: "RESET" });
-  },
-  { flush: "sync" },
-);
-
 onBeforeUnmount(() => {
   menu.registerTrigger(itemValue.value, null, () => props.disabled);
 });
@@ -55,10 +47,6 @@ onBeforeUnmount(() => {
 function onPointerDown(event: PointerEvent): void {
   if (props.disabled || event.button !== 0) return;
   press.send({ type: "POINTER_DOWN", pointerId: event.pointerId, pointerType: event.pointerType });
-}
-
-function onPointerCancel(event: PointerEvent): void {
-  press.send({ type: "POINTER_CANCEL", pointerId: event.pointerId });
 }
 
 function onClick(event: MouseEvent): void {
@@ -88,7 +76,6 @@ function onKeydown(event: KeyboardEvent): void {
 
 const listeners = {
   onPointerdown: onPointerDown,
-  onPointercancel: onPointerCancel,
   onPointerenter: (event: PointerEvent) => menu.onTriggerPointerEnter(itemValue.value, event, props.disabled),
   onPointermove: (event: PointerEvent) => menu.onTriggerPointerMove(itemValue.value, event, props.disabled),
   onPointerleave: (event: PointerEvent) => menu.onTriggerPointerLeave(itemValue.value, event),

@@ -244,22 +244,13 @@ const trackTriggerPointerActor = createCallbackLogic<
   };
 });
 
-const clearReleasedPointerActor = createCallbackLogic<
-  { type: never },
-  { readonly getTrigger: () => HTMLElement | null }
->(({ input, sendBack }) => {
-  const view = input.getTrigger()?.ownerDocument.defaultView ?? null;
-  if (view === null) {
-    queueMicrotask(() => sendBack({ type: "RESET" }));
-    return () => {};
-  }
-  const timer = view.setTimeout(() => {
-    sendBack({ type: "RESET" });
-  }, 0);
-  return () => {
-    view.clearTimeout(timer);
+function clearTriggerPress(context: TriggerPressMachineContext): TriggerPressMachineContext {
+  return {
+    ...context,
+    pointerId: null,
+    pointerType: null,
   };
-});
+}
 
 export const triggerPressMachine = setup({
   schemas: {
@@ -274,7 +265,6 @@ export const triggerPressMachine = setup({
   },
   actors: {
     trackPointer: trackTriggerPointerActor,
-    clearReleased: clearReleasedPointerActor,
   },
 }).createMachine({
   id: "jokiNavigationMenuTriggerPress" as const,
@@ -298,19 +288,11 @@ export const triggerPressMachine = setup({
         ? {}
         : {
             target: ".idle",
-            context: {
-              ...context,
-              pointerId: null,
-              pointerType: null,
-            },
+            context: clearTriggerPress(context),
           },
   },
   states: {
-    idle: {
-      on: {
-        POINTER_CANCEL: () => ({}),
-      },
-    },
+    idle: {},
     pressing: {
       invoke: {
         src: "trackPointer",
@@ -319,44 +301,19 @@ export const triggerPressMachine = setup({
       on: {
         POINTER_UP: ({ context, event }) => {
           if (event.pointerId !== context.pointerId) return {};
-          if (!event.inside) {
-            return {
-              target: "idle",
-              context: {
-                ...context,
-                pointerId: null,
-                pointerType: null,
-              },
-            };
-          }
-          return {
-            target: "released",
-            context: {
-              ...context,
-              pointerId: null,
-            },
-          };
+          return event.inside
+            ? { target: "released", context: { ...context, pointerId: null } }
+            : { target: "idle", context: clearTriggerPress(context) };
         },
-        POINTER_CANCEL: ({ context, event }) => {
-          if (event.pointerId !== context.pointerId) return {};
-          return {
-            target: "idle",
-            context: {
-              ...context,
-              pointerId: null,
-              pointerType: null,
-            },
-          };
-        },
+        POINTER_CANCEL: ({ context, event }) =>
+          event.pointerId === context.pointerId
+            ? { target: "idle", context: clearTriggerPress(context) }
+            : {},
       },
     },
     released: {
-      invoke: {
-        src: "clearReleased",
-        input: ({ context }) => ({ getTrigger: context.getTrigger }),
-      },
-      on: {
-        POINTER_CANCEL: () => ({}),
+      after: {
+        0: ({ context }) => ({ target: "idle", context: clearTriggerPress(context) }),
       },
     },
   },
