@@ -280,6 +280,32 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
     expect(screen.getByRole("option", { name: "Effect 4" })).toBeTruthy();
   });
 
+  test("preserves Effect.sleep debounce for queries queued during setup before mount", async () => {
+    const runtime = trackRuntime(ManagedRuntime.make(TestClock.layer()));
+    const started: string[] = [];
+
+    render(EffectOptionsFixture, {
+      props: {
+        runtime,
+        debounce: "10 seconds",
+        initialQuery: "premount",
+        load: (query: string) =>
+          Effect.sync(() => {
+            started.push(query);
+            return [{ value: query, label: `Loaded ${query}` }];
+          }),
+      },
+    });
+
+    await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("loading"));
+    await runtime.runPromise(TestClock.adjust("5 seconds"));
+    expect(started).toEqual([]);
+
+    await runtime.runPromise(TestClock.adjust("5 seconds"));
+    await waitFor(() => expect(started).toEqual(["premount"]));
+    await waitFor(() => expect(screen.getByTestId("items").textContent).toBe("Loaded premount"));
+  });
+
   test("exposes typed error & Cause<E>, distinguishes defects, and interrupts on unmount", async () => {
     const runtime = trackRuntime(ManagedRuntime.make(TestClock.layer()));
     const interrupted: string[] = [];

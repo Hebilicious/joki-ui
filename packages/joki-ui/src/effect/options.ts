@@ -2,7 +2,7 @@ import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import type { ComboboxStatus } from "../combobox/combobox-context.js";
 import {
   useAsyncOptions,
@@ -71,21 +71,29 @@ export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
   const debounce = toNonNegativeDuration(config.debounce ?? 200);
   const hasDebounce = Duration.isGreaterThan(debounce, Duration.zero);
   const runtime = resolveRuntime(config.runtime);
-  let debounceNext = false;
+  let shouldDebounce = false;
 
   const base = useAsyncOptions<Item>(
     (query, context) => {
-      const shouldDebounce = debounceNext && hasDebounce;
+      const debounced = shouldDebounce && hasDebounce;
+      shouldDebounce = false;
       const loadEffect = Effect.suspend(() => load(query, context));
-      const program = shouldDebounce ? Effect.sleep(debounce).pipe(Effect.andThen(loadEffect)) : loadEffect;
+      const program = debounced ? Effect.sleep(debounce).pipe(Effect.andThen(loadEffect)) : loadEffect;
       return runEffectWithSignal(runtime, program, context.signal);
     },
     {
       debounce: 0,
+      immediate: false,
       ...(config.minLength === undefined ? {} : { minLength: config.minLength }),
-      ...(config.immediate === undefined ? {} : { immediate: config.immediate }),
     },
   );
+
+  if (config.immediate) {
+    onMounted(() => {
+      shouldDebounce = false;
+      base.reload();
+    });
+  }
 
   const cause = computed<Cause.Cause<E | ER> | null>(() => {
     const raw = base.error;
@@ -114,20 +122,19 @@ export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
       return base.hasMore;
     },
     setQuery(next: string): void {
-      debounceNext = true;
-      try {
-        base.setQuery(next);
-      } finally {
-        debounceNext = false;
-      }
+      shouldDebounce = true;
+      base.setQuery(next);
     },
     reload(): void {
+      shouldDebounce = false;
       base.reload();
     },
     loadMore(): void {
+      shouldDebounce = false;
       base.loadMore();
     },
     cancel(): void {
+      shouldDebounce = false;
       base.cancel();
     },
   };

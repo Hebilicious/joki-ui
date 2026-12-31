@@ -29,10 +29,12 @@ const props = withDefaults(
     readonly load: EffectOptionsLoader<JokiComboboxItem<string>, SearchError, never>;
     readonly runtime?: ManagedRuntime.ManagedRuntime<never, never> | undefined;
     readonly debounce?: Duration.Input | undefined;
+    readonly initialQuery?: string | undefined;
   }>(),
   {
     runtime: undefined,
     debounce: "200 millis",
+    initialQuery: undefined,
   },
 );
 
@@ -45,6 +47,10 @@ const model = defineModel<string | null>({ default: null });
 const options = useEffectOptions<JokiComboboxItem<string>, SearchError>(props.load, {
   debounce: props.debounce,
 });
+
+if (props.initialQuery !== undefined) {
+  options.setQuery(props.initialQuery);
+}
 
 function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): void {
   if (details.reason === "input-change") {
