@@ -8,7 +8,6 @@ export interface EffectOptionsModelContext {
   readonly page: number;
   readonly requestedPage: number;
   readonly errorCode: number | null;
-  readonly interrupts: number;
   readonly stalePending: boolean;
 }
 
@@ -38,20 +37,25 @@ export const effectOptionsModel = setup({
     page: 0,
     requestedPage: 0,
     errorCode: null,
-    interrupts: 0,
     stalePending: false,
   },
   states: {
     idle: {
       on: {
-        QUERY_A: ({ context }) => ({
-          target: "debouncing",
-          context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
-        }),
-        QUERY_B: ({ context }) => ({
-          target: "debouncing",
-          context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
-        }),
+        QUERY_A: ({ context }) =>
+          context.query === "a"
+            ? {}
+            : {
+                target: "debouncing",
+                context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
+              },
+        QUERY_B: ({ context }) =>
+          context.query === "b"
+            ? {}
+            : {
+                target: "debouncing",
+                context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
+              },
         RELOAD: ({ context }) => ({
           target: "fetching",
           context: { ...context, errorCode: null, requestedPage: 0 },
@@ -99,7 +103,6 @@ export const effectOptionsModel = setup({
                   query: "a",
                   errorCode: null,
                   requestedPage: 0,
-                  interrupts: context.interrupts + 1,
                   stalePending: true,
                 },
               },
@@ -113,7 +116,6 @@ export const effectOptionsModel = setup({
                   query: "b",
                   errorCode: null,
                   requestedPage: 0,
-                  interrupts: context.interrupts + 1,
                   stalePending: true,
                 },
               },
@@ -142,7 +144,6 @@ export const effectOptionsModel = setup({
             ...context,
             errorCode: null,
             requestedPage: 0,
-            interrupts: context.interrupts + 1,
             stalePending: true,
           },
         }),
@@ -150,7 +151,6 @@ export const effectOptionsModel = setup({
           target: "idle",
           context: {
             ...context,
-            interrupts: context.interrupts + 1,
             stalePending: true,
           },
         }),
@@ -160,14 +160,20 @@ export const effectOptionsModel = setup({
     },
     error: {
       on: {
-        QUERY_A: ({ context }) => ({
-          target: "debouncing",
-          context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
-        }),
-        QUERY_B: ({ context }) => ({
-          target: "debouncing",
-          context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
-        }),
+        QUERY_A: ({ context }) =>
+          context.query === "a"
+            ? {}
+            : {
+                target: "debouncing",
+                context: { ...context, query: "a", errorCode: null, requestedPage: 0 },
+              },
+        QUERY_B: ({ context }) =>
+          context.query === "b"
+            ? {}
+            : {
+                target: "debouncing",
+                context: { ...context, query: "b", errorCode: null, requestedPage: 0 },
+              },
         RELOAD: ({ context }) => ({
           target: "fetching",
           context: { ...context, errorCode: null, requestedPage: 0 },

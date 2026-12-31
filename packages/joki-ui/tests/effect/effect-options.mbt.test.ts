@@ -23,7 +23,6 @@ interface OptionsObservation {
   readonly items: readonly string[];
   readonly hasMore: boolean;
   readonly error: string;
-  readonly interrupts: number;
 }
 
 function createEffectOptionsSut() {
@@ -70,11 +69,15 @@ function createEffectOptionsSut() {
         const el = input();
         if (el.value === value) return;
         const previousRun = activeRun;
+        const beforeInterrupts = interrupts;
         await userEvent.click(el);
         await userEvent.clear(el);
         await userEvent.type(el, value);
         if (previousRun !== null) {
-          await waitFor(() => expect(activeRun).not.toBe(previousRun));
+          await waitFor(() => {
+            expect(activeRun).not.toBe(previousRun);
+            expect(interrupts).toBe(beforeInterrupts + 1);
+          });
         }
         await flushMicrotasks();
       };
@@ -133,18 +136,26 @@ function createEffectOptionsSut() {
           },
           RELOAD: async () => {
             const previousRun = activeRun;
+            const beforeInterrupts = interrupts;
             await userEvent.click(screen.getByRole("button", { name: "Reload" }));
             await waitFor(() => expect(activeRun).not.toBeNull());
             if (previousRun !== null) {
-              await waitFor(() => expect(activeRun).not.toBe(previousRun));
+              await waitFor(() => {
+                expect(activeRun).not.toBe(previousRun);
+                expect(interrupts).toBe(beforeInterrupts + 1);
+              });
             }
             await flushMicrotasks();
           },
           CANCEL: async () => {
             const previousRun = activeRun;
+            const beforeInterrupts = interrupts;
             await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
             if (previousRun !== null) {
-              await waitFor(() => expect(activeRun).toBeNull());
+              await waitFor(() => {
+                expect(activeRun).toBeNull();
+                expect(interrupts).toBe(beforeInterrupts + 1);
+              });
             }
             await flushMicrotasks();
           },
@@ -154,7 +165,6 @@ function createEffectOptionsSut() {
           items: (screen.getByTestId("items").textContent ?? "").split(",").filter(Boolean),
           hasMore: screen.getByTestId("has-more").textContent === "true",
           error: screen.getByTestId("error").textContent ?? "",
-          interrupts,
         }),
         dispose: async () => {
           view.unmount();
@@ -173,7 +183,6 @@ function createEffectOptionsSut() {
       items: snapshot.context.items,
       hasMore: snapshot.context.hasMore,
       error: snapshot.context.errorCode === null ? "" : `SearchError:${snapshot.context.errorCode}`,
-      interrupts: snapshot.context.interrupts,
     }),
   });
 }

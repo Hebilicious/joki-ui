@@ -80,11 +80,12 @@ pnpm add @effect/atom-vue
 ```
 
 `build.ts` marks `effect` and `effect/*` as external and emits one module per file with `"sideEffects": false`.
-`joki-ui/effect` has no runtime import of `@effect/atom-vue` — `useAtomOptions` uses `effect/reactivity/*` directly
-and reads the registry provided under `@effect/atom-vue`'s `registryKey`, accepts `{ registry }`, or accepts a
-`useAtomValue` ref directly (falling back to a lazy `AtomRegistry` when none is provided). Consumers that install
-only `effect` work in bundled builds, unbundled Node ESM/SSR, and strict TypeScript (`skipLibCheck: false`) without
-installing `@effect/atom-vue`.
+`joki-ui/effect` has no runtime import of `@effect/atom-vue`, so consumers that install only `effect` work in bundled
+builds, unbundled Node ESM/SSR, and strict TypeScript (`skipLibCheck: false`) without installing `@effect/atom-vue`.
+When pairing `useAtomOptions(atom)` with `@effect/atom-vue` writers (`useAtomSet`, `useAtom`), share one `AtomRegistry`
+by calling `provide(registryKey, registry)` in an ancestor, passing `{ registry }`, or passing the ref returned by
+`useAtomValue(() => atom)` directly; without a shared registry or ref, `useAtomOptions` uses its own fallback
+`AtomRegistry`, which does not share writes with `@effect/atom-vue`'s `defaultRegistry`.
 
 ### Runtime DI
 

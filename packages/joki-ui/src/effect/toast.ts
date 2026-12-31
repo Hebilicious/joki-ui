@@ -49,17 +49,21 @@ export interface UseEffectToastDefaults<R = never, ER = never> {
   readonly interruptOnDismiss?: boolean | undefined;
 }
 
-type LifecyclePhase = "starting" | "active" | "closed";
+type LifecyclePhase = "starting" | "active" | "dismissed" | "superseded" | "settled";
 
 interface ToastLifecycle {
+  readonly seq: number;
   readonly token: symbol;
   readonly controller: AbortController;
   readonly phase: () => LifecyclePhase;
+  readonly reserveId: (id: string) => void;
   readonly bindId: (id: string) => void;
   readonly dismiss: () => void;
   readonly supersede: () => void;
   readonly settle: (type: ToastType, next: ToastOptions | undefined) => void;
 }
+
+let nextLifecycleSeq = 0;
 
 const activeToastsByToaster = new WeakMap<Toaster, Map<string, ToastLifecycle>>();
 
@@ -82,6 +86,7 @@ function createToastLifecycle(
   interruptOnDismiss: boolean,
   userOnDismiss: ((details: ToastDismissDetails) => void) | undefined,
 ): ToastLifecycle {
+  const seq = ++nextLifecycleSeq;
   const token = Symbol("joki-effect-toast");
   const controller = new AbortController();
   let phase: LifecyclePhase = "starting";
@@ -93,9 +98,9 @@ function createToastLifecycle(
     }
   }
 
-  function closeAndAbort(): void {
-    if (phase === "closed") return;
-    phase = "closed";
+  function closeWith(nextPhase: "dismissed" | "superseded"): void {
+    if (phase !== "starting" && phase !== "active") return;
+    phase = nextPhase;
     unregister();
     if (interruptOnDismiss) {
       controller.abort();
@@ -103,33 +108,50 @@ function createToastLifecycle(
   }
 
   const lifecycle: ToastLifecycle = {
+    seq,
     token,
     controller,
     phase: () => phase,
+    reserveId(id: string) {
+      toastId = id;
+      const existing = activeMap.get(id);
+      if (existing !== undefined && existing.token !== token) {
+        if (existing.seq > seq) {
+          closeWith("superseded");
+          return;
+        }
+        existing.supersede();
+      }
+      activeMap.set(id, lifecycle);
+    },
     bindId(id: string) {
       toastId = id;
       if (phase !== "starting") return;
-      const present = toaster.toasts().find((item) => item.id === id);
-      if (present === undefined || present.type !== "loading") {
-        phase = "closed";
-        return;
-      }
       const existing = activeMap.get(id);
       if (existing !== undefined && existing.token !== token) {
+        if (existing.seq > seq) {
+          closeWith("superseded");
+          return;
+        }
         existing.supersede();
+      }
+      const present = toaster.toasts().find((item) => item.id === id);
+      if (present === undefined || present.type !== "loading") {
+        closeWith("dismissed");
+        return;
       }
       phase = "active";
       activeMap.set(id, lifecycle);
     },
-    dismiss: closeAndAbort,
-    supersede: closeAndAbort,
+    dismiss: () => closeWith("dismissed"),
+    supersede: () => closeWith("superseded"),
     settle(type: ToastType, next: ToastOptions | undefined) {
       if (phase !== "active" || toastId === undefined) return;
       if (activeMap.get(toastId)?.token !== token) {
-        phase = "closed";
+        phase = "superseded";
         return;
       }
-      phase = "closed";
+      phase = "settled";
       activeMap.delete(toastId);
 
       const current = toaster.toasts().find((item) => item.id === toastId);
@@ -164,12 +186,10 @@ function runEffectToast<A, E, R, ER>(
   const mergedLoading: ToastOptions = toastExtra ? { ...loadingBase, ...toastExtra } : loadingBase;
   const userOnDismiss = mergedLoading.onDismiss;
 
-  const existingId = mergedLoading.id;
-  if (existingId !== undefined) {
-    activeMap.get(existingId)?.supersede();
-  }
-
   const lifecycle = createToastLifecycle(toaster, activeMap, interruptOnDismiss, userOnDismiss);
+  if (mergedLoading.id !== undefined) {
+    lifecycle.reserveId(mergedLoading.id);
+  }
 
   const id = toaster.loading({
     ...mergedLoading,
@@ -181,7 +201,11 @@ function runEffectToast<A, E, R, ER>(
   });
 
   lifecycle.bindId(id);
-  if (lifecycle.phase() !== "active") {
+  const phase = lifecycle.phase();
+  if (phase !== "active") {
+    if (phase === "dismissed" && !interruptOnDismiss) {
+      void runtime.runPromiseExit(effect);
+    }
     return id;
   }
 

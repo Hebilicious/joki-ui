@@ -566,6 +566,64 @@ describe("JokiToast with effectToast and useEffectToast", () => {
     expect(toaster.toasts().some((t) => t.id === syncId)).toBe(false);
     expect(startedAfterSyncDismiss).toBe(false);
 
+    let detachedStarted = false;
+    const stopDetached = toaster.subscribe(() => {
+      for (const item of toaster.toasts()) {
+        if (item.title === "Auto-dismissed detached") {
+          toaster.dismiss(item.id);
+        }
+      }
+    });
+    effectToast(
+      Effect.sync(() => {
+        detachedStarted = true;
+      }),
+      { loading: "Auto-dismissed detached", success: "Done" },
+      { toaster, interruptOnDismiss: false },
+    );
+    stopDetached();
+    await waitFor(() => expect(detachedStarted).toBe(true));
+
+    let reentrantOldStarted = false;
+    let reentrantNewInterrupted = false;
+    const reentrantGate = Deferred.makeUnsafe<string>();
+    let triggeredReentrant = false;
+    const stopReentrant = toaster.subscribe(() => {
+      if (triggeredReentrant) return;
+      if (toaster.toasts().some((t) => t.id === "reentrant-job" && t.title === "First")) {
+        triggeredReentrant = true;
+        effectToast(
+          Deferred.await(reentrantGate).pipe(
+            Effect.onInterrupt(() =>
+              Effect.sync(() => {
+                reentrantNewInterrupted = true;
+              }),
+            ),
+          ),
+          { loading: "Replacement", success: (v) => `Replaced: ${v}` },
+          { toaster, id: "reentrant-job" },
+        );
+      }
+    });
+    effectToast(
+      Effect.sync(() => {
+        reentrantOldStarted = true;
+      }).pipe(Effect.andThen(Effect.never)),
+      { loading: "First", success: "First done" },
+      { toaster, id: "reentrant-job" },
+    );
+    stopReentrant();
+
+    expect(reentrantOldStarted).toBe(false);
+    expect(reentrantNewInterrupted).toBe(false);
+    Deferred.doneUnsafe(reentrantGate, Effect.runSyncExit(Effect.succeed("winner")));
+    await waitFor(() => {
+      const item = toaster.toasts().find((t) => t.id === "reentrant-job");
+      expect(item?.type).toBe("success");
+      expect(item?.title).toBe("Replaced: winner");
+    });
+    expect(reentrantNewInterrupted).toBe(false);
+
     let firstInterrupted = false;
     const secondGate = Deferred.makeUnsafe<string>();
     effectToast(
