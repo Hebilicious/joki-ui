@@ -218,20 +218,17 @@ interface TriggerPressMachineContext {
 
 const trackTriggerPointerActor = createCallbackLogic<
   { type: never },
-  { readonly getTrigger: () => HTMLElement | null; readonly pointerId: number | null }
+  { readonly getTrigger: () => HTMLElement | null }
 >(({ input, sendBack }) => {
   const doc = input.getTrigger()?.ownerDocument ?? null;
   const view = doc?.defaultView ?? null;
-  const trackedId = input.pointerId;
-  if (doc === null || trackedId === null) return () => {};
+  if (doc === null) return () => {};
   const onPointerUp = (event: PointerEvent) => {
-    if (event.pointerId !== trackedId) return;
     const trigger = input.getTrigger();
     const inside = trigger !== null && event.target instanceof Node && trigger.contains(event.target);
     sendBack({ type: "POINTER_UP", pointerId: event.pointerId, inside });
   };
   const onPointerCancel = (event: PointerEvent) => {
-    if (event.pointerId !== trackedId) return;
     sendBack({ type: "POINTER_CANCEL", pointerId: event.pointerId });
   };
   const onWindowBlur = () => {
@@ -290,7 +287,6 @@ export const triggerPressMachine = setup({
   on: {
     POINTER_DOWN: ({ context, event }) => ({
       target: ".pressing",
-      reenter: true,
       context: {
         ...context,
         pointerId: event.pointerId,
@@ -318,10 +314,7 @@ export const triggerPressMachine = setup({
     pressing: {
       invoke: {
         src: "trackPointer",
-        input: ({ context }) => ({
-          getTrigger: context.getTrigger,
-          pointerId: context.pointerId,
-        }),
+        input: ({ context }) => ({ getTrigger: context.getTrigger }),
       },
       on: {
         POINTER_UP: ({ context, event }) => {
