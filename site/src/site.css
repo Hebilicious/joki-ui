@@ -1622,7 +1622,6 @@ kbd {
   align-items: center;
   width: 44px;
   height: 24px;
-  flex: none;
   padding: 2px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
@@ -1637,7 +1636,6 @@ kbd {
 }
 
 .jk-switch-thumb {
-  display: block;
   width: 18px;
   height: 18px;
   border-radius: 50%;

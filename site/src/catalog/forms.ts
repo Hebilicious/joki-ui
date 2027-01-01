@@ -61,9 +61,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "disabled / readonly / required", part: "JokiInput", type: "boolean", default: "false", description: "Native form states synced with JokiField." },
       { name: "@value-change", part: "JokiInput", type: "(value, details) => void", description: "Cancelable change event with reason ('input-change', 'clear-press', 'reset', 'imperative')." },
     ],
-    dataAttrs: [
-      "data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid",
-    ],
+    dataAttrs: ["data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid"],
     keyboard: [{ key: "Escape", action: "Clears filled text when JokiInputClear is composed inside JokiInputGroup." }],
   },
   {
@@ -80,9 +78,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "submitOn", part: "JokiTextarea", type: '"none" | "enter" | "mod+enter"', default: '"none"', description: "Keyboard submit shortcut (ignores IME composition)." },
       { name: "@submit", part: "JokiTextarea", type: "(value, details) => void", description: "Runs on submit shortcut instead of form.requestSubmit()." },
     ],
-    dataAttrs: [
-      "data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid",
-    ],
+    dataAttrs: ["data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid"],
     keyboard: [
       { key: "Enter / Cmd+Enter", action: "Triggers @submit or form submission when submitOn is set." },
       { key: "Shift+Enter", action: "Always inserts a newline." },

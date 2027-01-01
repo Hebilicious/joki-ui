@@ -18,7 +18,6 @@ const dark = {
   cyan: "#8fcaff",
   amber: "#ffc489",
   danger: "#ff8d96",
-  "danger-soft": "#3d1e26",
   "danger-ink": "#340913",
 };
 
@@ -40,7 +39,6 @@ const light: typeof dark = {
   cyan: "#145b9a",
   amber: "#984800",
   danger: "#ae2542",
-  "danger-soft": "#ffedf0",
   "danger-ink": "#ffffff",
 };
 

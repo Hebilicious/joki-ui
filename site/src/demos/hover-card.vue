@@ -4,7 +4,7 @@ import { JokiHoverCard, JokiHoverCardContent, JokiHoverCardTrigger } from "joki-
 
 <template>
   <JokiHoverCard :open-delay="200" :close-delay="180">
-    <JokiHoverCardTrigger href="/" class="jk-btn">@joki-ui</JokiHoverCardTrigger>
+    <JokiHoverCardTrigger href="#joki-ui" class="jk-btn" @click.prevent>@joki-ui</JokiHoverCardTrigger>
     <JokiHoverCardContent class="jk-panel">
       <div class="jk-stack" style="gap: 6px; max-width: 240px">
         <strong>joki-ui</strong>

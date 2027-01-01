@@ -253,19 +253,7 @@
 }
 
 .machine-spin {
-  animation: joki-hero-spin 700ms linear infinite;
-}
-
-@keyframes joki-hero-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .machine-spin {
-    animation: none;
-  }
+  animation: joki-spin 700ms linear infinite;
 }
 
 .machine-control:hover:not([data-pending]) {
