@@ -16,11 +16,11 @@ export default defineSite({
   enhance: () => {
     if (typeof document === "undefined") return;
     copyCodeOnClick({
-      button: "button.copy-code, button.install-pill",
+      button: "button.copy-code",
       code: (button) =>
-        button.classList.contains("install-pill")
-          ? button.querySelector("code")
-          : (button.closest("figure, .code-block")?.querySelector("pre code") ?? button.parentElement?.querySelector("code")),
+        button.closest(".install-tabs")?.querySelector(".pm-panel:not([hidden]) code") ??
+        button.closest("figure, .code-block")?.querySelector("pre code") ??
+        button.parentElement?.querySelector("code"),
       copied: (button, isCopied) => {
         const label = button.querySelector("span:last-child");
         if (label) label.textContent = isCopied ? "Copied" : "Copy";

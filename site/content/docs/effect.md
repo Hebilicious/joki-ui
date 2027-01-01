@@ -3,17 +3,17 @@ title: Effect v4
 description: Optional Effect v4 integration via joki-ui/effect with ManagedRuntime DI, typed Cause<E> errors, fiber interruption, and atom bridges.
 ---
 
+<script setup>
+import InstallTabs from "../../src/components/InstallTabs.vue";
+</script>
+
 # Effect v4 (`joki-ui/effect`)
 
 The optional `"joki-ui/effect"` subpath integrates **Effect v4** (`effect ^4.2.3`) with joki-ui's async components while keeping core `"joki-ui"` free of Effect dependencies.
 
 ## Install
 
-```sh
-pnpm add effect
-# Optional: for reactive atom bridges
-pnpm add @effect/atom-vue
-```
+<InstallTabs packages="effect" optional-packages="@effect/atom-vue" optional-comment="# Optional: for reactive atom bridges" />
 
 `joki-ui/effect` externalizes `effect` and has no runtime import of `@effect/atom-vue`, so apps installing only `effect` bundle and type-check cleanly under `skipLibCheck: false`.
 
