@@ -568,6 +568,93 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     keptStandalone.unmount();
   });
 
+  async function mountControlledPanelFocus(options: { readonly viewport: boolean; readonly animatedExit?: boolean }) {
+    const model = shallowRef<string | null>(null);
+    const view = render(
+      withProps(SiteNavMenu, () => ({
+        modelValue: model.value,
+        viewport: options.viewport,
+        animatedExit: options.animatedExit ?? false,
+        openOnHover: false,
+        "onUpdate:modelValue": (next: string | null) => {
+          model.value = next;
+        },
+      })),
+    );
+    const products = within(view.container).getByRole("button", { name: "Products" }) as HTMLButtonElement;
+    const guides = within(view.container).getByRole("button", { name: "Guides" }) as HTMLButtonElement;
+
+    products.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const analytics = await screen.findByRole("link", { name: "Analytics" });
+    await waitFor(() => expect(document.activeElement).toBe(analytics));
+    expect(model.value).toBe("products");
+    return { model, view, products, guides };
+  }
+
+  test.each([
+    { label: "with viewport", viewport: true },
+    { label: "without viewport", viewport: false },
+  ])(
+    "switching controlled modelValue while focus is inside an open panel keeps the new item open ($label)",
+    async ({ viewport }) => {
+      const { model, view, products, guides } = await mountControlledPanelFocus({ viewport });
+
+      model.value = "guides";
+      await waitFor(() => {
+        expect(screen.queryByRole("link", { name: "Analytics" })).toBeNull();
+        expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
+      });
+
+      expect(model.value).toBe("guides");
+      expect(guides.getAttribute("aria-expanded")).toBe("true");
+      expect(products.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(products);
+
+      within(view.container).getByRole("button", { name: "After" }).focus();
+      await waitFor(() => expect(model.value).toBeNull());
+      expect(guides.getAttribute("aria-expanded")).toBe("false");
+      view.unmount();
+    },
+  );
+
+  test.each([
+    { label: "with viewport", viewport: true },
+    { label: "without viewport", viewport: false },
+  ])(
+    "switching controlled modelValue while focus is inside an animated panel keeps the new item open when triggers cannot receive focus ($label)",
+    async ({ viewport }) => {
+      const { model, view, products, guides } = await mountControlledPanelFocus({ viewport, animatedExit: true });
+
+      products.disabled = true;
+      guides.disabled = true;
+      model.value = "guides";
+      await waitFor(() => expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy());
+
+      const exitingPanel = document.querySelector<HTMLElement>('[id$="products"][data-joki-nav-content]');
+      if (exitingPanel !== null) {
+        for (const animation of exitingPanel.getAnimations({ subtree: true })) animation.finish();
+      }
+      await waitFor(() => expect(screen.queryByRole("link", { name: "Analytics" })).toBeNull());
+
+      expect(model.value).toBe("guides");
+      expect(guides.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
+
+      const before = within(view.container).getByRole("button", { name: "Before" }) as HTMLButtonElement;
+      await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+      expect(document.activeElement).toBe(before);
+
+      before.disabled = true;
+      model.value = "guides";
+      const quickstart = await screen.findByRole("link", { name: "Quickstart" });
+      quickstart.focus();
+      await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+      await waitFor(() => expect(model.value).toBeNull());
+      view.unmount();
+    },
+  );
+
   test("distinct item values with punctuation produce distinct ARIA ids", async () => {
     const view = render((await import("./fixtures/PunctuatedItemsMenu.vue")).default);
     await nextTick();

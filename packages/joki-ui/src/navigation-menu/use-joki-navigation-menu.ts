@@ -19,6 +19,7 @@ import {
   isEditableField,
   isElementVisible,
   nextTabbable,
+  prevTabbable,
   tabbables,
 } from "./navigation-menu-dom.js";
 import {
@@ -76,12 +77,20 @@ interface TriggerEntry {
 export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   const controlledInitial = options.modelValue();
   const initialValue = controlledInitial !== undefined ? controlledInitial : (options.defaultValue() ?? null);
-  const actor = useActorRef(navigationMenuMachine, { input: { initialValue } });
+  const actor = useActorRef(navigationMenuMachine, {
+    input: {
+      initialValue,
+      onAmbientFocusOut: (event) => {
+        closeMenu("focus-out", event, false);
+      },
+    },
+  });
 
   const snapshot = useSelector(actor, (s) => s);
   const value = computed(() => snapshot.value.context.value);
   const active = computed(() => snapshot.value.context.active);
   const previous = computed(() => snapshot.value.context.previous);
+  const switching = computed(() => snapshot.value.matches({ open: "switching" }));
   const forward = computed(() => snapshot.value.context.forward);
   const opener = computed(() => snapshot.value.context.opener);
   const pendingFocus = computed(() => snapshot.value.context.pendingFocus);
@@ -455,8 +464,18 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       const trigger = triggerOf(value.value);
       if (event.shiftKey) {
         if (trigger !== null && (target === openContent || target === surface || target === stops[0])) {
-          event.preventDefault();
           trigger.focus({ preventScroll: true });
+          if (trigger.ownerDocument.activeElement === trigger) {
+            event.preventDefault();
+            return;
+          }
+          const before = prevTabbable(trigger, surface);
+          if (before !== undefined) {
+            event.preventDefault();
+            before.focus({ preventScroll: true });
+          } else {
+            closeMenu("focus-out", event, false);
+          }
         }
         return;
       }
@@ -556,7 +575,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       const doc = rootEl.value?.ownerDocument;
       if (!doc) return;
       if (!containsNode(doc.activeElement)) {
-        closeMenu("focus-out", event, false);
+        actor.send({ type: "AMBIENT_FOCUS_OUT", event });
       }
     });
   }
@@ -668,6 +687,30 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   function activeTriggerElement(): HTMLElement | null {
     return triggerOf(value.value ?? active.value);
   }
+
+  function relocateSwitchingFocus(next: string): boolean {
+    for (const [key, panel] of contents) {
+      if (key === next) continue;
+      const doc = panel.ownerDocument;
+      if (!panel.contains(doc.activeElement)) continue;
+      for (const candidate of [triggerOf(key), triggerOf(next), viewportEl.value, contentOf(next)]) {
+        if (candidate === null) continue;
+        candidate.focus({ preventScroll: true });
+        if (!panel.contains(doc.activeElement)) return true;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  watch([switching, value], ([isSwitching, next]) => {
+    if (!isSwitching || next === null) return;
+    if (!relocateSwitchingFocus(next)) {
+      void nextTick(() => {
+        if (value.value === next) relocateSwitchingFocus(next);
+      });
+    }
+  });
 
   watch(
     [value, pendingFocus, contentRevision, viewportPresent],

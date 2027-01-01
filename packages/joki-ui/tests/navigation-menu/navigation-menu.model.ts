@@ -89,6 +89,7 @@ export const navigationMenuModel = setup({
       },
     }),
     MODEL_SET: ({ context, event }) => {
+      if (event.value === context.openValue) return {};
       if (event.value === null) {
         return {
           target: ".closed",
@@ -105,7 +106,7 @@ export const navigationMenuModel = setup({
           openValue: event.value,
           opener: "imperative",
           focus:
-            context.focus.kind === "panel" && context.focus.item !== event.value
+            context.focus.kind === "panel"
               ? { kind: "top", item: context.focus.item }
               : context.focus,
         },

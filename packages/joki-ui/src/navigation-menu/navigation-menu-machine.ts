@@ -1,3 +1,4 @@
+import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
 
 export type NavigationMenuValueChangeReason =
@@ -22,6 +23,7 @@ export interface NavigationMenuChangeDetails {
 
 export interface NavigationMenuMachineInput {
   readonly initialValue: string | null;
+  readonly onAmbientFocusOut?: ((event: FocusEvent) => void) | undefined;
 }
 
 export interface PendingControlledChange {
@@ -40,6 +42,7 @@ export interface NavigationMenuMachineContext {
   readonly pendingControlled: PendingControlledChange | null;
   readonly reportedOpen: boolean;
   readonly openedSinceClose: boolean;
+  readonly onAmbientFocusOut: ((event: FocusEvent) => void) | undefined;
 }
 
 interface OpenPayload {
@@ -53,6 +56,18 @@ interface SyncPayload {
   readonly value: string | null;
   readonly order: readonly string[];
 }
+
+const settleSwitchActor = createCallbackLogic<{ type: never }>(({ sendBack }) => {
+  let active = true;
+  void nextTick().then(() => {
+    queueMicrotask(() => {
+      if (active) sendBack({ type: "SWITCH_SETTLED" });
+    });
+  });
+  return () => {
+    active = false;
+  };
+});
 
 function transitionToOpen(
   context: NavigationMenuMachineContext,
@@ -109,6 +124,19 @@ export const navigationMenuMachine = setup({
       FULFILL_PENDING_FOCUS: types<{}>(),
       VIEWPORT_EXIT_COMPLETE: types<{}>(),
       MARK_REPORTED: types<{ readonly open: boolean }>(),
+      AMBIENT_FOCUS_OUT: types<{ readonly event: FocusEvent }>(),
+      SWITCH_SETTLED: types<{}>(),
+    },
+  },
+  actors: {
+    settleSwitch: settleSwitchActor,
+  },
+  actions: {
+    closeOnAmbientFocusOut: (
+      { context }: { context: NavigationMenuMachineContext },
+      params: { readonly event: FocusEvent },
+    ) => {
+      context.onAmbientFocusOut?.(params.event);
     },
   },
 }).createMachine({
@@ -124,6 +152,7 @@ export const navigationMenuMachine = setup({
     pendingControlled: null,
     reportedOpen: input.initialValue !== null,
     openedSinceClose: input.initialValue !== null,
+    onAmbientFocusOut: input.onAmbientFocusOut,
   }),
   on: {
     STAGE_CONTROLLED: ({ context, event }) => ({
@@ -158,15 +187,19 @@ export const navigationMenuMachine = setup({
               context: transitionToClosed(context),
             };
       }
-      return {
-        target: ".open",
-        context: transitionToOpen(context, {
-          value: event.value,
-          opener: staged?.opener ?? "imperative",
-          order: event.order,
-          focusPanel: staged?.focusPanel ?? false,
-        }),
-      };
+      const nextContext = transitionToOpen(context, {
+        value: event.value,
+        opener: staged?.opener ?? "imperative",
+        order: event.order,
+        focusPanel: staged?.focusPanel ?? false,
+      });
+      if (context.value === null) {
+        return { target: ".open.stable", context: nextContext };
+      }
+      if (context.value !== event.value) {
+        return { target: ".open.switching", reenter: true, context: nextContext };
+      }
+      return { context: nextContext };
     },
   },
   states: {
@@ -186,10 +219,14 @@ export const navigationMenuMachine = setup({
       },
     },
     open: {
+      initial: "stable",
       on: {
-        OPEN: ({ context, event }) => ({
-          context: transitionToOpen(context, event),
-        }),
+        OPEN: ({ context, event }) => {
+          const nextContext = transitionToOpen(context, event);
+          return context.value !== null && context.value !== event.value
+            ? { target: ".switching", reenter: true, context: nextContext }
+            : { context: nextContext };
+        },
         UPGRADE_OPENER: ({ context, event }) => ({
           context: {
             ...context,
@@ -201,6 +238,25 @@ export const navigationMenuMachine = setup({
           target: "closed",
           context: transitionToClosed(context),
         }),
+      },
+      states: {
+        stable: {
+          on: {
+            AMBIENT_FOCUS_OUT: (args, enq) => {
+              enq(args.actions.closeOnAmbientFocusOut, args, { event: args.event.event });
+              return {};
+            },
+          },
+        },
+        switching: {
+          invoke: {
+            src: "settleSwitch",
+          },
+          on: {
+            AMBIENT_FOCUS_OUT: () => ({}),
+            SWITCH_SETTLED: () => ({ target: "stable" }),
+          },
+        },
       },
     },
   },
