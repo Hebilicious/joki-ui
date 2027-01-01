@@ -67,6 +67,14 @@ export function nextTabbable(from: HTMLElement, skip?: HTMLElement | null): HTML
   return all.find((el) => isAfter(from, el));
 }
 
+export function prevTabbable(from: HTMLElement, skip?: HTMLElement | null): HTMLElement | undefined {
+  const doc = from.ownerDocument;
+  const all = tabbables(doc.body).filter((el) => el === from || !skip?.contains(el));
+  const index = all.indexOf(from);
+  if (index > 0) return all[index - 1];
+  return all.findLast((el) => isAfter(el, from));
+}
+
 function frameOf(element: HTMLElement): { readonly width: number; readonly height: number } {
   const style = getComputedStyle(element);
   if (style.boxSizing !== "border-box") return { width: 0, height: 0 };

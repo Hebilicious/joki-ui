@@ -19,6 +19,7 @@ import {
   isEditableField,
   isElementVisible,
   nextTabbable,
+  prevTabbable,
   tabbables,
 } from "./navigation-menu-dom.js";
 import {
@@ -466,6 +467,12 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
           trigger.focus({ preventScroll: true });
           if (trigger.ownerDocument.activeElement === trigger) {
             event.preventDefault();
+            return;
+          }
+          const before = prevTabbable(trigger, surface);
+          if (before !== undefined) {
+            event.preventDefault();
+            before.focus({ preventScroll: true });
           }
         }
         return;
