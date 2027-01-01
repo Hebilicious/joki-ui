@@ -481,8 +481,10 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       const trigger = triggerOf(value.value);
       if (event.shiftKey) {
         if (trigger !== null && (target === openContent || target === surface || target === stops[0])) {
-          event.preventDefault();
           trigger.focus({ preventScroll: true });
+          if (trigger.ownerDocument.activeElement === trigger) {
+            event.preventDefault();
+          }
         }
         return;
       }

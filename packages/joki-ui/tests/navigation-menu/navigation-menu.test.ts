@@ -652,6 +652,10 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
       expect(model.value).toBe("guides");
       expect(guides.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
+
+      const focusedSurface = document.activeElement;
+      await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+      expect(document.activeElement).not.toBe(focusedSurface);
       view.unmount();
     },
   );
