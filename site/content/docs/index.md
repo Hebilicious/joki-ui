@@ -3,6 +3,10 @@ title: Quick Start
 description: Install joki-ui and render your first accessible Vue 3.6 Vapor component on the native top layer.
 ---
 
+<script setup>
+import InstallTabs from "../../src/components/InstallTabs.vue";
+</script>
+
 # Quick Start
 
 **joki-ui** provides 53 accessible, unstyled component families (265 `Joki*` exports) built directly for **Vue 3.6 Vapor** with zero virtual DOM. Every popup uses the browser's native top layer (`<dialog>` or `popover="manual"`), and stateful interactions run on explicit XState machines.
@@ -11,9 +15,7 @@ description: Install joki-ui and render your first accessible Vue 3.6 Vapor comp
 
 ## Install
 
-```sh
-pnpm add joki-ui vue xstate @xstate/vue
-```
+<InstallTabs packages="joki-ui vue xstate @xstate/vue" />
 
 `vue`, `xstate`, and `@xstate/vue` are peer dependencies. If your app already uses XState, joki-ui shares that copy.
 

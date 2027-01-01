@@ -1,5 +1,6 @@
 <script setup lang="ts" vapor>
 import HeroWorkbench from "../src/components/HeroWorkbench.vue";
+import InstallTabs from "../src/components/InstallTabs.vue";
 import TopLayerCompare from "../src/components/TopLayerCompare.vue";
 import { repository } from "../src/nav.ts";
 import "../src/home.css";
@@ -58,14 +59,7 @@ defineOptions({
             Components
           </a>
         </div>
-        <button type="button" class="install-pill" aria-label="Copy install command">
-          <code>pnpm add joki-ui vue xstate @xstate/vue</code>
-          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="8" y="8" width="13" height="13" rx="2" />
-            <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
-          </svg>
-          <span role="status">Copy</span>
-        </button>
+        <InstallTabs packages="joki-ui vue xstate @xstate/vue" compact />
       </div>
       <HeroWorkbench />
     </div>

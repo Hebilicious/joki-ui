@@ -3,15 +3,17 @@ title: Nuxt Module
 description: Auto-import all 265 Joki* components and enable Vue 3.6 Vapor interop in Nuxt 4 with joki-ui/nuxt.
 ---
 
+<script setup>
+import InstallTabs from "../../src/components/InstallTabs.vue";
+</script>
+
 # Nuxt Module (`joki-ui/nuxt`)
 
 `joki-ui/nuxt` registers every exported `Joki*` component for auto-import in Nuxt 4.6+ and enables Nuxt's Vue Vapor interop (`vue.vapor = true`) with zero injected CSS and zero runtime dependencies.
 
 ## Install
 
-```sh
-pnpm add joki-ui xstate @xstate/vue
-```
+<InstallTabs packages="joki-ui xstate @xstate/vue" />
 
 While Vue 3.6 is in release candidate, pin `vue` and `@vue/*` to the same Vue 3.6 RC in your workspace overrides so Nuxt keeps `vue.vapor` enabled:
 

@@ -676,6 +676,107 @@ kbd {
   color: var(--accent);
 }
 
+.install-tabs {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.install-tabs-compact {
+  margin: 22px 0 0;
+  max-width: 490px;
+}
+
+.pm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface2);
+}
+
+.pm-list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.install-tabs-compact .pm-tab {
+  height: 34px;
+  padding: 0 9px;
+  font-size: 0.74rem;
+}
+
+.pm-tab:hover {
+  color: var(--text);
+}
+
+.pm-tab[data-state="active"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.pm-tab[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 6px 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+.pm-panel[hidden] {
+  display: none;
+}
+
+.pm-panel pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  background: transparent;
+}
+
+.install-tabs-compact .pm-panel pre {
+  padding: 12px 14px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.pm-bin {
+  color: var(--amber);
+}
+
+.pm-verb {
+  color: var(--cyan);
+}
+
+.pm-comment {
+  color: var(--subtle);
+}
+
 .component-meta-row {
   display: flex;
   align-items: center;

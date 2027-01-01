@@ -90,58 +90,6 @@
   stroke-width: 2;
 }
 
-.install-pill {
-  position: relative;
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: 12px;
-  margin-top: 18px;
-  padding: 7px 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.81rem;
-  cursor: pointer;
-}
-
-.install-pill::before {
-  content: "$";
-  color: var(--accent);
-  font: 600 0.9rem var(--font-mono);
-}
-
-.install-pill code {
-  overflow-wrap: anywhere;
-  text-align: start;
-}
-
-.install-pill:hover {
-  color: var(--text);
-}
-
-.install-pill:hover .glyph,
-.install-pill[data-copied] {
-  color: var(--accent);
-}
-
-.install-pill span {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.install-pill[data-copied] span {
-  opacity: 1;
-}
-
 .machine {
   min-width: 0;
   border: 1px solid var(--line-strong);
@@ -156,7 +104,9 @@
 }
 
 .machine-head,
-.machine-head a,
+.machine-head-meta,
+.machine-picker,
+.machine-docs-link,
 .machine-output,
 .live,
 .machine-control,
@@ -167,37 +117,123 @@
 
 .machine-head,
 .machine-output {
-  padding-inline: clamp(16px, 1.7vw, 26px);
+  padding-inline: clamp(14px, 1.6vw, 22px);
   font: 0.82rem var(--font-mono);
 }
 
 .machine-head {
   height: 57px;
   justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px solid var(--line);
 }
 
-.machine-head a {
-  gap: 10px;
+.machine-picker {
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
+  font: 600 0.84rem var(--font-mono);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
 }
 
-.machine-head .glyph,
-.machine-head a:hover {
+.machine-picker:hover,
+.machine-picker[data-state="open"] {
+  border-color: var(--line-strong);
+  background: var(--surface2);
   color: var(--accent);
 }
 
-.machine-head .glyph {
-  width: 19px;
-  height: 19px;
+.machine-picker .glyph {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+
+.machine-picker-chevron {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+  transition: transform 140ms ease;
+}
+
+.machine-picker[data-state="open"] .machine-picker-chevron,
+.machine-control[data-state="open"] .machine-picker-chevron {
+  transform: rotate(180deg);
+}
+
+.machine-picker-menu {
+  min-width: 248px;
+  padding: 6px;
+}
+
+.machine-picker-option {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+}
+
+.machine-picker-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: start;
+}
+
+.machine-picker-copy strong {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.machine-picker-copy small {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.machine-picker-check {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.machine-head-meta {
+  gap: 12px;
+  min-width: 0;
+}
+
+.machine-docs-link {
+  gap: 3px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font: 500 0.74rem var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 140ms ease, color 140ms ease;
+}
+
+.machine-docs-link:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .live {
-  gap: 9px;
+  gap: 8px;
   color: var(--muted);
-  font: 500 0.78rem var(--font-sans);
+  font: 500 0.76rem var(--font-sans);
+  white-space: nowrap;
 }
 
 .live::before,
@@ -220,8 +256,15 @@
 }
 
 .machine-stage {
-  padding: 32px 20px 23px;
-  gap: 24px;
+  padding: 28px 20px 23px;
+  gap: 22px;
+}
+
+.machine-demo-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 54px;
 }
 
 .machine-control {
@@ -245,10 +288,14 @@
   color: var(--accent);
 }
 
-.machine-control[data-pending] {
+.machine-control[data-pending],
+.machine-control[data-state="open"] {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.machine-control[data-pending] {
   cursor: progress;
 }
 
@@ -258,6 +305,54 @@
 
 .machine-control:hover:not([data-pending]) {
   border-color: var(--accent);
+}
+
+.machine-popover {
+  max-width: 260px;
+  padding: 12px 14px;
+}
+
+.machine-popover-title {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.machine-popover-body {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.machine-slider {
+  width: min(290px, 100%);
+  padding: 10px 16px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface2);
+  box-shadow: 0 6px 18px -8px #0005, inset 0 1px #ffffff0a;
+  transition: border-color 140ms ease;
+}
+
+.machine-slider[data-dragging] {
+  border-color: var(--accent);
+}
+
+.machine-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 540;
+  color: var(--text);
+}
+
+.machine-slider-head code {
+  color: var(--accent);
+  font-size: 0.78rem;
 }
 
 .machine-graph {
@@ -281,14 +376,14 @@
   stroke-linejoin: round;
 }
 
-.press-path,
-.settled-path {
+.forward-path,
+.back-path {
   color: var(--subtle);
   transition: color 220ms;
 }
 
-.machine:has(.machine-control[data-pending]) .press-path,
-.machine:not(:has(.machine-control[data-pending])) .settled-path {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .forward-path,
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .back-path {
   color: var(--accent);
 }
 
@@ -302,11 +397,11 @@
   letter-spacing: 0.05em;
 }
 
-.event.press-path {
+.event.forward-path {
   top: 20px;
 }
 
-.event.settled-path {
+.event.back-path {
   top: 112px;
 }
 
@@ -330,16 +425,16 @@
   box-shadow: none;
 }
 
-.machine:not(:has(.machine-control[data-pending])) .idle-node,
-.machine:has(.machine-control[data-pending]) .pending-node {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .rest-node,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .active-node {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-.machine:not(:has(.machine-control[data-pending])) .idle-node::before,
-.machine:has(.machine-control[data-pending]) .pending-node::before {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .rest-node::before,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .active-node::before {
   border: 0;
   background: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
@@ -353,20 +448,20 @@
   font-size: clamp(0.71rem, 0.91vw, 0.83rem);
 }
 
-.out-idle,
-.out-pending {
+.out-rest,
+.out-active {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
 
-.out-pending,
-.machine:has(.machine-control[data-pending]) .out-idle {
+.out-active,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .out-rest {
   display: none;
 }
 
-.machine:has(.machine-control[data-pending]) .out-pending {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .out-active {
   display: flex;
 }
 
@@ -667,14 +762,12 @@
     font-size: 0.87rem;
   }
 
-  .install-pill {
-    gap: 7px;
-    font-size: min(2.9vw, 0.8rem);
-    margin-top: 12px;
+  .machine-head {
+    height: 48px;
   }
 
-  .machine-head {
-    height: 46px;
+  .live {
+    display: none;
   }
 
   .machine-stage {
