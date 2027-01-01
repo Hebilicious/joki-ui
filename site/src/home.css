@@ -232,7 +232,7 @@
 .live {
   gap: 8px;
   color: var(--muted);
-  font: 500 0.76rem var(--font-sans);
+  font: 500 0.74rem var(--font-mono);
   white-space: nowrap;
 }
 
@@ -307,28 +307,12 @@
   border-color: var(--accent);
 }
 
-.machine-popover {
-  max-width: 260px;
-  padding: 12px 14px;
-}
-
-.machine-popover-title {
-  margin: 0 0 4px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.machine-popover-body {
-  margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--muted);
-}
-
-.machine-slider {
-  width: min(290px, 100%);
-  padding: 10px 16px 12px;
+.machine-password {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(296px, 100%);
+  padding: 5px 6px 5px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 12px;
   background: var(--surface2);
@@ -336,23 +320,40 @@
   transition: border-color 140ms ease;
 }
 
-.machine-slider[data-dragging] {
+.machine-password[data-state="visible"] {
   border-color: var(--accent);
 }
 
-.machine-slider-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  font-size: 0.82rem;
-  font-weight: 540;
+.machine-password-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
   color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  outline: none;
 }
 
-.machine-slider-head code {
-  color: var(--accent);
+.machine-password-toggle {
+  flex: none;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
   font-size: 0.78rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.machine-password-toggle:hover,
+.machine-password-toggle[data-state="visible"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .machine-graph {
@@ -382,8 +383,8 @@
   transition: color 220ms;
 }
 
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .forward-path,
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .back-path {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .forward-path,
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .back-path {
   color: var(--accent);
 }
 
@@ -425,16 +426,16 @@
   box-shadow: none;
 }
 
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .rest-node,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .active-node {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .rest-node,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .active-node {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging])) .rest-node::before,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .active-node::before {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .rest-node::before,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .active-node::before {
   border: 0;
   background: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
@@ -457,11 +458,11 @@
 }
 
 .out-active,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .out-rest {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .out-rest {
   display: none;
 }
 
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-slider[data-dragging]) .out-active {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .out-active {
   display: flex;
 }
 

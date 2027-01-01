@@ -8,29 +8,23 @@ import {
   JokiDialogDescription,
   JokiDialogTitle,
   JokiDialogTrigger,
-  JokiPopover,
-  JokiPopoverContent,
-  JokiPopoverTrigger,
+  JokiPasswordInput,
+  JokiPasswordInputControl,
+  JokiPasswordInputToggle,
   JokiSelect,
   JokiSelectContent,
   JokiSelectList,
   JokiSelectOption,
   JokiSelectTrigger,
-  JokiSlider,
-  JokiSliderControl,
-  JokiSliderRange,
-  JokiSliderThumb,
-  JokiSliderTrack,
   JokiTooltip,
   JokiTooltipContent,
   JokiTooltipTrigger,
 } from "joki-ui";
 
-type DemoId = "button" | "popover" | "dialog" | "slider" | "tooltip";
-
 interface MachineDemoOption {
-  readonly value: DemoId;
+  readonly value: string;
   readonly label: string;
+  readonly machineName: string;
   readonly hint: string;
   readonly href: string;
   readonly restState: string;
@@ -39,11 +33,12 @@ interface MachineDemoOption {
   readonly backEvent: string;
 }
 
-const machineOptions: readonly MachineDemoOption[] = [
+const machineOptions = [
   {
     value: "button",
     label: "JokiButton",
-    hint: "Async action & live announce",
+    machineName: "buttonMachine",
+    hint: "Async pending & live announce",
     href: "/components/button/",
     restState: "idle",
     activeState: "pending",
@@ -51,50 +46,47 @@ const machineOptions: readonly MachineDemoOption[] = [
     backEvent: "SETTLED",
   },
   {
-    value: "popover",
-    label: "JokiPopover",
-    hint: "Top-layer focus & anchor",
-    href: "/components/popover/",
+    value: "dialog",
+    label: "JokiDialog",
+    machineName: "dialogMachine",
+    hint: "Native <dialog> modal",
+    href: "/components/dialog/",
     restState: "closed",
     activeState: "open",
     forwardEvent: "OPEN",
     backEvent: "CLOSE",
   },
   {
-    value: "dialog",
-    label: "JokiDialog",
-    hint: "Native <dialog> modal",
-    href: "/components/dialog/",
-    restState: "closed",
-    activeState: "open",
-    forwardEvent: "OPEN",
-    backEvent: "CANCEL",
-  },
-  {
-    value: "slider",
-    label: "JokiSlider",
-    hint: "Pointer drag & step keys",
-    href: "/components/slider/",
-    restState: "idle",
-    activeState: "dragging",
-    forwardEvent: "START_PRESS",
-    backEvent: "END_DRAG",
+    value: "password-input",
+    label: "JokiPasswordInput",
+    machineName: "passwordVisibilityMachine",
+    hint: "Visibility & submit masking",
+    href: "/components/password-input/",
+    restState: "hidden",
+    activeState: "visible",
+    forwardEvent: "SHOW",
+    backEvent: "HIDE",
   },
   {
     value: "tooltip",
     label: "JokiTooltip",
-    hint: "Hover intent & press guard",
+    machineName: "presenceMachine",
+    hint: "Top-layer hover & focus",
     href: "/components/tooltip/",
     restState: "closed",
     activeState: "open",
-    forwardEvent: "HOVER",
-    backEvent: "LEAVE",
+    forwardEvent: "OPEN",
+    backEvent: "CLOSE",
   },
-];
+] as const satisfies readonly MachineDemoOption[];
+
+type DemoId = (typeof machineOptions)[number]["value"];
 
 const selected = ref<DemoId>("button");
-const sliderValue = ref<number>(64);
-const current = computed(() => machineOptions.find((item) => item.value === selected.value) ?? machineOptions[0]!);
+const secret = ref("vapor-xstate-v6");
+const current = computed<MachineDemoOption>(
+  () => machineOptions.find((item) => item.value === selected.value) ?? machineOptions[0],
+);
 
 function deployPreview(): Promise<void> {
   return new Promise((resolve) => {
@@ -104,7 +96,7 @@ function deployPreview(): Promise<void> {
 </script>
 
 <template>
-  <section class="machine" :aria-label="`Live ${current.label} XState machine`">
+  <section class="machine" :aria-label="`Live ${current.label} ${current.machineName}`">
     <div class="machine-head">
       <JokiSelect
         v-model="selected"
@@ -139,7 +131,7 @@ function deployPreview(): Promise<void> {
       </JokiSelect>
 
       <div class="machine-head-meta">
-        <span class="live">Live XState actor</span>
+        <span class="live">{{ current.machineName }}</span>
         <a :href="current.href" class="machine-docs-link" :aria-label="`${current.label} documentation`">
           Docs <span aria-hidden="true">↗</span>
         </a>
@@ -164,19 +156,6 @@ function deployPreview(): Promise<void> {
           <span>{{ pending ? "Deploying… (clicks ignored)" : "Deploy preview" }}</span>
         </JokiButton>
 
-        <JokiPopover v-else-if="selected === 'popover'" :placement="{ side: 'top', align: 'center', offset: 8 }">
-          <JokiPopoverTrigger class="machine-control">
-            <span>Toggle popover</span>
-            <svg class="machine-picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m4 6 4 4 4-4" />
-            </svg>
-          </JokiPopoverTrigger>
-          <JokiPopoverContent class="jk-panel machine-popover" aria-label="Popover state preview">
-            <p class="machine-popover-title">Top-layer popover</p>
-            <p class="machine-popover-body">Focuses inside on open, restores to the trigger on Escape or outside press.</p>
-          </JokiPopoverContent>
-        </JokiPopover>
-
         <JokiDialog v-else-if="selected === 'dialog'">
           <JokiDialogTrigger class="machine-control">
             <span>Open modal dialog</span>
@@ -193,31 +172,19 @@ function deployPreview(): Promise<void> {
           </JokiDialogContent>
         </JokiDialog>
 
-        <JokiSlider
-          v-else-if="selected === 'slider'"
-          v-model="sliderValue"
-          :min="0"
-          :max="100"
-          class="machine-slider"
-        >
-          <div class="machine-slider-head">
-            <span>Drag thumb</span>
-            <code>{{ sliderValue }}%</code>
-          </div>
-          <JokiSliderControl class="jk-slider-control">
-            <JokiSliderTrack class="jk-slider-track">
-              <JokiSliderRange class="jk-slider-range" />
-              <JokiSliderThumb class="jk-slider-thumb" aria-label="Demo level" />
-            </JokiSliderTrack>
-          </JokiSliderControl>
-        </JokiSlider>
+        <JokiPasswordInput v-else-if="selected === 'password-input'" v-model="secret" class="machine-password">
+          <JokiPasswordInputControl class="machine-password-input" aria-label="API token" />
+          <JokiPasswordInputToggle class="machine-password-toggle" v-slot="{ visible }">
+            {{ visible ? "Hide" : "Show" }}
+          </JokiPasswordInputToggle>
+        </JokiPasswordInput>
 
         <JokiTooltip v-else :open-delay="120" :close-delay="120">
           <JokiTooltipTrigger class="machine-control">
             <span>Hover or focus me</span>
           </JokiTooltipTrigger>
           <JokiTooltipContent class="jk-tooltip">
-            Hover intent + press suppression in the top layer
+            Presence-managed tooltip in the top layer
           </JokiTooltipContent>
         </JokiTooltip>
       </div>
@@ -248,19 +215,14 @@ function deployPreview(): Promise<void> {
         <span class="out-active"><code>data-pending</code><code>aria-busy=<b>"true"</b></code><code>aria-disabled=<b>"true"</b></code></span>
       </template>
 
-      <template v-else-if="selected === 'popover'">
-        <span class="out-rest"><code>data-state=<b>"closed"</b></code><code>aria-expanded=<b>"false"</b></code></span>
-        <span class="out-active"><code>data-state=<b>"open"</b></code><code>aria-expanded=<b>"true"</b></code></span>
-      </template>
-
       <template v-else-if="selected === 'dialog'">
         <span class="out-rest"><code>&lt;dialog data-state=<b>"closed"</b>&gt;</code></span>
         <span class="out-active"><code>data-state=<b>"open"</b></code><code>open</code><code>:modal</code></span>
       </template>
 
-      <template v-else-if="selected === 'slider'">
-        <span class="out-rest"><code>data-orientation=<b>"horizontal"</b></code><code>aria-valuenow=<b>"{{ sliderValue }}"</b></code></span>
-        <span class="out-active"><code>data-dragging</code><code>aria-valuenow=<b>"{{ sliderValue }}"</b></code></span>
+      <template v-else-if="selected === 'password-input'">
+        <span class="out-rest"><code>data-state=<b>"hidden"</b></code><code>type=<b>"password"</b></code></span>
+        <span class="out-active"><code>data-state=<b>"visible"</b></code><code>type=<b>"text"</b></code><code>aria-pressed=<b>"true"</b></code></span>
       </template>
 
       <template v-else>

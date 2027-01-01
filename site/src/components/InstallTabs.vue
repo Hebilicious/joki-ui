@@ -28,8 +28,9 @@ const pm = usePackageManager();
             {{ entry.label }}
           </JokiTabsTab>
         </JokiTabsList>
-        <button type="button" class="copy-code" aria-label="Copy install command">
-          <span>Copy</span>
+        <button type="button" class="copy-code">
+          <span data-copy-label role="status">Copy</span>
+          <span class="sr-only"> install command</span>
         </button>
       </div>
 
