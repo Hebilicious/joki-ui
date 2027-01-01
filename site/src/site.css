@@ -746,10 +746,6 @@ kbd {
   background: var(--accent);
 }
 
-.pm-panel[hidden] {
-  display: none;
-}
-
 .pm-panel pre {
   margin: 0;
   padding: 16px 18px;

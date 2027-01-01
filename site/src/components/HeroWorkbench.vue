@@ -21,25 +21,12 @@ import {
   JokiTooltipTrigger,
 } from "joki-ui";
 
-interface MachineDemoOption {
-  readonly value: string;
-  readonly label: string;
-  readonly machineName: string;
-  readonly hint: string;
-  readonly href: string;
-  readonly restState: string;
-  readonly activeState: string;
-  readonly forwardEvent: string;
-  readonly backEvent: string;
-}
-
 const machineOptions = [
   {
     value: "button",
     label: "JokiButton",
     machineName: "buttonMachine",
     hint: "Async pending & live announce",
-    href: "/components/button/",
     restState: "idle",
     activeState: "pending",
     forwardEvent: "PRESS",
@@ -50,7 +37,6 @@ const machineOptions = [
     label: "JokiDialog",
     machineName: "dialogMachine",
     hint: "Native <dialog> modal",
-    href: "/components/dialog/",
     restState: "closed",
     activeState: "open",
     forwardEvent: "OPEN",
@@ -61,7 +47,6 @@ const machineOptions = [
     label: "JokiPasswordInput",
     machineName: "passwordVisibilityMachine",
     hint: "Visibility & submit masking",
-    href: "/components/password-input/",
     restState: "hidden",
     activeState: "visible",
     forwardEvent: "SHOW",
@@ -72,21 +57,18 @@ const machineOptions = [
     label: "JokiTooltip",
     machineName: "presenceMachine",
     hint: "Top-layer hover & focus",
-    href: "/components/tooltip/",
     restState: "closed",
     activeState: "open",
     forwardEvent: "OPEN",
     backEvent: "CLOSE",
   },
-] as const satisfies readonly MachineDemoOption[];
+] as const;
 
 type DemoId = (typeof machineOptions)[number]["value"];
 
 const selected = ref<DemoId>("button");
 const secret = ref("vapor-xstate-v6");
-const current = computed<MachineDemoOption>(
-  () => machineOptions.find((item) => item.value === selected.value) ?? machineOptions[0],
-);
+const current = computed(() => machineOptions.find((item) => item.value === selected.value) ?? machineOptions[0]);
 
 function deployPreview(): Promise<void> {
   return new Promise((resolve) => {
@@ -108,7 +90,7 @@ function deployPreview(): Promise<void> {
             <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
           </svg>
           <span>{{ current.label }}</span>
-          <svg class="machine-picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
+          <svg class="glyph machine-picker-chevron" viewBox="0 0 16 16" aria-hidden="true">
             <path d="m4 6 4 4 4-4" />
           </svg>
         </JokiSelectTrigger>
@@ -132,7 +114,7 @@ function deployPreview(): Promise<void> {
 
       <div class="machine-head-meta">
         <span class="live">{{ current.machineName }}</span>
-        <a :href="current.href" class="machine-docs-link" :aria-label="`${current.label} documentation`">
+        <a :href="`/components/${current.value}/`" class="machine-docs-link" :aria-label="`${current.label} documentation`">
           Docs <span aria-hidden="true">↗</span>
         </a>
       </div>

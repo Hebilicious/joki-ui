@@ -154,20 +154,14 @@
   color: var(--accent);
 }
 
-.machine-picker-chevron {
+.machine-picker .machine-picker-chevron {
   width: 14px;
   height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   color: var(--muted);
   transition: transform 140ms ease;
 }
 
-.machine-picker[data-state="open"] .machine-picker-chevron,
-.machine-control[data-state="open"] .machine-picker-chevron {
+.machine-picker[data-state="open"] .machine-picker-chevron {
   transform: rotate(180deg);
 }
 
@@ -382,8 +376,8 @@
   transition: color 220ms;
 }
 
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .forward-path,
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .back-path {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"]) .forward-path,
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"])) .back-path {
   color: var(--accent);
 }
 
@@ -425,16 +419,16 @@
   box-shadow: none;
 }
 
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .rest-node,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .active-node {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"])) .rest-node,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"]) .active-node {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"])) .rest-node::before,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .active-node::before {
+.machine:not(:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"])) .rest-node::before,
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"]) .active-node::before {
   border: 0;
   background: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
@@ -457,11 +451,11 @@
 }
 
 .out-active,
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .out-rest {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"]) .out-rest {
   display: none;
 }
 
-.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], dialog[data-state="open"], .machine-password[data-state="visible"]) .out-active {
+.machine:has(.machine-control[data-pending], .machine-control[data-state="open"], .machine-password[data-state="visible"]) .out-active {
   display: flex;
 }
 
