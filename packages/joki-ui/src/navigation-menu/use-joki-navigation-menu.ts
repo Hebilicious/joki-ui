@@ -76,12 +76,21 @@ interface TriggerEntry {
 export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   const controlledInitial = options.modelValue();
   const initialValue = controlledInitial !== undefined ? controlledInitial : (options.defaultValue() ?? null);
-  const actor = useActorRef(navigationMenuMachine, { input: { initialValue } });
+  const actor = useActorRef(navigationMenuMachine, {
+    input: {
+      initialValue,
+      onAmbientFocusOut: (event) => {
+        closeMenu("focus-out", event, false);
+      },
+    },
+  });
 
   const snapshot = useSelector(actor, (s) => s);
   const value = computed(() => snapshot.value.context.value);
   const active = computed(() => snapshot.value.context.active);
   const previous = computed(() => snapshot.value.context.previous);
+  const outgoing = computed(() => snapshot.value.context.outgoing);
+  const switching = computed(() => snapshot.value.matches({ open: "switching" }));
   const forward = computed(() => snapshot.value.context.forward);
   const opener = computed(() => snapshot.value.context.opener);
   const pendingFocus = computed(() => snapshot.value.context.pendingFocus);
@@ -129,6 +138,17 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
 
   function contentOf(key: string | null): HTMLElement | null {
     return key === null ? null : (contents.get(key) ?? null);
+  }
+
+  function relocatePanelFocus(from: string, to: string): void {
+    const panel = contentOf(from);
+    if (panel === null) return;
+    const doc = panel.ownerDocument;
+    if (!panel.contains(doc.activeElement)) return;
+    triggerOf(from)?.focus({ preventScroll: true });
+    if (panel.contains(doc.activeElement)) {
+      triggerOf(to)?.focus({ preventScroll: true });
+    }
   }
 
   function surfaceElement(): HTMLElement | null {
@@ -556,7 +576,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       const doc = rootEl.value?.ownerDocument;
       if (!doc) return;
       if (!containsNode(doc.activeElement)) {
-        closeMenu("focus-out", event, false);
+        actor.send({ type: "AMBIENT_FOCUS_OUT", event });
       }
     });
   }
@@ -668,6 +688,16 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   function activeTriggerElement(): HTMLElement | null {
     return triggerOf(value.value ?? active.value);
   }
+
+  watch([switching, value], ([isSwitching, next]) => {
+    if (!isSwitching || next === null) return;
+    if (outgoing.value !== null && outgoing.value !== next) {
+      relocatePanelFocus(outgoing.value, next);
+    }
+    if (previous.value !== null && previous.value !== next && previous.value !== outgoing.value) {
+      relocatePanelFocus(previous.value, next);
+    }
+  });
 
   watch(
     [value, pendingFocus, contentRevision, viewportPresent],

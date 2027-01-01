@@ -101,17 +101,6 @@ watch(
   { flush: "post" },
 );
 
-watch(
-  () => presence.status.value,
-  (status) => {
-    if (status !== "closing" || !inViewport.value) return;
-    const el = contentRef.value;
-    if (el !== null && el.contains(el.ownerDocument.activeElement)) {
-      menu.triggerOf(itemValue.value)?.focus({ preventScroll: true });
-    }
-  },
-);
-
 onBeforeUnmount(() => {
   stopObservingSize?.();
   menu.registerContent(itemValue.value, null);

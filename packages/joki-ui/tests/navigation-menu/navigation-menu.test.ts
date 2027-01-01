@@ -568,6 +568,84 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     keptStandalone.unmount();
   });
 
+  test.each([
+    { label: "with viewport", viewport: true },
+    { label: "without viewport", viewport: false },
+  ])(
+    "switching controlled modelValue while focus is inside an open panel keeps the new item open ($label)",
+    async ({ viewport }) => {
+      const model = shallowRef<string | null>(null);
+      const view = render(
+        withProps(SiteNavMenu, () => ({
+          modelValue: model.value,
+          viewport,
+          openOnHover: false,
+          "onUpdate:modelValue": (next: string | null) => {
+            model.value = next;
+          },
+        })),
+      );
+      const products = within(view.container).getByRole("button", { name: "Products" });
+      const guides = within(view.container).getByRole("button", { name: "Guides" });
+
+      products.focus();
+      await userEvent.keyboard("{ArrowDown}");
+      const analytics = await screen.findByRole("link", { name: "Analytics" });
+      await waitFor(() => expect(document.activeElement).toBe(analytics));
+      expect(model.value).toBe("products");
+
+      model.value = "guides";
+      await nextTick();
+      await nextTick();
+      await Promise.resolve();
+      await nextTick();
+
+      expect(model.value).toBe("guides");
+      expect(guides.getAttribute("aria-expanded")).toBe("true");
+      expect(products.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
+      expect(document.activeElement).toBe(products);
+
+      within(view.container).getByRole("button", { name: "After" }).focus();
+      await waitFor(() => expect(model.value).toBeNull());
+      expect(guides.getAttribute("aria-expanded")).toBe("false");
+      view.unmount();
+    },
+  );
+
+  test("switching controlled modelValue while focus is inside a panel keeps the new item open even if triggers cannot receive focus", async () => {
+    const model = shallowRef<string | null>(null);
+    const view = render(
+      withProps(SiteNavMenu, () => ({
+        modelValue: model.value,
+        openOnHover: false,
+        "onUpdate:modelValue": (next: string | null) => {
+          model.value = next;
+        },
+      })),
+    );
+    const products = within(view.container).getByRole("button", { name: "Products" }) as HTMLButtonElement;
+    const guides = within(view.container).getByRole("button", { name: "Guides" }) as HTMLButtonElement;
+
+    products.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const analytics = await screen.findByRole("link", { name: "Analytics" });
+    await waitFor(() => expect(document.activeElement).toBe(analytics));
+
+    products.disabled = true;
+    guides.disabled = true;
+    model.value = "guides";
+    await nextTick();
+    await nextTick();
+    await Promise.resolve();
+    await nextTick();
+
+    expect(model.value).toBe("guides");
+    expect(guides.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
+    view.unmount();
+  });
+
   test("distinct item values with punctuation produce distinct ARIA ids", async () => {
     const view = render((await import("./fixtures/PunctuatedItemsMenu.vue")).default);
     await nextTick();
