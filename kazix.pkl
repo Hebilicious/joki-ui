@@ -44,6 +44,8 @@ packages {
     "pnpm-workspace.yaml"
     "renovate.json"
     "scripts/**"
+    "patches/**"
+    "site/**"
     "packages/vapor-testing/**"
     "packages/bundle-eval/**"
     "packages/joki-ui/tests/**"

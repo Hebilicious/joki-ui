@@ -1,0 +1,29 @@
+{
+  "name": "@joki-ui/site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Bespoke documentation and interactive showcase for joki-ui, built with VapoPress.",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@vaporpress/cloudflare": "catalog:",
+    "@xstate/vue": "catalog:",
+    "joki-ui": "workspace:*",
+    "vaporpress": "catalog:",
+    "vite": "catalog:",
+    "vue": "catalog:",
+    "xstate": "catalog:"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "catalog:",
+    "@fontsource/jetbrains-mono": "catalog:",
+    "@fontsource/space-grotesk": "catalog:",
+    "@hebilicious/cssforge": "catalog:",
+    "@hebilicious/cssforge-unplugin": "catalog:",
+    "@types/node": "catalog:",
+    "cf": "catalog:",
+    "shiki": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

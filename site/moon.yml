@@ -1,0 +1,71 @@
+language: "typescript"
+layer: "application"
+
+project:
+  title: "joki-ui site"
+  description: "Bespoke documentation and interactive showcase for joki-ui, built with VapoPress and deployed on Cloudflare Workers."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  dev:
+    description: "Serve the site with live reload."
+    command: "vp"
+    args: ["dev"]
+    preset: "server"
+
+  build:
+    description: "Build the site into dist/ and Cloudflare Build Output into .cloudflare/output/."
+    command: "vp"
+    args: ["build"]
+    inputs:
+      - "$CLOUDFLARE_PREVIEW_BUILD"
+      - "content/**/*"
+      - "public/**/*"
+      - "src/**/*"
+      - "cssforge.config.ts"
+      - "package.json"
+      - "vite.config.ts"
+      - "/packages/joki-ui/package.json"
+      - "/packages/joki-ui/src/**/*"
+      - "/pnpm-lock.yaml"
+    outputs: ["dist/**/*", ".cloudflare/output/**/*"]
+
+  typecheck:
+    description: "Type-check the TypeScript modules and configuration of the site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs:
+      - "src/**/*.ts"
+      - "test/**/*.ts"
+      - "cssforge.config.ts"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+
+  test:
+    description: "Verify catalog coverage against joki-ui exports and built site invariants."
+    command: "node"
+    args: ["--test", "test/catalog.test.ts"]
+    inputs:
+      - "src/catalog/**/*.ts"
+      - "src/demos/**/*.vue"
+      - "test/**/*.ts"
+      - "/packages/joki-ui/src/index.ts"
+
+  deploy:
+    description: "Deploy the prebuilt Worker in .cloudflare/output/ to production."
+    command: "cf"
+    args: ["deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false
+
+  deploy-preview:
+    description: "Deploy the prebuilt Worker as a branch preview."
+    command: "cf"
+    args: ["previews", "deploy", "--prebuilt"]
+    options:
+      cache: false
+      runInCI: false

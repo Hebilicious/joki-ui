@@ -20,8 +20,13 @@ tasks:
       - "packages/*/size/**/*"
       - "packages/*/consumer/**/*"
       - "packages/*/vitest.config.ts"
+      - "site/src/**/*"
+      - "site/content/**/*"
+      - "site/test/**/*"
+      - "site/vite.config.ts"
+      - "site/cssforge.config.ts"
 
   verify:
-    description: "Every check: lint, conventions, the type check and the browser tests of each package, joki-ui's size against ui-sdk, the bundle size comparison with other headless libraries, and the npm package as Vite and Nuxt apps install it."
+    description: "Every check: lint, conventions, the type check and the browser tests of each package, joki-ui's size against ui-sdk, the bundle size comparison with other headless libraries, the npm package as Vite and Nuxt apps install it, and the documentation site."
     command: "noop"
-    deps: ["lint", "joki-ui:conventions", "joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "joki-ui:nuxt", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test", "bundle-eval:compare"]
+    deps: ["lint", "joki-ui:conventions", "joki-ui:typecheck", "joki-ui:test", "joki-ui:size", "joki-ui:package", "joki-ui:nuxt", "vapor-testing:typecheck", "vapor-testing:test", "bundle-eval:typecheck", "bundle-eval:test", "bundle-eval:compare", "site:typecheck", "site:test", "site:build"]
