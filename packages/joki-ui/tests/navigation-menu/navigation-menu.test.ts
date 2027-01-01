@@ -641,9 +641,16 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
       expect(guides.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("link", { name: "Quickstart" })).toBeTruthy();
 
-      const before = within(view.container).getByRole("button", { name: "Before" });
+      const before = within(view.container).getByRole("button", { name: "Before" }) as HTMLButtonElement;
       await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
       expect(document.activeElement).toBe(before);
+
+      before.disabled = true;
+      model.value = "guides";
+      const quickstart = await screen.findByRole("link", { name: "Quickstart" });
+      quickstart.focus();
+      await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+      await waitFor(() => expect(model.value).toBeNull());
       view.unmount();
     },
   );

@@ -473,6 +473,8 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
           if (before !== undefined) {
             event.preventDefault();
             before.focus({ preventScroll: true });
+          } else {
+            closeMenu("focus-out", event, false);
           }
         }
         return;
