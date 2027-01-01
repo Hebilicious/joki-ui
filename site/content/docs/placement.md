@@ -5,7 +5,7 @@ description: Position top-layer popups beside triggers or carets using script ge
 
 # Placement
 
-Every anchored popup (`JokiPopover`, `JokiMenu`, `JokiSelect`, `JokiCombobox`, `JokiAutocomplete`, `JokiHoverCard`, `JokiTooltip`, `JokiDatePicker`, `JokiNavigationMenu`, `JokiTriggerMenu`) accepts a `placement` prop of type `PlacementOptions`.
+Every anchored popup (`JokiPopover`, `JokiMenu`, `JokiSelect`, `JokiCombobox`, `JokiAutocomplete`, `JokiHoverCard`, `JokiTooltip`, `JokiDatePicker`, `JokiNavigationMenuContent`, `JokiNavigationMenuViewport`, `JokiTriggerMenu`) accepts a `placement` prop of type `PlacementOptions`.
 
 ## `PlacementOptions`
 

@@ -311,7 +311,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
 </JokiSlider>`,
     props: [
       { name: "v-model / defaultValue", part: "JokiSlider", type: "number | number[]", default: "min", description: "Single number or multi-thumb array." },
-      { name: "min / max / step / largeStep", part: "JokiSlider", type: "number", default: "0 / 100 / 1 / 10", description: "Bounds and keyboard steps." },
+      { name: "min / max / step / largeStep", part: "JokiSlider", type: "number", default: "0 / 100 / 1 / step * 10", description: "Bounds and keyboard steps." },
       { name: "minStepsBetweenThumbs", part: "JokiSlider", type: "number", default: "0", description: "Prevents neighbouring thumbs from crossing." },
       { name: "orientation", part: "JokiSlider", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Track orientation." },
       { name: "@value-change / @value-commit", part: "JokiSlider", type: "events", description: "Live drag changes and settled commit notification." },

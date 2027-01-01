@@ -1,5 +1,7 @@
 <script setup lang="ts" vapor>
 import { computed, ref, watch } from "vue";
+import { useActorRef, useSelector } from "@xstate/vue";
+import { createAsyncLogic, setup, types } from "xstate";
 import {
   JokiDrawer,
   JokiDrawerClose,
@@ -21,6 +23,79 @@ import SearchDialog from "./components/SearchDialog.vue";
 import SiteSidebar from "./components/SiteSidebar.vue";
 import TocRail from "./components/TocRail.vue";
 
+const fetchAndCopyActor = createAsyncLogic({
+  schemas: {
+    input: types<{ readonly url: string }>(),
+    output: types<string>(),
+  },
+  run: async ({ input, signal }) => {
+    const response = await fetch(input.url, { signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const markdown = await response.text();
+    if (signal.aborted) return input.url;
+    await navigator.clipboard.writeText(markdown);
+    return input.url;
+  },
+});
+
+const copyMarkdownMachine = setup({
+  schemas: {
+    context: types<{ readonly url: string | null }>(),
+    events: {
+      COPY: types<{ readonly url: string }>(),
+      RESET: types<{}>(),
+    },
+  },
+  actors: {
+    fetchAndCopy: fetchAndCopyActor,
+  },
+}).createMachine({
+  id: "copyMarkdown" as const,
+  initial: "idle",
+  context: { url: null },
+  on: {
+    RESET: () => ({ target: ".idle", context: { url: null } }),
+  },
+  states: {
+    idle: {
+      on: {
+        COPY: ({ event }) => ({ target: "copying", context: { url: event.url } }),
+      },
+    },
+    copying: {
+      on: {
+        COPY: ({ event }) => ({ target: "copying", reenter: true, context: { url: event.url } }),
+      },
+      invoke: {
+        src: "fetchAndCopy",
+        input: ({ context }) => ({ url: context.url ?? "/index.md" }),
+        onDone: ({ event }) => {
+          toast.success("Copied Markdown", {
+            description: `${event.output} is on your clipboard.`,
+            duration: 2400,
+          });
+          return { target: "copied", context: { url: event.output } };
+        },
+        onError: () => {
+          toast.error("Copy failed", {
+            description: "Open the raw .md link directly.",
+            duration: 3000,
+          });
+          return { target: "idle", context: { url: null } };
+        },
+      },
+    },
+    copied: {
+      after: {
+        2000: () => ({ target: "idle", context: { url: null } }),
+      },
+      on: {
+        COPY: ({ event }) => ({ target: "copying", context: { url: event.url } }),
+      },
+    },
+  },
+});
+
 const page = usePage();
 const isHome = computed(() => page.value.path === "/");
 const isDocsShell = computed(() => page.value.path.startsWith("/docs/") || page.value.path.startsWith("/components/"));
@@ -29,13 +104,15 @@ const isDocs = computed(() => page.value.path.startsWith("/docs/"));
 
 const searchOpen = ref(false);
 const drawerOpen = ref(false);
-const copiedMd = ref(false);
+const copyActor = useActorRef(copyMarkdownMachine);
+const copiedMd = useSelector(copyActor, (snapshot) => snapshot.matches("copied"));
+const copyingMd = useSelector(copyActor, (snapshot) => snapshot.matches("copying"));
 
 watch(
   () => page.value.path,
   () => {
     drawerOpen.value = false;
-    copiedMd.value = false;
+    copyActor.send({ type: "RESET" });
   },
 );
 
@@ -56,21 +133,8 @@ const navigateFromSearch = (path: string): void => {
   }
 };
 
-const copyPageMarkdown = async (): Promise<void> => {
-  if (typeof fetch === "undefined") return;
-  try {
-    const res = await fetch(markdownHref.value);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    await navigator.clipboard.writeText(text);
-    copiedMd.value = true;
-    toast.success("Copied Markdown", { description: `${markdownHref.value} is on your clipboard.`, duration: 2400 });
-    window.setTimeout(() => {
-      copiedMd.value = false;
-    }, 2000);
-  } catch {
-    toast.error("Copy failed", { description: "Open the raw .md link directly.", duration: 3000 });
-  }
+const copyPageMarkdown = (): void => {
+  copyActor.send({ type: "COPY", url: markdownHref.value });
 };
 </script>
 
@@ -168,8 +232,8 @@ const copyPageMarkdown = async (): Promise<void> => {
           <span class="agent-path">{{ page.path }}</span>
         </div>
         <div class="agent-bar-actions">
-          <button type="button" class="agent-btn" @click="copyPageMarkdown">
-            {{ copiedMd ? "Copied .md" : "Copy Markdown" }}
+          <button type="button" class="agent-btn" :aria-busy="copyingMd || undefined" @click="copyPageMarkdown">
+            {{ copiedMd ? "Copied .md" : copyingMd ? "Copying…" : "Copy Markdown" }}
           </button>
           <a :href="markdownHref" class="agent-btn" target="_blank" rel="noopener noreferrer">View .md</a>
         </div>

@@ -34,7 +34,7 @@ const localRtl = ref(false);
       </div>
 
       <JokiTabsPanel value="preview" class="demo-preview-panel" data-search-ignore>
-        <div class="demo-canvas" :dir="localRtl ? 'rtl' : undefined">
+        <div class="demo-canvas" :dir="localRtl ? 'rtl' : 'ltr'">
           <slot />
         </div>
       </JokiTabsPanel>

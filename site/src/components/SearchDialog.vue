@@ -1,5 +1,7 @@
 <script setup lang="ts" vapor>
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
+import { useActorRef, useSelector } from "@xstate/vue";
+import { createAsyncLogic, setup, types } from "xstate";
 import {
   JokiCommand,
   JokiCommandEmpty,
@@ -18,6 +20,60 @@ import type { SearchResult, SiteSearch } from "vaporpress/search";
 import { componentCatalog } from "../catalog/index.ts";
 import { guides } from "../nav.ts";
 
+interface SearchEngine {
+  readonly sections: SiteSearch;
+  readonly tools: typeof Search;
+}
+
+const loadIndexActor = createAsyncLogic({
+  schemas: {
+    output: types<SearchEngine>(),
+  },
+  run: async (): Promise<SearchEngine> => {
+    const tools = await import("vaporpress/search");
+    const sections = await tools.loadSearch();
+    return { sections, tools };
+  },
+});
+
+const searchLoaderMachine = setup({
+  schemas: {
+    context: types<{ readonly engine: SearchEngine | null }>(),
+    events: {
+      OPEN: types<{}>(),
+      RETRY: types<{}>(),
+    },
+  },
+  actors: {
+    loadIndex: loadIndexActor,
+  },
+}).createMachine({
+  id: "siteSearchLoader" as const,
+  initial: "idle",
+  context: { engine: null },
+  states: {
+    idle: {
+      on: {
+        OPEN: () => ({ target: "loading" }),
+      },
+    },
+    loading: {
+      invoke: {
+        src: "loadIndex",
+        onDone: ({ event }) => ({ target: "ready", context: { engine: event.output } }),
+        onError: () => ({ target: "failed" }),
+      },
+    },
+    ready: {},
+    failed: {
+      on: {
+        OPEN: () => ({ target: "loading" }),
+        RETRY: () => ({ target: "loading" }),
+      },
+    },
+  },
+});
+
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ open: []; close: []; go: [path: string] }>();
 
@@ -33,11 +89,14 @@ const bar = useTemplateRef<HTMLFormElement>("bar");
 const inputEl = (): HTMLInputElement | null | undefined => bar.value?.querySelector("input");
 const typedBeforeHydration = fieldValueBeforeHydration("#site-search input");
 const query = ref(typedBeforeHydration ?? "");
-const engine = shallowRef<{ readonly sections: SiteSearch; readonly tools: typeof Search }>();
-const failed = ref(false);
-const searchResults = ref<readonly ShownResult[]>([]);
-const searched = ref(false);
-const loading = computed(() => engine.value === undefined && !failed.value && query.value.trim() !== "");
+
+const loaderActor = useActorRef(searchLoaderMachine);
+const engine = useSelector(loaderActor, (snapshot) => snapshot.context.engine);
+const isLoading = useSelector(loaderActor, (snapshot) => snapshot.matches("loading"));
+const isReady = useSelector(loaderActor, (snapshot) => snapshot.matches("ready"));
+const isFailed = useSelector(loaderActor, (snapshot) => snapshot.matches("failed"));
+
+const loading = computed(() => isLoading.value && query.value.trim() !== "");
 
 const quickItems: readonly ShownResult[] = [
   ...guides.slice(0, 4).map((g) => ({
@@ -56,17 +115,10 @@ const quickItems: readonly ShownResult[] = [
   })),
 ];
 
-const results = computed<readonly ShownResult[]>(() => (query.value.trim() === "" ? quickItems : searchResults.value));
-
-let run = 0;
-const performSearch = (): void => {
-  const current = ++run;
+const results = computed<readonly ShownResult[]>(() => {
   const text = query.value.trim();
-  if (text === "") {
-    searchResults.value = [];
-    searched.value = false;
-    return;
-  }
+  if (text === "") return quickItems;
+
   const needle = text.toLowerCase();
   const localMatches: ShownResult[] = [];
   for (const c of componentCatalog) {
@@ -85,59 +137,37 @@ const performSearch = (): void => {
       });
     }
   }
-  if (engine.value !== undefined) {
-    const { sections, tools } = engine.value;
-    const found: readonly SearchResult[] = sections.search(text, 18);
-    if (current !== run) return;
-    const seen = new Set<string>();
-    const merged: ShownResult[] = [];
-    for (const item of localMatches.slice(0, 6)) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      merged.push(item);
-    }
-    for (const result of found) {
-      if (seen.has(result.id)) continue;
-      seen.add(result.id);
-      merged.push({
-        id: result.id,
-        label: result.title,
-        group: result.titles[0] ?? (result.id.startsWith("/components/") ? "Component" : "Docs"),
-        subtitle: result.titles.length > 0 ? result.titles.join(" / ") : result.id,
-        titleHtml: tools.markText(result.title, result.terms),
-      });
-    }
-    searchResults.value = merged.slice(0, 20);
-    searched.value = true;
-    return;
+
+  const loaded = engine.value;
+  if (loaded === null) return localMatches.slice(0, 14);
+
+  const found: readonly SearchResult[] = loaded.sections.search(text, 18);
+  const seen = new Set<string>();
+  const merged: ShownResult[] = [];
+  for (const item of localMatches.slice(0, 6)) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    merged.push(item);
   }
-  searchResults.value = localMatches.slice(0, 14);
-  searched.value = false;
-};
-
-watch(query, performSearch);
-
-const loadSearch = (): void => {
-  if (engine.value !== undefined) return;
-  failed.value = false;
-  import("vaporpress/search")
-    .then(async (tools) => ({ sections: await tools.loadSearch(), tools }))
-    .then(
-      (loaded) => {
-        engine.value = loaded;
-        performSearch();
-      },
-      () => {
-        failed.value = true;
-      },
-    );
-};
+  for (const result of found) {
+    if (seen.has(result.id)) continue;
+    seen.add(result.id);
+    merged.push({
+      id: result.id,
+      label: result.title,
+      group: result.titles[0] ?? (result.id.startsWith("/components/") ? "Component" : "Docs"),
+      subtitle: result.titles.length > 0 ? result.titles.join(" / ") : result.id,
+      titleHtml: loaded.tools.markText(result.title, result.terms),
+    });
+  }
+  return merged.slice(0, 20);
+});
 
 watch(
   () => props.open,
   async (open) => {
     if (!open) return;
-    loadSearch();
+    loaderActor.send({ type: "OPEN" });
     if (bar.value?.closest("dialog")?.open === true) return;
     await nextTick();
     inputEl()?.focus();
@@ -150,6 +180,9 @@ const go = (item: ShownResult): void => emit("go", item.id);
 const clear = (): void => {
   query.value = "";
   inputEl()?.focus();
+};
+const retryLoad = (): void => {
+  loaderActor.send({ type: "RETRY" });
 };
 </script>
 
@@ -191,8 +224,11 @@ const clear = (): void => {
           </JokiCommandItem>
         </JokiCommandList>
 
-        <p v-if="failed && results.length === 0" class="search-empty">Search index failed to load. Close and try again.</p>
-        <JokiCommandEmpty v-else-if="query.trim() !== '' && searched" as="p" class="search-empty">
+        <p v-if="isFailed && results.length === 0" class="search-empty">
+          Search index failed to load.
+          <button type="button" class="agent-btn" style="margin-inline-start: 8px" @click="retryLoad">Retry</button>
+        </p>
+        <JokiCommandEmpty v-else-if="query.trim() !== '' && isReady" as="p" class="search-empty">
           No results for "<strong>{{ query }}</strong>"
         </JokiCommandEmpty>
 
