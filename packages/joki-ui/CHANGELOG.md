@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.15.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.15.0...joki-ui@0.15.1) (2027-01-01)
+
+### Fixes
+
+- keep menu open when switching controlled value from panel focus ([#143](https://github.com/Hebilicious/joki-ui/pull/143), [`8eda294`](https://github.com/Hebilicious/joki-ui/commit/8eda2948f94f552ea012d9328f3a40963e8db3e8))
+
 ## [0.15.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.14.0...joki-ui@0.15.0) (2026-12-31)
 
 ### Features
