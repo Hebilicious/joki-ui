@@ -34,7 +34,7 @@ export function socialCard({ page }: CardInput): string {
   const section = home ? "VUE 3.6 VAPOR" : isComponent ? "COMPONENT" : page.path.startsWith("/components/") ? "CATALOG" : "DOCS";
   const titleRows = home ? [] : wrapLines(page.title, 20, 2);
   const descRows = home
-    ? wrapLines("53 accessible component families driven by XState v6 state machines.", 36, 3)
+    ? wrapLines("53 accessible component families, with XState v6 state machines for stateful interactions.", 36, 3)
     : wrapLines(page.description ?? "", 40, 3);
   const descY = home ? 420 : 230 + titleRows.length * 76 + 22;
   const badgeWidth = Math.round(section.length * 10.6 + 28);

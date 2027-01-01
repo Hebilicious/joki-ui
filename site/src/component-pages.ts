@@ -39,7 +39,7 @@ async function renderComponentMarkdown(doc: ComponentDoc): Promise<VirtualMarkdo
   const lines: string[] = [
     "---",
     `title: ${JSON.stringify(doc.name)}`,
-    `description: ${JSON.stringify(escapeInlineHtml(doc.summary))}`,
+    `description: ${JSON.stringify(doc.summary)}`,
     `category: ${JSON.stringify(doc.category)}`,
     `pattern: ${JSON.stringify(doc.pattern)}`,
     "---",

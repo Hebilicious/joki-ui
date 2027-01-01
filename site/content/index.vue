@@ -7,7 +7,7 @@ import "../src/home.css";
 defineOptions({
   __page: {
     title: "joki-ui — State-machine-driven headless UI for pure Vue Vapor",
-    description: "A state-machine-driven, headless component library for pure Vue 3.6 Vapor. 53 accessible families and 265 tree-shakeable parts, powered by XState v6.",
+    description: "A state-machine-driven, headless component library for pure Vue 3.6 Vapor. 53 accessible families and 265 tree-shakeable parts, with XState v6 state machines for stateful interactions.",
     frontmatter: {},
     headings: [],
   },
@@ -43,7 +43,7 @@ defineOptions({
         </p>
         <h1>Headless UI for<br />pure <em>Vue Vapor.</em></h1>
         <p class="hero-lead">
-          A library of 53 accessible component families powered by XState v6. You own the markup and styles. Vue 3.6 compiles straight to the DOM.
+          53 accessible component families with XState v6 state machines for stateful interactions. You own the markup and styles. Vue 3.6 compiles straight to the DOM.
         </p>
         <div class="hero-actions">
           <a class="jk-btn jk-btn-primary" href="/docs/">

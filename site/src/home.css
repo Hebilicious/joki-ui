@@ -227,28 +227,49 @@
 .machine-control {
   background: var(--surface2);
   border: 1px solid var(--line-strong);
-  gap: 12px;
-  padding: 14px 17px;
+  gap: 10px;
+  padding: 13px 20px;
   box-shadow: 0 6px 18px -8px #0005, inset 0 1px #ffffff0a;
   border-radius: 12px;
   cursor: pointer;
-  font-size: 0.96rem;
-  font-weight: 530;
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 540;
   letter-spacing: -0.015em;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
 }
 
 .machine-control .glyph {
-  width: 19px;
-  height: 19px;
-  color: var(--muted);
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
 }
 
-.machine-control .jk-switch {
-  margin-inline-start: 22px;
+.machine-control[data-pending] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: progress;
 }
 
-.machine-control:hover {
-  border-color: var(--subtle);
+.machine-spin {
+  animation: joki-hero-spin 700ms linear infinite;
+}
+
+@keyframes joki-hero-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .machine-spin {
+    animation: none;
+  }
+}
+
+.machine-control:hover:not([data-pending]) {
+  border-color: var(--accent);
 }
 
 .machine-graph {
@@ -272,14 +293,14 @@
   stroke-linejoin: round;
 }
 
-.check-path,
-.uncheck-path {
+.press-path,
+.settled-path {
   color: var(--subtle);
   transition: color 220ms;
 }
 
-.machine-stage:has(.jk-switch[data-state="checked"]) .check-path,
-.machine-stage:has(.jk-switch[data-state="unchecked"]) .uncheck-path {
+.machine:has(.machine-control[data-pending]) .press-path,
+.machine:not(:has(.machine-control[data-pending])) .settled-path {
   color: var(--accent);
 }
 
@@ -293,11 +314,11 @@
   letter-spacing: 0.05em;
 }
 
-.event.check-path {
+.event.press-path {
   top: 20px;
 }
 
-.event.uncheck-path {
+.event.settled-path {
   top: 112px;
 }
 
@@ -315,25 +336,50 @@
   transition: background 220ms, border-color 220ms, color 220ms, box-shadow 220ms;
 }
 
-.state-node:not(.current)::before {
+.state-node::before {
   border: 1.5px solid var(--subtle);
   background: transparent;
   box-shadow: none;
 }
 
-.state-node.current {
+.machine:not(:has(.machine-control[data-pending])) .idle-node,
+.machine:has(.machine-control[data-pending]) .pending-node {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+.machine:not(:has(.machine-control[data-pending])) .idle-node::before,
+.machine:has(.machine-control[data-pending]) .pending-node::before {
+  border: 0;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 .machine-output {
   min-height: 58px;
   border-top: 1px solid var(--line);
   color: var(--cyan);
-  gap: 18px;
+  gap: 14px;
   font-size: clamp(0.71rem, 0.91vw, 0.83rem);
+}
+
+.out-idle,
+.out-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.out-pending,
+.machine:has(.machine-control[data-pending]) .out-idle {
+  display: none;
+}
+
+.machine:has(.machine-control[data-pending]) .out-pending {
+  display: flex;
 }
 
 .machine-output .glyph {
