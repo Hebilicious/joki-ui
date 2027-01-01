@@ -49,6 +49,20 @@ const copyMarkdownMachine = setup({
   actors: {
     fetchAndCopy: fetchAndCopyActor,
   },
+  actions: {
+    notifyCopied: ({ context }: { readonly context: { readonly url: string | null } }) => {
+      toast.success("Copied Markdown", {
+        description: `${context.url ?? "/index.md"} is on your clipboard.`,
+        duration: 2400,
+      });
+    },
+    notifyCopyFailed: () => {
+      toast.error("Copy failed", {
+        description: "Open the raw .md link directly.",
+        duration: 3000,
+      });
+    },
+  },
 }).createMachine({
   id: "copyMarkdown" as const,
   initial: "idle",
@@ -69,18 +83,13 @@ const copyMarkdownMachine = setup({
       invoke: {
         src: "fetchAndCopy",
         input: ({ context }) => ({ url: context.url ?? "/index.md" }),
-        onDone: ({ event }) => {
-          toast.success("Copied Markdown", {
-            description: `${event.output} is on your clipboard.`,
-            duration: 2400,
-          });
-          return { target: "copied", context: { url: event.output } };
+        onDone: (args, enq) => {
+          const nextContext = { url: args.event.output };
+          enq(args.actions.notifyCopied, { ...args, context: nextContext });
+          return { target: "copied", context: nextContext };
         },
-        onError: () => {
-          toast.error("Copy failed", {
-            description: "Open the raw .md link directly.",
-            duration: 3000,
-          });
+        onError: (args, enq) => {
+          enq(args.actions.notifyCopyFailed, args);
           return { target: "idle", context: { url: null } };
         },
       },
