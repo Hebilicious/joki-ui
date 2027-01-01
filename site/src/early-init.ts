@@ -32,7 +32,6 @@ const applyTheme = (theme: "light" | "dark"): void => {
 
 const applyDir = (dir: "ltr" | "rtl"): void => {
   root.dir = dir;
-  root.dataset["dir"] = dir;
 };
 
 const savedTheme = readStorage(themeKey);

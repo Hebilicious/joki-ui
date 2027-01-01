@@ -2,7 +2,6 @@
 import { ref } from "vue";
 import {
   JokiStepper,
-  JokiStepperDescription,
   JokiStepperIndicator,
   JokiStepperItem,
   JokiStepperList,

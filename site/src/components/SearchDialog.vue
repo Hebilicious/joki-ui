@@ -41,7 +41,6 @@ const searchLoaderMachine = setup({
     context: types<{ readonly engine: SearchEngine | null }>(),
     events: {
       OPEN: types<{}>(),
-      RETRY: types<{}>(),
     },
   },
   actors: {
@@ -68,7 +67,6 @@ const searchLoaderMachine = setup({
     failed: {
       on: {
         OPEN: () => ({ target: "loading" }),
-        RETRY: () => ({ target: "loading" }),
       },
     },
   },
@@ -181,9 +179,6 @@ const clear = (): void => {
   query.value = "";
   inputEl()?.focus();
 };
-const retryLoad = (): void => {
-  loaderActor.send({ type: "RETRY" });
-};
 </script>
 
 <template>
@@ -226,7 +221,7 @@ const retryLoad = (): void => {
 
         <p v-if="isFailed && results.length === 0" class="search-empty">
           Search index failed to load.
-          <button type="button" class="agent-btn" style="margin-inline-start: 8px" @click="retryLoad">Retry</button>
+          <button type="button" class="agent-btn" style="margin-inline-start: 8px" @click="loaderActor.send({ type: 'OPEN' })">Retry</button>
         </p>
         <JokiCommandEmpty v-else-if="query.trim() !== '' && isReady" as="p" class="search-empty">
           No results for "<strong>{{ query }}</strong>"

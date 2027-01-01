@@ -22,7 +22,6 @@
     "@hebilicious/cssforge-unplugin": "catalog:",
     "@types/node": "catalog:",
     "cf": "catalog:",
-    "playwright": "catalog:",
     "shiki": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"

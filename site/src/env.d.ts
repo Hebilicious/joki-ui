@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-/// <reference types="vaporpress/image" />
 /// <reference types="@hebilicious/cssforge-unplugin/client" />
 
 declare module "*.vue" {

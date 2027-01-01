@@ -9,7 +9,7 @@ import type { ComponentCategoryMeta, ComponentDoc, NavItem } from "./types.ts";
 
 export type { ComponentCategoryId, ComponentCategoryMeta, ComponentDoc, KeyRow, NavItem, PropRow } from "./types.ts";
 
-export const categoryMeta: readonly ComponentCategoryMeta[] = [
+const categoryMeta: readonly ComponentCategoryMeta[] = [
   {
     id: "overlays",
     label: "Overlays & Popups",
@@ -56,10 +56,6 @@ export const componentCatalog: readonly ComponentDoc[] = [
   ...navigationCatalog,
   ...layoutDisplayCatalog,
 ];
-
-export const componentBySlug = new Map<string, ComponentDoc>(
-  componentCatalog.map((component) => [component.slug, component]),
-);
 
 export const categoryGroups = categoryMeta.map((meta) => ({
   meta,

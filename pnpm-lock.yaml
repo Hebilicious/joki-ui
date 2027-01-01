@@ -470,9 +470,6 @@ importers:
       cf:
         specifier: 'catalog:'
         version: 1.4.0(@types/node@24.19.2)
-      playwright:
-        specifier: 'catalog:'
-        version: 1.62.0
       shiki:
         specifier: 'catalog:'
         version: 4.8.3

@@ -23,7 +23,7 @@ export default defineSite({
           : (button.closest("figure, .code-block")?.querySelector("pre code") ?? button.parentElement?.querySelector("code")),
       copied: (button, isCopied) => {
         const label = button.querySelector("span:last-child");
-        if (label) label.textContent = isCopied ? "Copied" : button.classList.contains("install-pill") ? "Copy" : "Copy";
+        if (label) label.textContent = isCopied ? "Copied" : "Copy";
       },
     });
   },
