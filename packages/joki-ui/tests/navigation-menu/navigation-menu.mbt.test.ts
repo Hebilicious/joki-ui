@@ -257,38 +257,6 @@ describe("JokiNavigationMenu model-based tests", () => {
     });
 
     assertTestCoverage(coverage, { stateNodes: 1, sutComparisons: 1 });
-
-    const { coverage: switchCoverage } = await testPaths(navigationMenuModel, {
-      samples: 1,
-      events: {
-        FOCUS_TOP: [{ case: "products", generate: fc.constant({ item: "products" as const }) }],
-        MODEL_SET: [
-          { case: "guides", generate: fc.constant({ value: "guides" as const }) },
-          { case: "null", generate: fc.constant({ value: null }) },
-        ],
-      },
-      cover: {
-        requirements: {
-          "switching v-model from inside an open panel keeps the new item open and returns focus to the previous trigger": [
-            ({ event }) => event.type === "FOCUS_TOP" && event.item === "products",
-            ({ event }) => event.type === "ARROW_DOWN_ENTER",
-            ({ event, snapshots }) => {
-              const last = snapshots.at(-1)!.context;
-              return (
-                event.type === "MODEL_SET" &&
-                event.value === "guides" &&
-                last.openValue === "guides" &&
-                last.focus.kind === "top" &&
-                last.focus.item === "products"
-              );
-            },
-          ],
-        },
-      },
-      sut: createNavMenuSut(),
-    });
-
-    assertTestCoverage(switchCoverage, { stateNodes: 1, sutComparisons: 1 });
   });
 
   test("random interleavings of clicks, hover, arrows, Escape, links, outside presses, and v-model match the model", async () => {

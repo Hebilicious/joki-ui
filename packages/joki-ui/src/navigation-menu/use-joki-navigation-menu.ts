@@ -149,6 +149,12 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     if (panel.contains(doc.activeElement)) {
       triggerOf(to)?.focus({ preventScroll: true });
     }
+    if (panel.contains(doc.activeElement)) {
+      viewportEl.value?.focus({ preventScroll: true });
+    }
+    if (panel.contains(doc.activeElement)) {
+      contentOf(to)?.focus({ preventScroll: true });
+    }
   }
 
   function surfaceElement(): HTMLElement | null {
@@ -689,15 +695,31 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     return triggerOf(value.value ?? active.value);
   }
 
-  watch([switching, value], ([isSwitching, next]) => {
-    if (!isSwitching || next === null) return;
+  function relocateSwitchingFocus(next: string): void {
     if (outgoing.value !== null && outgoing.value !== next) {
       relocatePanelFocus(outgoing.value, next);
     }
     if (previous.value !== null && previous.value !== next && previous.value !== outgoing.value) {
       relocatePanelFocus(previous.value, next);
     }
+  }
+
+  watch([switching, value], ([isSwitching, next]) => {
+    if (!isSwitching || next === null) return;
+    relocateSwitchingFocus(next);
   });
+
+  watch(
+    [switching, value, contentRevision],
+    ([isSwitching, next]) => {
+      if (!isSwitching || next === null) return;
+      void nextTick(() => {
+        if (value.value !== next) return;
+        relocateSwitchingFocus(next);
+      });
+    },
+    { flush: "post" },
+  );
 
   watch(
     [value, pendingFocus, contentRevision, viewportPresent],
