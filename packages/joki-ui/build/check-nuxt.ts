@@ -193,7 +193,7 @@ try {
 
       await page.goto(`${baseUrl}/`, { waitUntil: "load" });
       await page.locator('main[data-hydrated="true"]').waitFor({ timeout: 10_000 });
-      await page.getByText("All changes stored").waitFor({ timeout: 10_000 });
+      await page.getByText("All changes stored", { exact: true }).waitFor({ timeout: 10_000 });
       await page.getByRole("button", { name: "Undo" }).waitFor({ timeout: 10_000 });
       await page.getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 10_000 });
       await page.locator('[data-testid="popover-trigger"]').click();
