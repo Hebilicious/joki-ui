@@ -57,7 +57,7 @@ The package ships dual ESM builds:
 
 ## Next steps
 
-- [Browse all 53 components](/components/) with live interactive examples and API tables
+- [Browse all 53 components](/components/) with live interactive examples and API references
 - [Styling & Top Layer](/docs/styling/)
 - [Before Hydration (`joki-ui/early`)](/docs/early/)
 - [Nuxt Module (`joki-ui/nuxt`)](/docs/nuxt/)

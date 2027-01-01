@@ -1,3 +1,4 @@
+import { attribute, checked, expanded, status } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const selectionCatalog: readonly ComponentDoc[] = [
@@ -27,7 +28,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "placement", part: "JokiSelect", type: "PlacementOptions", default: "{}", description: "Top-layer anchor placement." },
       { name: "@open-change", part: "JokiSelect", type: "(open: boolean) => void", description: "Emits when popup opens or closes." },
     ],
-    dataAttrs: ['data-state="open" | "closed" | "checked" | "unchecked"', "data-highlighted", "data-disabled"],
+    dataAttrs: [expanded, checked, "data-highlighted", "data-disabled"],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Opens popup or moves option highlight." },
@@ -75,9 +76,10 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "status", part: "JokiCombobox", type: '"idle" | "loading" | "error"', default: '"idle"', description: "Sets aria-busy and surfaces in Status/Empty." },
       { name: "itemToLabel", part: "JokiCombobox", type: '(value: Item["value"]) => string', description: "Resolves label when chosen value is not in current options." },
       { name: "autoHighlight", part: "JokiCombobox", type: "boolean", default: "false", description: "Highlights the first match while typing." },
-      { name: "@query-change / @load-more", part: "JokiCombobox", type: "events", description: "Notifies on text changes and when highlight reaches the end." },
+      { name: "@query-change", part: "JokiCombobox", type: "(query: string, details: ComboboxQueryChangeDetails) => void", description: "Reports a change to the search text." },
+      { name: "@load-more", part: "JokiCombobox", type: "() => void", description: "Requests more results when the highlight reaches the end." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-highlighted", "data-status", "data-disabled"],
+    dataAttrs: [expanded, "data-highlighted", status, "data-disabled"],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Moves aria-activedescendant while keeping focus in input." },
@@ -123,7 +125,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "inlineComplete", part: "JokiAutocomplete", type: "boolean", default: "false", description: "Completes first prefix match after caret and previews on arrows." },
       { name: "openOnFocus / submitOnSelect", part: "JokiAutocomplete", type: "boolean", default: "false", description: "Opens suggestions on focus and optionally submits on pick." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-highlighted", "data-status"],
+    dataAttrs: [expanded, "data-highlighted", status],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Moves highlight and previews inline completion." },
@@ -196,7 +198,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "deselectable", part: "JokiListbox", type: "boolean", default: "false", description: "Allows clearing single selection by pressing it again." },
       { name: "orientation / loop", part: "JokiListbox", type: '"vertical" | "horizontal" / boolean', default: '"vertical" / true', description: "Arrow axis and wrap behavior." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked"', "data-highlighted", "data-disabled"],
+    dataAttrs: [checked, "data-highlighted", "data-disabled"],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves roving focus across options and groups." },
       { key: "Shift+Arrow", action: "Extends selection range in multiple mode." },
@@ -236,7 +238,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "placement", part: "JokiTriggerMenu", type: "PlacementOptions", default: "{ side: 'bottom', align: 'start', offset: 4 }", description: "Placement relative to the trigger character caret rect." },
       { name: "@select", part: "JokiTriggerMenu", type: "(item, details) => void", description: "Intercept or customize text/token insertion." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-highlighted", "data-disabled"],
+    dataAttrs: [expanded, "data-highlighted", "data-disabled"],
     cssVars: ["--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "Trigger char (@, #, /)", action: "Opens suggestion popup anchored at the caret." },
@@ -264,7 +266,11 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "multiple", part: "JokiTree", type: "boolean", default: "false", description: "Enables aria-multiselectable and Ctrl/Cmd+A." },
       { name: "current", part: "JokiTree", type: "string | null", description: "Marks the matching item with aria-current." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-selected", "data-disabled"],
+    dataAttrs: [
+      attribute("aria-expanded", "Indicates whether a branch shows its children.", "true", "false"),
+      attribute("aria-selected", "Marks selected tree items.", "true", "false"),
+      attribute("aria-disabled", "Marks a disabled tree item.", "true"),
+    ],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Moves between visible tree items." },
       { key: "ArrowRight / ArrowLeft", action: "Expands/moves into child or collapses/moves to parent (RTL-aware)." },

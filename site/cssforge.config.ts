@@ -1,23 +1,50 @@
 import { defineConfig } from "@hebilicious/cssforge";
 
-const scheme = (colors: {
-  bg: string;
-  surface: string;
-  surface2: string;
-  surface3: string;
-  text: string;
-  muted: string;
-  subtle: string;
-  line: string;
-  lineStrong: string;
-  accent: string;
-  accentSoft: string;
-  accentInk: string;
-  cyan: string;
-  amber: string;
-  danger: string;
-  dangerSoft: string;
-}) => ({
+const dark = {
+  bg: "#0a0d10",
+  surface: "#111519",
+  surface2: "#191e23",
+  surface3: "#262d34",
+  text: "#f3f6f9",
+  muted: "#adb6c0",
+  subtle: "#919ca8",
+  line: "#262d33",
+  "line-strong": "#39434c",
+  accent: "#5be5b0",
+  "accent-hover": "#83f2c8",
+  "accent-active": "#3ec996",
+  "accent-soft": "#123129",
+  "accent-ink": "#062218",
+  cyan: "#8fcaff",
+  amber: "#ffc489",
+  danger: "#ff8d96",
+  "danger-soft": "#3d1e26",
+  "danger-ink": "#340913",
+};
+
+const light: typeof dark = {
+  bg: "#fbfcfd",
+  surface: "#ffffff",
+  surface2: "#f1f4f6",
+  surface3: "#e3e9ed",
+  text: "#141a21",
+  muted: "#485561",
+  subtle: "#5d6b79",
+  line: "#dfe5e9",
+  "line-strong": "#bcc7cf",
+  accent: "#007151",
+  "accent-hover": "#005c42",
+  "accent-active": "#004734",
+  "accent-soft": "#e0f6ee",
+  "accent-ink": "#ffffff",
+  cyan: "#145b9a",
+  amber: "#984800",
+  danger: "#ae2542",
+  "danger-soft": "#ffedf0",
+  "danger-ink": "#ffffff",
+};
+
+const scheme = (colors: typeof dark) => ({
   value: { site: { value: colors, settings: { variantNameOnly: true } } },
 });
 
@@ -25,44 +52,7 @@ export default defineConfig({
   colors: {
     palette: { value: {} },
     theme: {
-      value: {
-        light: scheme({
-          bg: "#f8fafc",
-          surface: "#ffffff",
-          surface2: "#f1f5f9",
-          surface3: "#e2e8f0",
-          text: "#0f172a",
-          muted: "#475569",
-          subtle: "#64748b",
-          line: "#d6e0ec",
-          lineStrong: "#b5c5d8",
-          accent: "#047857",
-          accentSoft: "#e6f7f1",
-          accentInk: "#ffffff",
-          cyan: "#0369a1",
-          amber: "#b45309",
-          danger: "#be123c",
-          dangerSoft: "#fff1f2",
-        }),
-        dark: scheme({
-          bg: "#080a0f",
-          surface: "#0f131c",
-          surface2: "#161c29",
-          surface3: "#1f2738",
-          text: "#f1f5fb",
-          muted: "#9aa7be",
-          subtle: "#6b7891",
-          line: "#232d40",
-          lineStrong: "#354461",
-          accent: "#2ee6a6",
-          accentSoft: "#0e2924",
-          accentInk: "#05140f",
-          cyan: "#38e8ff",
-          amber: "#ff9f43",
-          danger: "#ff6370",
-          dangerSoft: "#2c1118",
-        }),
-      },
+      value: { light: scheme(light), dark: scheme(dark) },
       settings: {
         lightDark: {
           light: "light",

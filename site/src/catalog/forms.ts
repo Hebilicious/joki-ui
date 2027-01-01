@@ -1,3 +1,4 @@
+import { attribute, checked, orientation, state } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const formsCatalog: readonly ComponentDoc[] = [
@@ -60,7 +61,9 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "disabled / readonly / required", part: "JokiInput", type: "boolean", default: "false", description: "Native form states synced with JokiField." },
       { name: "@value-change", part: "JokiInput", type: "(value, details) => void", description: "Cancelable change event with reason ('input-change', 'clear-press', 'reset', 'imperative')." },
     ],
-    dataAttrs: ["data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid"],
+    dataAttrs: [
+      "data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid",
+    ],
     keyboard: [{ key: "Escape", action: "Clears filled text when JokiInputClear is composed inside JokiInputGroup." }],
   },
   {
@@ -77,7 +80,9 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "submitOn", part: "JokiTextarea", type: '"none" | "enter" | "mod+enter"', default: '"none"', description: "Keyboard submit shortcut (ignores IME composition)." },
       { name: "@submit", part: "JokiTextarea", type: "(value, details) => void", description: "Runs on submit shortcut instead of form.requestSubmit()." },
     ],
-    dataAttrs: ["data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid"],
+    dataAttrs: [
+      "data-filled", "data-disabled", "data-readonly", "data-required", "data-focused", "data-invalid", "data-valid",
+    ],
     keyboard: [
       { key: "Enter / Cmd+Enter", action: "Triggers @submit or form submission when submitOn is set." },
       { key: "Shift+Enter", action: "Always inserts a newline." },
@@ -99,7 +104,10 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "v-model:visible / defaultVisible", part: "JokiPasswordInput", type: "boolean", default: "false", description: "Controls visibility (resets to hidden on submit, reset, and pagehide)." },
       { name: "autoComplete", part: "JokiPasswordInput", type: '"current-password" | "new-password" | "off"', default: '"current-password"', description: "Password manager hint." },
     ],
-    dataAttrs: ['data-state="visible" | "hidden"', "data-capslock", "data-filled", "data-disabled", "data-readonly"],
+    dataAttrs: [
+      state("Indicates whether the password is readable.", "visible", "hidden"),
+      "data-capslock", "data-filled", "data-disabled", "data-readonly",
+    ],
     keyboard: [{ key: "Space / Enter (on toggle)", action: "Toggles password visibility without losing keyboard context." }],
   },
   {
@@ -156,7 +164,11 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "mask", part: "JokiOtpInput", type: "boolean | string", default: "false", description: "Visually masks filled slots." },
       { name: "@complete", part: "JokiOtpInput", type: "(value, details) => void", description: "Fires when every slot is filled." },
     ],
-    dataAttrs: ['data-state="empty" | "partial" | "complete" | "active" | "idle"', "data-filled", "data-fake-caret", "data-masked"],
+    dataAttrs: [
+      state("Tracks how much of the code is entered.", "empty", "partial", "complete"),
+      state("Marks the active slot.", "active", "idle"),
+      "data-filled", "data-fake-caret", "data-masked",
+    ],
     cssVars: ["--joki-otp-length", "--joki-otp-index", "--joki-otp-badge-space"],
     keyboard: [
       { key: "0–9 / Paste", action: "Fills slots sequentially and fires @complete." },
@@ -217,7 +229,12 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "submitShortcut", part: "JokiTokenInput", type: '"enter" | "mod+enter"', default: '"enter"', description: "Shortcut that emits @submit (Shift+Enter inserts newline)." },
       { name: "codec / copy", part: "JokiTokenInput", type: 'TokenCodec / "codec" | "label"', default: 'defaultCodec / "codec"', description: "Text serialization format for forms and clipboard." },
     ],
-    dataAttrs: ['data-state="empty" | "filled" | "selected" | "unselected"', "data-token-type", "data-pending", "data-unresolved"],
+    dataAttrs: [
+      state("Indicates whether the editor has content.", "empty", "filled"),
+      state("Marks selected tokens.", "selected", "unselected"),
+      attribute("data-token-type", "Style tokens by their application-defined type.", "string"),
+      "data-pending", "data-unresolved",
+    ],
     keyboard: [
       { key: "Backspace / Delete", action: "Removes, arms, or reverts adjacent atomic tokens." },
       { key: "Ctrl/Cmd+Z / Shift+Z", action: "Steps through built-in undo/redo history." },
@@ -242,7 +259,10 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "v-model / allValues", part: "JokiCheckboxGroup", type: "readonly string[]", description: "Selected child values and full list for SSR indeterminate parent state." },
       { name: "keepMounted", part: "JokiCheckboxIndicator", type: "boolean", default: "false", description: "Keeps indicator in DOM while unchecked." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked" | "indeterminate"', "data-disabled", "data-readonly", "data-required"],
+    dataAttrs: [
+      state("Show whether all, some or none of the choices apply.", "checked", "unchecked", "indeterminate"),
+      "data-disabled", "data-readonly", "data-required",
+    ],
     keyboard: [
       { key: "Space", action: "Toggles the focused checkbox." },
       { key: "Enter", action: "Submits the enclosing form (never toggles)." },
@@ -265,7 +285,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "loop", part: "JokiRadioGroup", type: "boolean", default: "true", description: "Wraps roving arrow navigation." },
       { name: "name / form", part: "JokiRadioGroup", type: "string", description: "Hidden native radio input attributes." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked"', "data-disabled", "data-readonly", "data-required"],
+    dataAttrs: [checked, "data-disabled", "data-readonly", "data-required"],
     keyboard: [
       { key: "Arrow keys", action: "Moves focus and selects next/previous enabled radio (RTL-aware)." },
       { key: "Space", action: "Selects the focused radio." },
@@ -286,7 +306,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "disabled / readonly / required", part: "JokiSwitch", type: "boolean", default: "false", description: "Native form states." },
       { name: "name / value / form", part: "JokiSwitch", type: "string", default: 'value="on"', description: "Form submission attributes." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked"', "data-disabled", "data-readonly", "data-required"],
+    dataAttrs: [checked, "data-disabled", "data-readonly", "data-required"],
     keyboard: [
       { key: "Space", action: "Toggles the switch." },
       { key: "Enter", action: "Submits the owning form." },
@@ -314,9 +334,10 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "min / max / step / largeStep", part: "JokiSlider", type: "number", default: "0 / 100 / 1 / step * 10", description: "Bounds and keyboard steps." },
       { name: "minStepsBetweenThumbs", part: "JokiSlider", type: "number", default: "0", description: "Prevents neighbouring thumbs from crossing." },
       { name: "orientation", part: "JokiSlider", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Track orientation." },
-      { name: "@value-change / @value-commit", part: "JokiSlider", type: "events", description: "Live drag changes and settled commit notification." },
+      { name: "@value-change", part: "JokiSlider", type: "(value: Value, details: SliderValueChangeDetails) => void", description: "Reports changes as the thumb moves." },
+      { name: "@value-commit", part: "JokiSlider", type: "(value: Value, details: SliderValueCommitDetails) => void", description: "Reports the final value when the interaction ends." },
     ],
-    dataAttrs: ["data-orientation", "data-disabled", "data-readonly", "data-required", "data-dragging"],
+    dataAttrs: [orientation, "data-disabled", "data-readonly", "data-required", "data-dragging"],
     cssVars: ["--joki-slider-range-start", "--joki-slider-range-size", "--joki-slider-thumb-position"],
     keyboard: [
       { key: "Arrow keys", action: "Steps thumb by step (RTL-aware)." },
@@ -342,7 +363,11 @@ export const formsCatalog: readonly ComponentDoc[] = [
       { name: "deselectable", part: "JokiRating", type: "boolean", default: "false", description: "Pressing the active star clears score to null." },
       { name: "readonly", part: "JokiRating", type: "boolean", default: "false", description: "Renders role='img' for arbitrary fractional display." },
     ],
-    dataAttrs: ['data-state="idle" | "previewing" | "empty" | "partial" | "filled"', "data-highlighted", "data-disabled", "data-readonly"],
+    dataAttrs: [
+      state("Distinguish a pointer preview from the committed rating.", "idle", "previewing"),
+      state("Fill each rating item according to its score.", "empty", "partial", "filled"),
+      "data-highlighted", "data-disabled", "data-readonly",
+    ],
     cssVars: ["--joki-rating-fill"],
     keyboard: [
       { key: "Arrow keys", action: "Moves and selects next/previous star step (RTL-aware)." },

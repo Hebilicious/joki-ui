@@ -87,6 +87,7 @@ const bar = useTemplateRef<HTMLFormElement>("bar");
 const inputEl = (): HTMLInputElement | null | undefined => bar.value?.querySelector("input");
 const typedBeforeHydration = fieldValueBeforeHydration("#site-search input");
 const query = ref(typedBeforeHydration ?? "");
+const activeQuery = computed(() => props.open ? query.value.trim() : "");
 
 const loaderActor = useActorRef(searchLoaderMachine);
 const engine = useSelector(loaderActor, (snapshot) => snapshot.context.engine);
@@ -94,7 +95,7 @@ const isLoading = useSelector(loaderActor, (snapshot) => snapshot.matches("loadi
 const isReady = useSelector(loaderActor, (snapshot) => snapshot.matches("ready"));
 const isFailed = useSelector(loaderActor, (snapshot) => snapshot.matches("failed"));
 
-const loading = computed(() => isLoading.value && query.value.trim() !== "");
+const loading = computed(() => isLoading.value && activeQuery.value !== "");
 
 const quickItems: readonly ShownResult[] = [
   ...guides.slice(0, 4).map((g) => ({
@@ -114,7 +115,7 @@ const quickItems: readonly ShownResult[] = [
 ];
 
 const results = computed<readonly ShownResult[]>(() => {
-  const text = query.value.trim();
+  const text = activeQuery.value;
   if (text === "") return quickItems;
 
   const needle = text.toLowerCase();
@@ -123,6 +124,7 @@ const results = computed<readonly ShownResult[]>(() => {
     if (
       c.name.toLowerCase().includes(needle) ||
       c.slug.includes(needle) ||
+      c.summary.toLowerCase().includes(needle) ||
       c.parts.some((p) => p.toLowerCase().includes(needle)) ||
       c.pattern.toLowerCase().includes(needle)
     ) {
@@ -198,12 +200,12 @@ const clear = (): void => {
             v-model="query"
             class="search-input"
             type="search"
-            placeholder="Search 53 components, props, ARIA patterns, guides…"
+            placeholder="Search guides, components and APIs…"
             enterkeyhint="go"
             maxlength="64"
           />
           <span v-if="loading" class="search-spinner" role="status" aria-label="Loading search index" />
-          <button v-if="query !== ''" type="button" class="search-clear" aria-label="Clear query" @click="clear">×</button>
+          <button v-if="props.open && query !== ''" type="button" class="search-clear" aria-label="Clear query" @click="clear">×</button>
           <JokiDialogClose class="search-esc" aria-label="Close search">Esc</JokiDialogClose>
         </form>
 
@@ -223,7 +225,7 @@ const clear = (): void => {
           Search index failed to load.
           <button type="button" class="agent-btn" style="margin-inline-start: 8px" @click="loaderActor.send({ type: 'OPEN' })">Retry</button>
         </p>
-        <JokiCommandEmpty v-else-if="query.trim() !== '' && isReady" as="p" class="search-empty">
+        <JokiCommandEmpty v-else-if="activeQuery && isReady" as="p" class="search-empty">
           No results for "<strong>{{ query }}</strong>"
         </JokiCommandEmpty>
 
@@ -231,7 +233,6 @@ const clear = (): void => {
           <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
           <span><kbd>↵</kbd> open</span>
           <span><kbd>Esc</kbd> close</span>
-          <span class="search-powered">Dogfooding <code>JokiDialog</code> + <code>JokiCommand</code></span>
         </div>
       </JokiCommand>
     </JokiDialogContent>

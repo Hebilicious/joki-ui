@@ -1,3 +1,5 @@
+import type { Attribute, flags, properties } from "./style-hooks.ts";
+
 export type ComponentCategoryId =
   | "overlays"
   | "selection"
@@ -15,7 +17,7 @@ export interface ComponentCategoryMeta {
 
 export interface PropRow {
   readonly name: string;
-  readonly part?: string;
+  readonly part: string;
   readonly type: string;
   readonly default?: string;
   readonly description: string;
@@ -36,8 +38,8 @@ export interface ComponentDoc {
   readonly helpers?: readonly string[];
   readonly anatomy: string;
   readonly props: readonly PropRow[];
-  readonly dataAttrs: readonly string[];
-  readonly cssVars?: readonly string[];
+  readonly dataAttrs: readonly (Attribute | keyof typeof flags)[];
+  readonly cssVars?: readonly (keyof typeof properties)[];
   readonly keyboard: readonly KeyRow[];
   readonly notes?: readonly string[];
 }

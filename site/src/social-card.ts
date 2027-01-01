@@ -34,7 +34,7 @@ export function socialCard({ page }: CardInput): string {
   const section = home ? "VUE 3.6 VAPOR" : isComponent ? "COMPONENT" : page.path.startsWith("/components/") ? "CATALOG" : "DOCS";
   const titleRows = home ? [] : wrapLines(page.title, 20, 2);
   const descRows = home
-    ? wrapLines("53 accessible, unstyled Vue Vapor primitives on the native top layer.", 36, 3)
+    ? wrapLines("53 accessible component families driven by XState v6 state machines.", 36, 3)
     : wrapLines(page.description ?? "", 40, 3);
   const descY = home ? 420 : 230 + titleRows.length * 76 + 22;
   const badgeWidth = Math.round(section.length * 10.6 + 28);
@@ -76,7 +76,7 @@ export function socialCard({ page }: CardInput): string {
     <g font-family="Space Grotesk" font-weight="700" fill="#f1f5fb" letter-spacing="-2.5">
       ${
         home
-          ? '<text x="68" y="252" font-size="86">Accessible UI</text><text x="68" y="344" font-size="82">for <tspan fill="url(#jade)">Vue Vapor</tspan></text>'
+          ? '<text x="68" y="252" font-size="86">Headless UI for</text><text x="68" y="344" font-size="82">pure <tspan fill="url(#jade)">Vue Vapor</tspan></text>'
           : `<g font-size="68">${renderLines(titleRows, 68, 230, 76)}</g>`
       }
     </g>

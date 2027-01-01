@@ -1,23 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" fill="none">
   <defs>
-    <linearGradient id="bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#131b2b"/>
-      <stop offset="1" stop-color="#080b12"/>
-    </linearGradient>
-    <linearGradient id="kiteTop" x1="18" y1="10" x2="46" y2="38" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#38e8ff"/>
-      <stop offset="1" stop-color="#2ee6a6"/>
-    </linearGradient>
-    <linearGradient id="kiteBot" x1="20" y1="30" x2="44" y2="52" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2ee6a6"/>
-      <stop offset="1" stop-color="#0ea58a"/>
+    <linearGradient id="flow" x1="4" y1="32" x2="32" y2="4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10ad88"/>
+      <stop offset="1" stop-color="#67f0b6"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="#293852" stroke-width="2"/>
-  <path d="M12 46c8-4 14-2 22 2 6 3 12 3 18-1" stroke="#38e8ff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
-  <polygon points="32,10 49,26 32,32 15,26" fill="url(#kiteTop)"/>
-  <polygon points="32,32 49,26 32,48 15,26" fill="url(#kiteBot)" fill-opacity=".86"/>
-  <path d="M32 10v38M15 26h34" stroke="#080b12" stroke-opacity=".55" stroke-width="1.6"/>
-  <path d="M32 48c0 4 4 6 9 6" stroke="#ff9f43" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="43.5" cy="54" r="2.6" fill="#ff9f43"/>
+  <path d="M3 16C15 16 12 4 24 4M3 24C19 24 16 8 32 8M11 32C23 32 20 20 32 20" stroke="url(#flow)" stroke-width="4.5" stroke-linecap="round"/>
 </svg>

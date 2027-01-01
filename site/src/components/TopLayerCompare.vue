@@ -1,80 +1,60 @@
 <script setup lang="ts" vapor>
-import { ref } from "vue";
-import { JokiMenu, JokiMenuContent, JokiMenuItem, JokiMenuTrigger } from "joki-ui";
-
-const clippedOpen = ref(true);
-const topLayerOpen = ref(false);
-const picked = ref("None yet");
-
-const items = [
-  "Inspect ARIA state",
-  "Move to top layer",
-  "Toggle keyboard roving",
-  "Export clean Markdown",
-];
+import {
+  JokiDialog,
+  JokiDialogClose,
+  JokiDialogContent,
+  JokiDialogDescription,
+  JokiDialogTitle,
+  JokiDialogTrigger,
+  JokiPopover,
+  JokiPopoverContent,
+  JokiPopoverTrigger,
+} from "joki-ui";
 </script>
 
 <template>
-  <section class="compare-band" aria-label="Clipping trap versus native top layer">
-    <div class="compare-head">
-      <div>
-        <p class="section-eyebrow">WHY TOP LAYER MATTERS</p>
-        <h2 class="section-title">No portal hacks. No z-index wars.</h2>
-      </div>
-      <p class="section-lead">
-        Both cards below have <code>overflow: hidden; z-index: 1</code>. Click both menus to see the difference.
+  <section class="layer-lab home-section">
+    <div>
+      <p class="eyebrow">Native top layer</p>
+      <h2>Go beyond the container.</h2>
+      <p>
+        Both triggers sit inside a clipped box. Open the popover to see CSS Anchor Positioning in action,
+        or open a native <code>&lt;dialog&gt;</code> and press <kbd>Esc</kbd> to return focus.
       </p>
+      <a class="text-link" href="/docs/placement/">Explore placement <span aria-hidden="true">→</span></a>
     </div>
 
-    <div class="compare-grid">
-      <div class="compare-stage stage-clipped">
-        <div class="stage-header">
-          <span class="stage-tag tag-danger">STANDARD CSS · z-index: 9999</span>
-          <span class="stage-status">CLIPPED BY ANCESTOR</span>
-        </div>
-        <div class="trap-card trap-danger">
-          <div class="trap-bar">
-            <span class="trap-label">Card (overflow: hidden)</span>
-            <button
-              type="button"
-              class="jk-btn"
-              :aria-expanded="clippedOpen"
-              @click="clippedOpen = !clippedOpen"
-            >
-              {{ clippedOpen ? "Hide menu" : "Open menu" }} ▾
-            </button>
-          </div>
-          <div v-if="clippedOpen" class="fake-clipped-menu" role="presentation">
-            <div v-for="item in items" :key="item" class="fake-clipped-item">{{ item }}</div>
-          </div>
-          <div class="clip-scissors" aria-hidden="true">✂ clipped at container edge</div>
-        </div>
-      </div>
-
-      <div class="compare-stage stage-toplayer">
-        <div class="stage-header">
-          <span class="stage-tag tag-jade">JOKI-UI · NATIVE TOP LAYER</span>
-          <span class="stage-status">ESCAPES CLEANLY · {{ picked }}</span>
-        </div>
-        <div class="trap-card trap-jade">
-          <div class="trap-bar">
-            <span class="trap-label">Card (overflow: hidden)</span>
-            <JokiMenu v-model:open="topLayerOpen" :placement="{ side: 'bottom', align: 'end', offset: 6 }">
-              <JokiMenuTrigger class="jk-btn jk-btn-primary">
-                {{ topLayerOpen ? "Menu open" : "Open JokiMenu" }} ▾
-              </JokiMenuTrigger>
-              <JokiMenuContent class="jk-panel" aria-label="Top layer menu">
-                <JokiMenuItem v-for="item in items" :key="item" class="jk-item" @select="picked = item">
-                  {{ item }}
-                </JokiMenuItem>
-              </JokiMenuContent>
-            </JokiMenu>
-          </div>
-          <p class="trap-note">
-            Promoted via <code>popover="manual"</code> and positioned with CSS anchor positioning or viewport-clamped geometry.
-          </p>
+    <div class="layer-canvas">
+      <div class="layer-clip">
+        <code>overflow: hidden</code>
+        <div class="jk-row">
+          <JokiPopover :placement="{ strategy: 'css', side: 'bottom', offset: 10 }">
+            <JokiPopoverTrigger class="jk-btn jk-btn-primary">
+              Popover
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </JokiPopoverTrigger>
+            <JokiPopoverContent class="jk-panel layer-panel" aria-label="Anchored popover">
+              <strong>Above the clipping edge</strong>
+              <p>Inspect this panel. It still lives inside the box, anchored to its trigger.</p>
+              <code>popover="manual"</code>
+            </JokiPopoverContent>
+          </JokiPopover>
+          <JokiDialog>
+            <JokiDialogTrigger class="jk-btn">
+              Dialog
+              <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+            </JokiDialogTrigger>
+            <JokiDialogContent class="jk-dialog" has-title has-description>
+              <JokiDialogTitle class="jk-dialog-title">A native modal</JokiDialogTitle>
+              <JokiDialogDescription class="jk-dialog-desc">
+                The browser keeps focus here and makes the rest of the page inert until you dismiss the dialog.
+              </JokiDialogDescription>
+              <JokiDialogClose class="jk-btn jk-btn-primary">Close dialog</JokiDialogClose>
+            </JokiDialogContent>
+          </JokiDialog>
         </div>
       </div>
+      <code>z-index: 1</code>
     </div>
   </section>
 </template>

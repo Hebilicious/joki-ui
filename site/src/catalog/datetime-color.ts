@@ -1,3 +1,4 @@
+import { attribute, checked, expanded, orientation, segmentState, side, state } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const datetimeColorCatalog: readonly ComponentDoc[] = [
@@ -30,7 +31,7 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "locale / weekStartsOn", part: "JokiCalendar", type: "string / 0..6", default: "page lang", description: "Intl formatting locale and week start day." },
     ],
     dataAttrs: [
-      'data-state="selected" | "unselected"',
+      state("Marks dates in the current selection.", "selected", "unselected"),
       "data-today",
       "data-outside",
       "data-disabled",
@@ -62,7 +63,11 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "hourCycle / locale", part: "JokiDateInput", type: "12 | 24 / string", default: "locale", description: "Clock cycle and BCP 47 locale." },
       { name: "min / max / unavailable", part: "JokiDateInput", type: "string / DateMatchers", description: "Range and disallowed date constraints." },
     ],
-    dataAttrs: ['data-state="empty" | "partial" | "filled"', "data-type", "data-invalid", "data-disabled", "data-readonly"],
+    dataAttrs: [
+      segmentState,
+      attribute("data-type", "Identifies the part of the value shown by a segment.", "year", "month", "day", "hour", "minute", "second", "dayPeriod", "literal"),
+      "data-invalid", "data-disabled", "data-readonly",
+    ],
     keyboard: [
       { key: "Digits", action: "Fills active segment and auto-advances when complete." },
       { key: "ArrowLeft / ArrowRight", action: "Moves between segments (RTL-aware)." },
@@ -98,7 +103,12 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "closeOnSelect / dismissible", part: "JokiDatePicker", type: "boolean", default: "true", description: "Controls auto-close on selection and Escape/outside dismissal." },
       { name: "placement", part: "JokiDatePicker", type: "PlacementOptions", default: "{ side: 'bottom', align: 'start', offset: 4 }", description: "Top-layer dialog anchor placement." },
     ],
-    dataAttrs: ['data-state="open" | "closed" | "empty" | "filled" | "selected" | "unselected"', "data-side", "data-invalid"],
+    dataAttrs: [
+      expanded,
+      state("Indicates whether the input has a value.", "empty", "filled"),
+      state("Marks selected dates and presets.", "selected", "unselected"),
+      side, "data-invalid",
+    ],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "Alt+ArrowDown", action: "Opens the calendar dialog from the input." },
@@ -121,7 +131,11 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "hourCycle", part: "JokiTimeInput", type: "12 | 24", default: "locale", description: "12-hour with AM/PM segment or 24-hour clock." },
       { name: "min / max", part: "JokiTimeInput", type: "string", description: "Earliest and latest valid ISO time." },
     ],
-    dataAttrs: ['data-state="empty" | "partial" | "filled"', "data-type", "data-invalid", "data-disabled"],
+    dataAttrs: [
+      segmentState,
+      attribute("data-type", "Identifies the part of the value shown by a segment.", "hour", "minute", "second", "dayPeriod", "literal"),
+      "data-invalid", "data-disabled",
+    ],
     keyboard: [
       { key: "Digits / A / P", action: "Fills time segments and toggles AM/PM." },
       { key: "ArrowLeft / ArrowRight", action: "Moves between time segments (RTL-aware)." },
@@ -164,7 +178,11 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "gamut", part: "JokiColorPicker", type: '"srgb" | "p3" | false', default: '"srgb"', description: "Display gamut clamping enforced on output." },
       { name: "channel", part: "JokiColorPickerSlider", type: "ColorChannel", description: "Channel controlled by the 1D slider or channel input." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked"', "data-channel", "data-orientation", "data-unsupported"],
+    dataAttrs: [
+      checked,
+      attribute("data-channel", "Identifies the channel adjusted by this control.", "hue", "saturation", "brightness", "lightness", "chroma", "red", "green", "blue", "alpha"),
+      orientation, "data-unsupported",
+    ],
     cssVars: [
       "--joki-color-picker-color",
       "--joki-color-area-background",

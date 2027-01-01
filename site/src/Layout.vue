@@ -18,6 +18,7 @@ import {
 } from "joki-ui";
 import { RouterView, usePage } from "vaporpress/client";
 import { npmPackage, packageVersion, repository } from "./nav.ts";
+import { categoryGroups } from "./catalog/index.ts";
 import PageFooter from "./components/PageFooter.vue";
 import SearchDialog from "./components/SearchDialog.vue";
 import SiteSidebar from "./components/SiteSidebar.vue";
@@ -107,9 +108,12 @@ const copyMarkdownMachine = setup({
 
 const page = usePage();
 const isHome = computed(() => page.value.path === "/");
-const isDocsShell = computed(() => page.value.path.startsWith("/docs/") || page.value.path.startsWith("/components/"));
 const isComponents = computed(() => page.value.path.startsWith("/components/"));
+const isCatalog = computed(() => page.value.path === "/components/");
 const isDocs = computed(() => page.value.path.startsWith("/docs/"));
+
+const isDocsShell = computed(() => isComponents.value || isDocs.value);
+const category = computed(() => categoryGroups.find((group) => group.meta.id === page.value.frontmatter.category)?.meta);
 
 const searchOpen = ref(false);
 const drawerOpen = ref(false);
@@ -153,7 +157,7 @@ const copyPageMarkdown = (): void => {
   <header class="site-header">
     <div class="header-inner">
       <div class="header-left">
-        <JokiDrawer v-if="isDocsShell" v-model:open="drawerOpen" side="left">
+        <JokiDrawer v-model:open="drawerOpen" side="left">
           <JokiDrawerTrigger class="mobile-menu-btn" aria-label="Open navigation">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </JokiDrawerTrigger>
@@ -163,34 +167,35 @@ const copyPageMarkdown = (): void => {
               <JokiDrawerClose class="mobile-drawer-close" aria-label="Close navigation">×</JokiDrawerClose>
             </div>
             <div class="mobile-drawer-body">
-              <SiteSidebar @navigate="drawerOpen = false" />
+              <nav class="section-switch" aria-label="Sections" @click="drawerOpen = false">
+                <a href="/docs/" :aria-current="isDocs ? 'true' : undefined">Docs</a>
+                <a href="/components/" :aria-current="isComponents ? 'true' : undefined">Components</a>
+              </nav>
+              <SiteSidebar v-if="drawerOpen && isDocsShell" :components="isComponents" @navigate="drawerOpen = false" />
             </div>
           </JokiDrawerContent>
         </JokiDrawer>
 
-        <a class="brand" href="/">
-          <img src="/favicon.svg" alt="" width="28" height="28" />
+        <a class="brand" href="/" aria-label="joki-ui — State-machine-driven headless components for pure Vue Vapor">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
           <span class="brand-name">joki-ui</span>
           <span class="brand-ver">v{{ packageVersion }}</span>
         </a>
       </div>
 
-      <button type="button" class="search-trigger" aria-label="Search documentation and components" @click="searchOpen = true">
-        <svg class="search-trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-4-4" />
-        </svg>
-        <span class="search-trigger-text">Search 53 components…</span>
-        <kbd class="search-trigger-kbd">⌘K</kbd>
-      </button>
-
       <nav class="header-nav" aria-label="Primary">
         <a href="/docs/" class="nav-link" :aria-current="isDocs ? 'true' : undefined">Docs</a>
         <a href="/components/" class="nav-link" :aria-current="isComponents ? 'true' : undefined">Components</a>
+      </nav>
 
-        <button type="button" class="icon-toggle dir-toggle" data-dir-toggle title="Toggle LTR / RTL direction">
-          <span class="dir-ltr">RTL</span>
-          <span class="dir-rtl">LTR</span>
+      <div class="header-tools">
+        <button type="button" class="search-trigger" aria-label="Search documentation and components" aria-keyshortcuts="Meta+k Control+k" @click="searchOpen = true">
+          <svg class="search-trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <span class="search-trigger-text">Search…</span>
+          <kbd class="search-trigger-kbd">⌘ K</kbd>
         </button>
 
         <button type="button" class="icon-toggle theme-toggle" data-theme-toggle title="Toggle color theme">
@@ -214,12 +219,7 @@ const copyPageMarkdown = (): void => {
             <path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.69-3.88-1.36-3.88-1.36-.52-1.32-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.18 1.77 1.18 1.03 1.76 2.7 1.25 3.36.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.68 0-1.25.44-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.17a10.9 10.9 0 0 1 5.75 0c2.19-1.48 3.16-1.17 3.16-1.17.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.25 5.67.41.35.78 1.06.78 2.14v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .7Z" />
           </svg>
         </a>
-        <a :href="npmPackage" class="nav-icon-link" target="_blank" rel="noopener noreferrer" aria-label="npm package">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M2 2h20v20H2zm4 4v12h6V9h3v9h3V6z" fill-rule="evenodd" />
-          </svg>
-        </a>
-      </nav>
+      </div>
     </div>
   </header>
 
@@ -229,22 +229,30 @@ const copyPageMarkdown = (): void => {
     </main>
   </div>
 
-  <div v-else class="docs-shell" :class="{ 'has-sidebar': isDocsShell }">
+  <div v-else class="docs-shell" :class="{ 'has-sidebar': isDocsShell, 'catalog-shell': isCatalog }">
     <aside v-if="isDocsShell" class="desktop-sidebar">
-      <SiteSidebar />
+      <SiteSidebar :components="isComponents" />
     </aside>
 
     <main id="content" class="docs-main" :data-search="isDocsShell ? '' : undefined" tabindex="-1">
       <div v-if="isDocsShell" class="agent-bar" data-search-ignore>
         <div class="agent-bar-meta">
-          <span class="agent-pill">{{ isComponents ? "Component" : "Guide" }}</span>
-          <span class="agent-path">{{ page.path }}</span>
+          <span v-if="isCatalog">Component library</span>
+          <a v-else :href="isComponents ? '/components/' : '/docs/'">{{ isComponents ? "Components" : "Docs" }}</a>
+          <template v-if="category">
+            <span aria-hidden="true">/</span>
+            <a :href="`/components/#${category.id}`">{{ category.shortLabel }}</a>
+          </template>
         </div>
         <div class="agent-bar-actions">
           <button type="button" class="agent-btn" :aria-busy="copyingMd || undefined" @click="copyPageMarkdown">
-            {{ copiedMd ? "Copied .md" : copyingMd ? "Copying…" : "Copy Markdown" }}
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="8" width="13" height="13" rx="2" />
+              <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
+            </svg>
+            {{ copiedMd ? "Copied" : copyingMd ? "Copying…" : "Copy" }}<span class="md-label"> Markdown</span>
           </button>
-          <a :href="markdownHref" class="agent-btn" target="_blank" rel="noopener noreferrer">View .md</a>
+          <a :href="markdownHref" class="agent-btn" target="_blank" rel="noopener noreferrer" aria-label="View Markdown source">.md ↗</a>
         </div>
       </div>
 
@@ -255,7 +263,7 @@ const copyPageMarkdown = (): void => {
       <PageFooter v-if="isDocsShell" />
     </main>
 
-    <aside v-if="isDocsShell" class="desktop-toc">
+    <aside v-if="isDocsShell && !isCatalog" class="desktop-toc">
       <TocRail />
     </aside>
   </div>
@@ -265,15 +273,11 @@ const copyPageMarkdown = (): void => {
       <a class="footer-brand" href="/">
         <img src="/favicon.svg" alt="" width="22" height="22" />
         <span>joki-ui</span>
-        <span class="footer-sub">Vue 3.6 Vapor primitives on the browser's top layer</span>
       </a>
       <nav class="footer-links" aria-label="Resources">
-        <a href="/docs/">Docs</a>
-        <a href="/components/">Components</a>
         <a href="/llms.txt">llms.txt</a>
         <a href="/llms-full.txt">llms-full.txt</a>
         <a href="/docs/agents/">MCP</a>
-        <a :href="repository" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a :href="npmPackage" target="_blank" rel="noopener noreferrer">npm</a>
         <a :href="`${repository}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT</a>
       </nav>
