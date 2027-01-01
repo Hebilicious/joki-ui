@@ -36,7 +36,6 @@ export interface NavigationMenuMachineContext {
   readonly value: string | null;
   readonly active: string | null;
   readonly previous: string | null;
-  readonly outgoing: string | null;
   readonly forward: boolean | null;
   readonly opener: NavigationMenuOpener | null;
   readonly pendingFocus: string | null;
@@ -86,17 +85,11 @@ function transitionToOpen(
   }
   const switching = from !== null;
   const forward = switching ? payload.order.indexOf(payload.value) > payload.order.indexOf(from) : null;
-  const outgoing = switching
-    ? context.outgoing !== null && context.outgoing !== payload.value
-      ? context.outgoing
-      : from
-    : null;
   return {
     ...context,
     value: payload.value,
     active: payload.value,
     previous: switching ? from : null,
-    outgoing,
     forward,
     opener: payload.opener,
     pendingFocus,
@@ -110,7 +103,6 @@ function transitionToClosed(context: NavigationMenuMachineContext): NavigationMe
     ...context,
     value: null,
     previous: null,
-    outgoing: null,
     forward: null,
     opener: null,
     pendingFocus: null,
@@ -154,7 +146,6 @@ export const navigationMenuMachine = setup({
     value: input.initialValue,
     active: input.initialValue,
     previous: null,
-    outgoing: null,
     forward: null,
     opener: input.initialValue !== null ? "imperative" : null,
     pendingFocus: null,
@@ -225,7 +216,6 @@ export const navigationMenuMachine = setup({
             active: null,
           },
         }),
-        AMBIENT_FOCUS_OUT: () => ({}),
       },
     },
     open: {
@@ -264,13 +254,7 @@ export const navigationMenuMachine = setup({
           },
           on: {
             AMBIENT_FOCUS_OUT: () => ({}),
-            SWITCH_SETTLED: ({ context }) => ({
-              target: "stable",
-              context: {
-                ...context,
-                outgoing: null,
-              },
-            }),
+            SWITCH_SETTLED: () => ({ target: "stable" }),
           },
         },
       },

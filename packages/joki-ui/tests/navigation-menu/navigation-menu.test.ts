@@ -568,31 +568,37 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     keptStandalone.unmount();
   });
 
+  async function mountControlledPanelFocus(options: { readonly viewport: boolean; readonly animatedExit?: boolean }) {
+    const model = shallowRef<string | null>(null);
+    const view = render(
+      withProps(SiteNavMenu, () => ({
+        modelValue: model.value,
+        viewport: options.viewport,
+        animatedExit: options.animatedExit ?? false,
+        openOnHover: false,
+        "onUpdate:modelValue": (next: string | null) => {
+          model.value = next;
+        },
+      })),
+    );
+    const products = within(view.container).getByRole("button", { name: "Products" }) as HTMLButtonElement;
+    const guides = within(view.container).getByRole("button", { name: "Guides" }) as HTMLButtonElement;
+
+    products.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    const analytics = await screen.findByRole("link", { name: "Analytics" });
+    await waitFor(() => expect(document.activeElement).toBe(analytics));
+    expect(model.value).toBe("products");
+    return { model, view, products, guides };
+  }
+
   test.each([
     { label: "with viewport", viewport: true },
     { label: "without viewport", viewport: false },
   ])(
     "switching controlled modelValue while focus is inside an open panel keeps the new item open ($label)",
     async ({ viewport }) => {
-      const model = shallowRef<string | null>(null);
-      const view = render(
-        withProps(SiteNavMenu, () => ({
-          modelValue: model.value,
-          viewport,
-          openOnHover: false,
-          "onUpdate:modelValue": (next: string | null) => {
-            model.value = next;
-          },
-        })),
-      );
-      const products = within(view.container).getByRole("button", { name: "Products" });
-      const guides = within(view.container).getByRole("button", { name: "Guides" });
-
-      products.focus();
-      await userEvent.keyboard("{ArrowDown}");
-      const analytics = await screen.findByRole("link", { name: "Analytics" });
-      await waitFor(() => expect(document.activeElement).toBe(analytics));
-      expect(model.value).toBe("products");
+      const { model, view, products, guides } = await mountControlledPanelFocus({ viewport });
 
       model.value = "guides";
       await waitFor(() => {
@@ -618,25 +624,7 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
   ])(
     "switching controlled modelValue while focus is inside an animated panel keeps the new item open when triggers cannot receive focus ($label)",
     async ({ viewport }) => {
-      const model = shallowRef<string | null>(null);
-      const view = render(
-        withProps(SiteNavMenu, () => ({
-          modelValue: model.value,
-          viewport,
-          animatedExit: true,
-          openOnHover: false,
-          "onUpdate:modelValue": (next: string | null) => {
-            model.value = next;
-          },
-        })),
-      );
-      const products = within(view.container).getByRole("button", { name: "Products" }) as HTMLButtonElement;
-      const guides = within(view.container).getByRole("button", { name: "Guides" }) as HTMLButtonElement;
-
-      products.focus();
-      await userEvent.keyboard("{ArrowDown}");
-      const analytics = await screen.findByRole("link", { name: "Analytics" });
-      await waitFor(() => expect(document.activeElement).toBe(analytics));
+      const { model, view, products, guides } = await mountControlledPanelFocus({ viewport, animatedExit: true });
 
       products.disabled = true;
       guides.disabled = true;

@@ -89,7 +89,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   const value = computed(() => snapshot.value.context.value);
   const active = computed(() => snapshot.value.context.active);
   const previous = computed(() => snapshot.value.context.previous);
-  const outgoing = computed(() => snapshot.value.context.outgoing);
   const switching = computed(() => snapshot.value.matches({ open: "switching" }));
   const forward = computed(() => snapshot.value.context.forward);
   const opener = computed(() => snapshot.value.context.opener);
@@ -138,23 +137,6 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
 
   function contentOf(key: string | null): HTMLElement | null {
     return key === null ? null : (contents.get(key) ?? null);
-  }
-
-  function relocatePanelFocus(from: string, to: string): void {
-    const panel = contentOf(from);
-    if (panel === null) return;
-    const doc = panel.ownerDocument;
-    if (!panel.contains(doc.activeElement)) return;
-    triggerOf(from)?.focus({ preventScroll: true });
-    if (panel.contains(doc.activeElement)) {
-      triggerOf(to)?.focus({ preventScroll: true });
-    }
-    if (panel.contains(doc.activeElement)) {
-      viewportEl.value?.focus({ preventScroll: true });
-    }
-    if (panel.contains(doc.activeElement)) {
-      contentOf(to)?.focus({ preventScroll: true });
-    }
   }
 
   function surfaceElement(): HTMLElement | null {
@@ -697,31 +679,29 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
     return triggerOf(value.value ?? active.value);
   }
 
-  function relocateSwitchingFocus(next: string): void {
-    if (outgoing.value !== null && outgoing.value !== next) {
-      relocatePanelFocus(outgoing.value, next);
+  function relocateSwitchingFocus(next: string): boolean {
+    for (const [key, panel] of contents) {
+      if (key === next) continue;
+      const doc = panel.ownerDocument;
+      if (!panel.contains(doc.activeElement)) continue;
+      for (const candidate of [triggerOf(key), triggerOf(next), viewportEl.value, contentOf(next)]) {
+        if (candidate === null) continue;
+        candidate.focus({ preventScroll: true });
+        if (!panel.contains(doc.activeElement)) return true;
+      }
+      return false;
     }
-    if (previous.value !== null && previous.value !== next && previous.value !== outgoing.value) {
-      relocatePanelFocus(previous.value, next);
-    }
+    return true;
   }
 
   watch([switching, value], ([isSwitching, next]) => {
     if (!isSwitching || next === null) return;
-    relocateSwitchingFocus(next);
-  });
-
-  watch(
-    [switching, value, contentRevision],
-    ([isSwitching, next]) => {
-      if (!isSwitching || next === null) return;
+    if (!relocateSwitchingFocus(next)) {
       void nextTick(() => {
-        if (value.value !== next) return;
-        relocateSwitchingFocus(next);
+        if (value.value === next) relocateSwitchingFocus(next);
       });
-    },
-    { flush: "post" },
-  );
+    }
+  });
 
   watch(
     [value, pendingFocus, contentRevision, viewportPresent],
