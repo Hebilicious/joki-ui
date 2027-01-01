@@ -332,7 +332,6 @@
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.84rem;
-  outline: none;
 }
 
 .machine-password-toggle {
