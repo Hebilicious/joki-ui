@@ -1,3 +1,4 @@
+import { attribute, checked, expanded, orientation, state, stepState } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const layoutDisplayCatalog: readonly ComponentDoc[] = [
@@ -20,7 +21,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "collapsible", part: "JokiAccordion", type: "boolean", default: "true", description: "Allows closing the sole open item in single mode." },
       { name: "disabled", part: "JokiAccordion", type: "boolean", default: "false", description: "Disables all triggers in the accordion." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-disabled"],
+    dataAttrs: [expanded, "data-disabled"],
     cssVars: ["--joki-panel-height"],
     keyboard: [{ key: "Enter / Space", action: "Toggles the focused accordion trigger." }],
   },
@@ -39,7 +40,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "v-model:open", part: "JokiCollapsible", type: "boolean", default: "false", description: "Controlled open state synchronized with native <details open>." },
       { name: "disabled", part: "JokiCollapsible", type: "boolean", default: "false", description: "Ignores clicks on trigger while keeping it focusable." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-disabled"],
+    dataAttrs: [expanded, "data-disabled"],
     cssVars: ["--joki-panel-height"],
     keyboard: [{ key: "Enter / Space", action: "Opens or closes the disclosure panel." }],
   },
@@ -79,7 +80,10 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "loop / slidesPerPage / align", part: "JokiCarousel", type: 'boolean / number | "auto" / "start" | "center" | "end"', default: 'false / 1 / "start"', description: "CSS-order looping and snap alignment." },
       { name: "orientation / drag / dragFree", part: "JokiCarousel", type: '"horizontal" | "vertical" / boolean', default: '"horizontal" / true / false', description: "Scroll axis and pointer drag physics." },
     ],
-    dataAttrs: ['data-state="idle" | "playing" | "paused" | "active" | "inactive"'],
+    dataAttrs: [
+      state("Tracks automatic playback.", "idle", "playing", "paused"),
+      state("Marks the current slides and indicators.", "active", "inactive"),
+    ],
     cssVars: ["--joki-carousel-display", "--joki-carousel-progress", "--joki-carousel-interval", "--joki-carousel-item-progress"],
     keyboard: [
       { key: "Arrow keys (indicators)", action: "Moves roving indicator tab and switches slide." },
@@ -105,7 +109,11 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "autoSaveId", part: "JokiResizable", type: "string", description: "Persists committed panel sizes to storage." },
       { name: "defaultSize / minSize / maxSize / collapsible", part: "JokiResizablePanel", type: "number | string / boolean", description: "Percent or px/rem bounds and collapsible flag." },
     ],
-    dataAttrs: ['data-state="expanded" | "collapsed" | "idle" | "hovering" | "dragging"', "data-orientation", "data-disabled"],
+    dataAttrs: [
+      state("Indicates whether a panel has collapsed.", "expanded", "collapsed"),
+      state("Tracks interaction with a resize handle.", "idle", "hovering", "dragging"),
+      orientation, "data-disabled",
+    ],
     cssVars: ["--joki-resizable-panel-size"],
     keyboard: [
       { key: "Arrow keys / Shift+Arrow", action: "Resizes neighbouring panels by step or largeStep." },
@@ -142,7 +150,10 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "scrollHideDelay", part: "JokiScrollArea", type: "number", default: "600", description: "Hide delay in ms after hover or scroll ends." },
       { name: "stickToEnd", part: "JokiScrollArea", type: "boolean", default: "false", description: "Auto-follows growing content until user scrolls away." },
     ],
-    dataAttrs: ['data-state="visible" | "hidden"', "data-overflow-x", "data-overflow-y", "data-at-start", "data-at-end", "data-scrolling", "data-dragging"],
+    dataAttrs: [
+      state("Style the part when it appears or disappears.", "visible", "hidden"),
+      "data-overflow-x", "data-overflow-y", "data-at-start", "data-at-end", "data-scrolling", "data-dragging",
+    ],
     cssVars: [
       "--joki-scroll-area-thumb-width",
       "--joki-scroll-area-thumb-height",
@@ -170,7 +181,12 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "orientation / loop", part: "JokiSegmentedControl", type: '"horizontal" | "vertical" / boolean', default: '"horizontal" / true', description: "Arrow navigation axis and wrap." },
       { name: "followHover", part: "JokiSegmentedControlIndicator", type: "boolean", default: "false", description: "Tracks hovered item in addition to checked item." },
     ],
-    dataAttrs: ['data-state="checked" | "unchecked" | "visible" | "hidden"', "data-activation-direction", "data-orientation"],
+    dataAttrs: [
+      checked,
+      state("Controls the segment indicator.", "visible", "hidden"),
+      attribute("data-activation-direction", "Direction the indicator travelled between segments.", "none", "up", "down", "left", "right"),
+      orientation,
+    ],
     cssVars: ["--joki-indicator-left", "--joki-indicator-top", "--joki-indicator-width", "--joki-indicator-height"],
     keyboard: [{ key: "Arrow keys", action: "Moves focus and switches selected segment (RTL-aware)." }],
   },
@@ -189,7 +205,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "@loading-status-change", part: "JokiAvatar", type: "(status, details) => void", description: "Emits idle, loading, loaded, or error." },
       { name: "delay", part: "JokiAvatarFallback", type: "number", default: "0", description: "Milliseconds to wait before showing fallback so cached images never flash." },
     ],
-    dataAttrs: ['data-state="idle" | "loading" | "loaded" | "error"'],
+    dataAttrs: [state("Tracks the image request and its outcome.", "idle", "loading", "loaded", "error")],
     keyboard: [],
   },
   {
@@ -209,7 +225,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "min / max", part: "JokiProgress", type: "number", default: "0 / 100", description: "Progress bounds." },
       { name: "format / locale", part: "JokiProgress", type: "GaugeFormat / string", default: "{ style: 'percent' }", description: "Formats aria-valuetext and JokiProgressValue." },
     ],
-    dataAttrs: ['data-state="indeterminate" | "progressing" | "complete"'],
+    dataAttrs: [state("Style unknown, in-progress and completed work.", "indeterminate", "progressing", "complete")],
     cssVars: ["--joki-progress-percent"],
     keyboard: [],
   },
@@ -248,7 +264,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "decorative", part: "JokiSeparator", type: "boolean", default: "false", description: "Sets role='none' to hide purely visual dividers from assistive tech." },
       { name: "as", part: "JokiSeparator", type: "string", default: '"div"', description: "Element tag (supports void 'hr')." },
     ],
-    dataAttrs: ['data-orientation="horizontal" | "vertical"'],
+    dataAttrs: [orientation],
     keyboard: [],
   },
   {
@@ -281,7 +297,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "feed", part: "JokiTimeline", type: "boolean", default: "false", description: "Switches to WAI-ARIA role='feed' and role='article'." },
       { name: "status", part: "JokiTimelineItem", type: '"complete" | "current" | "upcoming"', description: "Sets data-state and aria-current='step' on current." },
     ],
-    dataAttrs: ['data-state="complete" | "current" | "upcoming"', "data-orientation", "data-first", "data-last"],
+    dataAttrs: [stepState, orientation, "data-first", "data-last"],
     cssVars: ["--joki-timeline-count", "--joki-timeline-index"],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves roving focus between timeline events." },

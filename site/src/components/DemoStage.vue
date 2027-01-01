@@ -17,10 +17,19 @@ const localRtl = ref(false);
     <JokiTabs v-model="tab" class="demo-tabs">
       <div class="demo-bar">
         <JokiTabsList class="demo-tablist" :aria-label="`${props.title} example view`">
-          <JokiTabsTab value="preview" class="demo-tab">Preview</JokiTabsTab>
-          <JokiTabsTab value="code" class="demo-tab">Code</JokiTabsTab>
+          <JokiTabsTab value="preview" class="demo-tab">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Preview
+          </JokiTabsTab>
+          <JokiTabsTab value="code" class="demo-tab">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" /></svg>
+            Code
+          </JokiTabsTab>
         </JokiTabsList>
-        <div class="demo-controls">
+        <div v-if="tab === 'preview'" class="demo-controls">
           <button
             type="button"
             class="demo-chip"

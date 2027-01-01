@@ -1,6 +1,6 @@
 import { createHighlighter, type Highlighter } from "shiki";
 
-const langs = ["vue", "ts", "css", "sh", "yaml", "text"] as const;
+const langs = ["vue", "vue-html", "ts", "css", "sh", "yaml", "text"] as const;
 
 let highlighterPromise: Promise<Highlighter> | undefined;
 
@@ -22,7 +22,7 @@ export async function highlightCode(code: string, language: string): Promise<str
   const highlighter = await getHighlighter();
   const lang = highlighter.getLoadedLanguages().includes(normalized) ? normalized : "text";
   const raw = highlighter.codeToHtml(code.trimEnd(), {
-    lang,
+    lang: lang === "vue" && !/^\s*<(?:script|template|style)\b/.test(code) ? "vue-html" : lang,
     themes: { light: "github-light", dark: "github-dark-default" },
     defaultColor: "light-dark()",
   });
@@ -34,7 +34,7 @@ export async function highlight(code: string, language: string, meta?: string): 
   const html = await highlightCode(code, lang);
   const title = parseTitle(meta);
   const langAttr = escapeHtml(lang);
-  const copyButton = '<button type="button" class="copy-code" aria-label="Copy code"><span>Copy</span></button>';
+  const copyButton = '<button type="button" class="copy-code" data-search-ignore aria-label="Copy code"><span>Copy</span></button>';
   if (title) {
     return `<figure class="code-frame" data-language="${langAttr}"><figcaption><span>${escapeHtml(title)}</span>${copyButton}</figcaption>${html}</figure>`;
   }

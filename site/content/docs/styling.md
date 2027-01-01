@@ -70,4 +70,4 @@ Components with exit transitions (`JokiDrawer`, `JokiHoverCard`, `JokiNavigation
 
 ## Right-to-left (RTL)
 
-Every component reads computed `direction` (`dir="rtl"` on `<html>` or any ancestor) automatically: horizontal arrow keys, slider drag axes, calendar week direction, stepper/tabs roving focus, toast swipe edges, and drawer inline sides swap without extra props. Try the **RTL** toggle in the header of this site to test any demo live.
+Every component reads computed `direction` (`dir="rtl"` on `<html>` or any ancestor) automatically: horizontal arrow keys, slider drag axes, calendar week direction, stepper/tabs roving focus, toast swipe edges, and drawer inline sides swap without extra props. Use the direction control in a component preview to test RTL locally.

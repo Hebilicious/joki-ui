@@ -50,6 +50,7 @@ tasks:
     args: ["--test", "test/catalog.test.ts"]
     inputs:
       - "src/catalog/**/*.ts"
+      - "src/highlight.ts"
       - "src/demos/**/*.vue"
       - "test/**/*.ts"
       - "/packages/joki-ui/src/index.ts"

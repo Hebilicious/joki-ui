@@ -26,7 +26,7 @@ export default defineConfig({
       pageMarkdownFiles: { "/": "src/home.md" },
       extraPages: buildComponentPages,
       alwaysRenderSlots: ["JokiTabsList", "JokiTabsTab", "JokiTabsPanel"],
-      headHtml: `<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#080a0f"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${earlyScript}`,
+      headHtml: `<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0a0d10"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${earlyScript}`,
       markdown: {
         highlight,
       },

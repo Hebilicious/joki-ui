@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { highlight } from "../src/highlight.ts";
 import { componentCatalog } from "../src/catalog/index.ts";
 
 const indexPath = fileURLToPath(new URL("../../packages/joki-ui/src/index.ts", import.meta.url));
@@ -37,4 +38,13 @@ test("every exported Joki* component in packages/joki-ui/src/index.ts is documen
   assert.deepEqual(extra, [], `Catalog documents non-existent Joki* components: ${extra.join(", ")}`);
   assert.equal(componentCatalog.length, 53);
   assert.equal(exportedComponents.length, 265);
+});
+
+test("Vue anatomy examples highlight nested tags and directives independently", async () => {
+  const html = await highlight(
+    '<JokiSelect>\n  <JokiSelectSearch v-model="query" />\n</JokiSelect>',
+    "vue",
+  );
+  assert.match(html, />JokiSelectSearch<\/span>/);
+  assert.match(html, />\s*v-model<\/span>/);
 });

@@ -1,3 +1,4 @@
+import { attribute, expanded, orientation, state, stepState } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const navigationCatalog: readonly ComponentDoc[] = [
@@ -35,7 +36,11 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "openOnHover / closeOnSelect", part: "JokiNavigationMenu", type: "boolean", default: "true", description: "Hover activation and auto-close on link click." },
       { name: "orientation", part: "JokiNavigationMenu", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Arrow axis and default panel side." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', 'data-motion="from-start" | "from-end" | "to-start" | "to-end"', "data-current", "data-visible", "data-nested"],
+    dataAttrs: [
+      expanded,
+      attribute("data-motion", "Choose the entrance or exit direction when changing panels.", "from-start", "from-end", "to-start", "to-end"),
+      "data-current", "data-visible", "data-nested",
+    ],
     cssVars: [
       "--joki-viewport-width",
       "--joki-viewport-height",
@@ -73,7 +78,12 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "hiddenUntilFound", part: "JokiTabs", type: "boolean", default: "false", description: "Hides inactive panels with hidden='until-found' for find-in-page." },
       { name: "loop", part: "JokiTabs", type: "boolean", default: "true", description: "Wraps arrow keys at boundaries." },
     ],
-    dataAttrs: ['data-state="active" | "inactive"', "data-orientation", "data-value", "data-disabled"],
+    dataAttrs: [
+      state("Match a tab and its panel to the active selection.", "active", "inactive"),
+      orientation,
+      attribute("data-value", "Target an individual tab by its value.", "string"),
+      "data-disabled",
+    ],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves between enabled tabs (RTL-aware)." },
       { key: "Enter / Space", action: "Activates focused tab in manual mode." },
@@ -160,7 +170,7 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "orientation / loop", part: "JokiStepper", type: '"horizontal" | "vertical" / boolean', default: '"horizontal" / true', description: "Roving arrow axis and wrap behavior." },
       { name: "keepMounted", part: "JokiStepperPanel", type: "boolean", default: "false", description: "Keeps inactive step panels mounted with hidden." },
     ],
-    dataAttrs: ['data-state="complete" | "current" | "upcoming"', "data-orientation", "data-disabled"],
+    dataAttrs: [stepState, orientation, "data-disabled"],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves focus across all step triggers (including upcoming ones for discoverability)." },
       { key: "Enter / Space", action: "Activates reachable step trigger." },
@@ -187,7 +197,7 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "loop", part: "JokiToolbar", type: "boolean", default: "true", description: "Wraps roving focus across toolbar ends." },
       { name: "disabled", part: "JokiToolbar", type: "boolean", default: "false", description: "Disables all controls while keeping one focusable tab stop." },
     ],
-    dataAttrs: ["data-orientation", "data-disabled"],
+    dataAttrs: [orientation, "data-disabled"],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves focus across toolbar items with one tab stop." },
       { key: "Tab", action: "Enters last focused item or leaves the toolbar." },
@@ -230,7 +240,7 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "multiple / deselectable", part: "JokiToggleGroup", type: "boolean", default: "false / true", description: "Allows multiple pressed items or unpressing the sole active item." },
       { name: "orientation / loop", part: "JokiToggleGroup", type: '"horizontal" | "vertical" / boolean', default: '"horizontal" / true', description: "Roving arrow navigation." },
     ],
-    dataAttrs: ['data-state="on" | "off"', "data-orientation", "data-disabled"],
+    dataAttrs: [state("Indicates whether the toggle is pressed.", "on", "off"), orientation, "data-disabled"],
     keyboard: [
       { key: "Arrow keys / Home / End", action: "Moves roving focus in JokiToggleGroup without toggling." },
       { key: "Space / Enter", action: "Toggles the focused button." },

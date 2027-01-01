@@ -1,0 +1,710 @@
+.home-container {
+  width: min(1184px, 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid var(--line);
+  background: radial-gradient(ellipse 42% 60% at 77% 47%, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
+}
+
+.flow {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: min(83%, 1240px);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+.hero-inner,
+.home-section {
+  display: grid;
+  grid-template-columns: 1fr 0.96fr;
+  gap: clamp(48px, 6vw, 92px);
+  align-items: center;
+}
+
+.hero-inner {
+  padding-block: clamp(64px, 6.4vw, 102px);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+  font: 600 0.76rem/1.4 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  margin: 0 0 22px;
+}
+
+.eyebrow .glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(3.2rem, 5.25vw, 4.9rem);
+  line-height: 1.045;
+  letter-spacing: -0.058em;
+  font-weight: 640;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hero-lead {
+  max-width: 490px;
+  margin: 24px 0 32px;
+  font-size: clamp(1.06rem, 1.33vw, 1.19rem);
+  letter-spacing: -0.015em;
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.hero-actions .jk-btn {
+  height: 46px;
+  gap: 10px;
+  padding-inline: 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.hero-actions .glyph {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.install-pill {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.81rem;
+  cursor: pointer;
+}
+
+.install-pill::before {
+  content: "$";
+  color: var(--accent);
+  font: 600 0.9rem var(--font-mono);
+}
+
+.install-pill code {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.install-pill:hover {
+  color: var(--text);
+}
+
+.install-pill:hover .glyph,
+.install-pill[data-copied] {
+  color: var(--accent);
+}
+
+.install-pill span {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.install-pill[data-copied] span {
+  opacity: 1;
+}
+
+.machine {
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 32px 80px -30px #0005, 0 0 0 7px color-mix(in srgb, var(--surface) 50%, transparent);
+}
+
+[data-theme="light"] .machine {
+  box-shadow: 0 24px 54px -32px #17463136, 0 0 0 7px #ffffff80;
+}
+
+.machine-head,
+.machine-head a,
+.machine-output,
+.live,
+.machine-control,
+.state-node {
+  display: flex;
+  align-items: center;
+}
+
+.machine-head,
+.machine-output {
+  padding-inline: clamp(16px, 1.7vw, 26px);
+  font: 0.82rem var(--font-mono);
+}
+
+.machine-head {
+  height: 57px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+
+.machine-head a {
+  gap: 10px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.machine-head .glyph,
+.machine-head a:hover {
+  color: var(--accent);
+}
+
+.machine-head .glyph {
+  width: 19px;
+  height: 19px;
+}
+
+.live {
+  gap: 9px;
+  color: var(--muted);
+  font: 500 0.78rem var(--font-sans);
+}
+
+.live::before,
+.state-node::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.machine-stage,
+.layer-canvas {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(color-mix(in srgb, var(--line-strong) 58%, transparent) 0.85px, transparent 1px) center / 16px 16px,
+    var(--bg);
+}
+
+.machine-stage {
+  padding: 32px 20px 23px;
+  gap: 24px;
+}
+
+.machine-control {
+  background: var(--surface2);
+  border: 1px solid var(--line-strong);
+  gap: 10px;
+  padding: 13px 20px;
+  box-shadow: 0 6px 18px -8px #0005, inset 0 1px #ffffff0a;
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 540;
+  letter-spacing: -0.015em;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.machine-control .glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.machine-control[data-pending] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  cursor: progress;
+}
+
+.machine-spin {
+  animation: joki-spin 700ms linear infinite;
+}
+
+.machine-control:hover:not([data-pending]) {
+  border-color: var(--accent);
+}
+
+.machine-graph {
+  position: relative;
+  width: min(100%, 400px);
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+}
+
+.machine-graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.press-path,
+.settled-path {
+  color: var(--subtle);
+  transition: color 220ms;
+}
+
+.machine:has(.machine-control[data-pending]) .press-path,
+.machine:not(:has(.machine-control[data-pending])) .settled-path {
+  color: var(--accent);
+}
+
+.event {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding-inline: 10px;
+  background: var(--bg);
+  font-size: 0.69rem;
+  letter-spacing: 0.05em;
+}
+
+.event.press-path {
+  top: 20px;
+}
+
+.event.settled-path {
+  top: 112px;
+}
+
+.state-node {
+  z-index: 1;
+  width: 34%;
+  height: 42px;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface2);
+  color: var(--muted);
+  transition: background 220ms, border-color 220ms, color 220ms, box-shadow 220ms;
+}
+
+.state-node::before {
+  border: 1.5px solid var(--subtle);
+  background: transparent;
+  box-shadow: none;
+}
+
+.machine:not(:has(.machine-control[data-pending])) .idle-node,
+.machine:has(.machine-control[data-pending]) .pending-node {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.machine:not(:has(.machine-control[data-pending])) .idle-node::before,
+.machine:has(.machine-control[data-pending]) .pending-node::before {
+  border: 0;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.machine-output {
+  min-height: 58px;
+  border-top: 1px solid var(--line);
+  color: var(--cyan);
+  gap: 14px;
+  font-size: clamp(0.71rem, 0.91vw, 0.83rem);
+}
+
+.out-idle,
+.out-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.out-pending,
+.machine:has(.machine-control[data-pending]) .out-idle {
+  display: none;
+}
+
+.machine:has(.machine-control[data-pending]) .out-pending {
+  display: flex;
+}
+
+.machine-output .glyph {
+  color: var(--subtle);
+}
+
+.machine-output b {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 54px;
+}
+
+.features > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.features > div:where(:not(:first-child)) {
+  padding-inline-start: clamp(24px, 3.3vw, 52px);
+  border-inline-start: 1px solid var(--line);
+}
+
+.features > div:where(:not(:last-child)) {
+  padding-inline-end: clamp(24px, 3.3vw, 52px);
+}
+
+.features .glyph {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+  stroke-width: 1.6;
+}
+
+.features h2 {
+  font-size: 1.27rem;
+  font-weight: 610;
+  margin: 20px 0 10px;
+  letter-spacing: -0.035em;
+}
+
+.features p,
+.home-section p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 20px;
+  text-wrap: pretty;
+}
+
+.features p {
+  font-size: 0.93rem;
+  flex: 1;
+}
+
+.features code,
+.home-section p code {
+  font-size: 0.9em;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+
+.text-link span {
+  font-size: 1.1rem;
+  transition: translate 150ms ease;
+}
+
+.text-link:hover span {
+  translate: 3px;
+}
+
+.home-section {
+  padding-block: clamp(56px, 6vw, 84px);
+  border-top: 1px solid var(--line);
+}
+
+.home-section h2 {
+  margin: 0 0 18px;
+  font-weight: 610;
+  font-size: clamp(2rem, 2.8vw, 2.6rem);
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.home-section .eyebrow {
+  margin-bottom: 14px;
+}
+
+.home-section p {
+  max-width: 470px;
+}
+
+.layer-canvas {
+  min-height: 250px;
+  padding: 36px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--surface);
+  gap: 12px;
+  align-content: center;
+}
+
+.layer-clip {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  width: min(100%, 340px);
+  background: var(--bg);
+  border: 1px dashed var(--subtle);
+  border-radius: 10px;
+  padding: 22px 8px 15px;
+  text-align: center;
+}
+
+.layer-canvas code {
+  font-size: 0.78rem;
+  color: var(--subtle);
+}
+
+.layer-clip .jk-row {
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.layer-panel {
+  width: min(260px, 85vw);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.jk-panel.layer-panel {
+  padding: 16px;
+}
+
+.layer-panel code {
+  color: var(--accent);
+}
+
+.layer-panel p:not(.eyebrow) {
+  margin-block: 5px 10px;
+}
+
+.entry-list a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 16px;
+  font-size: 0.94rem;
+  padding-block: 20px;
+  color: var(--text);
+  text-decoration: none;
+  line-height: 1.5;
+}
+
+.entry-list a + a {
+  border-top: 1px solid var(--line);
+}
+
+.entry-list a::after {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  content: "→";
+  align-self: center;
+  color: var(--subtle);
+  font-size: 1.2rem;
+}
+
+.entry-list a:hover code,
+.entry-list a:hover::after {
+  color: var(--accent);
+}
+
+.entry-list span {
+  color: var(--muted);
+}
+
+@media (max-width: 1040px) {
+  .hero-inner,
+  .home-section {
+    gap: 34px;
+  }
+
+  .machine-output {
+    gap: 12px;
+  }
+
+  .machine-stage {
+    padding-inline: 18px;
+  }
+
+  .state-node {
+    gap: 7px;
+    font-size: 0.77rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-inner,
+  .home-section {
+    grid-template-columns: 1fr;
+    gap: 42px;
+    padding-block: 56px;
+  }
+
+  .hero-inner {
+    max-width: 600px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.5rem, 9.6vw, 4.5rem);
+  }
+
+  .hero-lead,
+  .home-section p {
+    max-width: 540px;
+  }
+
+  .flow {
+    width: 100%;
+    height: 60%;
+    top: auto;
+  }
+
+  .machine-output {
+    justify-content: center;
+    font-size: 0.81rem;
+  }
+
+  .features {
+    padding-block: 40px;
+  }
+
+  .features h2 {
+    font-size: 1.1rem;
+  }
+
+  .home-section {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .features {
+    grid-template-columns: 1fr;
+    padding-block: 0;
+  }
+
+  .features > div {
+    padding: 30px 0;
+    border-inline-start: 0;
+  }
+
+  .features > div + div {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-inner {
+    padding-block: 44px;
+    gap: 30px;
+  }
+
+  .hero h1 {
+    font-size: 10.7vw;
+  }
+
+  .hero-lead {
+    margin: 18px 0 24px;
+    font-size: 1rem;
+  }
+
+  .eyebrow {
+    margin-bottom: 15px;
+    font-size: 0.7rem;
+  }
+
+  .hero-actions {
+    gap: 9px;
+  }
+
+  .hero-actions .jk-btn {
+    height: 42px;
+    gap: 7px;
+    padding-inline: 14px;
+    font-size: 0.87rem;
+  }
+
+  .install-pill {
+    gap: 7px;
+    font-size: min(2.9vw, 0.8rem);
+    margin-top: 12px;
+  }
+
+  .machine-head {
+    height: 46px;
+  }
+
+  .machine-stage {
+    padding: 22px 14px 14px;
+    gap: 10px;
+  }
+
+  .machine-control {
+    padding: 11px 14px;
+    font-size: 0.87rem;
+  }
+
+  .state-node {
+    width: 38%;
+    font-size: 0.72rem;
+  }
+
+  .machine-output {
+    min-height: 46px;
+    padding: 8px;
+    gap: 9px;
+    font-size: min(2.9vw, 0.78rem);
+    flex-wrap: wrap;
+  }
+
+  .machine-output .glyph {
+    display: none;
+  }
+
+  .layer-canvas {
+    padding: 24px 12px;
+  }
+}

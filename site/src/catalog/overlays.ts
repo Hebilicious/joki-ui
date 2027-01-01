@@ -1,3 +1,4 @@
+import { attribute, checked, expanded, orientation, side, state } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const overlaysCatalog: readonly ComponentDoc[] = [
@@ -22,7 +23,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "has-title", part: "JokiDialogContent", type: "boolean", default: "false", description: "Includes aria-labelledby in SSR HTML before hydration." },
       { name: "has-description", part: "JokiDialogContent", type: "boolean", default: "false", description: "Includes aria-describedby in SSR HTML before hydration." },
     ],
-    dataAttrs: ['data-state="open" | "closed"'],
+    dataAttrs: [expanded],
     keyboard: [
       { key: "Tab / Shift+Tab", action: "Cycles focus within the modal dialog." },
       { key: "Escape", action: "Closes the innermost open dialog when dismissible." },
@@ -52,7 +53,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "dismissible", part: "JokiAlertDialog", type: "boolean", default: "true", description: "Whether Escape closes the alert dialog; backdrop clicks never close it." },
       { name: "has-title / has-description", part: "JokiAlertDialogContent", type: "boolean", default: "false", description: "Emits aria-labelledby and aria-describedby during SSR." },
     ],
-    dataAttrs: ['data-state="open" | "closed"'],
+    dataAttrs: [expanded],
     keyboard: [
       { key: "Tab / Shift+Tab", action: "Traps focus inside the alert dialog." },
       { key: "Escape", action: "Closes when dismissible is true." },
@@ -79,7 +80,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "side", part: "JokiDrawer", type: '"bottom" | "top" | "left" | "right"', default: '"bottom"', description: "Edge the drawer opens from and swipes toward." },
       { name: "dismissible", part: "JokiDrawer", type: "boolean", default: "true", description: "Allows Escape, backdrop click, and swipe dismissal." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-side", "data-dragging", "data-drawer-no-drag"],
+    dataAttrs: [expanded, side, "data-dragging", "data-drawer-no-drag"],
     cssVars: ["--joki-drawer-progress"],
     keyboard: [
       { key: "Escape", action: "Closes the drawer when dismissible." },
@@ -104,7 +105,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "focusOnOpen", part: "JokiPopover", type: "() => boolean", default: "() => true", description: "Controls whether focus moves into the panel on open." },
       { name: "triggerTogglesOpen", part: "JokiPopover", type: "boolean", default: "true", description: "Whether pressing the trigger toggles open automatically." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-side"],
+    dataAttrs: [expanded, side],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "Enter / Space", action: "Toggles the popover when trigger is focused." },
@@ -129,7 +130,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "role", part: "JokiHoverCard", type: '"region" | "dialog"', default: '"region"', description: "Role on JokiHoverCardContent." },
       { name: "disabled", part: "JokiHoverCard", type: "boolean", default: "false", description: "Prevents opening while keeping the trigger link active." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-side"],
+    dataAttrs: [expanded, side],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "Tab", action: "Flows naturally from trigger into focusable controls inside the card." },
@@ -155,7 +156,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "warmGroup", part: "JokiTooltip", type: "HoverWarmGroup | null", default: "defaultHoverWarmGroup", description: "Instant switching between neighbouring tooltips within 400ms." },
       { name: "closeOnPress", part: "JokiTooltip", type: "boolean", default: "true", description: "Closes on press; set false for copy buttons showing 'Copied'." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-instant", "data-side"],
+    dataAttrs: [expanded, "data-instant", side],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "Tab / Shift+Tab", action: "Opens on trigger focus without moving focus." },
@@ -186,7 +187,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "@action", part: "JokiMenu", type: "(value, { signal }) => void | PromiseLike<unknown>", description: "Async action handler with automatic pending state and AbortSignal on close." },
       { name: "closeOnSelect", part: "JokiMenuItem", type: "boolean", default: "true (false on checkbox/radio)", description: "Controls whether activating the item closes the menu." },
     ],
-    dataAttrs: ['data-state="open" | "closed" | "checked" | "unchecked"', "data-highlighted", "data-pending", "data-error", "data-disabled"],
+    dataAttrs: [expanded, checked, "data-highlighted", "data-pending", "data-error", "data-disabled"],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Moves between menu items." },
@@ -218,7 +219,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "loop", part: "JokiMenubar", type: "boolean", default: "true", description: "Wraps roving focus and open-menu switching across ends." },
       { name: "disabled", part: "JokiMenubar", type: "boolean", default: "false", description: "Disables all triggers while retaining a single tab stop." },
     ],
-    dataAttrs: ['data-orientation="horizontal" | "vertical"', "data-disabled"],
+    dataAttrs: [orientation, "data-disabled"],
     keyboard: [
       { key: "ArrowLeft / ArrowRight", action: "Moves between triggers (swaps in RTL) and switches open menus." },
       { key: "ArrowDown / Enter / Space", action: "Opens the focused menu at its first item." },
@@ -248,7 +249,11 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "maxVisible", part: "JokiToastRegion", type: "number", default: "3", description: "Maximum visible toasts; queued items wait paused." },
       { name: "shortcut", part: "JokiToastRegion", type: "string | null", default: '"F6"', description: "Shortcut to jump focus to the toast region and back." },
     ],
-    dataAttrs: ['data-state="open" | "closed"', "data-type", "data-swipe-direction"],
+    dataAttrs: [
+      state("Style a toast as it enters or leaves the stack.", "open", "closed"),
+      attribute("data-type", "Choose a treatment for each notification type.", "default", "success", "error", "info", "warning", "loading"),
+      attribute("data-swipe-direction", "Animate the toast out in the direction of dismissal.", "up", "down", "left", "right"),
+    ],
     cssVars: ["--joki-toast-count", "--joki-toast-index", "--joki-toast-swipe-x", "--joki-toast-swipe-y"],
     keyboard: [
       { key: "F6", action: "Jumps focus to the newest active toast and toggles back." },
