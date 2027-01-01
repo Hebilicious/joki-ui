@@ -1,0 +1,224 @@
+<script setup lang="ts" vapor>
+import { computed, ref, watch } from "vue";
+import {
+  JokiDrawer,
+  JokiDrawerClose,
+  JokiDrawerContent,
+  JokiDrawerTitle,
+  JokiDrawerTrigger,
+  JokiToast,
+  JokiToastAction,
+  JokiToastClose,
+  JokiToastDescription,
+  JokiToastRegion,
+  JokiToastTitle,
+  toast,
+} from "joki-ui";
+import { RouterView, usePage } from "vaporpress/client";
+import { npmPackage, packageVersion, repository } from "./nav.ts";
+import PageFooter from "./components/PageFooter.vue";
+import SearchDialog from "./components/SearchDialog.vue";
+import SiteSidebar from "./components/SiteSidebar.vue";
+import TocRail from "./components/TocRail.vue";
+
+const page = usePage();
+const isHome = computed(() => page.value.path === "/");
+const isDocsShell = computed(() => page.value.path.startsWith("/docs/") || page.value.path.startsWith("/components/"));
+const isComponents = computed(() => page.value.path.startsWith("/components/"));
+const isDocs = computed(() => page.value.path.startsWith("/docs/"));
+
+const searchOpen = ref(false);
+const drawerOpen = ref(false);
+const copiedMd = ref(false);
+
+watch(
+  () => page.value.path,
+  () => {
+    drawerOpen.value = false;
+    copiedMd.value = false;
+  },
+);
+
+const markdownHref = computed(() => {
+  const path = page.value.path;
+  if (path === "/") return "/index.md";
+  return path.endsWith("/") ? `${path}index.md` : `${path}/index.md`;
+});
+
+const navigateFromSearch = (path: string): void => {
+  searchOpen.value = false;
+  if (typeof window !== "undefined") {
+    const link = document.createElement("a");
+    link.href = path;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+};
+
+const copyPageMarkdown = async (): Promise<void> => {
+  if (typeof fetch === "undefined") return;
+  try {
+    const res = await fetch(markdownHref.value);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    await navigator.clipboard.writeText(text);
+    copiedMd.value = true;
+    toast.success("Copied Markdown", { description: `${markdownHref.value} is on your clipboard.`, duration: 2400 });
+    window.setTimeout(() => {
+      copiedMd.value = false;
+    }, 2000);
+  } catch {
+    toast.error("Copy failed", { description: "Open the raw .md link directly.", duration: 3000 });
+  }
+};
+</script>
+
+<template>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <JokiDrawer v-if="isDocsShell" v-model:open="drawerOpen" side="left">
+          <JokiDrawerTrigger class="mobile-menu-btn" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </JokiDrawerTrigger>
+          <JokiDrawerContent class="mobile-drawer" has-title>
+            <div class="mobile-drawer-head">
+              <JokiDrawerTitle class="mobile-drawer-title">Navigation</JokiDrawerTitle>
+              <JokiDrawerClose class="mobile-drawer-close" aria-label="Close navigation">×</JokiDrawerClose>
+            </div>
+            <div class="mobile-drawer-body">
+              <SiteSidebar @navigate="drawerOpen = false" />
+            </div>
+          </JokiDrawerContent>
+        </JokiDrawer>
+
+        <a class="brand" href="/">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <span class="brand-name">joki-ui</span>
+          <span class="brand-ver">v{{ packageVersion }}</span>
+        </a>
+      </div>
+
+      <button type="button" class="search-trigger" aria-label="Search documentation and components" @click="searchOpen = true">
+        <svg class="search-trigger-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <span class="search-trigger-text">Search 53 components…</span>
+        <kbd class="search-trigger-kbd">⌘K</kbd>
+      </button>
+
+      <nav class="header-nav" aria-label="Primary">
+        <a href="/docs/" class="nav-link" :aria-current="isDocs ? 'true' : undefined">Docs</a>
+        <a href="/components/" class="nav-link" :aria-current="isComponents ? 'true' : undefined">Components</a>
+
+        <button type="button" class="icon-toggle dir-toggle" data-dir-toggle title="Toggle LTR / RTL direction">
+          <span class="dir-ltr">RTL</span>
+          <span class="dir-rtl">LTR</span>
+        </button>
+
+        <button type="button" class="icon-toggle theme-toggle" data-theme-toggle title="Toggle color theme">
+          <span class="to-light">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            </svg>
+            <span class="sr-only">Switch to light theme</span>
+          </span>
+          <span class="to-dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+            </svg>
+            <span class="sr-only">Switch to dark theme</span>
+          </span>
+        </button>
+
+        <a :href="repository" class="nav-icon-link" target="_blank" rel="noopener noreferrer" aria-label="GitHub repository">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .7a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2.14c-3.2.69-3.88-1.36-3.88-1.36-.52-1.32-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.18 1.77 1.18 1.03 1.76 2.7 1.25 3.36.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.68 0-1.25.44-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.17a10.9 10.9 0 0 1 5.75 0c2.19-1.48 3.16-1.17 3.16-1.17.62 1.58.23 2.75.11 3.04.73.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.25 5.67.41.35.78 1.06.78 2.14v3.16c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .7Z" />
+          </svg>
+        </a>
+        <a :href="npmPackage" class="nav-icon-link" target="_blank" rel="noopener noreferrer" aria-label="npm package">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M2 2h20v20H2zm4 4v12h6V9h3v9h3V6z" fill-rule="evenodd" />
+          </svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div v-if="isHome" class="home-shell">
+    <main id="content" tabindex="-1">
+      <RouterView />
+    </main>
+  </div>
+
+  <div v-else class="docs-shell" :class="{ 'has-sidebar': isDocsShell }">
+    <aside v-if="isDocsShell" class="desktop-sidebar">
+      <SiteSidebar />
+    </aside>
+
+    <main id="content" class="docs-main" :data-search="isDocsShell ? '' : undefined" tabindex="-1">
+      <div v-if="isDocsShell" class="agent-bar" data-search-ignore>
+        <div class="agent-bar-meta">
+          <span class="agent-pill">{{ isComponents ? "Component" : "Guide" }}</span>
+          <span class="agent-path">{{ page.path }}</span>
+        </div>
+        <div class="agent-bar-actions">
+          <button type="button" class="agent-btn" @click="copyPageMarkdown">
+            {{ copiedMd ? "Copied .md" : "Copy Markdown" }}
+          </button>
+          <a :href="markdownHref" class="agent-btn" target="_blank" rel="noopener noreferrer">View .md</a>
+        </div>
+      </div>
+
+      <article class="prose">
+        <RouterView />
+      </article>
+
+      <PageFooter v-if="isDocsShell" />
+    </main>
+
+    <aside v-if="isDocsShell" class="desktop-toc">
+      <TocRail />
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-brand" href="/">
+        <img src="/favicon.svg" alt="" width="22" height="22" />
+        <span>joki-ui</span>
+        <span class="footer-sub">Vue 3.6 Vapor primitives on the browser's top layer</span>
+      </a>
+      <nav class="footer-links" aria-label="Resources">
+        <a href="/docs/">Docs</a>
+        <a href="/components/">Components</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/llms-full.txt">llms-full.txt</a>
+        <a href="/docs/agents/">MCP</a>
+        <a :href="repository" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a :href="npmPackage" target="_blank" rel="noopener noreferrer">npm</a>
+        <a :href="`${repository}/blob/main/LICENSE`" target="_blank" rel="noopener noreferrer">MIT</a>
+      </nav>
+    </div>
+  </footer>
+
+  <SearchDialog :open="searchOpen" @open="searchOpen = true" @close="searchOpen = false" @go="navigateFromSearch" />
+
+  <JokiToastRegion class="site-toast-region" side="bottom" align="end" v-slot="{ toast: item }">
+    <JokiToast class="site-toast" :data-type="item.type">
+      <div class="site-toast-body">
+        <JokiToastTitle class="site-toast-title" />
+        <JokiToastDescription v-if="item.description" class="site-toast-desc" />
+      </div>
+      <div class="site-toast-actions">
+        <JokiToastAction v-if="item.action" class="site-toast-action" />
+        <JokiToastClose class="site-toast-close" aria-label="Dismiss notification">×</JokiToastClose>
+      </div>
+    </JokiToast>
+  </JokiToastRegion>
+</template>

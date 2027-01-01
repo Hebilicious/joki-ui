@@ -6,6 +6,7 @@
 
 [![CI](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/joki-ui)](https://www.npmjs.com/package/joki-ui)
+[![Docs](https://img.shields.io/badge/docs-joki--ui.hebilicious.workers.dev-2ee6a6)](https://joki-ui.hebilicious.workers.dev)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Vue Vapor](https://img.shields.io/badge/Vue_3.6-Vapor-42b883?logo=vuedotjs&logoColor=white)
 ![XState](https://img.shields.io/badge/XState-2c3e50?logo=xstate&logoColor=white)
@@ -138,6 +139,7 @@ The [package README](packages/joki-ui/README.md) has the full reference:
 | [`joki-ui`](packages/joki-ui/README.md) | 🪁 The component library, published to npm |
 | [`@joki-ui/vapor-testing`](packages/vapor-testing/README.md) | 🧪 Renders Vapor components in Chromium for the tests. Not published |
 | [`@joki-ui/bundle-eval`](packages/bundle-eval/README.md) | 📏 Compares the bundle size of joki-ui with other headless Vue libraries. Not published |
+| [`@joki-ui/site`](site/README.md) | 🌐 Bespoke VapoPress documentation and interactive showcase site. Not published |
 
 ## 🛠️ Development
 

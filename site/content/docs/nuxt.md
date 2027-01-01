@@ -1,0 +1,49 @@
+---
+title: Nuxt Module
+description: Auto-import all 265 Joki* components and enable Vue 3.6 Vapor interop in Nuxt 4 with joki-ui/nuxt.
+---
+
+# Nuxt Module (`joki-ui/nuxt`)
+
+`joki-ui/nuxt` registers every exported `Joki*` component for auto-import in Nuxt 4.6+ and enables Nuxt's Vue Vapor interop (`vue.vapor = true`) with zero injected CSS and zero runtime dependencies.
+
+## Install
+
+```sh
+pnpm add joki-ui xstate @xstate/vue
+```
+
+While Vue 3.6 is in release candidate, pin `vue` and `@vue/*` to the same Vue 3.6 RC in your workspace overrides so Nuxt keeps `vue.vapor` enabled:
+
+```yaml title="pnpm-workspace.yaml"
+overrides:
+  vue: "3.6.0-rc.17"
+  "@vue/shared": "3.6.0-rc.17"
+  "@vue/runtime-dom": "3.6.0-rc.17"
+  "@vue/runtime-core": "3.6.0-rc.17"
+  "@vue/runtime-vapor": "3.6.0-rc.17"
+  "@vue/reactivity": "3.6.0-rc.17"
+  "@vue/compiler-sfc": "3.6.0-rc.17"
+  "@vue/compiler-dom": "3.6.0-rc.17"
+  "@vue/compiler-core": "3.6.0-rc.17"
+  "@vue/server-renderer": "3.6.0-rc.17"
+```
+
+## Configure
+
+```ts title="nuxt.config.ts"
+export default defineNuxtConfig({
+  modules: ["joki-ui/nuxt"],
+  jokiUi: {
+    prefix: "", // optional: e.g. "Ui" -> <UiJokiDialog>
+  },
+});
+```
+
+Inline module options (`["joki-ui/nuxt", { prefix: "Ui" }]`) take precedence over `jokiUi`.
+
+## Behavior
+
+- **All 265 `Joki*` components** are auto-imported at priority `-1`, so local `components/` override them cleanly without duplicate-component warnings.
+- **Helpers and controllers** (`toast`, `createToaster`, `createCalendarController`, `useFieldControl`, `useSyncedChoice`, `fromText`) are imported explicitly from `"joki-ui"`.
+- **Vapor SSR & hydration**: enables `vue.vapor = true` so Nuxt installs `vaporInteropPlugin` for both standard SFCs and `<script setup lang="ts" vapor>` pages.
