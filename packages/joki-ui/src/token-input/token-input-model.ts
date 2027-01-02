@@ -184,7 +184,7 @@ function unescape(text: string): string {
   return text.replace(/\\([\s\S])/g, "$1");
 }
 
-const linkPattern = /\[@((?:\\[\s\S]|[^\\\]])*)\]\(([\w-]+):((?:\\[\s\S]|[^\\()])*)\)/y;
+const linkPattern = /\[@((?:\\[\s\S]|[^\\\]])*)\]\(((?:\\[\s\S]|[^\\:()\s])+):((?:\\[\s\S]|[^\\()])*)\)/y;
 
 function trailingSlashes(text: string): string {
   let end = text.length;
@@ -195,11 +195,17 @@ function trailingSlashes(text: string): string {
 }
 
 /**
- * Default token codec: `[@label](type:value)`. Types consist of letters, digits, `_`, and `-`.
+ * Default token codec: `[@label](type:value)`. Escapes special characters in `label`, `type`, and `value` so any
+ * non-empty `type` round-trips losslessly; throws a `RangeError` if `token.type` is empty. Only `type`, `value`, and
+ * `label` survive serialization (`id`, `status`, and `data` are omitted, and `parse` assigns fresh ids).
  */
 export const defaultCodec: TokenCodec = {
-  format: (token) =>
-    `[@${escapeIn(token.label, /[\\[\]]/g)}](${token.type}:${escapeIn(token.value, /[\\()]/g)})`,
+  format(token) {
+    if (token.type.length === 0) {
+      throw new RangeError("defaultCodec requires a non-empty token.type");
+    }
+    return `[@${escapeIn(token.label, /[\\[\]]/g)}](${escapeIn(token.type, /[\\:()\s]/g)}:${escapeIn(token.value, /[\\()]/g)})`;
+  },
   escape(text, next) {
     const parts = text.split("[@");
     const last = parts.pop() ?? "";
@@ -234,7 +240,7 @@ export const defaultCodec: TokenCodec = {
         continue;
       }
       value.push(plain, {
-        type: link[2],
+        type: unescape(link[2]),
         value: unescape(link[3]),
         label: unescape(link[1]),
       });
