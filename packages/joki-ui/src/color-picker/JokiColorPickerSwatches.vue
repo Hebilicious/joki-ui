@@ -11,6 +11,7 @@ import {
   type ColorPickerState,
   type RegisteredSwatchItem,
 } from "./color-picker-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,7 +19,7 @@ defineSlots<{ default?(props: ColorPickerState): unknown }>();
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     as: "div",

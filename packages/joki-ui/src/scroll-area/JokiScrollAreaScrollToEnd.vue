@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { SCROLL_AREA, type ScrollAreaScrollToEndState } from "./scroll-area-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -12,7 +13,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly behavior?: "smooth" | "instant" | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     behavior: undefined,
@@ -26,7 +27,7 @@ const scrollArea = useFamily(SCROLL_AREA, "JokiScrollAreaScrollToEnd", "JokiScro
 
 const visible = computed(() => scrollArea.endButtonShown());
 
-function onClick(event: MouseEvent): void {
+function onPress(event: MouseEvent): void {
   if (root.value !== null && root.value.ownerDocument.activeElement === root.value) {
     scrollArea.focusViewport();
   }
@@ -35,15 +36,15 @@ function onClick(event: MouseEvent): void {
 }
 
 const bindings = computed(() =>
-  mergeProps(
-    {
-      type: props.as === "button" ? "button" : undefined,
+  buildActionBindings({
+    as: props.as,
+    attrs,
+    extra: {
       "data-state": visible.value ? "visible" : "hidden",
       inert: visible.value ? undefined : "",
-      onClick,
     },
-    attrs,
-  ),
+    onPress,
+  }),
 );
 </script>
 

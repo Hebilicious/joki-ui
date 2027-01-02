@@ -11,12 +11,9 @@ defineSlots<{
   default?(props: CalendarSelectState): unknown;
 }>();
 
-const props = withDefaults(
-  defineProps<{
-    readonly as?: string;
-  }>(),
-  { as: "select" },
-);
+defineProps<{
+  readonly as?: "select" | undefined;
+}>();
 
 const attrs = useAttrs();
 const calendar = useFamily(CALENDAR, "JokiCalendarMonthSelect", "JokiCalendar");
@@ -57,7 +54,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="selectEl" v-bind="bindings">
+  <select ref="selectEl" v-bind="bindings">
     <slot :value="state.value" :options="state.options" :disabled="state.disabled">
       <option
         v-for="option in state.options"
@@ -69,5 +66,5 @@ const bindings = computed(() => {
         {{ option.label }}
       </option>
     </slot>
-  </component>
+  </select>
 </template>

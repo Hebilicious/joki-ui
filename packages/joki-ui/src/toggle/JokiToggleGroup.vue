@@ -4,6 +4,7 @@ import { provideFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
 import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -22,7 +23,7 @@ const props = withDefaults(
     readonly orientation?: ToggleGroupOrientation;
     /** Whether arrow keys wrap from the last toggle to the first. */
     readonly loop?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

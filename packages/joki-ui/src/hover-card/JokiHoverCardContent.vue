@@ -4,8 +4,9 @@ import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { HOVER_CARD } from "./hover-card-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const hoverCard = useFamily(HOVER_CARD, "JokiHoverCardContent", "JokiHoverCard");
 const panel = useTemplateRef<HTMLElement>("panel");
 bindPanel(hoverCard.elements, panel, useAttrs());

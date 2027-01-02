@@ -2,10 +2,11 @@
 import { computed, inject, onBeforeUnmount, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { FIELD, type ValidityKey } from "./field-context.js";
 import { registerElementId } from "./field-dom.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     /** `true` always shows the error, `false` hides it, a ValidityState key matches that error, and omitted shows on any invalid state. */
     readonly match?: boolean | ValidityKey | undefined;
   }>(),

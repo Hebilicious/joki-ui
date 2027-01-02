@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { STEPPER, STEPPER_ITEM, type StepperStepState } from "./stepper-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -14,7 +15,7 @@ const props = withDefaults(
     readonly value: string;
     readonly disabled?: boolean;
     readonly completed?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,
@@ -51,7 +52,7 @@ provideFamily(STEPPER_ITEM, {
 const bindings = computed(() =>
   mergeProps(
     {
-      role: props.as.toLowerCase() === "li" ? undefined : "listitem",
+      role: isTag(props.as, "li") ? undefined : "listitem",
       "data-state": status(),
       "data-disabled": disabled() ? "" : undefined,
       "data-orientation": orientation(),

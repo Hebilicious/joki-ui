@@ -17,6 +17,7 @@ import {
   type FormResetWatcher,
 } from "./form.js";
 import { isInputMethodKeydown } from "./input-method.js";
+import { isTag, type PolymorphicAs } from "./polymorphic.js";
 
 export type CheckedState = boolean | "indeterminate";
 
@@ -89,7 +90,7 @@ export interface ToggleControlOptions<T extends CheckedState> {
   readonly name: () => string | undefined;
   readonly value: () => string;
   readonly form: () => string | undefined;
-  readonly as: () => string;
+  readonly as: () => PolymorphicAs;
   readonly control: Readonly<ShallowRef<HTMLElement | null>>;
   readonly input: Readonly<ShallowRef<HTMLInputElement | null>>;
 }
@@ -251,7 +252,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
   });
 
   const root = computed<Record<string, unknown>>(() => {
-    const isButtonTag = options.as() === "button";
+    const isButtonTag = isTag(options.as(), "button");
     return {
       role: options.role,
       type: isButtonTag ? "button" : undefined,

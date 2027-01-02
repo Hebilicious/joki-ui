@@ -9,6 +9,7 @@ import {
 } from "./password-input-context.js";
 import type { PasswordInputVisibleChangeDetails } from "./password-input-machine.js";
 import { useJokiPasswordInput } from "./use-joki-password-input.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,7 +31,7 @@ const props = withDefaults(
     readonly required?: boolean;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

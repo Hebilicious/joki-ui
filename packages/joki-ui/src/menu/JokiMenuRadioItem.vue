@@ -2,13 +2,14 @@
 import { computed, useId } from "vue";
 import { useFamily } from "../shared/context.js";
 import { MENU, MENU_RADIO_GROUP } from "./menu-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
     readonly value: string;
     readonly disabled?: boolean;
     readonly closeOnSelect?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,
@@ -26,7 +27,7 @@ const disabled = computed(() => props.disabled || group.disabled());
 <template>
   <component
     :is="props.as"
-    :type="props.as === 'button' ? 'button' : undefined"
+    :type="isTag(props.as, 'button') ? 'button' : undefined"
     v-bind="
       menu.item(key, {
         role: 'menuitemradio',

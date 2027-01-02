@@ -4,10 +4,11 @@ import { provideFamily } from "../shared/context.js";
 import type { GaugeFormat } from "../shared/gauge.js";
 import { METER } from "./meter-context.js";
 import { useJokiMeter, type MeterLabelDetails } from "./use-joki-meter.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly value: number;
     readonly min?: number | undefined;
     readonly max?: number | undefined;

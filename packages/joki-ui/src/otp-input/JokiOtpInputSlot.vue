@@ -2,6 +2,7 @@
 import { computed, mergeProps, useAttrs, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { OTP_INPUT, type OtpInputSlotState } from "./otp-input-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly index: number;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     as: "div",

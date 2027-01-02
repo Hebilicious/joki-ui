@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   COLOR_PICKER,
   COLOR_PICKER_SWATCHES,
@@ -16,10 +17,10 @@ defineSlots<{ default?(props: ColorPickerSwatchItemState): unknown }>();
 const props = withDefaults(
   defineProps<{
     readonly value: string;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
-    as: "button",
+    as: "div",
   },
 );
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { PAGINATION, type PaginationPageChangeDetails, type PaginationState } from "./pagination-context.js";
 import { useJokiPagination } from "./use-joki-pagination.js";
 
@@ -19,7 +20,7 @@ const props = withDefaults(
     readonly boundaryCount?: number;
     readonly getHref?: ((page: number) => string) | undefined;
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     page: undefined,
@@ -76,7 +77,7 @@ defineExpose({
   <component
     :is="props.as"
     ref="root"
-    :role="props.as.toLowerCase() === 'nav' ? undefined : 'navigation'"
+    :role="isTag(props.as, 'nav') ? undefined : 'navigation'"
     :data-disabled="pagination.disabled.value ? '' : undefined"
   >
     <slot

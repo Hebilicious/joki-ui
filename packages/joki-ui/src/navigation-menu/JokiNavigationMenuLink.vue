@@ -2,10 +2,11 @@
 import { onBeforeUnmount, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly current?: boolean;
     readonly closeOnSelect?: boolean | undefined;
   }>(),

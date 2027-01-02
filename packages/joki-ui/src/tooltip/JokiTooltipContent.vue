@@ -2,10 +2,11 @@
 import { computed, mergeProps, provide, useAttrs, useTemplateRef } from "vue";
 import { bindPanel, useFamily } from "../shared/context.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipContent", "JokiTooltip");
 provide(IN_TOOLTIP_CONTENT, true);

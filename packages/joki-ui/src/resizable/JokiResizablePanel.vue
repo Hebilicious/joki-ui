@@ -12,6 +12,7 @@ import {
 import { useFamily } from "../shared/context.js";
 import { RESIZABLE, type ResizablePanelState } from "./resizable-context.js";
 import { toCSS, type ResizableSize } from "./resizable-layout.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -27,7 +28,7 @@ const props = withDefaults(
     readonly maxSize?: ResizableSize | undefined;
     readonly collapsible?: boolean;
     readonly collapsedSize?: ResizableSize | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     id: undefined,

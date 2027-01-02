@@ -11,6 +11,7 @@ import {
 } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CAROUSEL } from "./carousel-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -22,7 +23,7 @@ defineSlots<{
   }): unknown;
 }>();
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const carousel = useFamily(CAROUSEL, "JokiCarouselItem", "JokiCarousel");
 const item = useTemplateRef<HTMLElement>("item");

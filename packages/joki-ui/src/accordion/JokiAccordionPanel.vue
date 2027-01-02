@@ -2,8 +2,9 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ACCORDION_ITEM } from "./accordion-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const item = useFamily(ACCORDION_ITEM, "JokiAccordionPanel", "JokiAccordionItem");
 const element = useTemplateRef<HTMLElement>("panel");
 onMounted(() => {

@@ -1,14 +1,30 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
+const attrs = useAttrs();
 const autocomplete = useFamily(AUTOCOMPLETE, "JokiAutocompleteTrigger", "JokiAutocomplete");
-const element = useTemplateRef<HTMLElement>("trigger");
+const element = useTemplateRef<unknown>("trigger");
+
+const bindings = computed(() => {
+  const { onClick, ...rest } = autocomplete.triggerBindings();
+  return buildActionBindings({
+    as: props.as,
+    disabled: autocomplete.disabled(),
+    tabindex: -1,
+    attrs,
+    extra: rest,
+    onPress: onClick,
+  });
+});
 
 onMounted(() => {
-  autocomplete.elements.triggerEl.value = element.value;
+  autocomplete.elements.triggerEl.value = resolveElement(element.value);
 });
 
 onBeforeUnmount(() => {
@@ -17,12 +33,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    ref="trigger"
-    :type="props.as === 'button' ? 'button' : undefined"
-    v-bind="autocomplete.triggerBindings()"
-  >
+  <component :is="props.as" ref="trigger" v-bind="bindings">
     <slot :open="autocomplete.isOpen()" />
   </component>
 </template>

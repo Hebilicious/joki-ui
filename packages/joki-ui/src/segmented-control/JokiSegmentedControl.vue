@@ -13,6 +13,7 @@ import { useJokiRadioGroup } from "../radio/use-joki-radio-group.js";
 import { provideFamily } from "../shared/context.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,7 +31,7 @@ const props = withDefaults(
     /** Whether arrow keys wrap from the last item to the first. */
     readonly loop?: boolean;
     readonly orientation?: SegmentedControlOrientation;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

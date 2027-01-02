@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { TABS } from "./tabs-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -9,7 +10,7 @@ const props = withDefaults(
     /** Arrow keys skip the tab, and it never selects. */
     readonly disabled?: boolean;
     /** The element to render; `a` points at its panel with `href`, so the tab works before hydration. */
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { disabled: false, as: "button" },
 );

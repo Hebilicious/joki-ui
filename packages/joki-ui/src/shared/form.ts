@@ -166,6 +166,7 @@ export function bindSegmentSubmit(input: HTMLInputElement): () => void {
 }
 
 export function watchFieldsetDisabled(el: Element, onChange: (disabled: boolean) => void): () => void {
+  if (!(el instanceof Element)) return () => {};
   let disabled: boolean | undefined;
   let observer: MutationObserver | undefined;
   let active = true;

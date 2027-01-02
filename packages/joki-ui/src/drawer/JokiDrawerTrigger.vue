@@ -3,8 +3,9 @@ import { useTemplateRef } from "vue";
 import JokiDialogTrigger from "../dialog/JokiDialogTrigger.vue";
 import { useFamily } from "../shared/context.js";
 import { DRAWER } from "./drawer-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const drawer = useFamily(DRAWER, "JokiDrawerTrigger", "JokiDrawer");
 const trigger = useTemplateRef("trigger");
 

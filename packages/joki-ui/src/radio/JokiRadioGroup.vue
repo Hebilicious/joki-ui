@@ -4,6 +4,7 @@ import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { RADIO_GROUP } from "./radio-context.js";
 import { useJokiRadioGroup } from "./use-joki-radio-group.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -20,7 +21,7 @@ const props = withDefaults(
     readonly form?: string | undefined;
     /** Whether arrow keys wrap from the last radio to the first. */
     readonly loop?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

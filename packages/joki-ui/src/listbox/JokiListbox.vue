@@ -11,6 +11,7 @@ import {
   type ListboxValueChangeDetails,
 } from "./listbox-context.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,7 +41,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
-    readonly as?: string | undefined;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

@@ -3,6 +3,7 @@ import { useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { useControllable } from "../shared/controllable.js";
 import { ACCORDION } from "./accordion-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -13,7 +14,7 @@ const props = withDefaults(
     readonly multiple?: boolean;
     readonly collapsible?: boolean;
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false, as: "div" },
 );

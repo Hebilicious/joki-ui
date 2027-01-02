@@ -4,6 +4,7 @@ import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -25,7 +26,7 @@ const props = withDefaults(
     readonly value?: string;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

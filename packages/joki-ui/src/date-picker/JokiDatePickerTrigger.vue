@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { DATE_PICKER, type DatePickerTriggerState } from "./date-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -12,7 +12,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "button" },
 );
@@ -28,31 +28,21 @@ const state = computed<DatePickerTriggerState>(() => ({
 
 const bindings = computed(() => {
   const current = state.value;
-  const isButton = props.as.toLowerCase() === "button";
-  const base: Record<string, unknown> = {
-    id: picker.elements.triggerId,
-    type: isButton ? "button" : undefined,
-    role: isButton ? undefined : "button",
-    tabindex: isButton ? undefined : current.disabled ? -1 : 0,
-    "aria-haspopup": "dialog",
-    "aria-expanded": current.open,
-    "aria-controls": picker.elements.panelId,
-    "aria-label": picker.triggerLabel.value,
-    disabled: isButton && current.disabled ? "" : undefined,
-    "aria-disabled": !isButton && current.disabled ? "true" : undefined,
-    "data-state": current.open ? "open" : "closed",
-    "data-disabled": current.disabled ? "" : undefined,
-    onClick: (event: MouseEvent) => {
-      if (current.disabled) {
-        event.preventDefault();
-        return;
-      }
-      callEventHandler(attrs.onClick, event);
-      if (event.defaultPrevented) return;
-      picker.onTriggerClick(event);
+  return buildActionBindings({
+    as: props.as,
+    disabled: current.disabled,
+    attrs,
+    extra: {
+      id: picker.elements.triggerId,
+      "aria-haspopup": "dialog",
+      "aria-expanded": current.open,
+      "aria-controls": picker.elements.panelId,
+      "aria-label": picker.triggerLabel.value,
+      "data-state": current.open ? "open" : "closed",
+      "data-disabled": current.disabled ? "" : undefined,
     },
-  };
-  return mergeProps(base, omitAttrs(attrs, ["onClick"]));
+    onPress: (event) => picker.onTriggerClick(event),
+  });
 });
 
 onMounted(() => {

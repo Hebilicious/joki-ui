@@ -23,6 +23,7 @@ import { createActor } from "xstate";
 import type { FieldControlBinding } from "../field/field-context.js";
 import { watchFieldsetDisabled, watchFormReset, type FormResetWatcher } from "../shared/form.js";
 import { clamp, resolvePageLocale } from "../shared/gauge.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   displayOptions,
   formatNumber,
@@ -592,7 +593,7 @@ export function useJokiNumberInput(options: JokiNumberInputOptions): JokiNumberI
     readonly direction: 1 | -1;
     readonly element: Readonly<ShallowRef<HTMLElement | null>>;
     readonly disabled: () => boolean;
-    readonly as: () => string;
+    readonly as: () => PolymorphicAs;
   }): NumberInputButtonBinding {
     const { direction, element, disabled: ownDisabled, as } = buttonOptions;
     const reason: NumberInputValueChangeReason = direction > 0 ? "increment-press" : "decrement-press";
@@ -721,10 +722,11 @@ export function useJokiNumberInput(options: JokiNumberInputOptions): JokiNumberI
     });
 
     const attrs = computed<Record<string, unknown>>(() => {
-      const isButtonTag = as() === "button";
+      const isButtonTag = isTag(as(), "button");
       const blocked = isBlocked.value;
       return {
         type: isButtonTag ? "button" : undefined,
+        role: isButtonTag ? undefined : "button",
         tabindex: -1,
         "aria-controls": controlId.value,
         disabled: isButtonTag && (ownDisabled() || (blocked && !readonly.value)) ? "" : undefined,

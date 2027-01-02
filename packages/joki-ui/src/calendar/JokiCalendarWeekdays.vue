@@ -3,6 +3,7 @@ import { useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CALENDAR_GRID } from "./calendar-context.js";
 import JokiCalendarWeekday from "./JokiCalendarWeekday.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "thead" },
 );

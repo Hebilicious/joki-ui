@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { COMBOBOX_GROUP } from "./combobox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const group = useFamily(COMBOBOX_GROUP, "JokiComboboxGroupLabel", "JokiComboboxGroup");
 </script>
 

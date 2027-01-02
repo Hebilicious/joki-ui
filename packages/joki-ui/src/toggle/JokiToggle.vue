@@ -10,6 +10,7 @@ import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP } from "./toggle-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -23,7 +24,7 @@ const props = withDefaults(
     readonly value?: string | undefined;
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     pressed: undefined,
@@ -100,7 +101,7 @@ function toggle(): void {
 }
 
 const toggleProps = computed<Record<string, unknown>>(() => {
-  const isButton = props.as === "button";
+  const isButton = isTag(props.as, "button");
   const disabled = isDisabled.value;
   const focusable = !disabled || focusableDisabled.value;
   const nativeDisabled = isButton && disabled && !focusable;
@@ -146,7 +147,7 @@ const toggleProps = computed<Record<string, unknown>>(() => {
     },
     onKeydown: (event: KeyboardEvent) => {
       if (event.defaultPrevented || isInputMethodKeydown(event)) return;
-      if (props.as !== "button" && event.target === event.currentTarget) {
+      if (!isTag(props.as, "button") && event.target === event.currentTarget) {
         if (event.key === "Enter") {
           event.preventDefault();
           if (!event.repeat) toggle();
@@ -161,7 +162,7 @@ const toggleProps = computed<Record<string, unknown>>(() => {
     },
     onKeyup: (event: KeyboardEvent) => {
       if (event.defaultPrevented || isInputMethodKeydown(event)) return;
-      if (props.as !== "button" && event.target === event.currentTarget && event.key === " ") {
+      if (!isTag(props.as, "button") && event.target === event.currentTarget && event.key === " ") {
         toggle();
       }
     },

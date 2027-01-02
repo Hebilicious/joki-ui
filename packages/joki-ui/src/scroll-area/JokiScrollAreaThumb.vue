@@ -20,6 +20,7 @@ import {
   normalizeOrientation,
   type ScrollAreaOrientation,
 } from "./scroll-area-geometry.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,7 +31,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly orientation?: ScrollAreaOrientation | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     orientation: undefined,

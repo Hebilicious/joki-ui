@@ -4,6 +4,7 @@ import { useId, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { menuActionMachine, type MenuItemState } from "./menu-action-machine.js";
 import { MENU } from "./menu-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: MenuItemState): unknown }>();
 
@@ -12,7 +13,7 @@ const props = withDefaults(
     readonly value?: string | undefined;
     readonly disabled?: boolean;
     readonly closeOnSelect?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { value: undefined, disabled: false, closeOnSelect: true, as: "button" },
 );
@@ -56,7 +57,7 @@ function handleSelect(): void {
 <template>
   <component
     :is="props.as"
-    :type="props.as === 'button' ? 'button' : undefined"
+    :type="isTag(props.as, 'button') ? 'button' : undefined"
     v-bind="
       menu.item(key, {
         disabled: props.disabled,

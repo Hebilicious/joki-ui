@@ -2,11 +2,12 @@
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { FILE_INPUT } from "./file-input-context.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
 const fileInput = useFamily(FILE_INPUT, "JokiFileInputTrigger", "JokiFileInput");
 const field = useFieldControl();
@@ -16,19 +17,20 @@ const asString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
 
 const bindings = computed(() => {
-  const isButton = props.as === "button";
   const isDisabled = fileInput.disabled();
-  const base: Record<string, unknown> = {
-    type: isButton ? "button" : undefined,
-    disabled: isButton && isDisabled ? "" : undefined,
-    ...fileInput.formAttrs(),
-    "data-dragging": fileInput.dragging() ? "" : undefined,
-    onClick: (event: MouseEvent) => {
-      if (event.defaultPrevented) return;
+  const base = buildActionBindings({
+    as: props.as,
+    disabled: isDisabled,
+    attrs,
+    extra: {
+      ...fileInput.formAttrs(),
+      "data-dragging": fileInput.dragging() ? "" : undefined,
+    },
+    onPress: () => {
       fileInput.open();
     },
-  };
-  if (field === null) return mergeProps(base, attrs);
+  });
+  if (field === null) return base;
   const {
     name: _name,
     disabled: _fieldDisabledProp,
@@ -41,7 +43,7 @@ const bindings = computed(() => {
     ariaLabelledBy: asString(attrs["aria-labelledby"]),
     ariaDescribedBy: asString(attrs["aria-describedby"]),
   });
-  const merged = mergeProps(restField, base, attrs);
+  const merged = mergeProps(restField, base);
   if (fieldDisabled !== undefined) merged["data-disabled"] = fieldDisabled;
   if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
   return merged;

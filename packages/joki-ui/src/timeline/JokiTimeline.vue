@@ -3,6 +3,7 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { TIMELINE, type TimelineOrientation } from "./timeline-context.js";
 import { useJokiTimeline } from "./use-joki-timeline.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ const props = withDefaults(
     readonly loop?: boolean;
     readonly feed?: boolean;
     readonly busy?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     orientation: "vertical",

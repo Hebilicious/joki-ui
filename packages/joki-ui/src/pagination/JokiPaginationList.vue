@@ -2,6 +2,7 @@
 // Explicit role="list" preserves list semantics in Safari when list-style: none is applied.
 import { useFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationState } from "./pagination-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(props: PaginationState): unknown;
@@ -9,7 +10,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "ul" },
 );

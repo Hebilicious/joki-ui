@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, onUpdated, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { mergeIdTokens, TOOLTIP } from "./tooltip-context.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipTrigger", "JokiTooltip");
 const element = useTemplateRef<HTMLElement>("trigger");
 
 const bindings = computed(() => {
   const base = {
-    type: props.as === "button" ? "button" : undefined,
+    type: isTag(props.as, "button") ? "button" : undefined,
     ...tooltip.trigger,
   };
   const merged = mergeProps(base, attrs);

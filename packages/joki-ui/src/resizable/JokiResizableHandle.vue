@@ -11,6 +11,7 @@ import {
 } from "vue";
 import { useFamily } from "../shared/context.js";
 import { RESIZABLE, type ResizableHandleState } from "./resizable-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -21,7 +22,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,

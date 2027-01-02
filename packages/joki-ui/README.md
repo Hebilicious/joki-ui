@@ -230,8 +230,8 @@ A part that requires a root throws `<Part> must be used inside <Root>`.
 ### Parts render their own elements
 
 Each part renders the element it binds: a trigger is a `<button>` (a collapsible's is a `<summary>`), a content part,
-a collapsible's panel and the list are a `<div>`, the search field is an `<input>`, a menu item or select option is a
-`<button>`, and a command's other parts are a `<div>`. Put your classes and attributes on the part and they land on
+a collapsible's panel, the list, and `role="option"` parts are a `<div>`, the search field is an `<input>`, a menu item
+is a `<button>`, and a command's other parts are a `<div>`. Put your classes and attributes on the part and they land on
 that element, as your component's scoped styles do; the part's content is its default slot.
 
 ```vue
@@ -241,8 +241,11 @@ that element, as your component's scoped styles do; the part's content is its de
 </JokiPopover>
 ```
 
-- `as` names a different element for a trigger other than a collapsible's, a content part, a collapsible's panel, a
-  list or a command part other than the field, such as `as="section"`, `as="a"` or `as="ul"`.
+- `as` (`PolymorphicAs = string | Component`) names a different element tag or custom Vue component (such as
+  `as="section"`, `as="a"`, `as="ul"`, or `:as="RouterLink"`). Non-button action triggers, close, and clear parts receive
+  `role="button"`, `tabindex`, `aria-disabled`, and Enter/Space keyboard activation without emitting `type="button"` or
+  native `disabled`. Native-only parts restrict `as` to supported HTML tags (`"select"` on `JokiCalendarMonthSelect` and
+  `JokiCalendarYearSelect`, `"input" | "textarea"` on `JokiToolbarInput` and `JokiTriggerMenuInput`).
 - Your attributes win over the part's, and a listener you add runs beside the part's.
 - Do not set a part's `id`, `role`, `tabindex` or any `aria-` attribute the family sets, such as `aria-expanded`,
   `aria-controls`, `aria-haspopup` or `aria-activedescendant`: the family finds its elements by the ids it gives them,
@@ -359,12 +362,12 @@ the accessibility tree (`aria-hidden="true"`) until loaded.
 
 | `JokiAvatar` prop / event | Type                                                                                    | Default  | Meaning                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `as`                      | `string`                                                                                | `"span"` | Element rendered for the avatar container                                           |
+| `as`                      | `PolymorphicAs`                                                                                | `"span"` | Element rendered for the avatar container                                           |
 | `@loading-status-change`  | `(status: AvatarLoadingStatus, details: AvatarLoadingStatusChangeDetails) => void`      |          | Fires when status changes (`"idle"`, `"loading"`, `"loaded"`, `"error"`)            |
 
 | `JokiAvatarFallback` prop | Type     | Default  | Meaning                                                                                 |
 | ------------------------- | -------- | -------- | --------------------------------------------------------------------------------------- |
-| `as`                      | `string` | `"span"` | Element rendered for the fallback                                                       |
+| `as`                      | `PolymorphicAs` | `"span"` | Element rendered for the fallback                                                       |
 | `delay`                   | `number` | `0`      | Milliseconds to wait before showing the fallback so fast images do not flash it         |
 
 ```vue
@@ -409,7 +412,7 @@ Multi-mode WAI-ARIA calendar grid (`role="grid"`, `columnheader`, `gridcell`) us
 | `minDays` / `maxDays` | `number`                                                                   |            | Inclusive minimum and maximum day span in `"range"` mode                                       |
 | `allowUnavailable`    | `boolean`                                                                  | `false`    | Allow a picked range to span across `unavailable` dates                                        |
 | `controller`          | `CalendarController`                                                       |            | External controller from `createCalendarController()`                                          |
-| `as`                  | `string`                                                                   | `"div"`    | Root element rendered for the calendar                                                         |
+| `as`                  | `PolymorphicAs`                                                                   | `"div"`    | Root element rendered for the calendar                                                         |
 | `@value-change`       | `(value: CalendarValue, details: CalendarChangeDetails) => void`           |            | Cancelable selection change (`"item-press" \| "imperative"`)                                   |
 | `@month-change`       | `(month: ISOMonth, details: CalendarChangeDetails) => void`                |            | Cancelable month change (`"previous-press" \| "next-press" \| "list-navigation" \| "item-press" \| "select-change" \| "imperative"`) |
 | `@focused-change`     | `(date: ISODate, details: CalendarChangeDetails) => void`                  |            | Cancelable focus move (`"list-navigation" \| "item-press" \| "focus-in" \| "imperative"`)      |
@@ -446,7 +449,7 @@ Locale-aware text input(s) paired with a top-layer WAI-ARIA `role="dialog"` cale
 | `name` / `startName` / `endName` / `form` | `string`                                                    |            | Form field name(s) (inherits `JokiField` `name`) and target form id for hidden ISO inputs |
 | `months` / `pageBy` / `locale` / `weekStartsOn` / `weekdayFormat` / `monthFormat` / `fixedWeeks` / `showOutsideDays` / `today` / `timeZone` / `minDays` / `maxDays` / `allowUnavailable` | same as `JokiCalendar` | same as `JokiCalendar` | Calendar display, locale, and range rules |
 | `controller`          | `DatePickerController`                                                          |            | External controller from `createDatePickerController()`                                   |
-| `as`                  | `string`                                                                        | `"div"`    | Root element rendered for the picker                                                      |
+| `as`                  | `PolymorphicAs`                                                                        | `"div"`    | Root element rendered for the picker                                                      |
 | `@value-change`       | `(value: DatePickerValue, details: CalendarChangeDetails<DatePickerValueChangeReason>) => void` | | Cancelable value change (`"item-press" \| "input-commit" \| "preset-press" \| "clear-press" \| "reset" \| "imperative"`) |
 | `@month-change`       | `(month: ISOMonth, details: CalendarChangeDetails<DatePickerMonthChangeReason>) => void` | | Cancelable calendar month change |
 | `@open-change`        | `(open: boolean, details: CalendarChangeDetails<DatePickerOpenChangeReason>) => void` | | Cancelable dialog open/close change |
@@ -491,7 +494,7 @@ on keyboard focus or user paging, and respects `prefers-reduced-motion`.
 | `drag`                   | `boolean`                                                                  | `true`         | Enables pointer dragging and scrolling on the viewport                                                |
 | `disabled`               | `boolean`                                                                  | `false`        | Drops carousel roles, inline styles, and listeners and hides controls (e.g. at a grid breakpoint)     |
 | `controller`             | `CarouselController`                                                       |                | External controller from `createCarouselController()`                                                 |
-| `as`                     | `string`                                                                   | `"div"`        | Root element rendered for the carousel region                                                         |
+| `as`                     | `PolymorphicAs`                                                                   | `"div"`        | Root element rendered for the carousel region                                                         |
 | `@page-change`           | `(page: number, details: CarouselPageChangeDetails) => void`               |                | Fires before a page change with `details.reason` and `details.cancel()`                               |
 | `@page-change-complete`  | `(page: number) => void`                                                   |                | Fires once scrolling or spring motion comes to rest on a page                                         |
 | `@playing-change`        | `(playing: boolean, details: CarouselPlayingChangeDetails) => void`        |                | Fires before rotation starts or stops with `details.reason` and `details.cancel()`                    |
@@ -590,7 +593,7 @@ Parts:
 - `JokiColorPickerSwatch` (`as`): `role="img"` live preview publishing `--joki-color-picker-color` and an accessible color name from `describeColor()`.
 - `JokiColorPickerEyeDropper` (`as`): button opening `window.EyeDropper` with `AbortController` cleanup on lock or unmount; stays neutral during SSR and sets `disabled` + `data-unsupported` on unsupported browsers.
 - `JokiColorPickerSwatches` (`as`): `role="listbox"` (`aria-orientation="horizontal"`) managing a single roving tab stop, 4-way RTL-aware non-wrapping arrow navigation, `Home`/`End`, and label typeahead.
-- `JokiColorPickerSwatchItem` (`value`, `as`): `role="option"` preset button matching the current color perceptually, setting `aria-selected` and `data-state="checked" | "unchecked"`, and writing `--joki-color-picker-color` only for valid CSS colors.
+- `JokiColorPickerSwatchItem` (`value`, `as` default `"div"`): `role="option"` preset matching the current color perceptually, setting `aria-selected` and `data-state="checked" | "unchecked"`, and writing `--joki-color-picker-color` only for valid CSS colors.
 - The root publishes `--joki-color-picker-color`, connects to an enclosing `JokiField`, and emits native `input` during drags and `change` on commit.
 
 ### `JokiDateInput`
@@ -613,7 +616,7 @@ through a hidden `<input>`.
 | `required`        | `boolean`                                                                  | `false`      | Blocks form submission when empty                                                              |
 | `name` / `form`   | `string`                                                                   | `JokiField`  | Name and form association for the hidden `<input>`                                             |
 | `controller`      | `DateInputController`                                                      |              | External controller from `createDateInputController()`                                         |
-| `as`              | `string`                                                                   | `"div"`      | Root element rendered for the group                                                            |
+| `as`              | `PolymorphicAs`                                                                   | `"div"`      | Root element rendered for the group                                                            |
 | `@value-change`   | `(value: string \| null, details: DateInputValueChangeDetails) => void`    |              | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "imperative"`) |
 
 ```vue
@@ -760,7 +763,7 @@ navigation, cross-menu switching, and hover switching with a diagonal safe-area 
 | `orientation`  | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow-key axis and default side menus open on (`bottom` or inline end)                         |
 | `loop`         | `boolean`                    | `true`         | Whether arrow keys wrap from the last trigger or open menu to the first                        |
 | `disabled`     | `boolean`                    | `false`        | Disables every menu in the bar while keeping one tab stop and `aria-disabled` on triggers      |
-| `as`           | `string`                     | `"div"`        | Root element rendered for the `role="menubar"` container                                       |
+| `as`           | `PolymorphicAs`                     | `"div"`        | Root element rendered for the `role="menubar"` container                                       |
 | `focus()`      | `() => void`                 |                | Exposed method: moves focus to the trigger holding the menubar's tab stop                      |
 
 Each `JokiMenuTrigger` inside `JokiMenubar` takes `role="menuitem"`, roving `tabindex`, `aria-haspopup="menu"`, and
@@ -805,7 +808,7 @@ Site navigation with dropdown panels on the WAI-ARIA disclosure navigation patte
 | `closeOnSelect`         | `boolean`                                                   | `true`         | Whether clicking a link closes the menu (overridable per `JokiNavigationMenuLink`)  |
 | `orientation`           | `"horizontal" \| "vertical"`                                | `"horizontal"` | Arrow-key axis and default side panels open on                                      |
 | `placement`             | `PlacementOptions`                                          |                | Default placement for standalone content and viewport panels (overridable per part) |
-| `as`                    | `string`                                                    | `"nav"` / `"div"` | Root element (`"div"` with `data-nested` when nested inside another menu's item) |
+| `as`                    | `PolymorphicAs`                                                    | `"nav"` / `"div"` | Root element (`"div"` with `data-nested` when nested inside another menu's item) |
 | `@value-change`         | `(value: string \| null, details: NavigationMenuValueChangeDetails)` |            | Fires before a value change with `details.reason` and `details.cancel()`            |
 | `@open-change-complete` | `(open: boolean)`                                           |                | Fires after the menu finishes opening or closing (including exit animations)        |
 
@@ -853,7 +856,7 @@ An always-visible list of options (`role="listbox"`) for single or multiple sele
 | `readonly`            | `boolean`                                                                       | `false`                          | Keeps the listbox browsable and submitted while ignoring selection changes                                |
 | `required`            | `boolean`                                                                       | `false`                          | Blocks form submission until at least one value is selected                                               |
 | `name` / `form`       | `string`                                                                        |                                  | Form field name (inherited from `JokiField`) and optional external form id for hidden inputs              |
-| `as`                  | `string`                                                                        | `"div"`                          | Root element rendered for the `role="listbox"` container                                                  |
+| `as`                  | `PolymorphicAs`                                                                        | `"div"`                          | Root element rendered for the `role="listbox"` container                                                  |
 | `@value-change`       | `(value, details: ListboxValueChangeDetails) => void`                           |                                  | Fires before a change with `details.reason` and `details.cancel()`                                        |
 | `focus()` / `clear()` / `selectAll()` | exposed methods                                                 |                                  | Moves focus to the tab stop, clears the selection, or selects all enabled options in multiple mode        |
 
@@ -1262,7 +1265,7 @@ mouse wheel stepping, `JokiField` integration, and a hidden native input that su
 | `readonly`       | `boolean`                    | `false`   | Keeps the field focusable and submitted while ignoring user edits and steps                               |
 | `required`       | `boolean`                    | `false`   | Blocks form submission while empty                                                                        |
 | `name` / `form`  | `string`                     |           | Submitted on the hidden `<input type="hidden">` as raw numeric text; `name` inherits from `JokiField`     |
-| `as`             | `string`                     | `"div"`   | Element rendered for the root (`JokiNumberInputIncrement` and `JokiNumberInputDecrement` default to `"button"`) |
+| `as`             | `PolymorphicAs`                     | `"div"`   | Element rendered for the root (`JokiNumberInputIncrement` and `JokiNumberInputDecrement` default to `"button"`) |
 | `@value-change`  | `(value, details) => void`   |           | Fires on valid edits and steps; call `details.cancel()` to reject the change                              |
 | `@value-commit`  | `(value, details) => void`   |           | Fires once when an interaction settles (blur, `Enter`, key release, button release, or wheel pause)       |
 
@@ -1276,7 +1279,7 @@ Ties a form control to its label, description and error messages, and groups rel
 
 | `JokiField` prop | Type      | Default     | Meaning                                                                                        |
 | ---------------- | --------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `as`             | `string`  | `"div"`     | Element rendered for the field wrapper                                                         |
+| `as`             | `PolymorphicAs`  | `"div"`     | Element rendered for the field wrapper                                                         |
 | `name`           | `string`  |             | Name forwarded to `JokiFieldControl` or a discovered native control that has no `name`         |
 | `disabled`       | `boolean` | `false`     | Disables the field and its control; also inherited from any ancestor `JokiFieldSet` or `<fieldset disabled>` |
 | `invalid`        | `boolean` | `undefined` | `true` shows errors immediately, `false` hides browser errors, omitted uses Constraint Validation |
@@ -1406,7 +1409,7 @@ controls such as `JokiRadioGroup`, `JokiSlider`, `JokiCheckboxGroup`, `JokiSwitc
 | Prop  | Type     | Default   | Meaning                                                                  |
 | ----- | -------- | --------- | ------------------------------------------------------------------------ |
 | `for` | `string` |           | Id of the native or custom control to name and activate                  |
-| `as`  | `string` | `"label"` | Element rendered for the label (`as="span"` still names and activates)   |
+| `as`  | `PolymorphicAs` | `"label"` | Element rendered for the label (`as="span"` still names and activates)   |
 
 ```vue
 <JokiLabel for="plan">Plan</JokiLabel>
@@ -1446,7 +1449,7 @@ formatted paste, RTL arrow navigation, HTML5 constraint validation, and `JokiFie
 | `required`       | `boolean`                                                            | `false`                    | Requires a complete code before form submission                                             |
 | `name` / `form`  | `string`                                                             |                            | Native form submission name and external form id                                            |
 | `controller`     | `OtpInputController`                                                 |                            | External controller from `createOtpInputController()`                                       |
-| `as`             | `string`                                                             | `"div"`                    | Element rendered for the root (`Group`, `Slot`, `Separator` also take `as`)                 |
+| `as`             | `PolymorphicAs`                                                             | `"div"`                    | Element rendered for the root (`Group`, `Slot`, `Separator` also take `as`)                 |
 | `@value-change`  | `(value: string, details: OtpInputValueChangeDetails) => void`       |                            | Cancelable change event (`details.reason`, `details.cancel()`)                              |
 | `@complete`      | `(value: string, details: OtpInputCompleteDetails) => void`          |                            | Fires when a non-canceled change fills every slot (excluding `"reset"` and `"restore"`)     |
 
@@ -1497,7 +1500,7 @@ calculation.
 | `boundaryCount` | `number`                                                          | `1`     | Number of page links always shown at the start and end                                        |
 | `getHref`       | `(page: number) => string`                                        |         | Renders links (`<a>`) with `href` instead of `<button>`s; disabled bounds omit `href`         |
 | `disabled`      | `boolean`                                                         | `false` | Marks every control `aria-disabled="true"` and ignores clicks/keys (exposed methods still run) |
-| `as`            | `string`                                                          | `"nav"` | Root element (`role="navigation"` is added when `as` is not `"nav"`)                          |
+| `as`            | `PolymorphicAs`                                                          | `"nav"` | Root element (`role="navigation"` is added when `as` is not `"nav"`)                          |
 | `@page-change`  | `(page: number, details: PaginationPageChangeDetails) => void`    |         | Fires before a page change with `details.reason` and `details.cancel()`                       |
 
 Parts:
@@ -1544,7 +1547,7 @@ non-interactive container clicks to focus the input, and wires automatically int
 | `required`        | `boolean`                                                                  | `false`              | Marks the input and its `JokiFieldLabel` required for constraint validation                                |
 | `disabled`        | `boolean`                                                                  | `false`              | Disables both the input and toggle (also inherited from `JokiField` and `<fieldset disabled>`)             |
 | `readonly`        | `boolean`                                                                  | `false`              | Makes the input read-only while still allowing the toggle to show and hide it                              |
-| `as`              | `string`                                                                   | `"div"`              | Element rendered for the root (`JokiPasswordInputToggle` defaults to `"button"`)                           |
+| `as`              | `PolymorphicAs`                                                                   | `"div"`              | Element rendered for the root (`JokiPasswordInputToggle` defaults to `"button"`)                           |
 | `@value-change`   | `(value: string, details: InputValueChangeDetails) => void`                |                      | Fires before value changes with `details.reason` and `details.cancel()`                                    |
 | `@visible-change` | `(visible: boolean, details: PasswordInputVisibleChangeDetails) => void`   |                      | Fires before visibility changes (`"toggle-press"`, `"form-submit"`, `"reset"`, `"page-hide"`, `"imperative"`) |
 
@@ -1636,7 +1639,7 @@ Star rating built on a WAI-ARIA `radiogroup` with whole or fractional steps (`st
 | `name` / `form` | `string`                                                   |                                                  | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id       |
 | `loop`          | `boolean`                                                  | `false`                                          | Wraps arrow keys past either end instead of stopping                                |
 | `getValueLabel` | `(value: number, max: number) => string`                   | `(v) => (v === 1 ? "1 star" : "${v} stars")`     | Accessible label for each radio step and for read-only `role="img"` ratings         |
-| `as`            | `string`                                                   | `"div"`                                          | Root element rendered for the rating                                                |
+| `as`            | `PolymorphicAs`                                                   | `"div"`                                          | Root element rendered for the rating                                                |
 | `@value-change` | `(value: number \| null, details: RatingValueChangeDetails)` |                                                | Fires before a score change with `details.reason` and `details.cancel()`            |
 
 ```vue
@@ -1659,7 +1662,7 @@ Native scrolling viewport with custom overlay scrollbars, draggable thumbs, trac
 | `type`            | `"auto" \| "always" \| "scroll" \| "hover"` | `"hover"` | When scrollbars enter `data-state="visible"`                                                         |
 | `scrollHideDelay` | `number`                                   | `600`     | Milliseconds before scrollbars return to `data-state="hidden"` in `"hover"` and `"scroll"` modes     |
 | `stickToEnd`      | `boolean`                                  | `false`   | Keeps the end in view as content grows; scrolling toward the start releases it, and reaching the end sticks again |
-| `as`              | `string`                                   | `"div"`   | Root element rendered for the scroll area                                                            |
+| `as`              | `PolymorphicAs`                                   | `"div"`   | Root element rendered for the scroll area                                                            |
 
 Exposes `scrollToEnd(options?)`, `scrollToStart(options?)`, `isAtEnd()`, `isAtStart()`, and `isSticking()` on `JokiScrollArea` via template ref.
 
@@ -1714,7 +1717,7 @@ WAI-ARIA window-splitter split-pane group with keyboard stepping, RTL support, p
 | `autoSaveId`          | `string`                                                                        |                | Saves committed layouts per panel-id tuple under `joki-resizable:<autoSaveId>` and restores on mount             |
 | `storage`             | `ResizableStorage`                                                              | `localStorage` | Custom `{ getItem, setItem }` adapter used with `autoSaveId`                                                     |
 | `controller`          | `ResizableController`                                                           |                | External controller from `createResizableController()`                                                           |
-| `as`                  | `string`                                                                        | `"div"`        | Root flex container element                                                                                      |
+| `as`                  | `PolymorphicAs`                                                                        | `"div"`        | Root flex container element                                                                                      |
 | `@layout-change`      | `(layout: number[], details: ResizableLayoutChangeDetails) => void`             |                | Fires on each drag frame, step, collapse, resize, or imperative change; call `details.cancel()` to keep layout   |
 | `@layout-commit`      | `(layout: number[], details: ResizableLayoutCommitDetails) => void`             |                | Fires once when an interaction completes and the layout changed                                                  |
 | `@dragging-change`    | `(dragging: boolean) => void`                                                   |                | Fires when a pointer drag starts or ends                                                                         |
@@ -1767,7 +1770,7 @@ Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items
 | `orientation`                       | `"horizontal" \| "vertical"`                                            | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` swapped in RTL, or `ArrowUp`/`ArrowDown`)                               |
 | `linear`                            | `boolean`                                                               | `true`         | Allows moving back to any enabled step and forward only to the next step or past `completed` / `disabled` steps  |
 | `loop`                              | `boolean`                                                               | `true`         | Wraps arrow-key navigation from the last step to the first and back                                              |
-| `as`                                | `string`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
+| `as`                                | `PolymorphicAs`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
 | `@value-change`                     | `(value: string \| null, details: StepperValueChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
 | `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref                                                                       |
 
@@ -1821,7 +1824,7 @@ Button primitive supporting `focusableWhenDisabled`, non-button `as` elements, a
 | `disabled`            | `boolean`                          | `false`     | Disables the button (also follows an enclosing `<fieldset disabled>`)                                     |
 | `focusableWhenDisabled` | `boolean`                        | `false`     | Uses `aria-disabled="true"` instead of native `disabled` so the button stays in the tab order and can host a `JokiTooltip` |
 | `pendingAnnouncement` | `string`                           | `"Loading"` | Polite live-region text announced once a returned Promise stays pending for 1 s; `""` announces nothing   |
-| `as`                  | `string`                           | `"button"`  | Rendered element; `as="a"` with `href` stays a link, and other elements get `role="button"`, `tabindex`, and Enter/Space activation |
+| `as`                  | `PolymorphicAs`                           | `"button"`  | Rendered element; `as="a"` with `href` stays a link, and other elements get `role="button"`, `tabindex`, and Enter/Space activation |
 
 Default slot props: `{ disabled, pending, error }`. Exposes `focus()`.
 
@@ -1846,7 +1849,7 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 | `value`                   | `string`  |            | Item key when used inside `JokiToggleGroup`                                   |
 | `disabled`                | `boolean` | `false`    | Prevents toggling; respects enclosing disabled `<fieldset>`                   |
 | `focusableWhenDisabled`   | `boolean` | `false` (`true` in group/toolbar) | Keeps a disabled toggle focusable with `aria-disabled="true"` instead of native `disabled` |
-| `as`                      | `string`  | `"button"` | Rendered element; non-buttons receive `role="button"` and Space/Enter support |
+| `as`                      | `PolymorphicAs`  | `"button"` | Rendered element; non-buttons receive `role="button"` and Space/Enter support |
 
 | `JokiToggleGroup` prop / event | Type                         | Default        | Meaning                                                                    |
 | ------------------------------ | ---------------------------- | -------------- | -------------------------------------------------------------------------- |
@@ -1898,7 +1901,7 @@ A non-focusable visual or semantic divider between groups of content.
 | ------------- | ---------------------------- | -------------- | -------------------------------------------------------------------------------------- |
 | `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Direction the divider runs; reflected in `aria-orientation` and `data-orientation`     |
 | `decorative`  | `boolean`                    | `false`        | Sets `role="none"` and omits `aria-orientation` for dividers hidden from screen readers |
-| `as`          | `string`                     | `"div"`        | Element rendered for the separator (such as `"div"` or `"hr"`)                         |
+| `as`          | `PolymorphicAs`                     | `"div"`        | Element rendered for the separator (such as `"div"` or `"hr"`)                         |
 
 ```vue
 <JokiSeparator orientation="vertical" class="divider" />
@@ -1969,7 +1972,7 @@ Imperative toast notifications queued through `toast()` (or an isolated `createT
 | `maxVisible`           | `number`                       | `3`         | Maximum toasts shown at once; older toasts wait paused until room opens             |
 | `expanded`             | `boolean`                      | `false`     | Keeps the stack expanded; otherwise it expands on hover or focus                    |
 | `shortcut`             | `string \| null`               | `"F6"`      | Keyboard shortcut to jump focus into the region and back; `null` disables it        |
-| `as`                   | `string`                       | `"section"` | Element rendered for the region container                                           |
+| `as`                   | `PolymorphicAs`                       | `"section"` | Element rendered for the region container                                           |
 
 Imperative API: `toast(title | options, extra?)`, `toast.success(...)`, `toast.error(...)`, `toast.info(...)`, `toast.warning(...)`, `toast.loading(...)`, `toast.promise(promise, { loading, success?, error? })`, `toast.update(id, options)`, and `toast.dismiss(id?)`. Options include `id`, `title`, `description`, `type`, `duration` (`5000` ms default, `Infinity` for `"loading"`), `priority` (`"polite"` default, `"assertive"` for `"error"`), `action` (`{ label, onAction?, href?, dismiss? }`), `cancel`, `dismissible`, `data`, and `onDismiss(details)` (call `details.cancel()` to keep the toast open).
 
@@ -2062,7 +2065,7 @@ times (`HH:mm` or `HH:mm:ss`) through a hidden `<input>`.
 | `required`      | `boolean`                                                               | `false`       | Blocks form submission when empty                                                              |
 | `name` / `form` | `string`                                                                | `JokiField`   | Name and form association for the hidden `<input>`                                             |
 | `controller`    | `TimeInputController`                                                   |               | External controller from `createTimeInputController()`                                         |
-| `as`            | `string`                                                                | `"div"`       | Root element rendered for the group                                                            |
+| `as`            | `PolymorphicAs`                                                                | `"div"`       | Root element rendered for the group                                                            |
 | `@value-change` | `(value: string \| null, details: TimeInputValueChangeDetails) => void` |               | Cancelable value change (`"input-change" \| "step-key" \| "paste" \| "reset" \| "imperative"`) |
 
 ```vue
@@ -2093,14 +2096,14 @@ A list or WAI-ARIA feed of dated events with one roving tab stop, arrow-key and 
 | `loop`                       | `boolean`                      | `true`       | Wraps arrow navigation from the last event to the first and back                               |
 | `feed`                       | `boolean`                      | `false`      | Switches to `role="feed"` / `role="article"` with `aria-posinset`, `aria-setsize`, and `PageDown`/`PageUp` |
 | `busy`                       | `boolean`                      | `false`      | Sets `aria-busy="true"` and `data-busy` while loading or updating a feed (ignored in list mode) |
-| `as`                         | `string`                       | `"div"`      | Root element rendered for the timeline container                                               |
+| `as`                         | `PolymorphicAs`                       | `"div"`      | Root element rendered for the timeline container                                               |
 | `focus(value?)`              | `(value?: string) => void`     |              | Exposed method: focuses the event matching `value`, or the event holding the current tab stop  |
 
 | `JokiTimelineItem` prop / expose | Type                                     | Default | Meaning                                                                                        |
 | -------------------------------- | ---------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
 | `value`                          | `string`                                 |         | Identifies the event for `JokiTimeline`'s `focus(value)`                                       |
 | `status`                         | `"complete" \| "current" \| "upcoming"`  |         | Process step status; `"current"` sets `aria-current="step"` and claims the initial tab stop    |
-| `as`                             | `string`                                 | `"div"` | Element rendered for the event                                                                 |
+| `as`                             | `PolymorphicAs`                                 | `"div"` | Element rendered for the event                                                                 |
 | `focus()`                        | `() => void`                             |         | Exposed method: moves focus to this event                                                      |
 
 Parts inside `JokiTimelineItem`:
@@ -2145,13 +2148,13 @@ A composite bar (`role="toolbar"`) of buttons, links, text inputs, toggles, togg
 | `orientation` | `"horizontal" \| "vertical"` | `"horizontal"` | Arrow axis; swaps `ArrowLeft` and `ArrowRight` right to left                        |
 | `loop`        | `boolean`                    | `true`         | Wraps arrow navigation from the last item to the first and back                     |
 | `disabled`    | `boolean`                    | `false`        | Disables every item in the toolbar while keeping one tab stop (`aria-disabled`)     |
-| `as`          | `string`                     | `"div"`        | Element rendered for the toolbar container                                          |
+| `as`          | `PolymorphicAs`                     | `"div"`        | Element rendered for the toolbar container                                          |
 
 Parts:
 
 - `JokiToolbarButton` (`as="button"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
 - `JokiToolbarLink` (`as="a"`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
-- `JokiToolbarInput` (`as="input"`, `v-model`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
+- `JokiToolbarInput` (`as?: "input" | "textarea"` default `"input"`, `v-model`, `disabled`, `focusableWhenDisabled` default `true`, exposes `focus()`)
 - `JokiToolbarGroup` (`as="div"`, `role="group"`, `disabled` propagates to controls inside)
 - `JokiToolbarSeparator` (`as="div"`, `role="separator"`, `aria-orientation` perpendicular to the toolbar)
 
@@ -2287,7 +2290,7 @@ Single- or multi-item expandable sections built on native `<details>` grouping (
 | `multiple`     | `JokiAccordion`     | `boolean`           | `false` | Allows more than one item to stay open at once                        |
 | `collapsible`  | `JokiAccordion`     | `boolean`           | `true`  | Allows closing the sole open item in single mode                      |
 | `disabled`     | `JokiAccordion`     | `boolean`           | `false` | Disables every item and sets `data-disabled` on the root element      |
-| `as`           | `JokiAccordion`     | `string`            | `"div"` | Rendered root element tag                                             |
+| `as`           | `JokiAccordion`     | `PolymorphicAs`            | `"div"` | Rendered root element tag                                             |
 | `value`        | `JokiAccordionItem` | `string`            |         | Unique item value tracked in `v-model`                                |
 | `disabled`     | `JokiAccordionItem` | `boolean`           | `false` | Disables this item's collapsible `<details>`                          |
 
@@ -2315,7 +2318,7 @@ Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="grou
 | `defaultExpanded`  | `readonly string[]`                   | `[]`    | Initial expanded branch values when uncontrolled                     |
 | `multiple`         | `boolean`                             | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
 | `current`          | `string \| null`           |         | Sets `aria-current="page"` and `data-current` on the matching item   |
-| `as`               | `string`                   | `"div"` | Rendered root element tag                                            |
+| `as`               | `PolymorphicAs`                   | `"div"` | Rendered root element tag                                            |
 
 Default slot receives `{ item, level, selected, expanded }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), `aria-current="page"` (when matching `current`), `data-state="checked" | "unchecked"`, `data-disabled`, and `data-current`. Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
 

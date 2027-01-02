@@ -4,6 +4,7 @@ import { useFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationLinkState } from "./pagination-context.js";
 import { clampPage } from "./pagination-range.js";
 import { buildPaginationControlBindings } from "./use-joki-pagination.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -13,14 +14,14 @@ defineSlots<{
 
 const props = defineProps<{
   readonly page: number;
-  readonly as?: string | undefined;
+  readonly as?: PolymorphicAs | undefined;
 }>();
 
 const attrs = useAttrs();
 const control = useTemplateRef<HTMLElement>("control");
 const pagination = useFamily(PAGINATION, "JokiPaginationLink", "JokiPagination");
 
-const tag = computed<string>(() => props.as ?? (pagination.hasHref.value ? "a" : "button"));
+const tag = computed<PolymorphicAs>(() => props.as ?? (pagination.hasHref.value ? "a" : "button"));
 const current = computed<boolean>(() => props.page === pagination.page.value);
 const disabled = computed<boolean>(() => pagination.disabled.value);
 

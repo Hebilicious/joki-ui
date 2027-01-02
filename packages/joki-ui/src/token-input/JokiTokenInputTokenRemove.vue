@@ -2,10 +2,11 @@
 import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TOKEN_INPUT, TOKEN_INPUT_TOKEN } from "./token-input-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "span" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "span" });
 
 const attrs = useAttrs();
 const tokenInput = useFamily(TOKEN_INPUT, "JokiTokenInputTokenRemove", "JokiTokenInput");

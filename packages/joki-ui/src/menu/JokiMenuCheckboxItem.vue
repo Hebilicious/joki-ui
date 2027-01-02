@@ -2,6 +2,7 @@
 import { computed, useId } from "vue";
 import { MENU } from "./menu-context.js";
 import { useFamily } from "../shared/context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -10,7 +11,7 @@ const props = withDefaults(
     readonly value?: string | undefined;
     readonly disabled?: boolean;
     readonly closeOnSelect?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,
@@ -37,7 +38,7 @@ function toggle(): void {
 <template>
   <component
     :is="props.as"
-    :type="props.as === 'button' ? 'button' : undefined"
+    :type="isTag(props.as, 'button') ? 'button' : undefined"
     v-bind="
       menu.item(key, {
         role: 'menuitemcheckbox',

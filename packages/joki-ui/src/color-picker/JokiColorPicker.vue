@@ -15,6 +15,7 @@ import {
   type ColorPickerValueCommitDetails,
 } from "./color-picker-context.js";
 import { useJokiColorPicker } from "./use-joki-color-picker.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -33,7 +34,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: ColorPickerController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

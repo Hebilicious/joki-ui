@@ -4,10 +4,11 @@ import { provideFamily } from "../shared/context.js";
 import type { GaugeFormat, GaugeLabelDetails } from "../shared/gauge.js";
 import { PROGRESS } from "./progress-context.js";
 import { useJokiProgress } from "./use-joki-progress.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     /** How far the task has come, between `min` and `max`. `null` or omitted means indeterminate. */
     readonly value?: number | null | undefined;
     readonly min?: number | undefined;

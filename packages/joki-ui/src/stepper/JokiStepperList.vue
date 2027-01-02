@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { STEPPER, type StepperOrientation } from "./stepper-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(props: { readonly orientation: StepperOrientation }): unknown;
@@ -8,7 +9,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "ol" },
 );

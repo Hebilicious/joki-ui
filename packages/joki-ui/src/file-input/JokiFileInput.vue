@@ -10,6 +10,7 @@ import {
 } from "./file-input-context.js";
 import type { FileRejection, FileValidator } from "./file-rules.js";
 import { useJokiFileInput } from "./use-joki-file-input.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,7 +31,7 @@ const props = withDefaults(
     readonly required?: boolean;
     readonly disabled?: boolean;
     readonly announcement?: ((change: FileInputChange) => string | null | undefined) | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

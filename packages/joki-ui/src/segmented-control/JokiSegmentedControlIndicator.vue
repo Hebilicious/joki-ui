@@ -9,6 +9,7 @@ import {
   type SegmentedControlDirection,
 } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const INDICATOR_PROPS = ["left", "right", "top", "bottom", "width", "height"] as const;
 
@@ -16,7 +17,7 @@ const props = withDefaults(
   defineProps<{
     /** Whether the indicator follows the hovered item and returns to the checked item on pointer leave. */
     readonly followHover?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { followHover: false, as: "span" },
 );

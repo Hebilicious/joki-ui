@@ -9,6 +9,7 @@ import {
   type ColorPickerOrientation,
   type ColorPickerSliderState,
 } from "./color-picker-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,7 +19,7 @@ const props = withDefaults(
   defineProps<{
     readonly channel?: ColorChannel | undefined;
     readonly orientation?: ColorPickerOrientation | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     channel: undefined,

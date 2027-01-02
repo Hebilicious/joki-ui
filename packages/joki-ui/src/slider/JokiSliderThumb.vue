@@ -3,6 +3,7 @@ import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplate
 import type { FieldControlBinding } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import { SLIDER } from "./slider-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,7 +11,7 @@ const props = withDefaults(
   defineProps<{
     /** Which value in a multi-thumb slider this thumb controls, starting at `0`. */
     readonly index?: number;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { index: 0, as: "div" },
 );

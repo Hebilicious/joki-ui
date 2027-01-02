@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { SCROLL_AREA, type ScrollAreaState } from "./scroll-area-context.js";
 import { SCROLL_AREA_CONTENT_SHIELD } from "./use-joki-scroll-area.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     as: "div",

@@ -2,6 +2,7 @@
 import { mergeProps, useAttrs, useId, useTemplateRef } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { LISTBOX, LISTBOX_OPTION, type RegisteredListboxOption } from "./listbox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -13,7 +14,7 @@ const props = withDefaults(
     readonly label?: string | undefined;
     /** Prevents choosing this option; keyboard navigation and ranges skip it. */
     readonly disabled?: boolean | undefined;
-    readonly as?: string | undefined;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     label: undefined,

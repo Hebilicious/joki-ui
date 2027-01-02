@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { useActorRef } from "@xstate/vue";
-import { computed, onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, useAttrs, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { triggerPressMachine, type NavigationMenuOpener } from "./navigation-menu-machine.js";
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { disabled: false, as: "button" },
 );
 
+const attrs = useAttrs();
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuTrigger", "JokiNavigationMenu");
 const item = useFamily(NAVIGATION_MENU_ITEM, "JokiNavigationMenuTrigger", "JokiNavigationMenuItem");
 if (item.menuId !== menu.id) {
@@ -49,7 +53,7 @@ function onPointerDown(event: PointerEvent): void {
   press.send({ type: "POINTER_DOWN", pointerId: event.pointerId, pointerType: event.pointerType });
 }
 
-function onClick(event: MouseEvent): void {
+function onPress(event: MouseEvent): void {
   const pointerType = press.getSnapshot().context.pointerType;
   press.send({ type: "RESET" });
   if (props.disabled) return;
@@ -65,7 +69,7 @@ function onClick(event: MouseEvent): void {
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === "Enter" || event.key === " ") {
     press.send({ type: "RESET" });
-    if (props.as !== "button" && !props.disabled) {
+    if (!isTag(props.as, "button") && !props.disabled) {
       event.preventDefault();
       menu.onTriggerPress(itemValue.value, "keyboard", event);
       return;
@@ -74,32 +78,33 @@ function onKeydown(event: KeyboardEvent): void {
   menu.onTriggerKeydown(itemValue.value, event);
 }
 
-const listeners = {
-  onPointerdown: onPointerDown,
-  onPointerenter: (event: PointerEvent) => menu.onTriggerPointerEnter(itemValue.value, event, props.disabled),
-  onPointermove: (event: PointerEvent) => menu.onTriggerPointerMove(itemValue.value, event, props.disabled),
-  onPointerleave: (event: PointerEvent) => menu.onTriggerPointerLeave(itemValue.value, event),
-  onClick,
-  onKeydown,
-};
+const bindings = computed(() =>
+  buildActionBindings({
+    as: props.as,
+    disabled: props.disabled,
+    keyboardActivation: false,
+    attrs,
+    extra: {
+      id: menu.triggerId(itemValue.value),
+      "aria-expanded": String(isOpen.value),
+      "aria-controls": controlsVisible.value ? menu.contentId(itemValue.value) : undefined,
+      "data-disabled": props.disabled ? "" : undefined,
+      "data-state": isOpen.value ? "open" : "closed",
+      onPointerdown: onPointerDown,
+      onPointerenter: (event: PointerEvent) => menu.onTriggerPointerEnter(itemValue.value, event, props.disabled),
+      onPointermove: (event: PointerEvent) => menu.onTriggerPointerMove(itemValue.value, event, props.disabled),
+      onPointerleave: (event: PointerEvent) => menu.onTriggerPointerLeave(itemValue.value, event),
+    },
+    onPress,
+    onKeydown,
+  }),
+);
 
 defineExpose({ focus: () => triggerRef.value?.focus() });
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    ref="trigger"
-    :id="menu.triggerId(itemValue)"
-    :type="props.as === 'button' ? 'button' : undefined"
-    :aria-expanded="String(isOpen)"
-    :aria-controls="controlsVisible ? menu.contentId(itemValue) : undefined"
-    :disabled="props.as === 'button' && props.disabled ? true : undefined"
-    :aria-disabled="props.as !== 'button' && props.disabled ? 'true' : undefined"
-    :data-disabled="props.disabled ? '' : undefined"
-    :data-state="isOpen ? 'open' : 'closed'"
-    v-bind="listeners"
-  >
+  <component :is="props.as" ref="trigger" v-bind="bindings">
     <slot :open="isOpen" :disabled="props.disabled" />
   </component>
 </template>

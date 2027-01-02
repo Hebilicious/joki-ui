@@ -1,30 +1,37 @@
 <script setup lang="ts">
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { DIALOG } from "./dialog-context.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
+const attrs = useAttrs();
 const dialog = useFamily(DIALOG, "JokiDialogTrigger", "JokiDialog");
 
-const listeners = {
-  onClick: () => {
-    dialog.open.value = true;
-  },
-};
+const bindings = computed(() =>
+  buildActionBindings({
+    as: props.as,
+    attrs,
+    extra: {
+      id: dialog.elements.triggerId,
+      "aria-haspopup": "dialog",
+      "aria-expanded": dialog.open.value,
+      "aria-controls": dialog.elements.panelId,
+      "data-state": dialog.open.value ? "open" : "closed",
+    },
+    onPress: () => {
+      dialog.open.value = true;
+    },
+  }),
+);
 
 defineExpose({ focus: () => dialog.elements.trigger()?.focus() });
 </script>
 
 <template>
-  <component
-    :is="props.as"
-    :id="dialog.elements.triggerId"
-    :type="props.as === 'button' ? 'button' : undefined"
-    aria-haspopup="dialog"
-    :aria-expanded="dialog.open.value"
-    :aria-controls="dialog.elements.panelId"
-    :data-state="dialog.open.value ? 'open' : 'closed'"
-    v-bind="listeners"
-  >
+  <component :is="props.as" v-bind="bindings">
     <slot :open="dialog.open.value" />
   </component>
 </template>

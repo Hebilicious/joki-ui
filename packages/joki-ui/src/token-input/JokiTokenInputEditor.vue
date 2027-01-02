@@ -4,12 +4,13 @@ import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import { TOKEN_INPUT } from "./token-input-context.js";
 import { renderStaticHtml } from "./token-input-view.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     /** Text exposed through `aria-placeholder` when empty. */
     readonly placeholder?: string | undefined;
   }>(),

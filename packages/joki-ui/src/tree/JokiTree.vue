@@ -9,6 +9,7 @@ import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js"
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: { item: Item; level: number; selected: boolean; expanded: boolean }): unknown }>();
 const props = withDefaults(
@@ -20,7 +21,7 @@ const props = withDefaults(
     readonly defaultExpanded?: readonly string[] | undefined;
     readonly multiple?: Multiple | undefined;
     readonly current?: string | null | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

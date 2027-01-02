@@ -2,8 +2,9 @@
 import { onBeforeUnmount } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ALERT_DIALOG } from "./alert-dialog-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "p" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "p" });
 const dialog = useFamily(ALERT_DIALOG, "JokiAlertDialogDescription", "JokiAlertDialog");
 dialog.hasDescription.value = true;
 onBeforeUnmount(() => {

@@ -19,6 +19,7 @@ import {
   type FormResetWatcher,
 } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 
 export interface JokiRadioGroupOptions {
@@ -37,7 +38,7 @@ export interface JokiRadioGroupOptions {
 export interface JokiRadioOptions {
   readonly value: () => string;
   readonly disabled: () => boolean;
-  readonly as: () => string;
+  readonly as: () => PolymorphicAs;
   readonly control: Readonly<ShallowRef<HTMLElement | null>>;
   readonly input: Readonly<ShallowRef<HTMLInputElement | null>>;
 }
@@ -278,7 +279,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
       const disabled = isItemDisabled(radio);
       const readonly = options.readonly();
       const required = options.required();
-      const isButton = radio.as() === "button";
+      const isButton = isTag(radio.as(), "button");
       return {
         role: "radio",
         type: isButton ? "button" : undefined,

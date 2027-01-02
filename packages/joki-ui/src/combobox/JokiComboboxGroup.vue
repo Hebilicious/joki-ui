@@ -2,8 +2,9 @@
 import { useId } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { COMBOBOX, COMBOBOX_GROUP } from "./combobox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 useFamily(COMBOBOX, "JokiComboboxGroup", "JokiCombobox");
 const group = provideFamily(COMBOBOX_GROUP, { labelId: `joki-combobox-group-${useId()}` });
 </script>

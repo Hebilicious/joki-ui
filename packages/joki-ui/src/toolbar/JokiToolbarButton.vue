@@ -4,6 +4,7 @@ import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -11,7 +12,7 @@ const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,
@@ -38,7 +39,7 @@ scope.register({
 const HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
 
 const buttonProps = computed<Record<string, unknown>>(() => {
-  const isButton = props.as === "button";
+  const isButton = isTag(props.as, "button");
   const disabled = isDisabled.value;
   const focusable = isFocusable.value;
   const nativeDisabled = isButton && disabled && !focusable;

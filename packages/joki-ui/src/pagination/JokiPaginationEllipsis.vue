@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { PAGINATION } from "./pagination-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "span" },
 );

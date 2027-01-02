@@ -3,10 +3,11 @@ import { provideFamily } from "../shared/context.js";
 import { AVATAR } from "./avatar-context.js";
 import type { AvatarLoadingStatus, AvatarLoadingStatusChangeDetails } from "./avatar-machine.js";
 import { useJokiAvatar } from "./use-joki-avatar.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     as: "span",

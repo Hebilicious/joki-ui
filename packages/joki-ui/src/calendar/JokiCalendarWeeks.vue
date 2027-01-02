@@ -5,6 +5,7 @@ import { CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarGridCell } from "./calendar-model.js";
 import CalendarCell from "./CalendarCell.vue";
 import JokiCalendarDay from "./JokiCalendarDay.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,7 +15,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "tbody" },
 );

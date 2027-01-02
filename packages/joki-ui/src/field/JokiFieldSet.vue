@@ -3,12 +3,13 @@ import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useAttrs, use
 import { provideFamily } from "../shared/context.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly disabled?: boolean;
   }>(),
   { as: "fieldset", disabled: false },
@@ -37,13 +38,13 @@ const describedBy = computed(() => {
 const bindings = computed(() => {
   const base: Record<string, unknown> = {
     ...dataAttrs.value,
-    disabled: props.as === "fieldset" ? (props.disabled || undefined) : undefined,
+    disabled: isTag(props.as, "fieldset") ? (props.disabled || undefined) : undefined,
     "aria-labelledby": labelledBy.value,
     "aria-describedby": describedBy.value,
   };
   const merged: Record<string, unknown> = { ...base, ...attrs };
   if (describedBy.value !== undefined) merged["aria-describedby"] = describedBy.value;
-  if (props.as === "fieldset" && props.disabled) merged.disabled = true;
+  if (isTag(props.as, "fieldset") && props.disabled) merged.disabled = true;
   if (isDisabled.value) merged["data-disabled"] = "";
   return merged;
 });

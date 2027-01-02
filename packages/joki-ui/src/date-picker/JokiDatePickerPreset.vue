@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   DATE_PICKER,
   type DatePickerPresetState,
@@ -17,7 +17,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly value: DatePickerValue;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "button" },
 );
@@ -28,27 +28,17 @@ const picker = useFamily(DATE_PICKER, "JokiDatePickerPreset", "JokiDatePicker");
 const state = computed(() => picker.presetState(props.value));
 const bindings = computed(() => {
   const current = state.value;
-  const isButton = props.as.toLowerCase() === "button";
-  const base: Record<string, unknown> = {
-    type: isButton ? "button" : undefined,
-    role: isButton ? undefined : "button",
-    tabindex: isButton ? undefined : current.disabled ? -1 : 0,
-    disabled: isButton && current.disabled ? "" : undefined,
-    "aria-disabled": !isButton && current.disabled ? "true" : undefined,
-    "aria-pressed": String(current.selected),
-    "data-state": current.selected ? "checked" : "unchecked",
-    "data-disabled": current.disabled ? "" : undefined,
-    onClick: (event: MouseEvent) => {
-      if (current.disabled) {
-        event.preventDefault();
-        return;
-      }
-      callEventHandler(attrs.onClick, event);
-      if (event.defaultPrevented) return;
-      picker.onPresetClick(props.value, event);
+  return buildActionBindings({
+    as: props.as,
+    disabled: current.disabled,
+    attrs,
+    extra: {
+      "aria-pressed": String(current.selected),
+      "data-state": current.selected ? "checked" : "unchecked",
+      "data-disabled": current.disabled ? "" : undefined,
     },
-  };
-  return mergeProps(base, omitAttrs(attrs, ["onClick"]));
+    onPress: (event) => picker.onPresetClick(props.value, event),
+  });
 });
 </script>
 

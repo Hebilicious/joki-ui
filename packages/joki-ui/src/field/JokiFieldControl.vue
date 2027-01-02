@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "./field-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "input" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "input" });
 const attrs = useAttrs();
 const element = useTemplateRef<HTMLElement>("control");
 const field = useFieldControl();
@@ -49,7 +50,7 @@ if (field !== null) {
 </script>
 
 <template>
-  <input v-if="props.as === 'input'" ref="control" v-bind="bindings" />
+  <input v-if="isTag(props.as, 'input')" ref="control" v-bind="bindings" />
   <component :is="props.as" v-else ref="control" v-bind="bindings">
     <slot />
   </component>

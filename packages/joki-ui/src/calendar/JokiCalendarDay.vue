@@ -5,6 +5,7 @@ import type { ISODate } from "../shared/date/index.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { CALENDAR, CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarDayState } from "./calendar-model.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,7 +16,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly value: ISODate;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "td" },
 );

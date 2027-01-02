@@ -12,6 +12,7 @@ import {
 } from "./otp-input-context.js";
 import type { OtpInputPattern } from "./otp-input-model.js";
 import { useJokiOtpInput } from "./use-joki-otp-input.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -35,7 +36,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: OtpInputController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

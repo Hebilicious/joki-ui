@@ -13,6 +13,7 @@ import {
   type SliderValueLabelDetails,
 } from "./slider-context.js";
 import { useJokiSlider } from "./use-joki-slider.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -36,7 +37,7 @@ const props = withDefaults(
     readonly format?: GaugeFormat | undefined;
     readonly locale?: string | undefined;
     readonly getValueLabel?: ((value: number, details: SliderValueLabelDetails) => string) | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

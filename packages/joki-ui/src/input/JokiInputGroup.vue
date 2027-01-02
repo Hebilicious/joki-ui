@@ -3,8 +3,9 @@ import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { INPUT_GROUP } from "./input-context.js";
 import { useJokiInputGroup } from "./use-joki-input-group.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const root = useTemplateRef<HTMLElement>("root");
 
 const group = useJokiInputGroup({ root });

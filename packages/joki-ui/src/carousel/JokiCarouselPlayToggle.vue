@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -11,7 +12,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly controller?: CarouselController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { controller: undefined, as: "button" },
 );
@@ -24,21 +25,20 @@ const paused = computed(() => carousel.value?.isPaused() ?? false);
 
 const bindings = computed(() => {
   const current = carousel.value;
-  return mergeProps(
-    {
-      type: props.as === "button" ? "button" : undefined,
+  return buildActionBindings({
+    as: props.as,
+    attrs,
+    extra: {
       "aria-controls": current?.contentId,
       "data-state": current?.playbackState() ?? "idle",
       hidden: current?.disabled() || undefined,
-      onClick: (event: MouseEvent) => {
-        if (event.defaultPrevented) return;
-        const active = carousel.value;
-        if (active === null) return;
-        active.setPlaying(!active.isPlaying(), { reason: "toggle-press", event });
-      },
     },
-    attrs,
-  );
+    onPress: (event) => {
+      const active = carousel.value;
+      if (active === null) return;
+      active.setPlaying(!active.isPlaying(), { reason: "toggle-press", event });
+    },
+  });
 });
 </script>
 

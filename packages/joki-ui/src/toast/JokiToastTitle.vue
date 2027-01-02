@@ -2,8 +2,9 @@
 import { computed, onBeforeUnmount, useSlots, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 
 const region = useFamily(TOAST_REGION, "JokiToastTitle", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToastTitle", "JokiToastRegion");
