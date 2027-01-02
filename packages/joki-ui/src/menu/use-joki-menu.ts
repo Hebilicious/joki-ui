@@ -174,7 +174,9 @@ export function useJokiMenu(options: JokiMenuOptions) {
   }
 
   return {
-    panelId: popover.panelId,
+    get panelId() {
+      return popover.panelId;
+    },
     checkboxState,
     radioState,
     get trigger() {

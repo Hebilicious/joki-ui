@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, shallowRef, useAttrs } from "vue";
+import { computed, mergeProps, onBeforeUnmount, useAttrs, useTemplateRef } from "vue";
 import JokiCalendarGrid from "../calendar/JokiCalendarGrid.vue";
 import JokiCalendarHeading from "../calendar/JokiCalendarHeading.vue";
 import JokiCalendarNext from "../calendar/JokiCalendarNext.vue";
 import JokiCalendarPrevious from "../calendar/JokiCalendarPrevious.vue";
-import { trackPanel, useFamily } from "../shared/context.js";
+import { bindPanel, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
@@ -32,30 +32,25 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const picker = useFamily(DATE_PICKER, "JokiDatePickerContent", "JokiDatePicker");
+const panel = useTemplateRef<HTMLElement>("panel");
+bindPanel(picker.elements, panel, attrs);
 
 const stopPlacement = picker.setContentPlacement(() => props.placement);
 onBeforeUnmount(stopPlacement);
-
-const mounted = shallowRef(false);
-onMounted(() => {
-  mounted.value = true;
-});
 
 const presence = usePresence({
   open: () => picker.open.value,
   element: picker.elements.panel,
   onExitComplete: () => {
-    const panel = picker.elements.panel.value;
-    if (props.keepMounted && panel !== null) {
-      leaveTopLayer(panel);
+    const panelEl = picker.elements.panel.value;
+    if (props.keepMounted && panelEl !== null) {
+      leaveTopLayer(panelEl);
     }
     picker.onExitComplete();
   },
 });
 
 const rendered = computed(() => presence.present.value || props.keepMounted);
-
-trackPanel(picker.elements, () => mounted.value && rendered.value);
 
 const layer = useFloatingLayer({
   panel: picker.elements.panel,
@@ -78,7 +73,7 @@ const bindings = computed(() => mergeProps(layer.bindings(), attrs));
 </script>
 
 <template>
-  <component :is="props.as" v-if="rendered" v-bind="bindings">
+  <component :is="props.as" v-if="rendered" ref="panel" v-bind="bindings">
     <slot :open="picker.open.value">
       <div>
         <JokiCalendarPrevious />

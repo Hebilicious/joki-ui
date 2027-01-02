@@ -48,7 +48,7 @@ const menu = useJokiMenu({
   open: open.model,
   trigger: () => elements.trigger() ?? props.returnFocus,
   panel: elements.panel,
-  panelId: elements.panelId,
+  panelId: () => elements.panelId,
   anchor: () => props.anchor ?? elements.trigger() ?? props.returnFocus,
   placement: resolvedPlacement,
   menubar,

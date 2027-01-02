@@ -40,7 +40,7 @@ export interface JokiTooltipOptions {
   readonly open: Ref<boolean>;
   readonly trigger: MaybeRefOrGetter<HTMLElement | null>;
   readonly panel: MaybeRefOrGetter<HTMLElement | null>;
-  readonly panelId: string;
+  readonly panelId: MaybeRefOrGetter<string>;
   readonly type?: MaybeRefOrGetter<TooltipType | undefined>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions | undefined>;
   readonly openDelay?: MaybeRefOrGetter<number | undefined>;
@@ -101,7 +101,8 @@ function hasOwnName(el: HTMLElement, contentId: string): boolean {
 }
 
 export function useJokiTooltip(options: JokiTooltipOptions) {
-  const { panelId } = options;
+  const panelId = () => toValue(options.panelId);
+  const anchorName = `--${panelId().replace(/[^\w-]/g, "-")}-anchor`;
   const isDisabled = (): boolean => toValue(options.disabled) === true;
   const isCloseOnPress = (): boolean => toValue(options.closeOnPress) !== false;
   const effectiveOpen = computed(() => options.open.value && !isDisabled());
@@ -190,7 +191,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     () => toValue(options.panel),
     () => presence.present.value,
     () => ({ side: "top", offset: 4, ...toValue(options.placement) }),
-    `--${panelId.replace(/[^\w-]/g, "-")}-anchor`,
+    anchorName,
   );
 
   function onDocumentKeydown(event: KeyboardEvent): void {
@@ -262,7 +263,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   function inspectTrigger(el: HTMLElement | null): void {
     if (el === null) return;
     if (toValue(options.type) === undefined) {
-      inferredType.value = hasOwnName(el, panelId) ? "description" : "label";
+      inferredType.value = hasOwnName(el, panelId()) ? "description" : "label";
     }
     if (import.meta.env?.DEV && !warnedDisabledTrigger && el.matches(":disabled")) {
       warnedDisabledTrigger = true;
@@ -288,8 +289,8 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   });
 
   const trigger = computed(() => ({
-    "aria-labelledby": resolvedType.value === "label" ? panelId : undefined,
-    "aria-describedby": resolvedType.value === "description" ? panelId : undefined,
+    "aria-labelledby": resolvedType.value === "label" ? panelId() : undefined,
+    "aria-describedby": resolvedType.value === "description" ? panelId() : undefined,
     "data-state": effectiveOpen.value ? ("open" as const) : ("closed" as const),
     onPointerenter: (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
@@ -324,7 +325,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   }));
 
   const content = computed(() => ({
-    id: panelId,
+    id: panelId(),
     role: "tooltip" as const,
     popover: "manual" as const,
     "data-joki-panel": "",

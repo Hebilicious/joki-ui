@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs } from "vue";
+import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { MENU } from "./menu-context.js";
-import { trackPanel, useFamily } from "../shared/context.js";
+import { bindPanel, useFamily } from "../shared/context.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
 const attrs = useAttrs();
 const menu = useFamily(MENU, "JokiMenuContent", "JokiMenu");
-trackPanel(menu.elements, () => menu.open.value);
+const panel = useTemplateRef<HTMLElement>("panel");
+bindPanel(menu.elements, panel, attrs);
 const layer = useFloatingLayer({
   panel: menu.elements.panel,
   active: () => menu.open.value,
@@ -30,7 +31,7 @@ function panelBindings() {
 </script>
 
 <template>
-  <component :is="props.as" v-if="menu.open.value" v-bind="panelBindings()">
+  <component :is="props.as" v-if="menu.open.value" ref="panel" v-bind="panelBindings()">
     <slot />
   </component>
 </template>

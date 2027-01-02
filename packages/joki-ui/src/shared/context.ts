@@ -1,18 +1,35 @@
-import { inject, onMounted, provide, shallowRef, useId, watch, type InjectionKey, type ShallowRef } from "vue";
+import {
+  inject,
+  onBeforeUnmount,
+  provide,
+  shallowRef,
+  useId,
+  watch,
+  type InjectionKey,
+  type ShallowRef,
+} from "vue";
 
 export interface PartElements {
   readonly triggerId: string;
   readonly panelId: string;
+  readonly setPanelId: (id: string | undefined) => void;
   readonly trigger: () => HTMLElement | null;
   readonly panel: ShallowRef<HTMLElement | null>;
 }
 
-export function partElements(customTriggerId?: string): PartElements {
+export function partElements(customTriggerId?: string, customPanelId?: string): PartElements {
   const id = useId();
   const triggerId = customTriggerId ?? `joki-trigger-${id}`;
+  const fallbackPanelId = customPanelId ?? `joki-panel-${id}`;
+  const adoptedPanelId = shallowRef<string | undefined>(undefined);
   return {
     triggerId,
-    panelId: `joki-panel-${id}`,
+    get panelId() {
+      return adoptedPanelId.value ?? fallbackPanelId;
+    },
+    setPanelId(next) {
+      adoptedPanelId.value = next;
+    },
     trigger: () => (typeof document === "undefined" ? null : document.getElementById(triggerId)),
     panel: shallowRef(null),
   };
@@ -29,27 +46,33 @@ export function useFamily<T>(key: InjectionKey<T>, part: string, root: string): 
   return family;
 }
 
-/**
- * A post-flush watcher runs before the `nextTick` continuations that place the panel and move focus into it, so they
- * find it.
- */
-export function trackPanel(elements: PartElements, open: () => boolean): void {
-  let mounted = false;
-  onMounted(() => {
-    mounted = true;
-  });
+export function adoptPanelId(elements: PartElements, attrs: Record<string, unknown>): void {
   watch(
-    open,
-    (shown) => {
-      if (typeof document === "undefined") return;
-      const panel = shown ? document.getElementById(elements.panelId) : null;
-      if (mounted && shown && panel === null) {
-        throw new Error(
-          `The open panel #${elements.panelId} is not in the document; did a call site set the part's id?`,
-        );
-      }
-      elements.panel.value = panel;
+    () => (typeof attrs.id === "string" && attrs.id.length > 0 ? attrs.id : undefined),
+    (id) => {
+      elements.setPanelId(id);
     },
-    { immediate: true, flush: "post" },
+    { immediate: true, flush: "sync" },
   );
+  onBeforeUnmount(() => {
+    elements.setPanelId(undefined);
+  });
+}
+
+export function bindPanel(
+  elements: PartElements,
+  panel: Readonly<ShallowRef<HTMLElement | null>>,
+  attrs: Record<string, unknown>,
+): void {
+  adoptPanelId(elements, attrs);
+  watch(
+    panel,
+    (element) => {
+      elements.panel.value = element;
+    },
+    { immediate: true, flush: "sync" },
+  );
+  onBeforeUnmount(() => {
+    elements.panel.value = null;
+  });
 }

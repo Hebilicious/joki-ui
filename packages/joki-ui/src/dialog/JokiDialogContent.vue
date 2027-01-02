@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, shallowRef, useTemplateRef } from "vue";
-import { useFamily } from "../shared/context.js";
+import { onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
+import { adoptPanelId, useFamily } from "../shared/context.js";
 import { DIALOG } from "./dialog-context.js";
 import { useJokiDialog } from "./use-joki-dialog.js";
 
@@ -14,6 +14,7 @@ const props = withDefaults(
   { hasTitle: false, hasDescription: false },
 );
 const family = useFamily(DIALOG, "JokiDialogContent", "JokiDialog");
+adoptPanelId(family.elements, useAttrs());
 const element = useTemplateRef<HTMLDialogElement>("dialog");
 const { listeners } = useJokiDialog({
   open: family.open,

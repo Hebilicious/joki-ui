@@ -21,6 +21,7 @@ import {
   type ShallowRef,
 } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
+import { partElements } from "../shared/context.js";
 import { createReconciler, useControllable } from "../shared/controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
@@ -85,16 +86,16 @@ function placeCaretAtEnd(input: HTMLInputElement | null): void {
 export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComboboxOptions<Item>) {
   const id = useId();
   const inputRef = shallowRef<HTMLInputElement | null>(null);
-  const elements: ComboboxElements = {
-    triggerId: options.field?.id ?? `joki-combobox-input-${id}`,
-    panelId: `joki-combobox-panel-${id}`,
-    listId: `joki-combobox-list-${id}`,
-    trigger: () => inputRef.value,
-    input: inputRef,
-    triggerEl: shallowRef<HTMLElement | null>(null),
-    clear: shallowRef<HTMLElement | null>(null),
-    panel: shallowRef<HTMLElement | null>(null),
-  };
+  const elements: ComboboxElements = Object.assign(
+    partElements(options.field?.id ?? `joki-combobox-input-${id}`, `joki-combobox-panel-${id}`),
+    {
+      listId: `joki-combobox-list-${id}`,
+      trigger: () => inputRef.value,
+      input: inputRef,
+      triggerEl: shallowRef<HTMLElement | null>(null),
+      clear: shallowRef<HTMLElement | null>(null),
+    },
+  );
 
   const rememberedLabels = new Map<string, string>();
   const fieldsetDisabled = shallowRef(false);
