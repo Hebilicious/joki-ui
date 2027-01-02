@@ -64,6 +64,26 @@ function entrypointDtsFiles(exportsMap: ExportMap): { readonly subpath: string; 
   return entries;
 }
 
+function walkPublicDtsGraph(
+  typesDir: string,
+  entrypoints: readonly { readonly subpath: string; readonly rel: string }[],
+): Map<string, string> {
+  const visited = new Map<string, string>();
+  const visit = (rel: string): void => {
+    if (visited.has(rel) || rel === "__vize_helpers.d.ts" || rel.endsWith("/__vize_helpers.d.ts")) return;
+    const full = join(typesDir, rel);
+    if (!existsSync(full)) return;
+    const content = readFileSync(full, "utf8");
+    visited.set(rel, content);
+    for (const match of content.matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g)) {
+      const target = resolveDtsTarget(typesDir, rel, match[1]!);
+      if (target !== null) visit(target);
+    }
+  };
+  for (const { rel } of entrypoints) visit(rel);
+  return visited;
+}
+
 export function verifyDtsHygiene(typesDir: string, pkgJsonPath: string): void {
   const exportsMap = readPublishedExports(pkgJsonPath);
 
@@ -103,27 +123,11 @@ export function verifyDtsHygiene(typesDir: string, pkgJsonPath: string): void {
     throw new Error(`Found .ts import specifiers in emitted .d.ts files:\n- ${tsSpecifierHits.join("\n- ")}`);
   }
 
-  const visited = new Set<string>();
   const leakedMachines: string[] = [];
   const leakedXState: string[] = [];
-
-  const visit = (rel: string): void => {
-    if (visited.has(rel)) return;
-    const full = join(typesDir, rel);
-    if (!existsSync(full)) return;
-    visited.add(rel);
-    const content = readFileSync(full, "utf8");
+  for (const [rel, content] of walkPublicDtsGraph(typesDir, entrypointDtsFiles(exportsMap))) {
     if (/(?:^|\/)[^/]*machine\.d\.ts$/.test(rel)) leakedMachines.push(rel);
     if (/(?:from|import\()\s*["'](?:xstate|@xstate\/)/.test(content)) leakedXState.push(rel);
-
-    for (const match of content.matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g)) {
-      const target = resolveDtsTarget(typesDir, rel, match[1]!);
-      if (target !== null) visit(target);
-    }
-  };
-
-  for (const { rel } of entrypointDtsFiles(exportsMap)) {
-    visit(rel);
   }
 
   if (leakedMachines.length > 0 || leakedXState.length > 0) {
@@ -154,6 +158,7 @@ export function buildApiSnapshot(typesDir: string, pkgJsonPath: string): string 
   const exportsMap = readPublishedExports(pkgJsonPath);
   const entrypoints = entrypointDtsFiles(exportsMap);
   const entrypointSet = new Set(entrypoints.map((entry) => entry.rel));
+  const graph = walkPublicDtsGraph(typesDir, entrypoints);
   const sections: string[] = [];
 
   sections.push("# joki-ui Public API Snapshot\n");
@@ -161,45 +166,30 @@ export function buildApiSnapshot(typesDir: string, pkgJsonPath: string): string 
   sections.push(JSON.stringify(exportsMap, null, 2));
 
   sections.push("\n## Entrypoints");
-  const visited = new Set<string>();
-  const vueFiles = new Set<string>();
-  const tsFiles = new Set<string>();
-
-  const collectReachable = (rel: string): void => {
-    if (visited.has(rel) || rel === "__vize_helpers.d.ts" || rel.endsWith("/__vize_helpers.d.ts")) return;
-    const full = join(typesDir, rel);
-    if (!existsSync(full)) return;
-    visited.add(rel);
-    if (!entrypointSet.has(rel)) {
-      if (rel.endsWith(".vue.d.ts")) vueFiles.add(rel);
-      else tsFiles.add(rel);
-    }
-    const content = readFileSync(full, "utf8");
-    for (const match of content.matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g)) {
-      const target = resolveDtsTarget(typesDir, rel, match[1]!);
-      if (target !== null) collectReachable(target);
-    }
-  };
-
   for (const { subpath, rel } of entrypoints) {
-    const content = normalizeEol(readFileSync(join(typesDir, rel), "utf8"));
+    const content = normalizeEol(graph.get(rel) ?? readFileSync(join(typesDir, rel), "utf8"));
     sections.push(`\n### ${subpath} (${rel})\n`);
     sections.push(content);
-    collectReachable(rel);
+  }
+
+  const vueFiles: string[] = [];
+  const tsFiles: string[] = [];
+  for (const rel of graph.keys()) {
+    if (entrypointSet.has(rel)) continue;
+    if (rel.endsWith(".vue.d.ts")) vueFiles.push(rel);
+    else tsFiles.push(rel);
   }
 
   sections.push("\n## Components");
-  for (const rel of [...vueFiles].sort()) {
-    const content = readFileSync(join(typesDir, rel), "utf8");
+  for (const rel of vueFiles.sort()) {
     sections.push(`\n### ${rel}\n`);
-    sections.push(extractVueComponentSurface(content));
+    sections.push(extractVueComponentSurface(graph.get(rel)!));
   }
 
   sections.push("\n## Exported Modules");
-  for (const rel of [...tsFiles].sort()) {
-    const content = normalizeEol(readFileSync(join(typesDir, rel), "utf8"));
+  for (const rel of tsFiles.sort()) {
     sections.push(`\n### ${rel}\n`);
-    sections.push(content);
+    sections.push(normalizeEol(graph.get(rel)!));
   }
 
   return `${sections.join("\n")}\n`;
