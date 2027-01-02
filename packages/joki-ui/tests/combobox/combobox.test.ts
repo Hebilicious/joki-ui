@@ -19,6 +19,7 @@ import { confirmCompositionWithEnter } from "../shared/support/input-method.ts";
 import AsyncIssueCombobox, { type IssueItem } from "./fixtures/AsyncIssueCombobox.vue";
 import ComboboxInField from "./fixtures/ComboboxInField.vue";
 import CountryCombobox, { type CountryOption } from "./fixtures/CountryCombobox.vue";
+import TypedComboboxFixture from "./fixtures/TypedComboboxFixture.vue";
 
 const COUNTRIES: readonly CountryOption[] = [
   { value: "ar", label: "Argentina", region: "Americas" },
@@ -553,6 +554,81 @@ describe("JokiCombobox groups, field, form, SSR/hydration, and out-of-root", () 
     await waitFor(() => expect(input.disabled).toBe(true));
     const form = document.querySelector("form")!;
     expect([...new FormData(form).entries()]).toEqual([]);
+  });
+
+  test("distinguishes numeric and string option values (1 vs '1') in selection, highlighting, emission, and label", async () => {
+    const items = [
+      { value: 1, label: "Number One" },
+      { value: "1", label: "String One" },
+    ] as const;
+    const view = render(TypedComboboxFixture, { props: { items } });
+    const input = combobox("Choice");
+
+    await userEvent.click(input);
+    await screen.findByRole("listbox");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(option("Number One").hasAttribute("data-highlighted")).toBe(true));
+    expect(option("String One").hasAttribute("data-highlighted")).toBe(false);
+
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => expect(option("String One").hasAttribute("data-highlighted")).toBe(true));
+    expect(option("Number One").hasAttribute("data-highlighted")).toBe(false);
+
+    await userEvent.click(option("String One"));
+    await waitFor(() => expect(input.value).toBe("String One"));
+    expect(view.emitted("proposed")).toEqual([["1"]]);
+
+    await userEvent.click(input);
+    await screen.findByRole("listbox");
+    expect(option("String One").getAttribute("aria-selected")).toBe("true");
+    expect(option("String One").dataset.state).toBe("checked");
+    expect(option("Number One").getAttribute("aria-selected")).toBe("false");
+    expect(option("Number One").dataset.state).toBe("unchecked");
+
+    await userEvent.click(option("Number One"));
+    await waitFor(() => expect(input.value).toBe("Number One"));
+    expect(view.emitted("proposed")).toEqual([["1"], [1]]);
+  });
+
+  test("a required combobox with an empty-string option reports valid and submits the empty value", async () => {
+    const items = [
+      { value: "", label: "All countries" },
+      { value: "fr", label: "France" },
+    ] as const;
+    render(TypedComboboxFixture, { props: { items, required: true, name: "country" } });
+    const form = document.querySelector("form")!;
+    const input = combobox("Choice");
+
+    expect(form.checkValidity()).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("");
+
+    await userEvent.click(input);
+    await userEvent.click(option("All countries"));
+    await waitFor(() => expect(input.value).toBe("All countries"));
+    expect(form.checkValidity()).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("country="));
+  });
+
+  test("reconciles the displayed query when a controlled parent declines a commit after typing", async () => {
+    const items = [
+      { value: "fr", label: "France" },
+      { value: "de", label: "Germany" },
+    ] as const;
+    const view = render(TypedComboboxFixture, {
+      props: { items, initialValue: "fr", decline: true },
+    });
+    const input = combobox("Choice");
+    expect(input.value).toBe("France");
+
+    await userEvent.clear(input);
+    await userEvent.type(input, "Ger");
+    await userEvent.click(option("Germany"));
+    await waitFor(() => expect(input.value).toBe("France"));
+    expect(view.emitted("proposed")).toEqual([[null], ["de"]]);
   });
 
   test("SSR renders chosen label without layout reads and hydrates interactively", async () => {

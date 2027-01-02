@@ -41,6 +41,7 @@ import type {
   ComboboxQueryChangeReason,
   ComboboxStatus,
   ComboboxItemData,
+  ComboboxValue,
 } from "./combobox-context.js";
 import { comboboxMachine, type HighlightSource, type RestorableChoice } from "./combobox-machine.js";
 
@@ -58,6 +59,7 @@ export interface JokiComboboxOptions<Item extends ComboboxItemData = ComboboxIte
   readonly placement: MaybeRefOrGetter<PlacementOptions>;
   readonly field: FieldControlBinding | null;
   readonly hiddenInput: Readonly<ShallowRef<HTMLInputElement | null>>;
+  readonly validationInput: Readonly<ShallowRef<HTMLInputElement | null>>;
   readonly onUpdateModelValue: (value: Item["value"] | null) => void;
   readonly onQueryChange: (query: string, details: ComboboxQueryChangeDetails) => void;
   readonly onOpenChange: (open: boolean) => void;
@@ -100,7 +102,8 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   const rememberedLabels = new Map<string, string>();
   const fieldsetDisabled = shallowRef(false);
   const pointerMoved = createPointerMoveGuard();
-  const keyOf = (value: Item["value"]) => String(value);
+  const keyOf = (value: ComboboxValue): string =>
+    typeof value === "number" ? `n:${Object.is(value, -0) ? "-0" : String(value)}` : `s:${value}`;
 
   function hasValue(value: Item["value"] | null | undefined): value is Item["value"] {
     return value !== null && value !== undefined;
@@ -114,7 +117,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     const bHas = hasValue(b);
     if (!aHas && !bHas) return true;
     if (!aHas || !bHas) return false;
-    return keyOf(a) === keyOf(b);
+    return Object.is(a, b);
   }
 
   const selected = useControllable<Item["value"] | null>({
@@ -146,7 +149,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
       rememberedLabels.set(key, rendered.label);
       return rendered.label;
     }
-    return rememberedLabels.get(key) ?? options.itemToLabel()?.(value) ?? key;
+    return rememberedLabels.get(key) ?? options.itemToLabel()?.(value) ?? String(value);
   }
 
   rememberCurrentOptions();
@@ -155,11 +158,11 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   const disabled = computed(
     () => options.disabled() || (options.field?.disabled() ?? false) || fieldsetDisabled.value,
   );
-  const required = computed(() => options.required() || (options.field?.required() ?? false));
+  const required = computed(() => options.required());
   const fieldName = computed(() => options.name() ?? options.field?.name());
   const serializedValue = computed(() => {
     const current = selected.value.value;
-    return hasValue(current) ? keyOf(current) : "";
+    return hasValue(current) ? String(current) : "";
   });
 
   function writeQuery(next: string, reason: ComboboxQueryChangeReason, moveCaret = false): void {
@@ -227,14 +230,22 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     }
   }
 
+  function syncValidationInput(): void {
+    const proxy = options.validationInput.value;
+    if (proxy !== null) {
+      proxy.checked = hasValue(selected.value.value);
+    }
+  }
+
   function applyCommittedSideEffects(
     next: Item["value"] | null,
     label: string,
     reason: ComboboxQueryChangeReason,
     moveCaret: boolean,
   ): void {
+    syncValidationInput();
     dispatchNativeChange(
-      () => options.hiddenInput.value,
+      () => options.hiddenInput.value ?? options.validationInput.value,
       () => sameValue(selected.value.value, next),
     );
     options.field?.checkValidity();
@@ -252,7 +263,10 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     }
     if (revertOnDecline) {
       pendingCommit = null;
-      writeQuery(resolveLabel(selected.value.value), "sync", pending.moveCaret);
+      syncValidationInput();
+      if (!isEditing.value) {
+        writeQuery(resolveLabel(selected.value.value), "sync", pending.moveCaret);
+      }
       return true;
     }
     return false;
@@ -265,6 +279,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     moveCaret: boolean,
   ): void {
     if (!selected.isControlled()) {
+      resetWatcher?.invalidate();
       withCommit(() => {
         selected.set(next);
         applyCommittedSideEffects(next, label, reason, moveCaret);
@@ -275,6 +290,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
       writeQuery(resolveLabel(selected.value.value), reason, moveCaret);
       return;
     }
+    resetWatcher?.invalidate();
     pendingCommit = { value: next, label, reason, moveCaret };
     withCommit(() => {
       options.onUpdateModelValue(next);
@@ -442,11 +458,26 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   watch(
     () => selected.value.value,
     (next) => {
+      resetWatcher?.invalidate();
       rememberCurrentOptions();
+      syncValidationInput();
       if (settlePendingCommit(false)) return;
+      if (pendingCommit !== null) {
+        pendingCommit = null;
+        reconciler.cancel();
+      }
       syncLabelFromValue(next);
     },
     { flush: "sync" },
+  );
+
+  watch(options.validationInput, syncValidationInput, { flush: "sync" });
+  watch(
+    options.required,
+    () => {
+      options.field?.checkValidity();
+    },
+    { flush: "post" },
   );
 
   let stopFieldset: (() => void) | undefined;
@@ -478,12 +509,15 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
               ? null
               : initialControlledValue;
         proposeValue(target, resolveLabel(target), "reset", false);
+        syncValidationInput();
       },
     );
+    syncValidationInput();
   });
 
   onBeforeUnmount(() => {
     disposed = true;
+    reconciler.cancel();
     document.removeEventListener("pointerdown", dismissFromOutside, true);
     stopFieldset?.();
     resetWatcher?.stop();
@@ -505,14 +539,17 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
 
   function handleTyped(text: string): void {
     if (disabled.value) return;
+    pendingCommit = null;
+    reconciler.cancel();
     let clearedChoice: RestorableChoice | null = null;
     const current = selected.value.value;
     if (text === "" && hasValue(current)) {
       clearedChoice = { value: current, label: resolveLabel(current) };
       withCommit(() => {
         selected.set(null);
+        syncValidationInput();
         dispatchNativeChange(
-          () => options.hiddenInput.value,
+          () => options.hiddenInput.value ?? options.validationInput.value,
           () => !hasValue(selected.value.value),
         );
         options.field?.checkValidity();
@@ -619,31 +656,28 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   }
 
   const hasClearableContent = computed(() => hasValue(selected.value.value) || localQuery.value !== "");
-  const hasFormInput = computed(() => fieldName.value !== undefined || required.value);
+  const hasSubmissionInput = computed(() => fieldName.value !== undefined);
+  const hasValidationInput = computed(() => required.value);
 
-  const hiddenInputAttrs = computed(() => {
-    if (required.value) {
-      return {
-        type: "text" as const,
-        name: fieldName.value,
-        value: serializedValue.value,
-        required: true,
-        disabled: disabled.value ? true : undefined,
-        tabindex: -1,
-        "aria-hidden": "true" as const,
-        style: HIDDEN_INPUT_STYLE,
-        onFocus: () => {
-          elements.input.value?.focus();
-        },
-      };
-    }
-    return {
-      type: "hidden" as const,
-      name: fieldName.value,
-      value: serializedValue.value,
-      disabled: disabled.value ? true : undefined,
-    };
-  });
+  const hiddenInputAttrs = computed(() => ({
+    type: "hidden" as const,
+    name: fieldName.value,
+    value: serializedValue.value,
+    disabled: disabled.value ? true : undefined,
+  }));
+
+  const validationInputAttrs = computed(() => ({
+    type: "checkbox" as const,
+    checked: hasValue(selected.value.value),
+    required: true,
+    disabled: disabled.value ? true : undefined,
+    tabindex: -1,
+    "aria-hidden": "true" as const,
+    style: HIDDEN_INPUT_STYLE,
+    onFocus: () => {
+      elements.input.value?.focus();
+    },
+  }));
 
   return {
     elements,
@@ -653,8 +687,10 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     query: () => localQuery.value,
     disabled: () => disabled.value,
     hasClearableContent: () => hasClearableContent.value,
-    hasFormInput: () => hasFormInput.value,
+    hasSubmissionInput: () => hasSubmissionInput.value,
+    hasValidationInput: () => hasValidationInput.value,
     hiddenInputAttrs: () => hiddenInputAttrs.value,
+    validationInputAttrs: () => validationInputAttrs.value,
     dismiss: () => send({ type: "DISMISS" }),
     focus: () => elements.input.value?.focus(),
     inputBindings: () => ({
