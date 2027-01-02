@@ -29,12 +29,61 @@ function run(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 }
 
+function readDocumentedInstallCommand(filePath: string, prefix: "pnpm add " | "npm install "): string[] {
+  const source = readFileSync(filePath, "utf8");
+  const line = source
+    .split("\n")
+    .map((entry) => entry.trim())
+    .find((entry) => entry.startsWith(prefix) && /\bjoki-ui\b/.test(entry) && /\bvue@/.test(entry));
+  if (!line) throw new Error(`${filePath} is missing a versioned \`${prefix}...\` install command`);
+  return line.split(/\s+/);
+}
+
+function verifyDocumentedInstall(tarballPath: string): void {
+  const docPaths = [
+    join(workspace, "README.md"),
+    join(packageDir, "README.md"),
+    join(workspace, "site/src/home.md"),
+  ];
+  const requiredPeers = ["vue@", "xstate@", "@xstate/vue@"];
+  const manifest = JSON.stringify({ name: "joki-ui-doc-install", private: true, type: "module" }, null, 2);
+
+  for (const [bin, prefix, extraFlag] of [
+    ["pnpm", "pnpm add ", "--ignore-workspace"],
+    ["npm", "npm install ", "--dry-run"],
+  ] as const) {
+    const [canonical, ...others] = docPaths.map((filePath) => readDocumentedInstallCommand(filePath, prefix));
+    for (const [index, other] of others.entries()) {
+      if (other.join(" ") !== canonical!.join(" ")) {
+        throw new Error(`${docPaths[index + 1]} ${bin} install command differs from ${docPaths[0]}`);
+      }
+    }
+    for (const peer of requiredPeers) {
+      if (!canonical!.some((arg) => arg.startsWith(peer))) {
+        throw new Error(`Documented ${bin} install command is missing pinned peer ${peer}`);
+      }
+    }
+    const dir = mkdtempSync(join(tmpdir(), `joki-ui-doc-${bin}-`));
+    try {
+      writeFileSync(join(dir, "package.json"), manifest);
+      const args = [
+        ...canonical!.slice(1).map((arg) => (arg === "joki-ui" ? `file:${tarballPath}` : arg)),
+        extraFlag,
+      ];
+      run(bin, args, dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+}
+
 const project = mkdtempSync(join(tmpdir(), "joki-ui-consumer-"));
 const effectProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-consumer-"));
 try {
   run("pnpm", ["pack", "--pack-destination", project], packageDir);
   const tarball = readdirSync(project).find((file) => file.endsWith(".tgz"));
   if (!tarball) throw new Error("pnpm pack wrote no tarball");
+  verifyDocumentedInstall(join(project, tarball));
 
   const nuxtConsumerDir = join(packageDir, "consumer/nuxt");
   const effectConsumerDir = join(packageDir, "consumer/effect");

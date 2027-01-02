@@ -13,7 +13,7 @@ import InstallTabs from "../../src/components/InstallTabs.vue";
 
 ## Install
 
-<InstallTabs packages="joki-ui xstate @xstate/vue" />
+<InstallTabs packages="joki-ui xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2" npm-flags="--legacy-peer-deps" />
 
 > **Nuxt 4 and Vue 3.6 prerelease note:** Nuxt 4 releases that depend on Vue 3.5 (such as Nuxt 4.7.1) do not resolve Vue 3.6 on their own. Until your Nuxt release resolves Vue 3.6 natively, pin `vue` and `@vue/*` to the same Vue 3.6 release in your package manager overrides so Nuxt keeps `vue.vapor` enabled:
 
