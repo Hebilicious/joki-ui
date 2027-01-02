@@ -272,6 +272,13 @@ Every stateful prop across joki-ui follows one strict ownership contract:
   `undefined`. Wrappers forwarding `open` or boolean `modelValue` props must declare `withDefaults(..., { open: undefined })`
   so omitted props stay uncontrolled.
 
+### Change reasons (`*ChangeReason`)
+
+Every exported `*ChangeReason` union (such as `SliderValueChangeReason`, `DatePickerOpenChangeReason`, and
+`NavigationMenuValueChangeReason`) is widened with `(string & {})`. This preserves IDE autocomplete for all known
+reasons while signaling that new interaction reasons may be added in minor `1.x` releases—handle unknown reasons with
+a `default` branch instead of exhaustive switches.
+
 ### `JokiDialog`
 
 | Prop / event   | Type      | Default | Meaning                                                                                       |

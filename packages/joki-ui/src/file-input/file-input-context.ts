@@ -1,7 +1,8 @@
 import type { InjectionKey } from "vue";
 import type { FileRejection } from "./file-rules.js";
 
-export type FileInputValueChangeReason = "picker" | "drop" | "paste" | "remove-press" | "reset" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type FileInputValueChangeReason = "picker" | "drop" | "paste" | "remove-press" | "reset" | "imperative" | (string & {});
 
 export interface FileInputChange {
   readonly reason: FileInputValueChangeReason;

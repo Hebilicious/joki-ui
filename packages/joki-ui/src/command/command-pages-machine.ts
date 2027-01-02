@@ -1,6 +1,7 @@
 import { setup, types } from "xstate";
 
-export type CommandPagesChangeReason = "item-press" | "back" | "escape-key";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CommandPagesChangeReason = "item-press" | "back" | "escape-key" | (string & {});
 
 export interface CommandPagesChangeDetails {
   readonly reason: CommandPagesChangeReason;

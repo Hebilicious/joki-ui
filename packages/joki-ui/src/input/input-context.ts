@@ -7,7 +7,8 @@
 // (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 import type { InjectionKey } from "vue";
 
-export type InputValueChangeReason = "input-change" | "clear-press" | "reset" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type InputValueChangeReason = "input-change" | "clear-press" | "reset" | "imperative" | (string & {});
 
 export interface InputValueChangeDetails {
   readonly reason: InputValueChangeReason;

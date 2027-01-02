@@ -9,12 +9,14 @@
 
 import { setup, types, type SnapshotFrom } from "xstate";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type PasswordInputVisibleChangeReason =
   | "toggle-press"
   | "form-submit"
   | "reset"
   | "page-hide"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface PasswordInputVisibleChangeDetails {
   readonly reason: PasswordInputVisibleChangeReason;

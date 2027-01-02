@@ -11,6 +11,7 @@ import {
   type SegmentedValueChangeReason,
 } from "../shared/segmented-date-time/index.js";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type DateInputValueChangeReason = SegmentedValueChangeReason;
 export type DateInputChangeOptions = SegmentedChangeOptions;
 export type DateInputValueChangeDetails = SegmentedValueChangeDetails;

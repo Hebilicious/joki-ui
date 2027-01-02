@@ -16,13 +16,15 @@ export type AutocompleteFilter<Item extends AutocompleteItemData = AutocompleteI
   | ((item: Item, query: string) => boolean)
   | false;
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type AutocompleteValueChangeReason =
   | "input-change"
   | "item-press"
   | "list-navigation"
   | "escape-key"
   | "clear-press"
-  | "reset";
+  | "reset"
+  | (string & {});
 
 export interface AutocompleteValueChangeDetails {
   readonly reason: AutocompleteValueChangeReason;
@@ -32,13 +34,15 @@ export interface AutocompleteValueChangeDetails {
   readonly canceled: boolean;
 }
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type AutocompleteQueryChangeReason =
   | "input-change"
   | "item-press"
   | "accept-inline"
   | "clear-press"
   | "reset"
-  | "sync";
+  | "sync"
+  | (string & {});
 
 export interface AutocompleteQueryChangeDetails {
   readonly reason: AutocompleteQueryChangeReason;

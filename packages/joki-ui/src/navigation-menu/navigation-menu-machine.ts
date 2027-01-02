@@ -1,6 +1,7 @@
 import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type NavigationMenuValueChangeReason =
   | "trigger-hover"
   | "trigger-press"
@@ -10,7 +11,8 @@ export type NavigationMenuValueChangeReason =
   | "link-press"
   | "find-in-page"
   | "parent-close"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export type NavigationMenuOpener = "hover" | "pointer" | "keyboard" | "touch" | "imperative";
 

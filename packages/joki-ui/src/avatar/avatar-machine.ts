@@ -10,7 +10,8 @@ import { createCallbackLogic, setup, types, type SnapshotFrom } from "xstate";
 
 export type AvatarLoadingStatus = "idle" | "loading" | "loaded" | "error";
 
-export type AvatarLoadingStatusChangeReason = "image-load" | "image-error" | "src-change";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type AvatarLoadingStatusChangeReason = "image-load" | "image-error" | "src-change" | (string & {});
 
 export interface AvatarLoadingStatusChangeDetails {
   readonly reason: AvatarLoadingStatusChangeReason;

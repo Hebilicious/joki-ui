@@ -67,7 +67,8 @@ export type SegmentedValueChangeReason =
   | "step-key"
   | "paste"
   | "reset"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface SegmentedChangeOptions {
   readonly reason?: SegmentedValueChangeReason | undefined;

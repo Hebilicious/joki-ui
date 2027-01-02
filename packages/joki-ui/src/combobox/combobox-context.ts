@@ -11,6 +11,7 @@ export interface ComboboxItemData<Value extends ComboboxValue = ComboboxValue> e
 
 export type ComboboxStatus = "idle" | "loading" | "error";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type ComboboxQueryChangeReason =
   | "input-change"
   | "item-press"
@@ -18,7 +19,8 @@ export type ComboboxQueryChangeReason =
   | "escape-key"
   | "dismiss"
   | "reset"
-  | "sync";
+  | "sync"
+  | (string & {});
 
 export interface ComboboxQueryChangeDetails {
   readonly reason: ComboboxQueryChangeReason;

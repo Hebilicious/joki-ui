@@ -10,6 +10,7 @@ import { setup, types, type SnapshotFrom } from "xstate";
 
 export type CarouselOrientation = "horizontal" | "vertical";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type CarouselPageChangeReason =
   | "previous-press"
   | "next-press"
@@ -19,8 +20,10 @@ export type CarouselPageChangeReason =
   | "scroll"
   | "timeout"
   | "content-resize"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type CarouselPlayingChangeReason =
   | "toggle-press"
   | "focus-in"
@@ -30,7 +33,8 @@ export type CarouselPlayingChangeReason =
   | "list-navigation"
   | "swipe"
   | "scroll"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface CarouselPageChangeDetails {
   readonly reason: CarouselPageChangeReason;

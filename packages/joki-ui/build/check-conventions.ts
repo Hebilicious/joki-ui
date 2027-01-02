@@ -144,6 +144,15 @@ for (const file of srcFiles) {
         problems.push(`${rel}: ${iface} must use cancel()/canceled instead of preventDefault/defaultPrevented`);
       }
     }
+
+    for (const match of content.matchAll(/export\s+type\s+([A-Za-z0-9]+ChangeReason)\s*=\s*([\s\S]*?);/g)) {
+      const name = match[1];
+      const body = (match[2] ?? "").trim();
+      const inheritsExtensible = /^[A-Za-z0-9]+ChangeReason$/.test(body);
+      if (!inheritsExtensible && !body.includes("(string & {})")) {
+        problems.push(`${rel}: ${name} must include "(string & {})" so minor 1.x releases can add reasons`);
+      }
+    }
   }
 
   if (file.endsWith(".vue") || file.endsWith(".ts") || file.endsWith(".css")) {

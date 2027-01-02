@@ -2,6 +2,7 @@ import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
 import type { EditorChange, TextEditorAdapter, TextRange, Token, TokenInsert } from "../shared/text-editor.js";
 import type { TokenCodec, TokenInputValue } from "./token-input-model.js";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type TokenInputValueChangeReason =
   | "input-change"
   | "paste"
@@ -13,7 +14,8 @@ export type TokenInputValueChangeReason =
   | "item-press"
   | "reset"
   | "restore"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export type TokenInputSubmitOn = "enter" | "mod+enter" | "none";
 

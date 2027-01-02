@@ -7,7 +7,8 @@
 
 import type { InjectionKey, ShallowRef } from "vue";
 
-export type RatingValueChangeReason = "item-press" | "list-navigation" | "reset";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type RatingValueChangeReason = "item-press" | "list-navigation" | "reset" | (string & {});
 
 export interface RatingValueChangeDetails {
   readonly reason: RatingValueChangeReason;

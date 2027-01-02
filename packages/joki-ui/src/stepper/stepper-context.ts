@@ -2,12 +2,14 @@ import type { InjectionKey, ShallowRef } from "vue";
 
 export type StepperOrientation = "horizontal" | "vertical";
 export type StepperStatus = "complete" | "current" | "upcoming";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type StepperValueChangeReason =
   | "item-press"
   | "next-press"
   | "previous-press"
   | "item-removed"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface StepperValueChangeDetails {
   readonly reason: StepperValueChangeReason;

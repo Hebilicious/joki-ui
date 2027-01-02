@@ -18,26 +18,32 @@ export type DatePickerMode = "single" | "range";
 export type DatePickerValue<Mode extends DatePickerMode = DatePickerMode> =
   Mode extends "range" ? [ISODate, ISODate] | null : ISODate | null;
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type DatePickerValueChangeReason =
   | "item-press"
   | "input-commit"
   | "preset-press"
   | "clear-press"
   | "reset"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type DatePickerMonthChangeReason =
   | CalendarMonthChangeReason
   | "input-commit"
-  | "preset-press";
+  | "preset-press"
+  | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type DatePickerOpenChangeReason =
   | "trigger-press"
   | "item-press"
   | "preset-press"
   | "outside-press"
   | "escape-key"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export type DatePickerDismissReason = "escape-key" | "outside-press";
 
