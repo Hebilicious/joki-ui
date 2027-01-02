@@ -1,5 +1,78 @@
 # Changelog
 
+## [1.0.0-beta.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.16.0...joki-ui@1.0.0-beta.0) (2027-01-02)
+
+### ⚠ BREAKING CHANGES
+
+- fix JokiTextarea undefined v-model and unify form reset across all 21 form controls ([#201](https://github.com/Hebilicious/joki-ui/pull/201), [`213803a`](https://github.com/Hebilicious/joki-ui/commit/213803aa88b2ac6e388697dfe7336a764828a9d0))
+- normalize autocomplete/inputmode casing, align JokiRating API, fix ToolbarInput SSR textarea ([#200](https://github.com/Hebilicious/joki-ui/pull/200), [`01c6457`](https://github.com/Hebilicious/joki-ui/commit/01c645742a769dcbc6a643ea73765c9549a906c1))
+- nominally brand all 15 controller types with phantom unique symbols ([#199](https://github.com/Hebilicious/joki-ui/pull/199), [`fe7f33d`](https://github.com/Hebilicious/joki-ui/commit/fe7f33dc0f28634ad689c9fb4b47ccaa56388dcd))
+- fix boolean shorthand, readonly emit, select nullish items, and add AST convention checks ([#198](https://github.com/Hebilicious/joki-ui/pull/198), [`589bb08`](https://github.com/Hebilicious/joki-ui/commit/589bb085d381990e2e472eed0a594381987da850))
+- align effect option overloads, fix JokiResolver acronym lookup, and set inert on closing JokiDrawerContent ([#196](https://github.com/Hebilicious/joki-ui/pull/196), [`3923f47`](https://github.com/Hebilicious/joki-ui/commit/3923f47b0ebd1128e5b533e7e521a243c41a644e))
+- make openChange cancelable pre-update and adopt pre-hydration input edits ([#194](https://github.com/Hebilicious/joki-ui/pull/194), [`4cdd5eb`](https://github.com/Hebilicious/joki-ui/commit/4cdd5eb0a4d323a1d43ff80dfd77720358b2482e))
+- replace leading Joki prefix and ship joki-ui/resolver ([#189](https://github.com/Hebilicious/joki-ui/pull/189), [`4acb91d`](https://github.com/Hebilicious/joki-ui/commit/4acb91d3dc2bef9c821217ad53048d771ba812d9))
+- fix polymorphic as semantics, widen to Component, and restrict native-only parts ([#184](https://github.com/Hebilicious/joki-ui/pull/184), [`6f2b4ab`](https://github.com/Hebilicious/joki-ui/commit/6f2b4aba7f2117c56a40cdef17fda6826196b546))
+- fix Accordion wrappers, Field wiring, Tree hooks, and state vocabularies ([#175](https://github.com/Hebilicious/joki-ui/pull/175), [`7c51d7e`](https://github.com/Hebilicious/joki-ui/commit/7c51d7e6bc1c5ddf14eed2fd04c77cf706669a84))
+- narrow generic v-model and event types on five families ([#174](https://github.com/Hebilicious/joki-ui/pull/174), [`7417e9e`](https://github.com/Hebilicious/joki-ui/commit/7417e9ee56e13c284069fd26dd9f19a57e4b04af))
+- preserve typed value identity and decouple form validity ([#171](https://github.com/Hebilicious/joki-ui/pull/171), [`18b6ad9`](https://github.com/Hebilicious/joki-ui/commit/18b6ad91627d6de2833365d9cc66e1f92732f91a))
+- omit data-state on highlight-only items ([#170](https://github.com/Hebilicious/joki-ui/pull/170), [`8e6f0b7`](https://github.com/Hebilicious/joki-ui/commit/8e6f0b7164970eeb22a893cae279a9b2b193fda8))
+- hide internal symbols in WeakMaps, brand DateInput/TimeInput controllers, and return null when detached ([#181](https://github.com/Hebilicious/joki-ui/pull/181), [`00291ca`](https://github.com/Hebilicious/joki-ui/commit/00291ca989f99c33e2d9e9cf39206ad8315859f7))
+- align RTL strategies and standardize data-side, data-resolved-side, and data-align ([#180](https://github.com/Hebilicious/joki-ui/pull/180), [`a8bda20`](https://github.com/Hebilicious/joki-ui/commit/a8bda201e538eec7e268d6d7bec339cad2433423))
+- wire usePresence exit animations into remaining overlays ([#179](https://github.com/Hebilicious/joki-ui/pull/179), [`4e77599`](https://github.com/Hebilicious/joki-ui/commit/4e775993a1ae402a03a91a85f1f9726a1806142b))
+- change focusOnOpen prop from getter function to boolean ([#177](https://github.com/Hebilicious/joki-ui/pull/177), [`f97e0a0`](https://github.com/Hebilicious/joki-ui/commit/f97e0a0a554937407806d3554977adaf0199be29))
+- widen exported *ChangeReason unions with (string & {}) ([#168](https://github.com/Hebilicious/joki-ui/pull/168), [`c25ff2b`](https://github.com/Hebilicious/joki-ui/commit/c25ff2b35422a43eac8913200890cc71052a3d2c))
+- prefix component-scoped --joki-* properties by family and unify units ([#167](https://github.com/Hebilicious/joki-ui/pull/167), [`fac3f1b`](https://github.com/Hebilicious/joki-ui/commit/fac3f1b1e264a6c7fe64196456fe7f0421b5668e))
+- clean root exports, add color/token subpaths, make HoverWarmGroup opaque ([#166](https://github.com/Hebilicious/joki-ui/pull/166), [`ac3ab7c`](https://github.com/Hebilicious/joki-ui/commit/ac3ab7c54352c0ffed4e5eeb903e5653580a4068))
+- unify cross-family prop, part, event, and type naming ([#165](https://github.com/Hebilicious/joki-ui/pull/165), [`c1fd3c9`](https://github.com/Hebilicious/joki-ui/commit/c1fd3c90111ee777c9ef625ba81951dfcf6ef428))
+- unify controlled and uncontrolled ownership across families ([#164](https://github.com/Hebilicious/joki-ui/pull/164), [`9cbb997`](https://github.com/Hebilicious/joki-ui/commit/9cbb997f136c10bacb3aa4ee62733a11a9638d5f))
+- brand Toaster as an opaque nominal type ([#158](https://github.com/Hebilicious/joki-ui/pull/158), [`70e88a3`](https://github.com/Hebilicious/joki-ui/commit/70e88a367d76bc5918fea05224f10024fb7f0c3c))
+- require typed runtime context for services and align async error to null ([#156](https://github.com/Hebilicious/joki-ui/pull/156), [`5138334`](https://github.com/Hebilicious/joki-ui/commit/51383347b51bb0bd4f7d11ba62c17c28ade71579))
+
+### Features
+
+- nominally brand all 15 controller types with phantom unique symbols ([#199](https://github.com/Hebilicious/joki-ui/pull/199), [`fe7f33d`](https://github.com/Hebilicious/joki-ui/commit/fe7f33dc0f28634ad689c9fb4b47ccaa56388dcd))
+- make openChange cancelable pre-update and adopt pre-hydration input edits ([#194](https://github.com/Hebilicious/joki-ui/pull/194), [`4cdd5eb`](https://github.com/Hebilicious/joki-ui/commit/4cdd5eb0a4d323a1d43ff80dfd77720358b2482e))
+- replace leading Joki prefix and ship joki-ui/resolver ([#189](https://github.com/Hebilicious/joki-ui/pull/189), [`4acb91d`](https://github.com/Hebilicious/joki-ui/commit/4acb91d3dc2bef9c821217ad53048d771ba812d9))
+- add create*Controller factories and root focus() exposes ([#188](https://github.com/Hebilicious/joki-ui/pull/188), [`9b33fb8`](https://github.com/Hebilicious/joki-ui/commit/9b33fb84716837b192e663d3dffb3264abafa0bf))
+- add cancelable change events on Wave-1/2 families and trigger focus() exposes ([#186](https://github.com/Hebilicious/joki-ui/pull/186), [`2706cf1`](https://github.com/Hebilicious/joki-ui/commit/2706cf1bd4b90dc85f5b2be8638ae6031bd8877a))
+- add form submission, readonly/required, and nullable v-model ([#173](https://github.com/Hebilicious/joki-ui/pull/173), [`b2049b0`](https://github.com/Hebilicious/joki-ui/commit/b2049b0772c03144d0f0848868a9bdf54ca023de))
+- wire usePresence exit animations into remaining overlays ([#179](https://github.com/Hebilicious/joki-ui/pull/179), [`4e77599`](https://github.com/Hebilicious/joki-ui/commit/4e775993a1ae402a03a91a85f1f9726a1806142b))
+
+### Improvements
+
+- narrow generic v-model and event types on five families ([#174](https://github.com/Hebilicious/joki-ui/pull/174), [`7417e9e`](https://github.com/Hebilicious/joki-ui/commit/7417e9ee56e13c284069fd26dd9f19a57e4b04af))
+- hide internal symbols in WeakMaps, brand DateInput/TimeInput controllers, and return null when detached ([#181](https://github.com/Hebilicious/joki-ui/pull/181), [`00291ca`](https://github.com/Hebilicious/joki-ui/commit/00291ca989f99c33e2d9e9cf39206ad8315859f7))
+- align RTL strategies and standardize data-side, data-resolved-side, and data-align ([#180](https://github.com/Hebilicious/joki-ui/pull/180), [`a8bda20`](https://github.com/Hebilicious/joki-ui/commit/a8bda201e538eec7e268d6d7bec339cad2433423))
+- widen exported *ChangeReason unions with (string & {}) ([#168](https://github.com/Hebilicious/joki-ui/pull/168), [`c25ff2b`](https://github.com/Hebilicious/joki-ui/commit/c25ff2b35422a43eac8913200890cc71052a3d2c))
+- prefix component-scoped --joki-* properties by family and unify units ([#167](https://github.com/Hebilicious/joki-ui/pull/167), [`fac3f1b`](https://github.com/Hebilicious/joki-ui/commit/fac3f1b1e264a6c7fe64196456fe7f0421b5668e))
+- clean root exports, add color/token subpaths, make HoverWarmGroup opaque ([#166](https://github.com/Hebilicious/joki-ui/pull/166), [`ac3ab7c`](https://github.com/Hebilicious/joki-ui/commit/ac3ab7c54352c0ffed4e5eeb903e5653580a4068))
+- unify cross-family prop, part, event, and type naming ([#165](https://github.com/Hebilicious/joki-ui/pull/165), [`c1fd3c9`](https://github.com/Hebilicious/joki-ui/commit/c1fd3c90111ee777c9ef625ba81951dfcf6ef428))
+- unify controlled and uncontrolled ownership across families ([#164](https://github.com/Hebilicious/joki-ui/pull/164), [`9cbb997`](https://github.com/Hebilicious/joki-ui/commit/9cbb997f136c10bacb3aa4ee62733a11a9638d5f))
+
+### Fixes
+
+- resolve DOM elements for custom-component :as across all polymorphic parts ([#203](https://github.com/Hebilicious/joki-ui/pull/203), [`0af32c5`](https://github.com/Hebilicious/joki-ui/commit/0af32c5aa65832f14008aa6d161b66416570e175))
+- fix JokiTextarea undefined v-model and unify form reset across all 21 form controls ([#201](https://github.com/Hebilicious/joki-ui/pull/201), [`213803a`](https://github.com/Hebilicious/joki-ui/commit/213803aa88b2ac6e388697dfe7336a764828a9d0))
+- normalize autocomplete/inputmode casing, align JokiRating API, fix ToolbarInput SSR textarea ([#200](https://github.com/Hebilicious/joki-ui/pull/200), [`01c6457`](https://github.com/Hebilicious/joki-ui/commit/01c645742a769dcbc6a643ea73765c9549a906c1))
+- fix boolean shorthand, readonly emit, select nullish items, and add AST convention checks ([#198](https://github.com/Hebilicious/joki-ui/pull/198), [`589bb08`](https://github.com/Hebilicious/joki-ui/commit/589bb085d381990e2e472eed0a594381987da850))
+- align effect option overloads, fix JokiResolver acronym lookup, and set inert on closing JokiDrawerContent ([#196](https://github.com/Hebilicious/joki-ui/pull/196), [`3923f47`](https://github.com/Hebilicious/joki-ui/commit/3923f47b0ebd1128e5b533e7e521a243c41a644e))
+- align tabs/early parity and toggle ownership consistency ([#195](https://github.com/Hebilicious/joki-ui/pull/195), [`40dced6`](https://github.com/Hebilicious/joki-ui/commit/40dced6f863b5d5afd6c5e37a84c3af4e692a2c8))
+- fix polymorphic as semantics, widen to Component, and restrict native-only parts ([#184](https://github.com/Hebilicious/joki-ui/pull/184), [`6f2b4ab`](https://github.com/Hebilicious/joki-ui/commit/6f2b4aba7f2117c56a40cdef17fda6826196b546))
+- fix Accordion wrappers, Field wiring, Tree hooks, and state vocabularies ([#175](https://github.com/Hebilicious/joki-ui/pull/175), [`7c51d7e`](https://github.com/Hebilicious/joki-ui/commit/7c51d7e6bc1c5ddf14eed2fd04c77cf706669a84))
+- close popup and block option commits when disabled ([#172](https://github.com/Hebilicious/joki-ui/pull/172), [`294ae8b`](https://github.com/Hebilicious/joki-ui/commit/294ae8b888cce5dfbab207484ede56253c363ec3))
+- preserve typed value identity and decouple form validity ([#171](https://github.com/Hebilicious/joki-ui/pull/171), [`18b6ad9`](https://github.com/Hebilicious/joki-ui/commit/18b6ad91627d6de2833365d9cc66e1f92732f91a))
+- omit data-state on highlight-only items ([#170](https://github.com/Hebilicious/joki-ui/pull/170), [`8e6f0b7`](https://github.com/Hebilicious/joki-ui/commit/8e6f0b7164970eeb22a893cae279a9b2b193fda8))
+- synchronize controller subscriptions across attach and detach ([#182](https://github.com/Hebilicious/joki-ui/pull/182), [`34025eb`](https://github.com/Hebilicious/joki-ui/commit/34025ebad750866685c6ddcd02cb9d28034c995d))
+- track panels via template refs and adopt call-site ids ([#178](https://github.com/Hebilicious/joki-ui/pull/178), [`c5699e4`](https://github.com/Hebilicious/joki-ui/commit/c5699e4baa8aa5220ca504cf4df5bfbd69ad54fc))
+- change focusOnOpen prop from getter function to boolean ([#177](https://github.com/Hebilicious/joki-ui/pull/177), [`f97e0a0`](https://github.com/Hebilicious/joki-ui/commit/f97e0a0a554937407806d3554977adaf0199be29))
+- scope selectTabsOnInput to JokiTabs and return cleanup ([#161](https://github.com/Hebilicious/joki-ui/pull/161), [`3995141`](https://github.com/Hebilicious/joki-ui/commit/399514165a6c114e44e75751609219dff87d7236))
+- use injective shared idPart encoding across Tabs, Stepper, and Carousel ([#160](https://github.com/Hebilicious/joki-ui/pull/160), [`69f1592`](https://github.com/Hebilicious/joki-ui/commit/69f1592008fb79667ced9b70c8dd77070b0d8eaa))
+- handle sync throws in promise() and guard SSR global toast ([#159](https://github.com/Hebilicious/joki-ui/pull/159), [`f8e4e37`](https://github.com/Hebilicious/joki-ui/commit/f8e4e374fc6e6350dcc5306c01a42388451e6e0d))
+- brand Toaster as an opaque nominal type ([#158](https://github.com/Hebilicious/joki-ui/pull/158), [`70e88a3`](https://github.com/Hebilicious/joki-ui/commit/70e88a367d76bc5918fea05224f10024fb7f0c3c))
+- escape token.type symmetrically in defaultCodec ([#157](https://github.com/Hebilicious/joki-ui/pull/157), [`cf5814e`](https://github.com/Hebilicious/joki-ui/commit/cf5814ecc7bc9f0a17c5e2c37a6fff5ba29651f8))
+- require typed runtime context for services and align async error to null ([#156](https://github.com/Hebilicious/joki-ui/pull/156), [`5138334`](https://github.com/Hebilicious/joki-ui/commit/51383347b51bb0bd4f7d11ba62c17c28ade71579))
+- align install docs, add browser export condition, and verify peer ranges ([#193](https://github.com/Hebilicious/joki-ui/pull/193), [`97a005d`](https://github.com/Hebilicious/joki-ui/commit/97a005da88b7a1806c17fc17e6b85551bc462cda))
+
 ## [0.16.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.15.1...joki-ui@0.16.0) (2027-01-02)
 
 ### ⚠ BREAKING CHANGES
