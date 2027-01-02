@@ -175,7 +175,10 @@ export function setComponentValidity(el: HTMLInputElement, message: string): boo
   return true;
 }
 
+declare const DATE_PICKER_CONTROLLER_BRAND: unique symbol;
+
 export interface DatePickerController extends Omit<DatePickerPublicApi, "getMonth"> {
+  readonly [DATE_PICKER_CONTROLLER_BRAND]: true;
   readonly getMonth: () => ISOMonth | null;
 }
 
@@ -197,7 +200,7 @@ export function attachDatePickerController(
 
 export function createDatePickerController(): DatePickerController {
   const api = shallowRef<DatePickerPublicApi | null>(null);
-  const controller: DatePickerController = markRaw({
+  const raw: Omit<DatePickerPublicApi, "getMonth"> & { readonly getMonth: () => ISOMonth | null } = {
     isOpen: () => api.value?.isOpen() ?? false,
     setOpen: (open, options) => api.value?.setOpen(open, options) ?? false,
     open: (options) => api.value?.open(options) ?? false,
@@ -211,7 +214,8 @@ export function createDatePickerController(): DatePickerController {
     previous: (options) => api.value?.previous(options) ?? false,
     next: (options) => api.value?.next(options) ?? false,
     focus: (date) => api.value?.focus(date),
-  });
+  };
+  const controller = markRaw(raw) as DatePickerController;
   datePickerControllers.set(controller, api);
   return controller;
 }

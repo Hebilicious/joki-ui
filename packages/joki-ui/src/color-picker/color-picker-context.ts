@@ -134,7 +134,11 @@ export const COLOR_PICKER_AREA: InjectionKey<JokiColorPickerAreaContext> = Symbo
 export const COLOR_PICKER_SLIDER: InjectionKey<JokiColorPickerSliderContext> = Symbol("joki-color-picker-slider");
 export const COLOR_PICKER_SWATCHES: InjectionKey<JokiColorPickerSwatchesContext> = Symbol("joki-color-picker-swatches");
 
-export type ColorPickerController = ColorPickerPublicApi;
+declare const COLOR_PICKER_CONTROLLER_BRAND: unique symbol;
+
+export interface ColorPickerController extends ColorPickerPublicApi {
+  readonly [COLOR_PICKER_CONTROLLER_BRAND]: true;
+}
 
 const colorPickerControllers = new WeakMap<ColorPickerController, ShallowRef<ColorPickerPublicApi | null>>();
 
@@ -162,11 +166,12 @@ export function definedAttrs(attrs: Record<string, unknown>): Record<string, unk
 
 export function createColorPickerController(): ColorPickerController {
   const api = shallowRef<ColorPickerPublicApi | null>(null);
-  const controller: ColorPickerController = markRaw({
+  const raw: ColorPickerPublicApi = {
     getValue: () => api.value?.getValue() ?? "",
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     focus: () => api.value?.focus(),
-  });
+  };
+  const controller = markRaw(raw) as ColorPickerController;
   colorPickerControllers.set(controller, api);
   return controller;
 }

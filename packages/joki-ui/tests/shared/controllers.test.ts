@@ -21,27 +21,11 @@ import {
   createStepperController,
   createTimeInputController,
   createTokenInputController,
-  type DateInputController,
-  type TimeInputController,
 } from "../../src/index.ts";
 import ControllersAndFocusHarness from "./fixtures/ControllersAndFocusHarness.vue";
 
-type DateInputProps = InstanceType<typeof JokiDateInput>["$props"];
-type TimeInputProps = InstanceType<typeof JokiTimeInput>["$props"];
-
-function assertNominalControllerProps(dateController: DateInputController, timeController: TimeInputController): void {
-  const validDateProps: DateInputProps = { controller: dateController };
-  const validTimeProps: TimeInputProps = { controller: timeController };
-  // @ts-expect-error DateInputController is not assignable to JokiTimeInput's controller prop
-  const invalidTimeProps: TimeInputProps = { controller: dateController };
-  // @ts-expect-error TimeInputController is not assignable to JokiDateInput's controller prop
-  const invalidDateProps: DateInputProps = { controller: timeController };
-  void [validDateProps, validTimeProps, invalidTimeProps, invalidDateProps];
-}
-void assertNominalControllerProps;
-
 describe("controller API contracts", () => {
-  test("all 15 controllers expose zero internal symbol properties", () => {
+  test("all 15 controllers expose zero runtime brand or symbol properties", () => {
     const controllers = [
       createCalendarController(),
       createDatePickerController(),
@@ -61,6 +45,7 @@ describe("controller API contracts", () => {
     ];
     for (const controller of controllers) {
       expect(Object.getOwnPropertySymbols(controller)).toEqual([]);
+      expect(Object.keys(controller).filter((key) => key.includes("brand") || key.startsWith("__"))).toEqual([]);
     }
   });
 

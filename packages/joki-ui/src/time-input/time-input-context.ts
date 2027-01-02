@@ -27,5 +27,5 @@ export type TimeInputController = SegmentedInputController<"TimeInputController"
 export const TIME_INPUT: InjectionKey<SegmentedInputFamily> = Symbol("joki-time-input");
 
 export function createTimeInputController(): TimeInputController {
-  return createSegmentedInputController("TimeInputController");
+  return createSegmentedInputController<"TimeInputController">();
 }

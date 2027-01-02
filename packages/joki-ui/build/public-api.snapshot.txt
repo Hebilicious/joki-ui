@@ -5939,11 +5939,14 @@ export interface CalendarGridContext {
 }
 export declare const CALENDAR: InjectionKey<CalendarFamily>;
 export declare const CALENDAR_GRID: InjectionKey<CalendarGridContext>;
+declare const CALENDAR_CONTROLLER_BRAND: unique symbol;
 export interface CalendarController extends Omit<CalendarPublicApi, "getMonth"> {
+    readonly [CALENDAR_CONTROLLER_BRAND]: true;
     readonly getMonth: () => ISOMonth | null;
 }
 export declare function attachCalendarController(controller: CalendarController, api: CalendarPublicApi): () => void;
 export declare function createCalendarController(): CalendarController;
+export {};
 
 ### calendar/calendar-model.d.ts
 
@@ -6130,10 +6133,14 @@ export interface CarouselFamily extends CarouselPublicApi {
     readonly onIndicatorKeyDown: (event: KeyboardEvent) => void;
 }
 export declare const CAROUSEL: InjectionKey<CarouselFamily>;
-export type CarouselController = CarouselPublicApi;
+declare const CAROUSEL_CONTROLLER_BRAND: unique symbol;
+export interface CarouselController extends CarouselPublicApi {
+    readonly [CAROUSEL_CONTROLLER_BRAND]: true;
+}
 export declare function attachCarouselController(controller: CarouselController, family: CarouselFamily): () => void;
 export declare function useCarouselPart(controller: () => CarouselController | undefined, part: string): ComputedRef<CarouselFamily | null>;
 export declare function createCarouselController(): CarouselController;
+export {};
 
 ### carousel/carousel-layout.d.ts
 
@@ -6398,10 +6405,14 @@ export declare const COLOR_PICKER: InjectionKey<JokiColorPickerContext>;
 export declare const COLOR_PICKER_AREA: InjectionKey<JokiColorPickerAreaContext>;
 export declare const COLOR_PICKER_SLIDER: InjectionKey<JokiColorPickerSliderContext>;
 export declare const COLOR_PICKER_SWATCHES: InjectionKey<JokiColorPickerSwatchesContext>;
-export type ColorPickerController = ColorPickerPublicApi;
+declare const COLOR_PICKER_CONTROLLER_BRAND: unique symbol;
+export interface ColorPickerController extends ColorPickerPublicApi {
+    readonly [COLOR_PICKER_CONTROLLER_BRAND]: true;
+}
 export declare function attachColorPickerController(controller: ColorPickerController, api: ColorPickerPublicApi): () => void;
 export declare function definedAttrs(attrs: Record<string, unknown>): Record<string, unknown>;
 export declare function createColorPickerController(): ColorPickerController;
+export {};
 
 ### combobox/combobox-context.d.ts
 
@@ -6795,11 +6806,14 @@ export declare const INVALID_DATE_MESSAGE = "Enter a valid date.";
 export declare function valueKey(value: unknown): string;
 export declare function shortDate(date: ISODate, locale: string): string;
 export declare function setComponentValidity(el: HTMLInputElement, message: string): boolean;
+declare const DATE_PICKER_CONTROLLER_BRAND: unique symbol;
 export interface DatePickerController extends Omit<DatePickerPublicApi, "getMonth"> {
+    readonly [DATE_PICKER_CONTROLLER_BRAND]: true;
     readonly getMonth: () => ISOMonth | null;
 }
 export declare function attachDatePickerController(controller: DatePickerController, api: DatePickerPublicApi): () => void;
 export declare function createDatePickerController(): DatePickerController;
+export {};
 
 ### drawer/drawer-context.d.ts
 
@@ -7226,9 +7240,13 @@ export interface FileInputPublicApi {
 }
 export declare const FILE_INPUT: InjectionKey<FileInputContext>;
 export declare const FILE_INPUT_ITEM: InjectionKey<FileInputItemContext>;
-export type FileInputController = FileInputPublicApi;
+declare const FILE_INPUT_CONTROLLER_BRAND: unique symbol;
+export interface FileInputController extends FileInputPublicApi {
+    readonly [FILE_INPUT_CONTROLLER_BRAND]: true;
+}
 export declare function attachFileInputController(controller: FileInputController, api: FileInputPublicApi): () => void;
 export declare function createFileInputController(): FileInputController;
+export {};
 
 ### file-input/file-rules.d.ts
 
@@ -7345,9 +7363,13 @@ export interface ListboxPublicApi {
 export declare const LISTBOX: InjectionKey<ListboxFamily>;
 export declare const LISTBOX_GROUP: InjectionKey<ListboxGroupContext>;
 export declare const LISTBOX_OPTION: InjectionKey<ListboxOptionContext>;
-export type ListboxController = ListboxPublicApi;
+declare const LISTBOX_CONTROLLER_BRAND: unique symbol;
+export interface ListboxController extends ListboxPublicApi {
+    readonly [LISTBOX_CONTROLLER_BRAND]: true;
+}
 export declare function attachListboxController(controller: ListboxController, api: ListboxPublicApi): () => void;
 export declare function createListboxController(): ListboxController;
+export {};
 
 ### menu/menu-context.d.ts
 
@@ -7760,10 +7782,14 @@ export interface OtpInputFamily {
     readonly registerSlot: (element: HTMLElement, getIndex: () => number) => () => void;
 }
 export declare const OTP_INPUT: InjectionKey<OtpInputFamily>;
-export type OtpInputController = OtpInputPublicApi;
+declare const OTP_INPUT_CONTROLLER_BRAND: unique symbol;
+export interface OtpInputController extends OtpInputPublicApi {
+    readonly [OTP_INPUT_CONTROLLER_BRAND]: true;
+}
 export declare function attachOtpInputController(controller: OtpInputController, api: OtpInputPublicApi): () => void;
 export declare function createOtpInputController(): OtpInputController;
 export declare function createOtpValueChangeDetails(reason: OtpInputValueChangeReason, event?: Event): OtpInputValueChangeDetails;
+export {};
 
 ### otp-input/otp-input-model.d.ts
 
@@ -7848,9 +7874,13 @@ export interface PaginationPublicApi {
     readonly last: () => boolean;
 }
 export declare const PAGINATION: InjectionKey<PaginationFamily>;
-export type PaginationController = PaginationPublicApi;
+declare const PAGINATION_CONTROLLER_BRAND: unique symbol;
+export interface PaginationController extends PaginationPublicApi {
+    readonly [PAGINATION_CONTROLLER_BRAND]: true;
+}
 export declare function attachPaginationController(controller: PaginationController, api: PaginationPublicApi): () => void;
 export declare function createPaginationController(): PaginationController;
+export {};
 
 ### pagination/pagination-range.d.ts
 
@@ -7903,9 +7933,13 @@ export interface PasswordInputPublicApi {
     readonly focus: () => void;
 }
 export declare const PASSWORD_INPUT: InjectionKey<PasswordInputContext>;
-export type PasswordInputController = PasswordInputPublicApi;
+declare const PASSWORD_INPUT_CONTROLLER_BRAND: unique symbol;
+export interface PasswordInputController extends PasswordInputPublicApi {
+    readonly [PASSWORD_INPUT_CONTROLLER_BRAND]: true;
+}
 export declare function attachPasswordInputController(controller: PasswordInputController, api: PasswordInputPublicApi): () => void;
 export declare function createPasswordInputController(): PasswordInputController;
+export {};
 
 ### popover/use-joki-popover.d.ts
 
@@ -8129,9 +8163,13 @@ export interface ResizableFamily extends ResizablePublicApi {
     readonly onHandleDblclick: (event: MouseEvent, key: string) => void;
 }
 export declare const RESIZABLE: InjectionKey<ResizableFamily>;
-export type ResizableController = ResizablePublicApi;
+declare const RESIZABLE_CONTROLLER_BRAND: unique symbol;
+export interface ResizableController extends ResizablePublicApi {
+    readonly [RESIZABLE_CONTROLLER_BRAND]: true;
+}
 export declare function attachResizableController(controller: ResizableController, family: ResizableFamily): () => void;
 export declare function createResizableController(): ResizableController;
+export {};
 
 ### resizable/resizable-layout.d.ts
 
@@ -8263,9 +8301,13 @@ export interface ScrollAreaScrollbarContext {
 }
 export declare const SCROLL_AREA: InjectionKey<ScrollAreaFamily>;
 export declare const SCROLL_AREA_SCROLLBAR: InjectionKey<ScrollAreaScrollbarContext>;
-export type ScrollAreaController = ScrollAreaPublicApi;
+declare const SCROLL_AREA_CONTROLLER_BRAND: unique symbol;
+export interface ScrollAreaController extends ScrollAreaPublicApi {
+    readonly [SCROLL_AREA_CONTROLLER_BRAND]: true;
+}
 export declare function attachScrollAreaController(controller: ScrollAreaController, api: ScrollAreaPublicApi): () => void;
 export declare function createScrollAreaController(): ScrollAreaController;
+export {};
 
 ### scroll-area/scroll-area-geometry.d.ts
 
@@ -9062,12 +9104,13 @@ export interface SegmentedInputPublicApi {
     readonly getValue: () => string | null;
     readonly setValue: (value: string | null, options?: SegmentedChangeOptions) => boolean;
     readonly clear: (options?: SegmentedChangeOptions) => boolean;
-    readonly focus: (segment?: EditableSegmentType | string) => void;
+    readonly focus: (segment?: EditableSegmentType | (string & {})) => void;
 }
-export type SegmentedInputController<Brand extends string = string> = SegmentedInputPublicApi & {
-    readonly __brand: Brand;
-};
-export declare function createSegmentedInputController<Brand extends string>(brand: Brand): SegmentedInputController<Brand>;
+declare const SEGMENTED_INPUT_CONTROLLER_BRAND: unique symbol;
+export interface SegmentedInputController<Brand extends string = string> extends SegmentedInputPublicApi {
+    readonly [SEGMENTED_INPUT_CONTROLLER_BRAND]: Brand;
+}
+export declare function createSegmentedInputController<Brand extends string>(): SegmentedInputController<Brand>;
 export interface SegmentedInputFamily {
     readonly segmentData: (fallback: DateInputSegmentData) => SegmentedSegmentState;
     readonly segmentBindings: (fallback: DateInputSegmentData, callSiteAttrs: Record<string, unknown>) => Record<string, unknown>;
@@ -9102,6 +9145,7 @@ export interface UseSegmentedInputResult extends SegmentedInputPublicApi {
     readonly hiddenInputBindings: ComputedRef<Record<string, unknown>>;
 }
 export declare function useSegmentedInput(options: UseSegmentedInputOptions): UseSegmentedInputResult;
+export {};
 
 ### shared/text-editor.d.ts
 
@@ -9444,9 +9488,13 @@ export interface StepperItemContext {
 }
 export declare const STEPPER: InjectionKey<StepperFamily>;
 export declare const STEPPER_ITEM: InjectionKey<StepperItemContext>;
-export type StepperController = StepperPublicApi;
+declare const STEPPER_CONTROLLER_BRAND: unique symbol;
+export interface StepperController extends StepperPublicApi {
+    readonly [STEPPER_CONTROLLER_BRAND]: true;
+}
 export declare function attachStepperController(controller: StepperController, api: StepperPublicApi): () => void;
 export declare function createStepperController(): StepperController;
+export {};
 
 ### tabs/use-joki-tabs.d.ts
 
@@ -9832,9 +9880,13 @@ export interface TokenInputTokenScope {
 }
 export declare const TOKEN_INPUT: InjectionKey<TokenInputFamily>;
 export declare const TOKEN_INPUT_TOKEN: InjectionKey<TokenInputTokenScope>;
-export type TokenInputController = TokenInputPublicApi;
+declare const TOKEN_INPUT_CONTROLLER_BRAND: unique symbol;
+export interface TokenInputController extends TokenInputPublicApi {
+    readonly [TOKEN_INPUT_CONTROLLER_BRAND]: true;
+}
 export declare function attachTokenInputController(controller: TokenInputController, family: TokenInputFamily): () => void;
 export declare function createTokenInputController(): TokenInputController;
+export {};
 
 ### token-input/token-input-model.d.ts
 

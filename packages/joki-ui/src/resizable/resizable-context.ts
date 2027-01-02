@@ -110,7 +110,11 @@ export interface ResizableFamily extends ResizablePublicApi {
 
 export const RESIZABLE: InjectionKey<ResizableFamily> = Symbol("joki-resizable");
 
-export type ResizableController = ResizablePublicApi;
+declare const RESIZABLE_CONTROLLER_BRAND: unique symbol;
+
+export interface ResizableController extends ResizablePublicApi {
+  readonly [RESIZABLE_CONTROLLER_BRAND]: true;
+}
 
 const resizableControllers = new WeakMap<ResizableController, ShallowRef<ResizableFamily | null>>();
 
@@ -130,14 +134,15 @@ export function attachResizableController(
 
 export function createResizableController(): ResizableController {
   const family = shallowRef<ResizableFamily | null>(null);
-  const controller: ResizableController = markRaw({
+  const raw: ResizablePublicApi = {
     getLayout: () => family.value?.getLayout() ?? [],
     setLayout: (layout, options) => family.value?.setLayout(layout, options) ?? false,
     collapse: (panel, options) => family.value?.collapse(panel, options) ?? false,
     expand: (panel, options) => family.value?.expand(panel, options) ?? false,
     resize: (panel, size, options) => family.value?.resize(panel, size, options) ?? false,
     isCollapsed: (panel) => family.value?.isCollapsed(panel) ?? false,
-  });
+  };
+  const controller = markRaw(raw) as ResizableController;
   resizableControllers.set(controller, family);
   return controller;
 }

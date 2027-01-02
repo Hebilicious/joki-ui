@@ -92,7 +92,11 @@ export interface StepperItemContext {
 export const STEPPER: InjectionKey<StepperFamily> = Symbol("joki-stepper");
 export const STEPPER_ITEM: InjectionKey<StepperItemContext> = Symbol("joki-stepper-item");
 
-export type StepperController = StepperPublicApi;
+declare const STEPPER_CONTROLLER_BRAND: unique symbol;
+
+export interface StepperController extends StepperPublicApi {
+  readonly [STEPPER_CONTROLLER_BRAND]: true;
+}
 
 const stepperControllers = new WeakMap<StepperController, ShallowRef<StepperPublicApi | null>>();
 
@@ -112,13 +116,14 @@ export function attachStepperController(
 
 export function createStepperController(): StepperController {
   const api = shallowRef<StepperPublicApi | null>(null);
-  const controller: StepperController = markRaw({
+  const raw: StepperPublicApi = {
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     next: (options) => api.value?.next(options) ?? false,
     previous: (options) => api.value?.previous(options) ?? false,
     focus: () => api.value?.focus(),
-  });
+  };
+  const controller = markRaw(raw) as StepperController;
   stepperControllers.set(controller, api);
   return controller;
 }

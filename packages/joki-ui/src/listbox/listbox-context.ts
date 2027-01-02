@@ -63,7 +63,11 @@ export const LISTBOX: InjectionKey<ListboxFamily> = Symbol("joki-listbox");
 export const LISTBOX_GROUP: InjectionKey<ListboxGroupContext> = Symbol("joki-listbox-group");
 export const LISTBOX_OPTION: InjectionKey<ListboxOptionContext> = Symbol("joki-listbox-option");
 
-export type ListboxController = ListboxPublicApi;
+declare const LISTBOX_CONTROLLER_BRAND: unique symbol;
+
+export interface ListboxController extends ListboxPublicApi {
+  readonly [LISTBOX_CONTROLLER_BRAND]: true;
+}
 
 const listboxControllers = new WeakMap<ListboxController, ShallowRef<ListboxPublicApi | null>>();
 
@@ -83,11 +87,12 @@ export function attachListboxController(
 
 export function createListboxController(): ListboxController {
   const api = shallowRef<ListboxPublicApi | null>(null);
-  const controller: ListboxController = markRaw({
+  const raw: ListboxPublicApi = {
     focus: () => api.value?.focus(),
     clear: () => api.value?.clear() ?? false,
     selectAll: () => api.value?.selectAll() ?? false,
-  });
+  };
+  const controller = markRaw(raw) as ListboxController;
   listboxControllers.set(controller, api);
   return controller;
 }

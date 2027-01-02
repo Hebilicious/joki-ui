@@ -82,7 +82,11 @@ export const SCROLL_AREA_SCROLLBAR: InjectionKey<ScrollAreaScrollbarContext> = S
   "joki-scroll-area-scrollbar",
 );
 
-export type ScrollAreaController = ScrollAreaPublicApi;
+declare const SCROLL_AREA_CONTROLLER_BRAND: unique symbol;
+
+export interface ScrollAreaController extends ScrollAreaPublicApi {
+  readonly [SCROLL_AREA_CONTROLLER_BRAND]: true;
+}
 
 const scrollAreaControllers = new WeakMap<
   ScrollAreaController,
@@ -105,13 +109,14 @@ export function attachScrollAreaController(
 
 export function createScrollAreaController(): ScrollAreaController {
   const api = shallowRef<ScrollAreaPublicApi | null>(null);
-  const controller: ScrollAreaController = markRaw({
+  const raw: ScrollAreaPublicApi = {
     scrollToEnd: (options) => api.value?.scrollToEnd(options),
     scrollToStart: (options) => api.value?.scrollToStart(options),
     isAtEnd: () => api.value?.isAtEnd() ?? false,
     isAtStart: () => api.value?.isAtStart() ?? false,
     isSticking: () => api.value?.isSticking() ?? false,
-  });
+  };
+  const controller = markRaw(raw) as ScrollAreaController;
   scrollAreaControllers.set(controller, api);
   return controller;
 }
