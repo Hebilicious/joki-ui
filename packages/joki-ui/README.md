@@ -680,7 +680,7 @@ and closes by a pointer swipe toward that edge, Escape, or a press on the backdr
 | `defaultOpen`        | `boolean`              | `false`      | Initial open state when uncontrolled                                                         |
 | `placement`          | `PlacementOptions`     | `{}`         | Where the panel sits beside the trigger                                                      |
 | `role`               | `"dialog" \| "region"` | `"dialog"`   | `region` for a non-modal part of the page                                                    |
-| `focusOnOpen`        | `() => boolean`        | `() => true` | Whether this opening moves focus into the panel; a hover opening can leave it on the page    |
+| `focusOnOpen`        | `boolean`              | `true`     | Whether opening moves focus into the panel; `false` leaves focus on the page                 |
 | `triggerTogglesOpen` | `boolean`              | `true`       | Whether a trigger press toggles `open`; `false` leaves the press to the owner's own listener |
 
 An outside press or Escape closes the panel, and focus returns to the trigger.
