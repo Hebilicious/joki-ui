@@ -59,7 +59,7 @@ defineOptions({
             Components
           </a>
         </div>
-        <InstallTabs packages="joki-ui vue xstate @xstate/vue" compact />
+        <InstallTabs packages="joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2" npm-flags="--legacy-peer-deps" compact />
       </div>
       <HeroWorkbench />
     </div>

@@ -15,9 +15,9 @@ import InstallTabs from "../../src/components/InstallTabs.vue";
 
 ## Install
 
-<InstallTabs packages="joki-ui vue xstate @xstate/vue" />
+<InstallTabs packages="joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2" npm-flags="--legacy-peer-deps" />
 
-`vue`, `xstate`, and `@xstate/vue` are peer dependencies. If your app already uses XState, joki-ui shares that copy.
+`vue`, `xstate`, and `@xstate/vue` are peer dependencies. While Vue 3.6 and XState 6 are in prerelease, install those explicit prerelease versions rather than bare names (which resolve npm `latest`). `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which rejects Vue 3.6 RCs under strict peer resolution. If your app already uses XState, joki-ui shares that copy.
 
 ## Minimal example
 

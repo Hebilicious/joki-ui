@@ -3,8 +3,13 @@ A state-machine-driven, headless component library for pure Vue 3.6 Vapor. **jok
 ## Install
 
 ```sh
-pnpm add joki-ui vue xstate @xstate/vue
+pnpm add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+yarn add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+bun add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
 ```
+
+While Vue 3.6 and XState 6 are in prerelease, specify those prerelease versions explicitly. `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
 
 ## Quick example
 
