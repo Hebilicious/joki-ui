@@ -7,10 +7,6 @@ allowBuilds:
   workerd: true
   sharp: true
 
-patchedDependencies:
-  "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
-  "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
-
 overrides:
   # Vite+ installs its core as `vite` and pins the Vitest it bundles. Every plugin and runner that asks for `vite` or
   # `vitest` resolves to those same copies, so the dev server, the build and `vp test` load one Vite and one Vitest.
@@ -19,22 +15,29 @@ overrides:
   # Vite+ core takes TypeScript as an optional peer, which Vite did not; nothing here runs its TypeScript features.
   "@voidzero-dev/vite-plus-core>typescript": "-"
 
-# vize 0.832.0 is the first release whose Vite plugin compiles a Vapor app's server build as Vapor
-# (https://github.com/ubugeeei-prod/vize/pull/14285), so multi-root Vapor components hydrate on Vue 3.6.0-rc.17. It is
-# newer than pnpm's default minimum release age. Remove these entries once it is older than that.
 minimumReleaseAgeExclude:
-  - vize@0.832.0
-  - "@vizejs/vite-plugin@0.832.0"
-  - "@vizejs/native@0.832.0"
-  - "@vizejs/native-darwin-arm64@0.832.0"
-  - "@vizejs/native-darwin-x64@0.832.0"
-  - "@vizejs/native-linux-arm64-gnu@0.832.0"
-  - "@vizejs/native-linux-arm64-musl@0.832.0"
-  - "@vizejs/native-linux-x64-gnu@0.832.0"
-  - "@vizejs/native-linux-x64-musl@0.832.0"
-  - "@vizejs/native-win32-arm64-msvc@0.832.0"
-  - "@vizejs/native-win32-x64-msvc@0.832.0"
-  - "@vizejs/unplugin@0.832.0"
+  - vue@3.6.0-rc.21
+  - "@vue/compiler-core@3.6.0-rc.21"
+  - "@vue/compiler-dom@3.6.0-rc.21"
+  - "@vue/compiler-sfc@3.6.0-rc.21"
+  - "@vue/compiler-ssr@3.6.0-rc.21"
+  - "@vue/compiler-vapor@3.6.0-rc.21"
+  - "@vue/reactivity@3.6.0-rc.21"
+  - "@vue/runtime-core@3.6.0-rc.21"
+  - "@vue/runtime-dom@3.6.0-rc.21"
+  - "@vue/runtime-vapor@3.6.0-rc.21"
+  - "@vue/server-renderer@3.6.0-rc.21"
+  - "@vue/shared@3.6.0-rc.21"
+  - vize@1.0.0-alpha.4
+  - "@vizejs/native@1.0.0-alpha.4"
+  - "@vizejs/native-darwin-arm64@1.0.0-alpha.4"
+  - "@vizejs/native-darwin-x64@1.0.0-alpha.4"
+  - "@vizejs/native-linux-arm64-gnu@1.0.0-alpha.4"
+  - "@vizejs/native-linux-arm64-musl@1.0.0-alpha.4"
+  - "@vizejs/native-linux-x64-gnu@1.0.0-alpha.4"
+  - "@vizejs/native-linux-x64-musl@1.0.0-alpha.4"
+  - "@vizejs/native-win32-arm64-msvc@1.0.0-alpha.4"
+  - "@vizejs/native-win32-x64-msvc@1.0.0-alpha.4"
   - fast-check@4.11.1
   - vaporpress@0.8.0
   - "@vaporpress/core@0.8.0"
@@ -64,9 +67,9 @@ catalog:
   "@ui-sdk/core": "0.1.0-beta.26"
   "@ui-sdk/vue": "0.1.0-beta.26"
   "@vaporpress/cloudflare": "0.8.0"
+  "@vitejs/plugin-vue": "6.1.2"
   "@vitest/browser-playwright": "5.1.0"
-  "@vizejs/vite-plugin": "0.832.0"
-  "@vue/runtime-vapor": "3.6.0-rc.17"
+  "@vue/runtime-vapor": "3.6.0-rc.21"
   "@xstate/test": "2.0.0-beta.8"
   "@xstate/vue": "6.0.0-beta.2"
   cf: "1.4.0"
@@ -83,6 +86,6 @@ catalog:
   vite: "8.4.6"
   vite-plus: "1.7.0"
   vitest: "5.1.0"
-  vize: "0.832.0"
-  vue: "3.6.0-rc.17"
+  vize: "1.0.0-alpha.4"
+  vue: "3.6.0-rc.21"
   xstate: "6.0.0-beta.13"

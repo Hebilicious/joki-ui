@@ -2,7 +2,7 @@ import { createComponent, createVaporApp, defineVaporComponent } from "@vue/runt
 import { fireEvent as domFireEvent, getQueriesForElement, prettyDOM, waitFor } from "@testing-library/dom";
 import { shallowReactive, type AppConfig, type InjectionKey } from "vue";
 import { realComponent, useComponentStubs, type ComponentStubs } from "./stubs.ts";
-import { asVaporComponent, type Renderable } from "./vapor-component.ts";
+import { asVaporComponent, DYNAMIC_PROPS, type Renderable } from "./vapor-component.ts";
 
 export { configure, prettyDOM, screen, waitFor, within } from "@testing-library/dom";
 
@@ -67,7 +67,7 @@ export function render(component: Renderable, options: RenderOptions = {}) {
   const host = defineVaporComponent({
     setup: () => {
       options.setup?.();
-      return createComponent(asVaporComponent(component), { $: [() => Object.assign({}, props, listeners)] }, slots);
+      return createComponent(asVaporComponent(component), () => Object.assign({}, props, listeners), slots, DYNAMIC_PROPS);
     },
   });
   const app = createVaporApp(host);

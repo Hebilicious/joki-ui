@@ -41,16 +41,16 @@ RC on their own. Pin `vue` and `@vue/*` to the same Vue 3.6 release in your pack
 
 ```yaml
 overrides:
-  vue: "3.6.0-rc.17"
-  "@vue/shared": "3.6.0-rc.17"
-  "@vue/runtime-dom": "3.6.0-rc.17"
-  "@vue/runtime-core": "3.6.0-rc.17"
-  "@vue/runtime-vapor": "3.6.0-rc.17"
-  "@vue/reactivity": "3.6.0-rc.17"
-  "@vue/compiler-sfc": "3.6.0-rc.17"
-  "@vue/compiler-dom": "3.6.0-rc.17"
-  "@vue/compiler-core": "3.6.0-rc.17"
-  "@vue/server-renderer": "3.6.0-rc.17"
+  vue: "3.6.0-rc.21"
+  "@vue/shared": "3.6.0-rc.21"
+  "@vue/runtime-dom": "3.6.0-rc.21"
+  "@vue/runtime-core": "3.6.0-rc.21"
+  "@vue/runtime-vapor": "3.6.0-rc.21"
+  "@vue/reactivity": "3.6.0-rc.21"
+  "@vue/compiler-sfc": "3.6.0-rc.21"
+  "@vue/compiler-dom": "3.6.0-rc.21"
+  "@vue/compiler-core": "3.6.0-rc.21"
+  "@vue/server-renderer": "3.6.0-rc.21"
 ```
 
 ```ts

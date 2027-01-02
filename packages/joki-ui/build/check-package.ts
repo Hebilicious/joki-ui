@@ -46,7 +46,7 @@ try {
     ["vue", "xstate", "@xstate/vue"].map((name) => [name, catalogVersion(name)]),
   );
   const devDependencies = Object.fromEntries(
-    ["vite-plus", "@vizejs/vite-plugin", "vize", "tsrs"].map((name) => [name, catalogVersion(name)]),
+    ["vite-plus", "@vitejs/plugin-vue", "vize", "tsrs"].map((name) => [name, catalogVersion(name)]),
   );
   writeFileSync(
     join(project, "package.json"),
@@ -80,9 +80,9 @@ try {
   writeFileSync(
     build,
     `import { writeFileSync } from "node:fs";
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import { build } from "vite-plus";
-const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: true })];
+const plugins = () => [vue({ features: { vapor: true } })];
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/popover-only", rolldownOptions: { input: "popover-only.html" } } });
@@ -172,9 +172,9 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   const effectBuild = join(effectProject, "build.ts");
   writeFileSync(
     effectBuild,
-    `import vize from "@vizejs/vite-plugin";
+    `import vue from "@vitejs/plugin-vue";
 import { build } from "vite-plus";
-const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: true })];
+const plugins = () => [vue({ features: { vapor: true } })];
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
 `,

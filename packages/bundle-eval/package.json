@@ -10,7 +10,6 @@
     "@types/node": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/vue": "catalog:",
-    "@vizejs/vite-plugin": "catalog:",
     "@xstate/vue": "catalog:",
     "reka-ui": "catalog:",
     "tsrs": "catalog:",

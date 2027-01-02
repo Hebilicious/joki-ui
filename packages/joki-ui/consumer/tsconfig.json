@@ -8,7 +8,7 @@
     "strict": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": false,
-    "types": ["vite-plus/client", "@vizejs/vite-plugin"]
+    "types": ["vite-plus/client"]
   },
   "include": ["*.ts", "*.vue"]
 }

@@ -3,6 +3,9 @@ import type { Component } from "vue";
 
 export type Renderable = Component | VaporComponent;
 
+// Vue 3.6.0-rc.21 tracks a thunk rawProps source reactively only when `flags & 8` (DYNAMIC_PROPS) is set.
+export const DYNAMIC_PROPS = 8;
+
 /**
  * A project that compiles its single-file components in Vapor mode still types each one as a virtual-DOM `Component`.
  */

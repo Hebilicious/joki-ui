@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
     "@vitest/browser-playwright": "catalog:",
-    "@vizejs/vite-plugin": "catalog:",
     "playwright": "catalog:",
     "tsrs": "catalog:",
     "vite-plus": "catalog:",
