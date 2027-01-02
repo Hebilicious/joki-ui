@@ -107,11 +107,12 @@ export function useJokiSlider(options: JokiSliderOptions) {
     }),
   );
 
+  const initialControlled = options.modelValue();
   const initial = shallowRef<SliderValue>(
-    normalizeValue(options.defaultValue() ?? options.modelValue() ?? range.value.min, range.value),
+    normalizeValue(options.defaultValue() ?? initialControlled ?? range.value.min, range.value),
   );
   const internalValue = shallowRef<SliderValue>(
-    normalizeValue(options.modelValue() ?? options.defaultValue() ?? range.value.min, range.value),
+    normalizeValue(initialControlled ?? options.defaultValue() ?? range.value.min, range.value),
   );
   const formDisabled = shallowRef(false);
   const pageLocale = shallowRef<string | null>(null);
@@ -176,7 +177,7 @@ export function useJokiSlider(options: JokiSliderOptions) {
   watch(
     () => options.defaultValue(),
     (next) => {
-      if (next !== undefined) initial.value = normalizeValue(next, range.value);
+      initial.value = normalizeValue(next ?? initialControlled ?? range.value.min, range.value);
     },
     { flush: "sync" },
   );
@@ -576,7 +577,6 @@ export function useJokiSlider(options: JokiSliderOptions) {
   }
 
   function reset(): void {
-    if (options.modelValue() !== undefined && options.defaultValue() === undefined) return;
     const target = normalizeValue(initial.value, range.value);
     if (!sameSliderValue(value.value, target)) {
       applyValues(valuesOf(target), "reset", undefined, null, false);

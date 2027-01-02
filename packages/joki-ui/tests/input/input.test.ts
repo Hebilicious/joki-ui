@@ -516,9 +516,16 @@ describe("JokiInput controlled defaults, modifiers, late defaults, reset handler
       expect(input.value).toBe("");
     });
 
+    await userEvent.type(input, "Cal");
+    await waitFor(() => {
+      expect(screen.getByTestId("reset-handled-model").textContent).toBe("Cal");
+      expect(input.value).toBe("Cal");
+    });
+
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       screen.getByTestId<HTMLFormElement>("reset-handler-form").reset();
+      await nextTick();
       vi.runAllTimers();
       await nextTick();
       expect(screen.getByTestId("reset-handled-model").textContent).toBe("");

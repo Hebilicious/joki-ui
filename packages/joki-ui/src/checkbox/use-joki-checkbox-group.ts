@@ -73,8 +73,9 @@ export interface JokiCheckboxGroupHandle {
 }
 
 export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiCheckboxGroupHandle {
-  const initial = shallowRef<readonly string[]>([...(options.modelValue() ?? options.defaultValue() ?? [])]);
-  const localValue = shallowRef<readonly string[]>([...initial.value]);
+  const initialControlled = options.modelValue();
+  const initial = shallowRef<readonly string[]>([...(options.defaultValue() ?? initialControlled ?? [])]);
+  const localValue = shallowRef<readonly string[]>([...(initialControlled ?? options.defaultValue() ?? [])]);
   const entries = shallowRef<readonly RegisteredCheckbox[]>([]);
   const mounted = shallowRef(false);
   const formDisabled = shallowRef(false);
@@ -85,7 +86,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
   watch(
     () => options.defaultValue(),
     (next) => {
-      if (next !== undefined) initial.value = [...next];
+      initial.value = [...(next ?? initialControlled ?? [])];
     },
     { flush: "sync" },
   );
@@ -194,8 +195,19 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
 
   function reset(): void {
     const target = inOrder(initial.value, allValues.value);
-    localValue.value = target;
-    if (!sameArray(value.value, target)) options.onUpdate(target);
+    if (!sameArray(value.value, target)) {
+      if (options.onBeforeChange !== undefined) {
+        const details = createCancelableDetails();
+        options.onBeforeChange(target, details);
+        if (details.canceled) {
+          syncGroupInput();
+          resetCount.value += 1;
+          return;
+        }
+      }
+      if (options.modelValue() === undefined) localValue.value = target;
+      options.onUpdate(target);
+    }
     syncGroupInput();
     resetCount.value += 1;
   }
@@ -275,7 +287,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
   const input = computed<Record<string, unknown>>(() => ({
     type: "checkbox",
     form: form.value,
-    checked: initial.value.length > 0 ? "" : undefined,
+    checked: (typeof document === "undefined" ? value.value.length > 0 : initial.value.length > 0) ? "" : undefined,
     required: required.value ? "" : undefined,
     disabled: options.disabled() ? "" : undefined,
     "aria-hidden": "true",

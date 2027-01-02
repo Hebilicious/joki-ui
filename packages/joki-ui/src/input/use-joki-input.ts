@@ -222,7 +222,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
   function handleReset(): void {
     const el = options.element.value;
     if (el === null) return;
-    const target = options.defaultValue() ?? el.value;
+    const target = options.defaultValue() ?? initialControlled ?? "";
     if (target === currentValue.value && el.value === target) {
       localValue.value = target;
       group?.sync();
@@ -256,7 +256,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       if (el === null) return;
       if (isControlled()) {
         const controlled = options.modelValue();
-        const targetDefault = next ?? "";
+        const targetDefault = next ?? initialControlled ?? "";
         if (el.defaultValue !== targetDefault) {
           withWriting(() => {
             el.defaultValue = targetDefault;
@@ -308,7 +308,7 @@ export function useJokiInput(options: JokiInputOptions): JokiInputApi {
       if (isControlled()) {
         const controlled = options.modelValue()!;
         const explicitDefault = options.defaultValue();
-        const targetDefault = explicitDefault ?? "";
+        const targetDefault = explicitDefault ?? initialControlled ?? "";
         const typedBeforeHydration = el.value !== el.defaultValue && el.value !== controlled;
         if (typedBeforeHydration) {
           const adopted = el.value;

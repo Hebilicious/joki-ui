@@ -503,7 +503,7 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
       () => inputEl.form,
       () => {
         if (isOpen.value) send({ type: "DISMISS" });
-        const target = options.defaultValue() ?? "";
+        const target = options.defaultValue() ?? initialControlled ?? "";
         applyValue(target, "reset", { query: target });
       },
       () => {

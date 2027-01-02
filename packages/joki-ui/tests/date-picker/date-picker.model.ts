@@ -236,18 +236,15 @@ export const datePickerModel = setup({
         invalid: [false, false],
       },
     }),
-    RESET_FORM: ({ context }) =>
-      context.controlled
-        ? {}
-        : {
-            context: {
-              ...context,
-              value: context.initialValue,
-              anchor: null,
-              drafts: [null, null],
-              invalid: [false, false],
-            },
-          },
+    RESET_FORM: ({ context }) => ({
+      context: {
+        ...context,
+        value: context.initialValue,
+        anchor: null,
+        drafts: [null, null],
+        invalid: [false, false],
+      },
+    }),
   },
   states: {
     closed: {

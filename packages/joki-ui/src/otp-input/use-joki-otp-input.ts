@@ -598,12 +598,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   function handleFormReset(): void {
     const el = options.control.value;
     if (el === null) return;
-    if (isControlled() && options.defaultValue() === undefined) {
-      syncElement(true, true);
-      checkLength();
-      return;
-    }
-    const target = cleanCode(options.defaultValue() ?? "", pattern.value, length.value);
+    const target = cleanCode(options.defaultValue() ?? initialControlled ?? "", pattern.value, length.value);
     write(target, "reset");
     if (isFocused(el)) {
       select(el, focusSelection(el.value.length, length.value));
@@ -701,7 +696,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
       }
 
       if (isControlled()) {
-        const targetDefault = cleanCode(options.defaultValue() ?? "", pattern.value, length.value);
+        const targetDefault = cleanCode(options.defaultValue() ?? initialControlled ?? "", pattern.value, length.value);
         withWriting(() => {
           if (el.defaultValue !== targetDefault) el.defaultValue = targetDefault;
           el.value = currentValue.value;

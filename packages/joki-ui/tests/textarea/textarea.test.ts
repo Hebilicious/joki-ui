@@ -6,6 +6,7 @@ import { nextTick, shallowRef } from "vue";
 import ControlledTextarea from "./fixtures/ControlledTextarea.vue";
 import SsrTextareaFixture from "./fixtures/SsrTextareaFixture.vue";
 import TextareaFixture from "./fixtures/TextareaFixture.vue";
+import UndefinedModelTextarea from "./fixtures/UndefinedModelTextarea.vue";
 
 function describedText(el: Element): string {
   const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
@@ -446,5 +447,13 @@ describe("JokiTextarea SSR and hydration", () => {
     const hydrated = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Summary" });
     expect(hydrated.value).toBe("Typed before JS loaded");
     await waitFor(() => expect(screen.getByTestId("ssr-model").textContent).toBe("Typed before JS loaded"));
+  });
+
+  test("typing in JokiTextarea with v-model starting as ref<string>() updates the bound ref", async () => {
+    render(UndefinedModelTextarea);
+    const bio = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Bio" });
+    await userEvent.click(bio);
+    await userEvent.type(bio, "Hello");
+    await waitFor(() => expect(screen.getByTestId("undef-textarea-value").textContent).toBe("Hello"));
   });
 });

@@ -112,14 +112,15 @@ export interface ToggleControl<T extends CheckedState> {
 }
 
 export function useToggleControl<T extends CheckedState>(options: ToggleControlOptions<T>): ToggleControl<T> {
-  const initial = shallowRef<T>((options.modelValue() ?? options.defaultChecked() ?? false) as T);
-  const localChecked = shallowRef<T>(initial.value);
+  const initialControlled = options.modelValue();
+  const initial = shallowRef<T>((options.defaultChecked() ?? initialControlled ?? false) as T);
+  const localChecked = shallowRef<T>((initialControlled ?? options.defaultChecked() ?? false) as T);
   const formDisabled = shallowRef(false);
 
   watch(
     () => options.defaultChecked(),
     (next) => {
-      if (next !== undefined) initial.value = next;
+      initial.value = (next ?? initialControlled ?? false) as T;
     },
     { flush: "sync" },
   );
@@ -180,8 +181,18 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
 
   function reset(): void {
     const target = initial.value;
-    localChecked.value = target;
-    if (checked.value !== target) options.onUpdate(target);
+    if (checked.value !== target) {
+      if (options.onBeforeChange !== undefined) {
+        const details = createCancelableDetails();
+        options.onBeforeChange(target, details);
+        if (details.canceled) {
+          syncInputElement(options.input.value, checked.value);
+          return;
+        }
+      }
+      if (options.modelValue() === undefined) localChecked.value = target;
+      options.onUpdate(target);
+    }
     syncInputElement(options.input.value, checked.value);
   }
 
@@ -298,7 +309,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     name: options.name(),
     value: options.value(),
     form: options.form(),
-    checked: initial.value === true ? "" : undefined,
+    checked: (typeof document === "undefined" ? checked.value === true : initial.value === true) ? "" : undefined,
     required: required.value ? "" : undefined,
     disabled: options.disabled() ? "" : undefined,
     "aria-hidden": "true",
