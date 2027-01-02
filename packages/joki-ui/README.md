@@ -15,13 +15,13 @@ keeps one copy of it, which joki-ui shares. The rest of its manifest runs its ow
 ## Install
 
 ```sh
-pnpm add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-yarn add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-bun add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+pnpm add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+yarn add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+bun add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
 ```
 
-While Vue 3.6 and XState 6 are in prerelease, pin those prerelease versions instead of bare package names (which resolve npm `latest`). `npm` requires `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
+While Vue 3.6 and XState 6 are in prerelease, pin those prerelease versions instead of bare package names (which resolve npm `latest`); use `joki-ui@next` if you want a prerelease/beta build of joki-ui. `npm` requires `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
 
 The package ships the components compiled twice: for the browser, in Vapor mode, and for Vue's server renderer, which
 Node, Cloudflare Workers (`workerd`), Vercel Edge (`edge-light`), Deno, Bun, and worker SSR runtimes pick under their
@@ -1054,9 +1054,9 @@ local filter. `JokiCombobox` is generic over its items, `Item extends ComboboxIt
 - Choosing an option remembers its label even if later server results omit it; `Escape` closes the popup, keeps focus
   in the input, reverts uncommitted text, and restores a value cleared by emptying the input during that open session.
   `Tab` or clicking outside closes without restoring a cleared value. When closed, `Escape` passes through to the page.
-- Dynamic `options` changes preserve the highlight on the same item across reorders and clear it safely if removed so
+- Dynamic `items` changes preserve the highlight on the same item across reorders and clear it safely if removed so
   `aria-activedescendant` never dangles.
-- `JokiComboboxStatus` is a polite live region carrying `data-status` and scoped slot props `{ status, count, loading, failed }`; `JokiComboboxEmpty` renders when `options` is empty with `data-status` and `{ status, loading, failed, query }`.
+- `JokiComboboxStatus` is a polite live region carrying `data-status` and scoped slot props `{ status, count, loading, failed }`; `JokiComboboxEmpty` renders when `items` is empty with `data-status` and `{ status, loading, failed, query }`.
 - `useAsyncOptions(load, { debounce, minLength, immediate })` provides a debounced, `AbortSignal`-canceling, paginated
   loader (`items`, `status`, `error`, `hasMore`, `setQuery`, `loadMore`, `reload`, `cancel`) ready to bind directly to
   `JokiCombobox`.
@@ -2460,8 +2460,8 @@ Either way, the panel publishes three custom properties for its stylesheet:
 
 Style the elements you render. The library sets these attributes for state selectors:
 
-- every trigger and panel, the dialog included: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
-  a collapsible's `<details>` too, whose own `open` attribute says the same;
+- every popup and disclosure trigger and panel, the dialog included: `data-state`, `open` or `closed`, beside the trigger's `aria-expanded`;
+  a collapsible's `<details>` too, whose own `open` attribute says the same (other triggers use their own states, such as `JokiStepperTrigger`'s `complete`, `current`, or `upcoming`);
 - a menu item, select option or command item: `data-highlighted` on the active one, and `data-disabled` with `aria-disabled` when
   disabled;
 - a select option: `aria-selected`, and `data-state`, `checked` or `unchecked`;
