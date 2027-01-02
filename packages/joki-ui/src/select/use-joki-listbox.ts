@@ -23,9 +23,8 @@ export function useJokiListbox(options: JokiListboxOptions) {
   const isDisabled = () => toValue(options.disabled) === true;
   const actor = useActorRef(listboxMachine, {
     input: {
-      commit: (index) => {
-        if (!isDisabled()) options.onCommit(index);
-      },
+      commit: (index) => options.onCommit(index),
+      blocked: isDisabled(),
     },
   });
   const isOpen = useSelector(actor, (snapshot) => snapshot.matches("open"));
@@ -34,15 +33,14 @@ export function useJokiListbox(options: JokiListboxOptions) {
   const panelId = `joki-popover-${useId()}`;
 
   function openAt(index: number): void {
-    if (isDisabled()) return;
     const enabled = core.enabledIndexes();
     actor.send({ type: "OPEN", index: enabled.includes(index) ? index : (enabled[0] ?? -1) });
   }
 
   watch(
     isDisabled,
-    (disabled) => {
-      if (disabled && isOpen.value) actor.send({ type: "CLOSE" });
+    (blocked) => {
+      actor.send({ type: "SET_BLOCKED", blocked });
     },
     { flush: "sync" },
   );
@@ -65,12 +63,8 @@ export function useJokiListbox(options: JokiListboxOptions) {
     id: panelId,
     options: options.options,
     active: () => active.value,
-    onMove: (index) => {
-      if (!isDisabled()) actor.send({ type: "MOVE", index });
-    },
-    onCommit: () => {
-      if (!isDisabled()) actor.send({ type: "COMMIT" });
-    },
+    onMove: (index) => actor.send({ type: "MOVE", index }),
+    onCommit: () => actor.send({ type: "COMMIT" }),
     onOptionsChange: (enabled) => actor.send({ type: "OPTIONS_CHANGED", enabled }),
     shown: () => isOpen.value,
   });
@@ -95,7 +89,6 @@ export function useJokiListbox(options: JokiListboxOptions) {
 
   /** Keys for the open list of a select-only control, pressed while DOM focus stays on its trigger. */
   function handleOpenListKeydown(event: KeyboardEvent): void {
-    if (isDisabled()) return;
     if (event.key === "Escape") {
       event.preventDefault();
       actor.send({ type: "CLOSE" });
@@ -135,7 +128,6 @@ export function useJokiListbox(options: JokiListboxOptions) {
   // Focus lands on the panel only when a pointer presses its padding; its keys then work as on the trigger.
   // A searchable select's keys come from its search field, which bubble here too, so they are left to it.
   function handlePanelKeydown(event: KeyboardEvent): void {
-    if (isDisabled()) return;
     if (!searchable()) handleOpenListKeydown(event);
   }
 

@@ -28,4 +28,22 @@ describe("listboxMachine", () => {
     expect(committed).toEqual([]);
     expect(active()).toBe(-1);
   });
+
+  test("blocking closes an open listbox and rejects subsequent opens and commits", () => {
+    const { actor, committed, active } = listbox();
+    actor.send({ type: "OPEN", index: 1 });
+    actor.send({ type: "SET_BLOCKED", blocked: true });
+    expect(actor.getSnapshot().matches("closed")).toBe(true);
+    expect(active()).toBe(-1);
+
+    actor.send({ type: "OPEN", index: 2 });
+    actor.send({ type: "COMMIT" });
+    expect(actor.getSnapshot().matches("closed")).toBe(true);
+    expect(committed).toEqual([]);
+
+    actor.send({ type: "SET_BLOCKED", blocked: false });
+    actor.send({ type: "OPEN", index: 2 });
+    actor.send({ type: "COMMIT" });
+    expect(committed).toEqual([2]);
+  });
 });

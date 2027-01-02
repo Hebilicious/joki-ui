@@ -73,7 +73,6 @@ describe("JokiSelect, select-only", () => {
       props: { options: REGIONS, label: "Region", modelValue: "calpheon", disabled: false },
     });
     await userEvent.click(trigger());
-    const mediah = await screen.findByRole("option", { name: "Mediah" });
     expect(screen.getByRole("listbox", { name: "Region" })).toBeTruthy();
 
     await view.rerender({ options: REGIONS, label: "Region", modelValue: "calpheon", disabled: true });
@@ -81,8 +80,10 @@ describe("JokiSelect, select-only", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
     expect(trigger().getAttribute("aria-disabled")).toBe("true");
 
-    mediah.click();
+    trigger().focus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
     await nextTick();
+    expect(screen.queryByRole("listbox")).toBeNull();
     expect(view.emitted("choose")).toBeUndefined();
     expect(trigger().textContent?.trim()).toBe("Calpheon");
   });
