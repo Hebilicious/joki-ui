@@ -22,6 +22,7 @@ import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import type {
   ListboxActivation,
   ListboxFamily,
+  ListboxModelInput,
   ListboxOrientation,
   ListboxValue,
   ListboxValueChangeDetails,
@@ -39,8 +40,8 @@ export interface UseJokiListboxOptions {
   readonly id: string;
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly formProxy: Readonly<ShallowRef<HTMLInputElement | null>>;
-  readonly modelValue: () => ListboxValue | undefined;
-  readonly defaultValue: () => ListboxValue | undefined;
+  readonly modelValue: () => ListboxModelInput | undefined;
+  readonly defaultValue: () => ListboxModelInput | undefined;
   readonly multiple: () => boolean;
   readonly activation: () => ListboxActivation | undefined;
   readonly deselectable: () => boolean;
@@ -88,7 +89,7 @@ function stepEnabledIndex(disabledFlags: readonly boolean[], current: number, st
   return step > 0 ? enabled[0]! : enabled[enabled.length - 1]!;
 }
 
-function normalizeValue(value: ListboxValue | undefined, multiple: boolean): string[] {
+function normalizeValue(value: ListboxModelInput | undefined, multiple: boolean): string[] {
   if (value === undefined || value === null) return [];
   if (typeof value === "string") return [value];
   const unique: string[] = [];

@@ -9,9 +9,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    /** Controlled pressed toggle values bound through `v-model`. */
+    /** Controlled set of pressed toggle values bound through `v-model` (`string[]` in both single and multiple modes). */
     readonly modelValue?: readonly string[] | undefined;
-    /** Initial pressed toggle values when uncontrolled. */
+    /** Initial set of pressed toggle values when uncontrolled. */
     readonly defaultValue?: readonly string[] | undefined;
     /** Whether several toggles can be pressed at once. */
     readonly multiple?: boolean;

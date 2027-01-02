@@ -6,7 +6,9 @@ import { ACCORDION } from "./accordion-context.js";
 
 const props = withDefaults(
   defineProps<{
+    /** Controlled set of open item values (`string[]` in both single and multiple modes). */
     readonly modelValue?: readonly string[] | undefined;
+    /** Initial set of open item values when uncontrolled. */
     readonly defaultValue?: readonly string[] | undefined;
     readonly multiple?: boolean;
     readonly collapsible?: boolean;

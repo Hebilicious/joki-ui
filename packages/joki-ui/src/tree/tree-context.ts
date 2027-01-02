@@ -8,6 +8,20 @@ export interface TreeItemData {
   readonly children?: readonly TreeItemData[];
 }
 
+export type TreeValue<Multiple extends boolean = boolean> =
+  boolean extends Multiple
+    ? string | string[] | null
+    : Multiple extends true
+      ? string[]
+      : string | null;
+
+export type TreeModelInput<Multiple extends boolean = boolean> =
+  boolean extends Multiple
+    ? string | readonly string[] | null
+    : Multiple extends true
+      ? readonly string[]
+      : string | null;
+
 interface Tree {
   readonly current: string | null | undefined;
   readonly stop: string | undefined;

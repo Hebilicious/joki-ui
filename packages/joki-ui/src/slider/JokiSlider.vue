@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Value extends SliderValue = SliderValue">
+<script setup lang="ts" generic="Value extends SliderValueInput = number">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
@@ -6,9 +6,10 @@ import type { GaugeFormat } from "../shared/gauge.js";
 import {
   SLIDER,
   type SliderOrientation,
-  type SliderValue,
+  type SliderShape,
   type SliderValueChangeDetails,
   type SliderValueCommitDetails,
+  type SliderValueInput,
   type SliderValueLabelDetails,
 } from "./slider-context.js";
 import { useJokiSlider } from "./use-joki-slider.js";
@@ -59,9 +60,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [value: Value];
-  valueChange: [value: Value, details: SliderValueChangeDetails];
-  valueCommit: [value: Value, details: SliderValueCommitDetails];
+  "update:modelValue": [value: SliderShape<Value>];
+  valueChange: [value: SliderShape<Value>, details: SliderValueChangeDetails];
+  valueCommit: [value: SliderShape<Value>, details: SliderValueCommitDetails];
 }>();
 
 const attrs = useAttrs();
@@ -79,9 +80,9 @@ const slider = useJokiSlider({
   field,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  onUpdate: (next) => emit("update:modelValue", next as Value),
-  onValueChange: (next, details) => emit("valueChange", next as Value, details),
-  onValueCommit: (next, details) => emit("valueCommit", next as Value, details),
+  onUpdate: (next) => emit("update:modelValue", next as SliderShape<Value>),
+  onValueChange: (next, details) => emit("valueChange", next as SliderShape<Value>, details),
+  onValueCommit: (next, details) => emit("valueCommit", next as SliderShape<Value>, details),
   min: () => props.min,
   max: () => props.max,
   step: () => props.step,
@@ -142,7 +143,7 @@ defineExpose({ focus: (index = 0) => slider.focus(index) });
 <template>
   <component :is="props.as" ref="root" v-bind="rootBindings">
     <slot
-      :value="slider.context.value()"
+      :value="(slider.context.value() as SliderShape<Value>)"
       :disabled="slider.context.disabled()"
       :readonly="slider.context.readonly()"
       :required="slider.context.required()"

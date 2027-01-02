@@ -1,9 +1,9 @@
 import type { InjectionKey } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
 import type { SliderValueChangeReason } from "./slider-machine.js";
-import type { SliderOrientation, SliderValue } from "./slider-values.js";
+import type { SliderOrientation, SliderShape, SliderValue, SliderValueInput } from "./slider-values.js";
 
-export type { SliderOrientation, SliderValue, SliderValueChangeReason };
+export type { SliderOrientation, SliderShape, SliderValue, SliderValueChangeReason, SliderValueInput };
 
 export interface SliderValueChangeDetails {
   readonly reason: SliderValueChangeReason;

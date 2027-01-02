@@ -1,9 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Item extends TreeItemData = TreeItemData">
 import { useFamily } from "../shared/context.js";
 import { TREE, type TreeItemData } from "./tree-context.js";
-defineSlots<{ default(props: { item: TreeItemData; level: number }): unknown }>();
+defineSlots<{ default(props: { item: Item; level: number }): unknown }>();
 const props = defineProps<{
-  readonly items: readonly TreeItemData[];
+  readonly items: readonly Item[];
   readonly level: number;
 }>();
 const tree = useFamily(TREE, "TreeItems", "JokiTree");
@@ -27,7 +27,7 @@ const tree = useFamily(TREE, "TreeItems", "JokiTree");
   >
     <slot :item="item" :level="props.level">{{ item.label }}</slot>
     <div v-if="item.children?.length && tree.expanded(item.value)" role="group">
-      <TreeItems :items="item.children" :level="props.level + 1">
+      <TreeItems :items="(item.children as readonly Item[])" :level="props.level + 1">
         <template #default="row"><slot v-bind="row">{{ row.item.label }}</slot></template>
       </TreeItems>
     </div>

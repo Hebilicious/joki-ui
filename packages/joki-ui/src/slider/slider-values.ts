@@ -9,6 +9,13 @@ import { clamp, finite, roundPercent, type GaugeFormat } from "../shared/gauge.j
 
 export type SliderOrientation = "horizontal" | "vertical";
 export type SliderValue = number | number[];
+export type SliderValueInput = number | readonly number[];
+export type SliderShape<Value extends SliderValueInput = SliderValue> =
+  [Value] extends [number]
+    ? number
+    : [Value] extends [readonly number[]]
+      ? number[]
+      : SliderValue;
 
 interface StepRange {
   readonly min: number;
@@ -94,23 +101,22 @@ export function resolveRange(options: {
   return { min, max, step, largeStep, minStepsBetweenThumbs };
 }
 
-export function valuesOf(value: SliderValue): readonly number[] {
-  return Array.isArray(value) ? value : [value];
+export function valuesOf(value: SliderValueInput): readonly number[] {
+  return typeof value === "number" ? [value] : value;
 }
 
-export function shapeValue(values: readonly number[], like: SliderValue): SliderValue {
-  return Array.isArray(like) ? values.slice() : (values[0] ?? 0);
+export function shapeValue(values: readonly number[], like: SliderValueInput): SliderValue {
+  return typeof like === "number" ? (values[0] ?? 0) : values.slice();
 }
 
-export function sameSliderValue(a: SliderValue | readonly number[], b: SliderValue | readonly number[]): boolean {
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (!Array.isArray(a) || !Array.isArray(b)) return Object.is(a, b);
+export function sameSliderValue(a: SliderValueInput, b: SliderValueInput): boolean {
+  if (typeof a === "number" || typeof b === "number") return Object.is(a, b);
   if (a.length !== b.length) return false;
   return a.every((item, index) => Object.is(item, b[index]));
 }
 
-export function normalizeValue(value: SliderValue, range: StepRange): SliderValue {
-  if (!Array.isArray(value)) return clamp(finite(value, range.min), range.min, range.max);
+export function normalizeValue(value: SliderValueInput, range: StepRange): SliderValue {
+  if (typeof value === "number") return clamp(finite(value, range.min), range.min, range.max);
   if (value.length === 0) return [range.min];
   return value.map((item) => clamp(finite(item, range.min), range.min, range.max)).sort((a, b) => a - b);
 }

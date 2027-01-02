@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Mode extends CalendarMode = 'single'">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { DateMatchers, ISODate, ISOMonth } from "../shared/date/index.js";
@@ -21,14 +21,14 @@ import { useCalendarCore } from "./use-calendar-core.js";
 defineOptions({ inheritAttrs: false });
 
 defineSlots<{
-  default?(props: CalendarState): unknown;
+  default?(props: CalendarState<Mode>): unknown;
 }>();
 
 const props = withDefaults(
   defineProps<{
-    readonly mode?: CalendarMode | undefined;
-    readonly modelValue?: CalendarValue | undefined;
-    readonly defaultValue?: CalendarValue | undefined;
+    readonly mode?: Mode | undefined;
+    readonly modelValue?: CalendarValue<Mode> | undefined;
+    readonly defaultValue?: CalendarValue<Mode> | undefined;
     readonly month?: ISOMonth | undefined;
     readonly defaultMonth?: ISOMonth | undefined;
     readonly min?: ISODate | undefined;
@@ -54,7 +54,6 @@ const props = withDefaults(
     readonly as?: string;
   }>(),
   {
-    mode: "single",
     modelValue: undefined,
     defaultValue: undefined,
     month: undefined,
@@ -84,8 +83,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [value: CalendarValue];
-  valueChange: [value: CalendarValue, details: CalendarChangeDetails<CalendarValueChangeReason>];
+  "update:modelValue": [value: CalendarValue<Mode>];
+  valueChange: [value: CalendarValue<Mode>, details: CalendarChangeDetails<CalendarValueChangeReason>];
   "update:month": [month: ISOMonth];
   monthChange: [month: ISOMonth, details: CalendarChangeDetails<CalendarMonthChangeReason>];
   focusedChange: [date: ISODate, details: CalendarChangeDetails<CalendarFocusedChangeReason>];
@@ -97,7 +96,7 @@ const root = useTemplateRef<HTMLElement>("root");
 
 const core = useCalendarCore({
   root,
-  mode: () => props.mode,
+  mode: () => props.mode ?? "single",
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   month: () => props.month,
@@ -122,8 +121,8 @@ const core = useCalendarCore({
   maxDays: () => props.maxDays,
   allowUnavailable: () => props.allowUnavailable,
   controller: () => props.controller,
-  onUpdateValue: (value) => emit("update:modelValue", value),
-  onValueChange: (value, details) => emit("valueChange", value, details),
+  onUpdateValue: (value) => emit("update:modelValue", value as CalendarValue<Mode>),
+  onValueChange: (value, details) => emit("valueChange", value as CalendarValue<Mode>, details),
   onUpdateMonth: (month) => emit("update:month", month),
   onMonthChange: (month, details) => emit("monthChange", month, details),
   onFocusedChange: (date, details) => emit("focusedChange", date, details),
@@ -135,7 +134,7 @@ provideFamily(CALENDAR, core.family);
 const gridOffsets = computed(() =>
   Array.from({ length: core.family.months.value }, (_, index) => index),
 );
-const state = computed(() => core.family.state.value);
+const state = computed(() => core.family.state.value as CalendarState<Mode>);
 const bindings = computed(() => mergeProps(core.rootAttrs.value, attrs));
 
 defineExpose({

@@ -93,10 +93,10 @@ export interface CalendarDayState {
   readonly inRange: boolean;
 }
 
-export interface CalendarState {
-  readonly value: CalendarValue;
+export interface CalendarState<Mode extends CalendarMode = CalendarMode> {
+  readonly value: CalendarValue<Mode>;
   readonly month: ISOMonth;
-  readonly mode: CalendarMode;
+  readonly mode: Mode;
   readonly disabled: boolean;
   readonly readonly: boolean;
   readonly focused: ISODate | null;

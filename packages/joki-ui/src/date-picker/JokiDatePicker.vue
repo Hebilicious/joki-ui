@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Mode extends DatePickerMode = 'single'">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { CALENDAR, type CalendarChangeDetails } from "../calendar/calendar-context.js";
 import { useFieldControl } from "../field/field-context.js";
@@ -24,14 +24,14 @@ import { useJokiDatePicker } from "./use-joki-date-picker.js";
 defineOptions({ inheritAttrs: false });
 
 defineSlots<{
-  default?(props: DatePickerState): unknown;
+  default?(props: DatePickerState<Mode>): unknown;
 }>();
 
 const props = withDefaults(
   defineProps<{
-    readonly mode?: DatePickerMode;
-    readonly modelValue?: DatePickerValue | undefined;
-    readonly defaultValue?: DatePickerValue | undefined;
+    readonly mode?: Mode | undefined;
+    readonly modelValue?: DatePickerValue<Mode> | undefined;
+    readonly defaultValue?: DatePickerValue<Mode> | undefined;
     readonly month?: ISOMonth | undefined;
     readonly defaultMonth?: ISOMonth | undefined;
     readonly open?: boolean | undefined;
@@ -66,7 +66,6 @@ const props = withDefaults(
     readonly as?: string;
   }>(),
   {
-    mode: "single",
     modelValue: undefined,
     defaultValue: undefined,
     month: undefined,
@@ -105,9 +104,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [value: DatePickerValue];
+  "update:modelValue": [value: DatePickerValue<Mode>];
   valueChange: [
-    value: DatePickerValue,
+    value: DatePickerValue<Mode>,
     details: CalendarChangeDetails<DatePickerValueChangeReason>,
   ];
   "update:month": [month: ISOMonth];
@@ -129,7 +128,7 @@ const picker = useJokiDatePicker({
   startHiddenInput,
   endHiddenInput,
   field,
-  mode: () => props.mode,
+  mode: () => props.mode ?? "single",
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   month: () => props.month,
@@ -163,8 +162,8 @@ const picker = useJokiDatePicker({
   form: () => props.form,
   required: () => props.required,
   controller: () => props.controller,
-  onUpdateValue: (value) => emit("update:modelValue", value),
-  onValueChange: (value, details) => emit("valueChange", value, details),
+  onUpdateValue: (value) => emit("update:modelValue", value as DatePickerValue<Mode>),
+  onValueChange: (value, details) => emit("valueChange", value as DatePickerValue<Mode>, details),
   onUpdateMonth: (month) => emit("update:month", month),
   onMonthChange: (month, details) => emit("monthChange", month, details),
   onUpdateOpen: (open) => emit("update:open", open),
@@ -176,7 +175,7 @@ const picker = useJokiDatePicker({
 provideFamily(DATE_PICKER, picker.family);
 provideFamily(CALENDAR, picker.calendarFamily);
 
-const state = computed(() => picker.family.state.value);
+const state = computed(() => picker.family.state.value as DatePickerState<Mode>);
 const bindings = computed(() => mergeProps(picker.rootAttrs.value, attrs));
 
 defineExpose({
