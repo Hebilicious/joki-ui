@@ -198,8 +198,14 @@ describe("JokiAutocomplete choosing, keyboard navigation, Escape, outside-press,
     await screen.findByRole("listbox");
     await userEvent.keyboard("{ArrowDown}");
     await waitFor(() => expect(activeOptionLabel()).toBe("Banana"));
+    expect(option("Banana").getAttribute("data-highlighted")).toBe("");
+    expect(option("Banana").getAttribute("aria-selected")).toBe("true");
+    expect(option("Banana").hasAttribute("data-state")).toBe(false);
+    expect(option("Blackberry").hasAttribute("data-state")).toBe(false);
     await userEvent.keyboard("{ArrowDown}");
     await waitFor(() => expect(activeOptionLabel()).toBe("Blackberry"));
+    expect(option("Blackberry").getAttribute("data-highlighted")).toBe("");
+    expect(option("Blackberry").hasAttribute("data-state")).toBe(false);
     expect(document.activeElement).toBe(field);
     expect(field.value).toBe("b");
 

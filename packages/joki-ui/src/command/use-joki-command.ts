@@ -225,7 +225,7 @@ export function useJokiCommand(options: JokiCommandOptions) {
       return core.listbox;
     },
     item(index: number) {
-      const option = core.option(index, highlighted.value === index);
+      const option = core.option(index);
       return {
         ...option,
         onPointermove: (event: PointerEvent) => {
