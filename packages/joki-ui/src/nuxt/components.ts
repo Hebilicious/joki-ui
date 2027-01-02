@@ -152,7 +152,7 @@ export const JOKI_COMPONENTS = [
   "JokiNumberInput",
   "JokiNumberInputDecrement",
   "JokiNumberInputIncrement",
-  "JokiNumberInputInput",
+  "JokiNumberInputControl",
   "JokiOtpInput",
   "JokiOtpInputGroup",
   "JokiOtpInputSeparator",

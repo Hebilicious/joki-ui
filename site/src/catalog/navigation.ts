@@ -32,7 +32,7 @@ export const navigationCatalog: readonly ComponentDoc[] = [
 </JokiNavigationMenu>`,
     props: [
       { name: "v-model / defaultValue", part: "JokiNavigationMenu", type: "string | null", default: "null", description: "Active open item value." },
-      { name: "delay / closeDelay", part: "JokiNavigationMenu", type: "number", default: "50 / 50", description: "Hover open and close delays in milliseconds." },
+      { name: "openDelay / closeDelay", part: "JokiNavigationMenu", type: "number", default: "50 / 50", description: "Hover open and close delays in milliseconds." },
       { name: "openOnHover / closeOnSelect", part: "JokiNavigationMenu", type: "boolean", default: "true", description: "Hover activation and auto-close on link click." },
       { name: "orientation", part: "JokiNavigationMenu", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Arrow axis and default panel side." },
     ],

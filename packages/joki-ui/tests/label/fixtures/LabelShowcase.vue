@@ -7,7 +7,7 @@ import {
   JokiNumberInput,
   JokiNumberInputDecrement,
   JokiNumberInputIncrement,
-  JokiNumberInputInput,
+  JokiNumberInputControl,
   JokiRadio,
   JokiRadioGroup,
   JokiSelect,
@@ -115,7 +115,7 @@ const ships = [
 
     <JokiLabel for="ship">Ship</JokiLabel>
     <div id="ship">
-      <JokiSelect v-model="ship" :options="ships">
+      <JokiSelect v-model="ship" :items="ships">
         <JokiSelectTrigger>{{ ships.find((s) => s.value === ship)?.label }}</JokiSelectTrigger>
         <JokiSelectContent>
           <JokiSelectList aria-label="Ship">
@@ -143,7 +143,7 @@ const ships = [
     <button type="button" @click="showQuantity = true">Show quantity</button>
     <JokiNumberInput v-if="showQuantity" id="quantity" :default-value="1">
       <JokiNumberInputDecrement>-</JokiNumberInputDecrement>
-      <JokiNumberInputInput />
+      <JokiNumberInputControl />
       <JokiNumberInputIncrement>+</JokiNumberInputIncrement>
     </JokiNumberInput>
 

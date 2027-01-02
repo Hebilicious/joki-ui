@@ -15,7 +15,7 @@ export type TokenInputValueChangeReason =
   | "restore"
   | "imperative";
 
-export type TokenInputSubmitShortcut = "enter" | "mod+enter";
+export type TokenInputSubmitOn = "enter" | "mod+enter" | "none";
 
 /** How copying serializes tokens to `text/plain`. */
 export type TokenInputCopyMode = "codec" | "label";

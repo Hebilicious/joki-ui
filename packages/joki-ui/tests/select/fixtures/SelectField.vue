@@ -34,7 +34,7 @@ const chosen = computed(() => props.options.find((option) => option.value === mo
 <template>
   <JokiSelect
     :model-value="model"
-    :options="visible"
+    :items="visible"
     :searchable="searchable"
     :placement="{ align: 'start', offset: 6, padding: 8 }"
     @update:model-value="choose"

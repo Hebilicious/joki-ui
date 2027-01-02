@@ -8,7 +8,7 @@ import {
   JokiNumberInput,
   JokiNumberInputDecrement,
   JokiNumberInputIncrement,
-  JokiNumberInputInput,
+  JokiNumberInputControl,
 } from "../../../src/index.js";
 
 const props = withDefaults(defineProps<{ readonly disabled?: boolean }>(), {
@@ -38,7 +38,7 @@ function onSubmit(event: SubmitEvent): void {
         :format="{ style: 'currency', currency: 'USD' }"
       >
         <JokiNumberInputDecrement aria-label="Decrease budget">-</JokiNumberInputDecrement>
-        <JokiNumberInputInput />
+        <JokiNumberInputControl />
         <JokiNumberInputIncrement aria-label="Increase budget">+</JokiNumberInputIncrement>
       </JokiNumberInput>
       <JokiFieldDescription>Monthly limit in USD.</JokiFieldDescription>

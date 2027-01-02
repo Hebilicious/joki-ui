@@ -74,7 +74,7 @@ describe("JokiNavigationMenu WAI-ARIA disclosure pattern", () => {
 describe("JokiNavigationMenu pointer and hover intent", () => {
   test("resting the pointer on a trigger waits for delay before opening, and leaving early cancels", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    render(SiteNavMenu, { props: { delay: 120, closeDelay: 80 } });
+    render(SiteNavMenu, { props: { openDelay: 120, closeDelay: 80 } });
     const products = screen.getByRole("button", { name: "Products" });
     const c = centerOf(products);
 
@@ -97,7 +97,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
 
   test("moving along the bar switches at once, and moving into the panel keeps it open while leaving closes after closeDelay", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    render(SiteNavMenu, { props: { delay: 100, closeDelay: 80 } });
+    render(SiteNavMenu, { props: { openDelay: 100, closeDelay: 80 } });
     const products = screen.getByRole("button", { name: "Products" });
     const guides = screen.getByRole("button", { name: "Guides" });
     const pc = centerOf(products);
@@ -133,7 +133,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
 
   test("crossing another trigger diagonally toward a wide open panel keeps the open panel until resting on the crossed trigger", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    render(SiteNavMenu, { props: { delay: 0, closeDelay: 100, widePanel: true } });
+    render(SiteNavMenu, { props: { openDelay: 0, closeDelay: 100, widePanel: true } });
     const products = screen.getByRole("button", { name: "Products" });
     const guides = screen.getByRole("button", { name: "Guides" });
     const pRect = products.getBoundingClientRect();
@@ -168,7 +168,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
   });
 
   test("touch pointer events are ignored for hover, tap toggles, openOnHover=false disables hover, and outside press closes", async () => {
-    render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
+    render(SiteNavMenu, { props: { openDelay: 0, closeDelay: 0 } });
     const products = screen.getByRole("button", { name: "Products" });
     const pc = centerOf(products);
 
@@ -186,7 +186,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
   });
 
   test("Escape closes a hover-opened panel even when focus stays outside and keeps it closed while the pointer rests", async () => {
-    render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
+    render(SiteNavMenu, { props: { openDelay: 0, closeDelay: 0 } });
     const before = screen.getByRole("button", { name: "Before" });
     const products = screen.getByRole("button", { name: "Products" });
     const pc = centerOf(products);
@@ -207,7 +207,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
   });
 
   test("openOnHover=false makes it a click-only menu", async () => {
-    render(SiteNavMenu, { props: { delay: 0, openOnHover: false } });
+    render(SiteNavMenu, { props: { openDelay: 0, openOnHover: false } });
     const products = screen.getByRole("button", { name: "Products" });
     const pc = centerOf(products);
     products.dispatchEvent(pointerEvent("pointerenter", { clientX: pc.x, clientY: pc.y }));
@@ -219,7 +219,7 @@ describe("JokiNavigationMenu pointer and hover intent", () => {
   });
 
   test("cancelled or abandoned pointer press clears stale pointer type before a zero-detail click on a hover-open menu", async () => {
-    render(SiteNavMenu, { props: { delay: 0, closeDelay: 0 } });
+    render(SiteNavMenu, { props: { openDelay: 0, closeDelay: 0 } });
     const products = screen.getByRole("button", { name: "Products" });
     const after = screen.getByRole("button", { name: "After" });
     const pc = centerOf(products);

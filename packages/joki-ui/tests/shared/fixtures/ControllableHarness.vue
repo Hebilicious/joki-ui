@@ -30,7 +30,7 @@ import JokiTabsTab from "../../../src/tabs/JokiTabsTab.vue";
 import JokiToolbar from "../../../src/toolbar/JokiToolbar.vue";
 import JokiToolbarInput from "../../../src/toolbar/JokiToolbarInput.vue";
 import JokiTree from "../../../src/tree/JokiTree.vue";
-import type { JokiTreeItemData } from "../../../src/tree/tree-context.js";
+import type { TreeItemData } from "../../../src/tree/tree-context.js";
 
 const props = withDefaults(
   defineProps<{
@@ -64,7 +64,7 @@ const OPTIONS = [
   { value: "beta", label: "Beta" },
 ] as const;
 
-const TREE_ITEMS: readonly JokiTreeItemData[] = [
+const TREE_ITEMS: readonly TreeItemData[] = [
   {
     value: "docs",
     label: "Docs",
@@ -154,7 +154,7 @@ const treeListeners = {
 
     <JokiSelect
       v-else-if="props.family === 'select'"
-      :options="OPTIONS"
+      :items="OPTIONS"
       :model-value="props.mode === 'uncontrolled' ? undefined : nullableState"
       :default-value="props.initialValue"
       v-bind="nullableListeners"
@@ -173,7 +173,7 @@ const treeListeners = {
 
     <form v-else-if="props.family === 'combobox'">
       <JokiCombobox
-        :options="OPTIONS"
+        :items="OPTIONS"
         :model-value="props.mode === 'uncontrolled' ? props.controlledProp : nullableState"
         :default-value="props.defaultValueProp !== undefined ? props.defaultValueProp : props.initialValue"
         name="combo"

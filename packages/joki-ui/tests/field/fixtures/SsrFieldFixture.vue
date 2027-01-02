@@ -37,7 +37,7 @@ const region = shallowRef("balenos");
 
       <JokiField name="region">
         <JokiFieldLabel>Region</JokiFieldLabel>
-        <JokiSelect v-model="region" :options="REGIONS">
+        <JokiSelect v-model="region" :items="REGIONS">
           <JokiSelectTrigger>{{ REGIONS.find((r) => r.value === region)?.label }}</JokiSelectTrigger>
           <JokiSelectContent>
             <JokiSelectList aria-label="Region">

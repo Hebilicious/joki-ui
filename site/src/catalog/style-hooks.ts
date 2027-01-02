@@ -24,7 +24,7 @@ export const flags = {
   "data-at-bound": "The stepper has reached its minimum or maximum.",
   "data-at-end": "The viewport has reached the end of its content.",
   "data-at-start": "The viewport is at the start of its content.",
-  "data-capslock": "Caps Lock is on while the password field has focus.",
+  "data-caps-lock": "Caps Lock is on while the password field has focus.",
   "data-current": "Marks the link to the current page.",
   "data-disabled": "The control or item is disabled.",
   "data-drag-accept": "The drop zone can accept the dragged files.",

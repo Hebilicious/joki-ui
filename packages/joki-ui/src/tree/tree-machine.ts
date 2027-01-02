@@ -1,12 +1,12 @@
 import { setup, types } from "xstate";
-import type { JokiTreeItemData } from "./tree-context.js";
+import type { TreeItemData } from "./tree-context.js";
 
 interface Input {
   selectAll(): void;
   expandSiblings(): void;
   focus(index: number): void;
-  select(item: JokiTreeItemData): void;
-  toggle(item: JokiTreeItemData): void;
+  select(item: TreeItemData): void;
+  toggle(item: TreeItemData): void;
 }
 
 interface Context {
@@ -29,12 +29,12 @@ export const treeMachine = setup({
       BLUR: types<{}>(),
       HIDDEN: types<Recovery>(),
       MOVE: types<{ index: number }>(),
-      PRESS: types<{ item: JokiTreeItemData; index: number }>(),
+      PRESS: types<{ item: TreeItemData; index: number }>(),
       SELECT_ALL: types<{}>(),
       EXPAND_SIBLINGS: types<{}>(),
-      SELECT: types<{ item: JokiTreeItemData }>(),
+      SELECT: types<{ item: TreeItemData }>(),
       BRANCH: types<{
-        item: JokiTreeItemData;
+        item: TreeItemData;
         expanded: boolean;
         forward: boolean;
         index: number;
@@ -46,9 +46,9 @@ export const treeMachine = setup({
     expandSiblings: ({ context }: { context: Context }) => context.input.expandSiblings(),
     focus: ({ context, event }: { context: Context; event: { index: number } }) =>
       context.input.focus(event.index),
-    select: ({ context, event }: { context: Context; event: { item: JokiTreeItemData } }) =>
+    select: ({ context, event }: { context: Context; event: { item: TreeItemData } }) =>
       context.input.select(event.item),
-    toggle: ({ context, event }: { context: Context; event: { item: JokiTreeItemData } }) =>
+    toggle: ({ context, event }: { context: Context; event: { item: TreeItemData } }) =>
       context.input.toggle(event.item),
   },
 }).createMachine({

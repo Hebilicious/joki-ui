@@ -39,11 +39,11 @@ import type {
   AutocompleteSubmitDetails,
   AutocompleteValueChangeDetails,
   AutocompleteValueChangeReason,
-  JokiAutocompleteItemData,
+  AutocompleteItemData,
 } from "./autocomplete-context.js";
 import { autocompleteMachine, type AutocompleteHighlightSource } from "./autocomplete-machine.js";
 
-export interface JokiAutocompleteOptions<Item extends JokiAutocompleteItemData = JokiAutocompleteItemData> {
+export interface JokiAutocompleteOptions<Item extends AutocompleteItemData = AutocompleteItemData> {
   readonly modelValue: () => string | undefined;
   readonly defaultValue: () => string | undefined;
   readonly items: () => readonly Item[];
@@ -88,7 +88,7 @@ function placeCaretAtEnd(input: HTMLInputElement | null): void {
   input.setSelectionRange(end, end);
 }
 
-function matchesFilter<Item extends JokiAutocompleteItemData>(
+function matchesFilter<Item extends AutocompleteItemData>(
   item: Item,
   query: string,
   filter: AutocompleteFilter<Item>,
@@ -103,7 +103,7 @@ function matchesFilter<Item extends JokiAutocompleteItemData>(
   return candidates.some((text) => text.toLowerCase().includes(needle));
 }
 
-function findInlineCompletion<Item extends JokiAutocompleteItemData>(
+function findInlineCompletion<Item extends AutocompleteItemData>(
   query: string,
   items: readonly Item[],
 ): Item | undefined {
@@ -131,7 +131,7 @@ function createValueChangeDetails(
   };
 }
 
-export function useJokiAutocomplete<Item extends JokiAutocompleteItemData>(
+export function useJokiAutocomplete<Item extends AutocompleteItemData>(
   options: JokiAutocompleteOptions<Item>,
 ) {
   const id = useId();

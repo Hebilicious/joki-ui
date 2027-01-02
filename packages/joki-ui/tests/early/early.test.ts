@@ -17,7 +17,7 @@ describe("openDialogOnInput", () => {
         control: 'button[aria-haspopup="dialog"]',
         dialog: "dialog",
         shortcut: (event) => event.ctrlKey && event.key === "k",
-        opened: onOpen,
+        onOpen,
       });
     install((dialog) => {
       opened.push(dialog);
@@ -93,7 +93,7 @@ describe("selectTabsOnInput", () => {
         props,
         async beforeHydrate(page) {
           page.classList.add(name);
-          selectTabsOnInput({ list: `.${name} [role="tablist"]`, activation, chosen: (_, value) => chosen.push(value) });
+          selectTabsOnInput({ list: `.${name} [role="tablist"]`, activation, onSelect: (_, value) => chosen.push(value) });
           within(page).getByRole("tab", { name: "npm" }).focus();
           // ArrowRight skips the disabled pnpm.
           await userEvent.keyboard("{ArrowRight}");
@@ -118,7 +118,7 @@ describe("selectTabsOnInput", () => {
     page.innerHTML = html;
     document.body.append(page);
 
-    const cleanup = selectTabsOnInput({ chosen: (_, value) => chosen.push(value) });
+    const cleanup = selectTabsOnInput({ onSelect: (_, value) => chosen.push(value) });
     try {
       const jokiList = within(page).getByRole("tablist", { name: "Package managers" });
       expect(jokiList.hasAttribute("data-joki-tabs")).toBe(true);

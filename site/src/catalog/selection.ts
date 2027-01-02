@@ -9,7 +9,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
     pattern: "Combobox with listbox",
     summary: "Generic controlled dropdown select in the top layer with optional search field, typeahead, and JokiField wiring.",
     parts: ["JokiSelect", "JokiSelectTrigger", "JokiSelectContent", "JokiSelectSearch", "JokiSelectList", "JokiSelectOption"],
-    anatomy: `<JokiSelect v-model="selected" :options="options" searchable>
+    anatomy: `<JokiSelect v-model="selected" :items="items" searchable>
   <JokiSelectTrigger>{{ chosen?.label }}</JokiSelectTrigger>
   <JokiSelectContent>
     <JokiSelectSearch v-model="query" aria-label="Filter" />
@@ -56,7 +56,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       "JokiComboboxStatus",
     ],
     helpers: ["useAsyncOptions"],
-    anatomy: `<JokiCombobox v-model="value" :options="filtered" @query-change="onQuery">
+    anatomy: `<JokiCombobox v-model="value" :items="filtered" @query-change="onQuery">
   <JokiComboboxInput aria-label="Framework" />
   <JokiComboboxTrigger aria-label="Toggle" />
   <JokiComboboxClear aria-label="Clear" />
@@ -260,7 +260,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
   </template>
 </JokiTree>`,
     props: [
-      { name: "items", part: "JokiTree", type: "readonly JokiTreeItemData[]", description: "Nested tree data ({ value, label, disabled?, children? })." },
+      { name: "items", part: "JokiTree", type: "readonly TreeItemData[]", description: "Nested tree data ({ value, label, disabled?, children? })." },
       { name: "v-model", part: "JokiTree", type: "string | string[] | null", default: "null", description: "Selected node value(s)." },
       { name: "v-model:expanded", part: "JokiTree", type: "string[]", default: "[]", description: "Expanded branch node values." },
       { name: "multiple", part: "JokiTree", type: "boolean", default: "false", description: "Enables aria-multiselectable and Ctrl/Cmd+A." },

@@ -47,8 +47,8 @@ function createResizableSut(controlled = false) {
 
       const view = render(
         withProps(ResizableMbt, () => ({
-          modelValue: controlled ? modelLayout.value : undefined,
-          "onUpdate:modelValue": controlled
+          layout: controlled ? modelLayout.value : undefined,
+          "onUpdate:layout": controlled
             ? (next: number[]) => {
                 modelLayout.value = next;
               }

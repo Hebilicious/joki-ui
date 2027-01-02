@@ -5,7 +5,7 @@ import {
   JokiTriggerMenuInput,
   JokiTriggerMenuItem,
   JokiTriggerMenuStatus,
-  type JokiTriggerMenuItemData,
+  type TriggerMenuItemData,
   type TriggerDefinition,
 } from "../../../src/index.js";
 import {
@@ -14,7 +14,7 @@ import {
 } from "../../../src/effect/index.js";
 
 const props = defineProps<{
-  readonly load: EffectTriggerItemsLoader<JokiTriggerMenuItemData, unknown, never>;
+  readonly load: EffectTriggerItemsLoader<TriggerMenuItemData, unknown, never>;
 }>();
 
 const loader = useEffectTriggerLoader(props.load);

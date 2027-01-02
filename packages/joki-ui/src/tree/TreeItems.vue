@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
-import { TREE, type JokiTreeItemData } from "./tree-context.js";
-defineSlots<{ default(props: { item: JokiTreeItemData; level: number }): unknown }>();
+import { TREE, type TreeItemData } from "./tree-context.js";
+defineSlots<{ default(props: { item: TreeItemData; level: number }): unknown }>();
 const props = defineProps<{
-  readonly items: readonly JokiTreeItemData[];
+  readonly items: readonly TreeItemData[];
   readonly level: number;
 }>();
 const tree = useFamily(TREE, "TreeItems", "JokiTree");

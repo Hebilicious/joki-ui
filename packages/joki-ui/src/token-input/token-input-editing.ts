@@ -9,7 +9,7 @@
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import type { TextRange, Token } from "../shared/text-editor.js";
-import type { TokenDeletion, TokenInputCopyMode, TokenInputSubmitShortcut } from "./token-input-context.js";
+import type { TokenDeletion, TokenInputCopyMode, TokenInputSubmitOn } from "./token-input-context.js";
 import {
   fromText,
   isToken,
@@ -76,7 +76,7 @@ export interface TokenEditingEngine {
   readonly describe: (token: Token) => string;
   readonly tokenDeletion: () => TokenDeletion;
   readonly copyMode: () => TokenInputCopyMode;
-  readonly submitShortcut: () => TokenInputSubmitShortcut;
+  readonly submitOn: () => TokenInputSubmitOn;
   readonly composing: () => boolean;
   readonly armedTokenId: () => string | null;
   readonly draggedRange: () => TextRange | null;
@@ -324,9 +324,13 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, engine: Token
       return;
     }
     if (event.key === "Enter") {
-      const shortcut = engine.submitShortcut();
+      const submitOn = engine.submitOn();
       const submits =
-        shortcut === "enter" ? !event.shiftKey && !mod && !event.altKey : mod && !event.shiftKey;
+        submitOn === "enter"
+          ? !event.shiftKey && !mod && !event.altKey
+          : submitOn === "mod+enter"
+            ? mod && !event.shiftKey
+            : false;
       if (!submits || !engine.canSubmit()) return;
       event.preventDefault();
       engine.submit(event);

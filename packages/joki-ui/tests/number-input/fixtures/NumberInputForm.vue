@@ -4,9 +4,9 @@ import {
   JokiNumberInput,
   JokiNumberInputDecrement,
   JokiNumberInputIncrement,
-  JokiNumberInputInput,
-  type NumberInputChangeDetails,
-  type NumberInputCommitDetails,
+  JokiNumberInputControl,
+  type NumberInputValueChangeDetails,
+  type NumberInputValueCommitDetails,
 } from "../../../src/index.js";
 
 const props = withDefaults(
@@ -35,11 +35,11 @@ const submitted = shallowRef("");
 const submitCount = shallowRef(0);
 const commits = shallowRef<string[]>([]);
 
-function onQtyChange(_value: number | null, details: NumberInputChangeDetails): void {
+function onQtyChange(_value: number | null, details: NumberInputValueChangeDetails): void {
   if (props.cancelQty) details.cancel();
 }
 
-function onQtyCommit(value: number | null, details: NumberInputCommitDetails): void {
+function onQtyCommit(value: number | null, details: NumberInputValueCommitDetails): void {
   commits.value = [...commits.value, `${value}:${details.reason}`];
 }
 
@@ -68,7 +68,7 @@ function onSubmit(event: SubmitEvent): void {
       @value-commit="onQtyCommit"
     >
       <JokiNumberInputDecrement aria-label="Decrease quantity">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Quantity" />
+      <JokiNumberInputControl aria-label="Quantity" />
       <JokiNumberInputIncrement :disabled="incDisabled" aria-label="Increase quantity">+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
@@ -82,7 +82,7 @@ function onSubmit(event: SubmitEvent): void {
       :format="{ style: 'currency', currency: 'USD' }"
     >
       <JokiNumberInputDecrement aria-label="Decrease amount">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Amount" />
+      <JokiNumberInputControl aria-label="Amount" />
       <JokiNumberInputIncrement aria-label="Increase amount">+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
@@ -96,7 +96,7 @@ function onSubmit(event: SubmitEvent): void {
       :format="{ style: 'currency', currency: 'EUR' }"
     >
       <JokiNumberInputDecrement aria-label="Decrease euro">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Euro" />
+      <JokiNumberInputControl aria-label="Euro" />
       <JokiNumberInputIncrement aria-label="Increase euro">+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
@@ -108,16 +108,16 @@ function onSubmit(event: SubmitEvent): void {
       locale="en-US"
       :format="{ style: 'percent' }"
     >
-      <JokiNumberInputInput aria-label="Rate" />
+      <JokiNumberInputControl aria-label="Rate" />
     </JokiNumberInput>
 
     <JokiNumberInput name="unbounded" :default-value="5">
-      <JokiNumberInputInput aria-label="Unbounded" />
+      <JokiNumberInputControl aria-label="Unbounded" />
     </JokiNumberInput>
 
     <JokiNumberInput name="locked" :default-value="7" :min="0" :max="10" disabled>
       <JokiNumberInputDecrement aria-label="Decrease locked">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Locked" />
+      <JokiNumberInputControl aria-label="Locked" />
       <JokiNumberInputIncrement aria-label="Increase locked">+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
@@ -129,18 +129,18 @@ function onSubmit(event: SubmitEvent): void {
       :readonly="props.readonlyMode"
     >
       <JokiNumberInputDecrement aria-label="Decrease readonly">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Read-only" />
+      <JokiNumberInputControl aria-label="Read-only" />
       <JokiNumberInputIncrement aria-label="Increase readonly">+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
     <JokiNumberInput name="required-num" :default-value="null" :required="props.requireNeeded">
-      <JokiNumberInputInput aria-label="Required" />
+      <JokiNumberInputControl aria-label="Required" />
     </JokiNumberInput>
 
     <fieldset :disabled="fieldsetDisabled">
       <JokiNumberInput name="group-num" :default-value="4" :min="0" :max="10">
         <JokiNumberInputDecrement aria-label="Decrease grouped">-</JokiNumberInputDecrement>
-        <JokiNumberInputInput aria-label="Grouped" />
+        <JokiNumberInputControl aria-label="Grouped" />
         <JokiNumberInputIncrement aria-label="Increase grouped">+</JokiNumberInputIncrement>
       </JokiNumberInput>
     </fieldset>

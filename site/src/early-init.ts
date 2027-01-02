@@ -51,7 +51,7 @@ openDialogOnInput({
   control: ".search-trigger",
   dialog: "#site-search",
   shortcut: isSearchShortcut,
-  opened: (dialog) => {
+  onOpen: (dialog) => {
     dialog.querySelector("input")?.focus();
     preloadSearchIndex();
   },

@@ -9,12 +9,12 @@ import {
   JokiSelectSearch,
   JokiSelectTrigger,
   useAsyncOptions,
-  type JokiSelectItem,
+  type SelectItemData,
 } from "../../../src/index.js";
 import { effectLoader, type EffectOptionsLoader } from "../../../src/effect/index.js";
 
 const props = defineProps<{
-  readonly load: EffectOptionsLoader<JokiSelectItem<string>, unknown, never>;
+  readonly load: EffectOptionsLoader<SelectItemData<string>, unknown, never>;
   readonly runtime: ManagedRuntime.ManagedRuntime<never, never>;
 }>();
 
@@ -31,7 +31,7 @@ watch(search, (next) => {
 </script>
 
 <template>
-  <JokiSelect v-model="selected" :options="asyncOptions.items" searchable>
+  <JokiSelect v-model="selected" :items="asyncOptions.items" searchable>
     <JokiSelectTrigger aria-label="Framework">{{ selected ?? "Pick one" }}</JokiSelectTrigger>
     <JokiSelectContent>
       <JokiSelectSearch v-model="search" aria-label="Filter frameworks" />

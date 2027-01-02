@@ -27,7 +27,7 @@ import { useAnchoredPlacement, type PlacementAnchor } from "../shared/use-anchor
 import { createCaretRects, insertText, type TextField } from "./caret.js";
 import type {
   AsyncTriggerDefinition,
-  JokiTriggerMenuItemData,
+  TriggerMenuItemData,
   TriggerDefinition,
   TriggerMenuFamily,
   TriggerMenuOpenChangeDetails,
@@ -51,7 +51,7 @@ const DEFAULT_PLACEMENT: PlacementOptions = {
   strategy: "script",
 };
 
-export interface UseJokiTriggerMenuOptions<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> {
+export interface UseJokiTriggerMenuOptions<Item extends TriggerMenuItemData = TriggerMenuItemData> {
   readonly triggers: MaybeRefOrGetter<readonly TriggerDefinition<Item>[]>;
   readonly editor?: MaybeRefOrGetter<TextEditorAdapter | undefined>;
   readonly open?: MaybeRefOrGetter<boolean | undefined>;
@@ -66,7 +66,7 @@ export interface UseJokiTriggerMenuOptions<Item extends JokiTriggerMenuItemData 
   ) => void | PromiseLike<void | Partial<TokenInsert>>;
 }
 
-function isAsyncRule<Item extends JokiTriggerMenuItemData>(
+function isAsyncRule<Item extends TriggerMenuItemData>(
   rule: TriggerDefinition<Item>,
 ): rule is AsyncTriggerDefinition<Item> {
   return typeof rule.items === "function";
@@ -160,7 +160,7 @@ function queryChangeReason(reason: TriggerMenuOpenChangeReason | null): TriggerM
   return "input-change";
 }
 
-export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>(
+export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMenuItemData>(
   options: UseJokiTriggerMenuOptions<Item>,
 ) {
   const uid = useId();
@@ -231,7 +231,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
   }
 
   function handleCommit(
-    rawItem: JokiTriggerMenuItemData,
+    rawItem: TriggerMenuItemData,
     match: TriggerMatch,
     ruleIndex: number,
     event?: Event,
@@ -260,10 +260,10 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
         }
         customContent = { value: content };
       },
-      preventDefault: () => {
+      cancel: () => {
         prevented = true;
       },
-      get defaultPrevented() {
+      get canceled() {
         return prevented || customContent !== undefined;
       },
     };
@@ -304,7 +304,7 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
       getLoader: (ruleIndex) => {
         const rule = rules()[ruleIndex];
         return rule !== undefined && isAsyncRule(rule)
-          ? (rule.items as TriggerItemsLoader<JokiTriggerMenuItemData>)
+          ? (rule.items as TriggerItemsLoader<TriggerMenuItemData>)
           : null;
       },
       onCommit: handleCommit,

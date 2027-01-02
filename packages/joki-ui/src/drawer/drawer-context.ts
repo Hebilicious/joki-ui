@@ -1,11 +1,11 @@
 import type { InjectionKey, Ref } from "vue";
 import type { Side } from "../shared/placement.js";
 
-export type JokiDrawerSide = Side;
+export type DrawerSide = Side;
 
 export interface DrawerFamily {
   readonly open: Ref<boolean>;
-  readonly side: () => JokiDrawerSide;
+  readonly side: () => DrawerSide;
   readonly dismissible: () => boolean;
 }
 

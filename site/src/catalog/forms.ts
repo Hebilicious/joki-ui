@@ -102,7 +102,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
     ],
     dataAttrs: [
       state("Indicates whether the password is readable.", "visible", "hidden"),
-      "data-capslock", "data-filled", "data-disabled", "data-readonly",
+      "data-caps-lock", "data-filled", "data-disabled", "data-readonly",
     ],
     keyboard: [{ key: "Space / Enter (on toggle)", action: "Toggles password visibility without losing keyboard context." }],
   },
@@ -112,10 +112,10 @@ export const formsCatalog: readonly ComponentDoc[] = [
     category: "forms",
     pattern: "Spinbutton",
     summary: "Locale-formatted numeric spinbutton with press-and-hold steppers, modifier-key step sizes, optional wheel stepping, and raw hidden form submission.",
-    parts: ["JokiNumberInput", "JokiNumberInputInput", "JokiNumberInputIncrement", "JokiNumberInputDecrement"],
+    parts: ["JokiNumberInput", "JokiNumberInputControl", "JokiNumberInputIncrement", "JokiNumberInputDecrement"],
     anatomy: `<JokiNumberInput v-model="amount" :min="0" :max="100" :step="5">
   <JokiNumberInputDecrement>−</JokiNumberInputDecrement>
-  <JokiNumberInputInput aria-label="Amount" />
+  <JokiNumberInputControl aria-label="Amount" />
   <JokiNumberInputIncrement>+</JokiNumberInputIncrement>
 </JokiNumberInput>`,
     props: [
@@ -222,7 +222,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
     props: [
       { name: "v-model / defaultValue", part: "JokiTokenInput", type: "TokenInputValue", default: "[]", description: "Array of strings and atomic Token objects." },
       { name: "tokenDeletion", part: "JokiTokenInput", type: '"whole" | "select" | "revert"', default: '"whole"', description: "Backspace behavior on adjacent tokens." },
-      { name: "submitShortcut", part: "JokiTokenInput", type: '"enter" | "mod+enter"', default: '"enter"', description: "Shortcut that emits @submit (Shift+Enter inserts newline)." },
+      { name: "submitOn", part: "JokiTokenInput", type: '"enter" | "mod+enter" | "none"', default: '"enter"', description: "Shortcut that emits @submit (Shift+Enter inserts newline)." },
       { name: "codec / copy", part: "JokiTokenInput", type: 'TokenCodec / "codec" | "label"', default: 'defaultCodec / "codec"', description: "Text serialization format for forms and clipboard." },
     ],
     dataAttrs: [

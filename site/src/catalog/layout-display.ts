@@ -104,7 +104,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
   <JokiResizablePanel id="main" :min-size="30">Main</JokiResizablePanel>
 </JokiResizable>`,
     props: [
-      { name: "v-model / defaultLayout", part: "JokiResizable", type: "number[]", description: "Panel sizes in percentages." },
+      { name: "v-model:layout / defaultLayout", part: "JokiResizable", type: "number[]", description: "Panel sizes in percentages." },
       { name: "orientation / step / largeStep", part: "JokiResizable", type: '"horizontal" | "vertical" / number', default: '"horizontal" / 1 / 10', description: "Flex axis and keyboard resize steps." },
       { name: "autoSaveId", part: "JokiResizable", type: "string", description: "Persists committed panel sizes to storage." },
       { name: "defaultSize / minSize / maxSize / collapsible", part: "JokiResizablePanel", type: "number | string / boolean", description: "Percent or px/rem bounds and collapsible flag." },

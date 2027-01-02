@@ -19,7 +19,7 @@ const version = shallowRef("0.1");
         <a href="#install">Install</a>
       </JokiPopoverContent>
     </JokiPopover>
-    <JokiSelect v-model="version" :options="versions" :placement="{ align: 'start', offset: 6, padding: 8 }">
+    <JokiSelect v-model="version" :items="versions" :placement="{ align: 'start', offset: 6, padding: 8 }">
       <JokiSelectTrigger aria-label="Version">{{ version }}</JokiSelectTrigger>
       <JokiSelectContent>
         <JokiSelectList aria-label="Version">

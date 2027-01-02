@@ -12,7 +12,7 @@ export interface DialogInput {
   /** Whether a key pressed anywhere in the page opens the dialog, such as Control+K. */
   readonly shortcut?: (event: KeyboardEvent) => boolean;
   /** Runs each time this script opens the dialog, such as to focus a field in it. */
-  readonly opened?: (dialog: HTMLDialogElement) => void;
+  readonly onOpen?: (dialog: HTMLDialogElement) => void;
 }
 
 /**
@@ -21,7 +21,7 @@ export interface DialogInput {
  * marked in `data-joki-dialog-input` on <html>; a second call for the same dialog does nothing. An event that another
  * listener has already handled with `preventDefault()` is left alone.
  */
-export function openDialogOnInput({ control, dialog, shortcut, opened }: DialogInput): void {
+export function openDialogOnInput({ control, dialog, shortcut, onOpen }: DialogInput): void {
   installOncePerDocument("data-joki-dialog-input", dialog, () => {
     function open(event: Event): void {
       const element = document.querySelector(dialog);
@@ -30,7 +30,7 @@ export function openDialogOnInput({ control, dialog, shortcut, opened }: DialogI
       event.preventDefault();
       if (element.open) return;
       element.showModal();
-      opened?.(element);
+      onOpen?.(element);
     }
 
     document.addEventListener("click", (event) => {

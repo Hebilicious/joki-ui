@@ -16,7 +16,7 @@ export interface TabsInput {
   /** Match the tabs' `activation`: `manual` moves focus with the arrows and selects on Enter, Space or a click. */
   readonly activation?: "automatic" | "manual";
   /** Runs each time this script selects a tab, such as to remember the choice. */
-  readonly chosen?: (list: HTMLElement, value: string) => void;
+  readonly onSelect?: (list: HTMLElement, value: string) => void;
 }
 
 const isTab = (element: Element): element is HTMLElement =>
@@ -72,7 +72,7 @@ export function selectTabsOnInput({
   list = '[role="tablist"][data-joki-tabs]',
   loop = true,
   activation = "automatic",
-  chosen,
+  onSelect,
 }: TabsInput = {}): () => void {
   function found(event: Event): { tab: HTMLElement; list: HTMLElement } | undefined {
     if (event.defaultPrevented || !(event.target instanceof Element)) return undefined;
@@ -94,7 +94,7 @@ export function selectTabsOnInput({
   function select(owner: HTMLElement, tab: HTMLElement): void {
     const value = tab.dataset.value;
     if (value === undefined || tab.getAttribute("aria-selected") === "true") return;
-    if (selectTab(owner, value)) chosen?.(owner, value);
+    if (selectTab(owner, value)) onSelect?.(owner, value);
   }
 
   return installOncePerDocument("data-joki-tabs-input", list, () => {

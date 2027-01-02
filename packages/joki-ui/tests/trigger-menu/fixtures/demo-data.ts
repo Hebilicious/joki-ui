@@ -1,6 +1,6 @@
-import type { JokiTriggerMenuItemData } from "../../../src/index.js";
+import type { TriggerMenuItemData } from "../../../src/index.js";
 
-export interface DemoItem extends JokiTriggerMenuItemData {
+export interface DemoItem extends TriggerMenuItemData {
   readonly value: string;
   readonly label: string;
   readonly keywords?: readonly string[];

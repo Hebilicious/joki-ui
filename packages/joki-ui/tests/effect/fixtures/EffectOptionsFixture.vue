@@ -11,7 +11,7 @@ import {
   JokiComboboxOption,
   JokiComboboxStatus,
   type ComboboxQueryChangeDetails,
-  type JokiComboboxItem,
+  type ComboboxItemData,
 } from "../../../src/index.js";
 import {
   provideJokiRuntime,
@@ -26,7 +26,7 @@ export interface SearchError {
 
 const props = withDefaults(
   defineProps<{
-    readonly load: EffectOptionsLoader<JokiComboboxItem<string>, SearchError, never>;
+    readonly load: EffectOptionsLoader<ComboboxItemData<string>, SearchError, never>;
     readonly runtime?: ManagedRuntime.ManagedRuntime<never, never> | undefined;
     readonly debounce?: Duration.Input | undefined;
     readonly initialQuery?: string | undefined;
@@ -44,7 +44,7 @@ if (props.runtime !== undefined) {
 
 const model = defineModel<string | null>({ default: null });
 
-const options = useEffectOptions<JokiComboboxItem<string>, SearchError>(props.load, {
+const options = useEffectOptions<ComboboxItemData<string>, SearchError>(props.load, {
   debounce: props.debounce,
 });
 
@@ -63,7 +63,7 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
   <div>
     <JokiCombobox
       v-model="model"
-      :options="options.items"
+      :items="options.items"
       :status="options.status"
       @query-change="handleQueryChange"
       @load-more="options.loadMore()"

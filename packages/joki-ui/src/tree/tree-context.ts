@@ -1,11 +1,11 @@
 import type { InjectionKey } from "vue";
 
 /** Values are unique across the whole tree, including collapsed branches. */
-export interface JokiTreeItemData {
+export interface TreeItemData {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
-  readonly children?: readonly JokiTreeItemData[];
+  readonly children?: readonly TreeItemData[];
 }
 
 interface Tree {
@@ -14,7 +14,7 @@ interface Tree {
   selected(value: string): boolean;
   expanded(value: string): boolean;
   focus(value: string): void;
-  press(item: JokiTreeItemData): void;
+  press(item: TreeItemData): void;
 }
 
 export const TREE: InjectionKey<Tree> = Symbol("joki-tree");

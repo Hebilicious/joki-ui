@@ -4,7 +4,7 @@ import {
   JokiNumberInput,
   JokiNumberInputDecrement,
   JokiNumberInputIncrement,
-  JokiNumberInputInput,
+  JokiNumberInputControl,
 } from "../../../src/index.js";
 
 const props = withDefaults(
@@ -41,7 +41,7 @@ const commits = shallowRef(0);
       @value-commit="commits += 1"
     >
       <JokiNumberInputDecrement aria-label="Decrease count">-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Count" />
+      <JokiNumberInputControl aria-label="Count" />
       <JokiNumberInputIncrement aria-label="Increase count">+</JokiNumberInputIncrement>
     </JokiNumberInput>
   </form>

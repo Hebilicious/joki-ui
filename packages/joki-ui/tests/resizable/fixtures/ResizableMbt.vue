@@ -9,13 +9,13 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue?: readonly number[] | undefined;
+    readonly layout?: readonly number[] | undefined;
     readonly groupDisabled?: boolean;
     readonly handle0Disabled?: boolean;
     readonly controller?: ResizableController | undefined;
   }>(),
   {
-    modelValue: undefined,
+    layout: undefined,
     groupDisabled: false,
     handle0Disabled: false,
     controller: undefined,
@@ -23,7 +23,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [layout: number[]];
+  "update:layout": [layout: number[]];
   layoutCommit: [layout: number[], details: ResizableLayoutCommitDetails];
 }>();
 </script>
@@ -34,12 +34,12 @@ const emit = defineEmits<{
     <JokiResizable
       class="mbt-root"
       style="width: 406px; height: 200px"
-      :model-value="props.modelValue"
+      :layout="props.layout"
       :disabled="props.groupDisabled"
       :step="10"
       :large-step="20"
       :controller="props.controller"
-      @update:model-value="emit('update:modelValue', $event)"
+      @update:layout="emit('update:layout', $event)"
       @layout-commit="(layout, details) => emit('layoutCommit', layout, details)"
     >
       <JokiResizablePanel

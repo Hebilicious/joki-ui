@@ -312,24 +312,24 @@ describe("JokiPasswordInput form submit, reset, pagehide, Caps Lock, and validat
     expect(screen.getByTestId("last-action").textContent).toBe("visible:false:page-hide");
   });
 
-  test("Caps Lock sets data-capslock and slot state on keydown/mousedown and clears on keyup/blur", async () => {
+  test("Caps Lock sets data-caps-lock and slot state on keydown/mousedown and clears on keyup/blur", async () => {
     render(PasswordInputForm);
     const input = control();
 
     input.focus();
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "a", modifierCapsLock: true, bubbles: true }));
-    await waitFor(() => expect(root().hasAttribute("data-capslock")).toBe(true));
-    expect(input.hasAttribute("data-capslock")).toBe(true);
+    await waitFor(() => expect(root().hasAttribute("data-caps-lock")).toBe(true));
+    expect(input.hasAttribute("data-caps-lock")).toBe(true);
     expect(screen.getByTestId("capslock-hint").textContent).toBe("Caps Lock is on");
 
     input.dispatchEvent(new KeyboardEvent("keyup", { key: "a", modifierCapsLock: false, bubbles: true }));
-    await waitFor(() => expect(root().hasAttribute("data-capslock")).toBe(false));
+    await waitFor(() => expect(root().hasAttribute("data-caps-lock")).toBe(false));
 
     input.dispatchEvent(new MouseEvent("mousedown", { button: 0, modifierCapsLock: true, bubbles: true }));
-    await waitFor(() => expect(root().hasAttribute("data-capslock")).toBe(true));
+    await waitFor(() => expect(root().hasAttribute("data-caps-lock")).toBe(true));
 
     screen.getByRole("button", { name: "After" }).focus();
-    await waitFor(() => expect(root().hasAttribute("data-capslock")).toBe(false));
+    await waitFor(() => expect(root().hasAttribute("data-caps-lock")).toBe(false));
   });
 
   test("marks invalid on submit via JokiField and clears invalid once password meets minlength", async () => {

@@ -36,8 +36,8 @@ import {
   type HoldEndPayload,
   type HoldInputKind,
   type HoldTickPayload,
-  type NumberInputChangeDetails,
-  type NumberInputCommitDetails,
+  type NumberInputValueChangeDetails,
+  type NumberInputValueCommitDetails,
   type NumberInputValueChangeReason,
 } from "./number-input-machine.js";
 import type { NumberInputButtonBinding, NumberInputContext } from "./number-input-context.js";
@@ -74,8 +74,8 @@ export interface JokiNumberInputOptions {
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
   readonly onUpdateModelValue: (value: number | null) => void;
-  readonly onValueChange: (value: number | null, details: NumberInputChangeDetails) => void;
-  readonly onValueCommit: (value: number | null, details: NumberInputCommitDetails) => void;
+  readonly onValueChange: (value: number | null, details: NumberInputValueChangeDetails) => void;
+  readonly onValueCommit: (value: number | null, details: NumberInputValueCommitDetails) => void;
 }
 
 export interface JokiNumberInputReturn {
@@ -286,7 +286,7 @@ export function useJokiNumberInput(options: JokiNumberInputOptions): JokiNumberI
     if (before === next) return false;
 
     let canceled = false;
-    const details: NumberInputChangeDetails = {
+    const details: NumberInputValueChangeDetails = {
       reason,
       event,
       get canceled() {

@@ -32,7 +32,7 @@ const filtered = computed(() =>
   <div class="jk-stack" style="max-width: 280px">
     <JokiCombobox
       v-model="chosen"
-      :options="filtered"
+      :items="filtered"
       auto-highlight
       @query-change="(q, { reason }) => { if (reason === 'input-change') query = q; }"
     >

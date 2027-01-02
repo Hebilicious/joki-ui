@@ -6,11 +6,11 @@ import JokiDrawerContent from "../../../src/drawer/JokiDrawerContent.vue";
 import JokiDrawerDescription from "../../../src/drawer/JokiDrawerDescription.vue";
 import JokiDrawerTitle from "../../../src/drawer/JokiDrawerTitle.vue";
 import JokiDrawerTrigger from "../../../src/drawer/JokiDrawerTrigger.vue";
-import type { JokiDrawerSide } from "../../../src/drawer/drawer-context.js";
+import type { DrawerSide } from "../../../src/drawer/drawer-context.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly side?: JokiDrawerSide;
+    readonly side?: DrawerSide;
     readonly dismissible?: boolean;
     readonly nested?: boolean;
     readonly scrollable?: boolean;

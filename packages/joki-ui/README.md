@@ -205,7 +205,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiInput`       | `JokiInputGroup`, `JokiInputClear`                                                                                                             | Field-wired text input with adornments and clear |
 | `JokiLabel`       |                                                                                                                                                | Native `<label>` for native and custom controls |
 | `JokiListbox`     | `JokiListboxOption`, `JokiListboxOptionIndicator`, `JokiListboxGroup`, `JokiListboxGroupLabel`                                                 | WAI-ARIA standalone listbox (single or multiple) |
-| `JokiNumberInput` | `JokiNumberInputInput`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
+| `JokiNumberInput` | `JokiNumberInputControl`, `JokiNumberInputIncrement`, `JokiNumberInputDecrement`                                                                 | WAI-ARIA spinbutton with steppers, keys, wheel  |
 | `JokiProgress`    | `JokiProgressTrack`, `JokiProgressIndicator`, `JokiProgressLabel`, `JokiProgressValue`                                                         | WAI-ARIA progressbar                            |
 | `JokiRadioGroup`  | `JokiRadio`, `JokiRadioIndicator`                                                                                                              | WAI-ARIA radio group                            |
 | `JokiRating`      | `JokiRatingItem`                                                                                                                               | WAI-ARIA radio group (or `img` when read-only)  |
@@ -790,13 +790,13 @@ Site navigation with dropdown panels on the WAI-ARIA disclosure navigation patte
 | ----------------------- | ----------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------- |
 | `v-model`               | `string \| null`                                            |                | Controlled open item value, or `null` when every panel is closed                    |
 | `defaultValue`          | `string \| null`                                            | `null`         | Initial open item value when uncontrolled                                           |
-| `delay`                 | `number`                                                    | `50`           | Milliseconds the pointer rests on a trigger before opening from closed              |
+| `openDelay`             | `number`                                                    | `50`           | Milliseconds the pointer rests on a trigger before opening from closed              |
 | `closeDelay`            | `number`                                                    | `50`           | Milliseconds before a hover-opened panel closes after leaving trigger and panel     |
 | `openOnHover`           | `boolean`                                                   | `true`         | Whether hovering a trigger opens its panel (`false` makes it click-only)            |
 | `closeOnSelect`         | `boolean`                                                   | `true`         | Whether clicking a link closes the menu (overridable per `JokiNavigationMenuLink`)  |
 | `orientation`           | `"horizontal" \| "vertical"`                                | `"horizontal"` | Arrow-key axis and default side panels open on                                      |
 | `as`                    | `string`                                                    | `"nav"` / `"div"` | Root element (`"div"` with `data-nested` when nested inside another menu's item) |
-| `@value-change`         | `(value: string \| null, details: NavigationMenuChangeDetails)` |            | Fires before a value change with `details.reason` and `details.cancel()`            |
+| `@value-change`         | `(value: string \| null, details: NavigationMenuValueChangeDetails)` |            | Fires before a value change with `details.reason` and `details.cancel()`            |
 | `@open-change-complete` | `(open: boolean)`                                           |                | Fires after the menu finishes opening or closing (including exit animations)        |
 
 Parts:
@@ -871,24 +871,24 @@ Parts:
 
 ### `JokiSelect`
 
-`JokiSelect` is generic over its items, `Item extends JokiSelectItem` (`{ value, label, disabled? }`).
+`JokiSelect` is generic over its items, `Item extends SelectItemData` (`{ value, label, disabled? }`).
 
 | Prop / event   | Type               | Default | Meaning                                                       |
 | -------------- | ------------------ | ------- | ------------------------------------------------------------- |
-| `v-model`      | `Item["value"]`    |         | The chosen value; choosing the chosen option reports it again |
-| `options`      | `readonly Item[]`  |         | The options the popup shows, already filtered by any search   |
-| `searchable`   | `boolean`          | `false` | Whether the popup has a `JokiSelectSearch` field              |
-| `disabled`     | `boolean`          | `false` | Whether the select can open                                   |
-| `placement`    | `PlacementOptions` | `{}`    | Where the popup sits beside the trigger                       |
-| `@open-change` | `(open: boolean)`  |         | The popup opened or closed, such as to clear a search         |
+| `v-model`      | `Item["value"] \| null` |         | The chosen value; choosing the chosen option reports it again |
+| `defaultValue` | `Item["value"] \| null` | `null`  | Initial chosen value when uncontrolled                        |
+| `items`        | `readonly Item[]`       |         | The items the popup shows, already filtered by any search     |
+| `searchable`   | `boolean`               | `false` | Whether the popup has a `JokiSelectSearch` field              |
+| `disabled`     | `boolean`               | `false` | Whether the select can open                                   |
+| `placement`    | `PlacementOptions`      | `{}`    | Where the popup sits beside the trigger                       |
+| `@open-change` | `(open: boolean)`       |         | The popup opened or closed, such as to clear a search         |
 
-`JokiSelect` is controlled: it shows the value its parent binds and keeps none of its own, so a select without
-`v-model` never shows a choice. `JokiSelectOption` takes the `index` of its item in `options`. The select filters
-nothing itself: a searchable select binds `JokiSelectSearch`'s `v-model` to its own query and passes the filtered list
-as `options`.
+`JokiSelect` supports both controlled (`v-model`) and uncontrolled (`default-value`) selection. `JokiSelectOption`
+takes the `index` of its item in `items`. The select filters nothing itself: a searchable select binds
+`JokiSelectSearch`'s `v-model` to its own query and passes the filtered list as `items`.
 
 ```vue
-<JokiSelect v-model="model" :options="visible" searchable @open-change="query = ''">
+<JokiSelect v-model="model" :items="visible" searchable @open-change="query = ''">
   <JokiSelectTrigger aria-label="Ship">{{ chosen?.label }}</JokiSelectTrigger>
   <JokiSelectContent class="select-panel">
     <JokiSelectSearch v-model="query" aria-label="Search ships" />
@@ -909,7 +909,7 @@ and `pages`, and `JokiTabs`'s receives `value`, the selected tab's value.
 A free-text input (`role="combobox"`) whose typed text is the value, paired with a top-layer popup listbox of
 suggestions. Unlike `JokiCombobox`, choosing a suggestion only fills its label into the text, and arbitrary typed text
 stays in the field and submits directly under the input's `name`. `JokiAutocomplete` is generic over its items,
-`Item extends JokiAutocompleteItemData` (`{ value, label, keywords?, disabled? }`).
+`Item extends AutocompleteItemData` (`{ value, label, keywords?, disabled? }`).
 
 | Prop / event      | Type                                                             | Default      | Meaning                                                                                                        |
 | ----------------- | ---------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -985,12 +985,13 @@ const fruits = [
 ### `JokiCombobox`
 
 An editable filter field (`role="combobox"`) with a top-layer popup listbox whose options can come from the server or a
-local filter. `JokiCombobox` is generic over its items, `Item extends JokiComboboxItem` (`{ value, label, disabled? }`).
+local filter. `JokiCombobox` is generic over its items, `Item extends ComboboxItemData` (`{ value, label, disabled? }`).
 
 | Prop / event      | Type                                         | Default  | Meaning                                                                                                   |
 | ----------------- | -------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
 | `v-model`         | `Item["value"] \| null`                      | `null`   | The chosen value, or `null` when nothing is selected                                                      |
-| `options`         | `readonly Item[]`                            |          | The options the popup shows, supplied by the app for the current text                                     |
+| `defaultValue`    | `Item["value"] \| null`                      | `null`   | Initial chosen value when uncontrolled                                                                    |
+| `items`           | `readonly Item[]`                            |          | The items the popup shows, supplied by the app for the current text                                       |
 | `status`          | `"idle" \| "loading" \| "error"`             | `"idle"` | Sets `aria-busy="true"` on the listbox while `"loading"` and surfaces in `JokiComboboxStatus` / `Empty`   |
 | `itemToLabel`     | `(value: Item["value"]) => string`           |          | Resolves the label of a chosen value whose option is not rendered                                         |
 | `autoHighlight`   | `boolean`                                    | `false`  | Highlights the first enabled match while typing                                                           |
@@ -1039,7 +1040,7 @@ const issues = useAsyncOptions(async (query, { signal, page }) => {
 <template>
   <JokiCombobox
     v-model="parentId"
-    :options="issues.items"
+    :items="issues.items"
     :status="issues.status"
     :item-to-label="(id) => (id === 'JOKI-9' ? 'JOKI-9: Components' : id)"
     @query-change="(q, { reason }) => reason === 'input-change' && issues.setQuery(q)"
@@ -1062,7 +1063,7 @@ const issues = useAsyncOptions(async (query, { signal, page }) => {
 ### `JokiCommand`
 
 A filter field over a list of results that is always shown, with no popup: a command palette, or the results of a
-site search inside a dialog. `JokiCommand` is generic over its items, `Item extends JokiCommandItemData`
+site search inside a dialog. `JokiCommand` is generic over its items, `Item extends CommandItemData`
 (`{ label, disabled?, page? }`).
 
 | Prop / event    | Type                                                                 | Default | Meaning                                                                           |
@@ -1472,7 +1473,7 @@ calculation.
 
 | Prop / event    | Type                                                              | Default | Meaning                                                                                       |
 | --------------- | ----------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `v-model:page`  | `number`                                                          |         | Controlled current page (1-indexed); `v-model` (`modelValue`) is also supported               |
+| `v-model:page`  | `number`                                                          |         | Controlled current page (1-indexed)                                                           |
 | `defaultPage`   | `number`                                                          | `1`     | Initial page when uncontrolled                                                                |
 | `pageCount`     | `number`                                                          |         | Total number of pages (at least `1`); takes precedence over `total` / `pageSize`              |
 | `total`         | `number`                                                          |         | Total item count used with `pageSize` to compute `pageCount`                                  |
@@ -1547,7 +1548,7 @@ non-interactive container clicks to focus the input, and wires automatically int
 </JokiField>
 ```
 
-- All parts carry `data-state="visible" | "hidden"`, `data-capslock`, `data-filled`, `data-disabled`, `data-readonly`,
+- All parts carry `data-state="visible" | "hidden"`, `data-caps-lock`, `data-filled`, `data-disabled`, `data-readonly`,
   and `data-required`. Default slots of `JokiPasswordInput` and `JokiPasswordInputToggle` receive
   `{ visible, capsLock, filled, disabled, readonly, required }`.
 - `JokiPasswordInputControl` sets `spellcheck="false"`, `autocorrect="off"`, and `autocapitalize="off"`, shares a
@@ -1690,7 +1691,7 @@ WAI-ARIA window-splitter split-pane group with keyboard stepping, RTL support, p
 
 | Prop / event / expose | Type                                                                            | Default        | Meaning                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `v-model`             | `number[]`                                                                      |                | Controlled panel sizes in percent (e.g. `[25, 75]`)                                                              |
+| `v-model:layout`      | `number[]`                                                                      |                | Controlled panel sizes in percent (e.g. `[25, 75]`)                                                              |
 | `defaultLayout`       | `number[]`                                                                      |                | Initial uncontrolled layout percentages (prefer per-panel `defaultSize` for SSR)                                 |
 | `orientation`         | `"horizontal" \| "vertical"`                                                    | `"horizontal"` | Flex layout axis; handles get the perpendicular `aria-orientation`                                               |
 | `disabled`            | `boolean`                                                                       | `false`        | Disables every handle and removes them from the tab order (also follows `<fieldset disabled>`)                   |
@@ -1752,7 +1753,7 @@ Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items
 | `linear`                            | `boolean`                                                               | `true`         | Allows moving back to any enabled step and forward only to the next step or past `completed` / `disabled` steps  |
 | `loop`                              | `boolean`                                                               | `true`         | Wraps arrow-key navigation from the last step to the first and back                                              |
 | `as`                                | `string`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
-| `@value-change`                     | `(value: string \| null, details: StepperChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
+| `@value-change`                     | `(value: string \| null, details: StepperValueChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
 | `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref                                                                       |
 
 Parts:
@@ -2169,7 +2170,7 @@ Parts:
 
 Typing a trigger character (such as `@`, `#`, or `/`) inside a `<textarea>` or `<input>` opens a top-layer suggestion listbox anchored at the trigger's caret position. Text after the trigger filters the suggestions (synchronously or through an abortable async loader), `Enter` or `Tab` inserts the chosen item in place of the trigger and query with native undo support, and `Escape` or a space closes the menu while keeping focus in the field.
 
-`JokiTriggerMenu` is generic over its items, `Item extends JokiTriggerMenuItemData` (`{ value, label, keywords?, disabled? }`).
+`JokiTriggerMenu` is generic over its items, `Item extends TriggerMenuItemData` (`{ value, label, keywords?, disabled? }`).
 
 | Prop / event    | Type                                                      | Default                                                     | Meaning                                                                                        |
 | --------------- | --------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -2179,7 +2180,7 @@ Typing a trigger character (such as `@`, `#`, or `/`) inside a `<textarea>` or `
 | `placement`     | `PlacementOptions`                                        | `{ side: "bottom", align: "start", offset: 4, padding: 8 }` | Where the listbox sits relative to the trigger character                                       |
 | `@open-change`  | `(open: boolean, details: TriggerMenuOpenChangeDetails)`  |                                                             | Fires when the menu opens or closes, with `details.reason` and `details.trigger`               |
 | `@query-change` | `(query: string, details: TriggerMenuQueryChangeDetails)` |                                                             | Fires as the text after the trigger changes                                                    |
-| `@select`       | `(item: Item, details: TriggerMenuSelectDetails<Item>)`   |                                                             | Fires when an item is chosen; call `details.insert(...)` or `details.preventDefault()` to customize insertion |
+| `@select`       | `(item: Item, details: TriggerMenuSelectDetails<Item>)`   |                                                             | Fires when an item is chosen; call `details.insert(...)` or `details.cancel()` to customize insertion |
 
 Parts:
 
@@ -2217,7 +2218,7 @@ Multiline `contenteditable` text editor with inline atomic tokens (such as menti
 | --------------------- | --------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
 | `v-model`             | `TokenInputValue` (`(string \| Token)[]`)                       |                | Controlled value                                                                                         |
 | `default-value`       | `TokenInputValue`                                               | `[]`           | Initial uncontrolled value and form reset target                                                         |
-| `submit-shortcut`     | `"enter" \| "mod+enter"`                                        | `"enter"`      | Shortcut that calls `@submit` or submits the owning form (`Shift+Enter` always inserts a newline)        |
+| `submit-on`           | `"enter" \| "mod+enter" \| "none"`                              | `"enter"`      | Shortcut that calls `@submit` or submits the owning form (`Shift+Enter` always inserts a newline)        |
 | `token-deletion`      | `"whole" \| "select" \| "revert"`                               | `"whole"`      | How `Backspace`/`Delete` handles an adjacent token: remove at once, arm/select first, or revert to text  |
 | `copy`                | `"codec" \| "label"`                                            | `"codec"`      | What copying writes to `text/plain` (`text/html` always carries `data-joki-tokens` for rich paste-back)  |
 | `codec`               | `TokenCodec`                                                    | `defaultCodec` | Serializer/parser used by clipboard, forms, `toText`, and `fromText`                                     |
@@ -2291,7 +2292,7 @@ Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="grou
 
 | Prop               | Type                                  | Default | Meaning                                                              |
 | ------------------ | ------------------------------------- | ------- | -------------------------------------------------------------------- |
-| `items`            | `readonly JokiTreeItemData[]`         |         | Nested nodes (`{ value, label, disabled?, children? }`)              |
+| `items`            | `readonly TreeItemData[]`             |         | Nested nodes (`{ value, label, disabled?, children? }`)              |
 | `v-model`          | `string \| readonly string[] \| null` |         | Controlled selected node value (or array when `multiple` is true)    |
 | `defaultValue`     | `string \| readonly string[] \| null` | `null`  | Initial selected value when uncontrolled                             |
 | `v-model:expanded` | `readonly string[]`                   |         | Controlled expanded branch node values                               |
@@ -2327,22 +2328,22 @@ openDialogOnInput({
   control: ".search-button",
   dialog: "#search-dialog",
   shortcut: (event) => (event.ctrlKey || event.metaKey) && event.key === "k",
-  opened: (dialog) => dialog.querySelector("input")?.focus(),
+  onOpen: (dialog) => dialog.querySelector("input")?.focus(),
 });
-selectTabsOnInput({ chosen: (list, value) => localStorage.setItem("package-manager", value) });
+selectTabsOnInput({ onSelect: (list, value) => localStorage.setItem("package-manager", value) });
 ```
 
-- `openDialogOnInput({ control, dialog, shortcut?, opened? })` opens the `<dialog>` that `dialog` selects, the one a
+- `openDialogOnInput({ control, dialog, shortcut?, onOpen? })` opens the `<dialog>` that `dialog` selects, the one a
   `JokiDialogContent` renders, with `showModal()` when a click lands on an element that `control` selects or a key
-  makes `shortcut` return `true`, and calls `opened` with it. It calls `preventDefault()` on that click or key, so a
+  makes `shortcut` return `true`, and calls `onOpen` with it. It calls `preventDefault()` on that click or key, so a
   control may be a link to a search page for a browser without scripts. Text typed into the dialog stays through
   hydration.
-- `selectTabsOnInput({ list?, loop?, activation?, chosen? })` answers the `JokiTabs` lists that `list` selects
+- `selectTabsOnInput({ list?, loop?, activation?, onSelect? })` answers the `JokiTabs` lists that `list` selects
   (`[role="tablist"][data-joki-tabs]` by default, leaving `JokiCarouselIndicatorGroup` and non-Joki tablists alone) as
   `JokiTabs` does: a click selects a tab, and the arrows, Home and End move focus between the enabled tabs, read from
   the list's `aria-orientation` and swapped right to left, and select the tab they reach unless `activation` is
-  `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `chosen` receives the list and the value
-  of each tab it selects, to remember the choice. Returns a cleanup function that removes its document listeners.
+  `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `onSelect` receives the list and the
+  value of each tab it selects, to remember the choice. Returns a cleanup function that removes its document listeners.
 - `selectTab(list, value)` selects a tab of a `JokiTabs` list by its value, as the tabs render it, and returns whether
   the list has such an enabled tab: for a script that restores a remembered choice before the page paints. A panel
   that hides takes the way of hiding (`hidden` or `hidden="until-found"`) of the panel it replaces.

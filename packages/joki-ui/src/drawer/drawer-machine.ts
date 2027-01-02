@@ -1,6 +1,6 @@
 import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
-import type { JokiDrawerSide } from "./drawer-context.js";
+import type { DrawerSide } from "./drawer-context.js";
 import { bandSlope, constrainExtent, DRAWER_PHYSICS, shouldDismiss, unconstrainExtent } from "./drawer-gesture.js";
 
 export interface SettleMotion {
@@ -16,22 +16,22 @@ export interface DrawerGestureInput {
   readonly isOpen: () => boolean;
   readonly isDismissible: () => boolean;
   readonly isReducedMotion: () => boolean;
-  readonly shouldYieldToScroll: (target: EventTarget | null, side: JokiDrawerSide, dy: number) => boolean;
+  readonly shouldYieldToScroll: (target: EventTarget | null, side: DrawerSide, dy: number) => boolean;
   readonly attachPointer: (time: number, y: number) => void;
   readonly detachPointer: () => void;
-  readonly beginDrag: (pointerId: number, side: JokiDrawerSide, size: number, extent: number) => void;
-  readonly updateDrag: (side: JokiDrawerSide, size: number, extent: number) => void;
+  readonly beginDrag: (pointerId: number, side: DrawerSide, size: number, extent: number) => void;
+  readonly updateDrag: (side: DrawerSide, size: number, extent: number) => void;
   readonly endDrag: () => void;
-  readonly startSettle: (side: JokiDrawerSide, size: number, motion: SettleMotion) => void;
+  readonly startSettle: (side: DrawerSide, size: number, motion: SettleMotion) => void;
   readonly finishSettle: () => void;
-  readonly startDismiss: (side: JokiDrawerSide, size: number, motion: SettleMotion) => void;
+  readonly startDismiss: (side: DrawerSide, size: number, motion: SettleMotion) => void;
   readonly stopAnimation: () => void;
   readonly clearPosition: (open: boolean) => void;
 }
 
 interface DrawerGestureContext {
   readonly input: DrawerGestureInput;
-  readonly side: JokiDrawerSide;
+  readonly side: DrawerSide;
   readonly size: number;
   readonly extent: number;
   readonly pointerId: number | null;
@@ -53,7 +53,7 @@ type DrawerGestureEvent =
       readonly x: number;
       readonly y: number;
       readonly slop: number;
-      readonly side: JokiDrawerSide;
+      readonly side: DrawerSide;
       readonly size: number;
       readonly extent: number;
       readonly time: number;

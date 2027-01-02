@@ -15,7 +15,7 @@ export type TriggerMenuOpenChangeReason =
 
 export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative";
 
-export interface JokiTriggerMenuItemData {
+export interface TriggerMenuItemData {
   readonly value: string;
   readonly label: string;
   readonly keywords?: readonly string[];
@@ -23,13 +23,13 @@ export interface JokiTriggerMenuItemData {
   readonly after?: "compose" | "submit" | undefined;
 }
 
-export type TriggerItemsLoader<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> = (
+export type TriggerItemsLoader<Item extends TriggerMenuItemData = TriggerMenuItemData> = (
   query: string,
   context: { readonly signal: AbortSignal },
 ) => Promise<readonly Item[]> | readonly Item[];
 
 interface LoadOptionsActorInput {
-  readonly loader: TriggerItemsLoader<JokiTriggerMenuItemData>;
+  readonly loader: TriggerItemsLoader<TriggerMenuItemData>;
   readonly query: string;
 }
 
@@ -52,9 +52,9 @@ const loadOptionsActor = createCallbackLogic<{ type: never }, LoadOptionsActorIn
 
 export interface TriggerMenuMachineInput {
   readonly hasEmpty: () => boolean;
-  readonly getLoader: (ruleIndex: number) => TriggerItemsLoader<JokiTriggerMenuItemData> | null;
+  readonly getLoader: (ruleIndex: number) => TriggerItemsLoader<TriggerMenuItemData> | null;
   readonly onCommit: (
-    item: JokiTriggerMenuItemData,
+    item: TriggerMenuItemData,
     match: TriggerMatch,
     ruleIndex: number,
     event?: Event,
@@ -67,7 +67,7 @@ export interface TriggerMenuMachineContext {
   readonly ruleIndex: number;
   readonly activeIndex: number;
   readonly navigated: boolean;
-  readonly items: readonly JokiTriggerMenuItemData[];
+  readonly items: readonly TriggerMenuItemData[];
   readonly isAsync: boolean;
   readonly dismissed: readonly DismissedMatch[];
   readonly lastReason: TriggerMenuOpenChangeReason | null;
@@ -77,7 +77,7 @@ type MatchEvent = {
   readonly type: "MATCH";
   readonly match: TriggerMatch;
   readonly ruleIndex: number;
-  readonly items: readonly JokiTriggerMenuItemData[];
+  readonly items: readonly TriggerMenuItemData[];
   readonly isAsync: boolean;
   readonly reason: TriggerMenuOpenChangeReason;
   readonly forceReopen?: boolean;
@@ -88,8 +88,8 @@ type TriggerMenuMachineEvent =
   | MatchEvent
   | { readonly type: "SETTLED" }
   | { readonly type: "MOVE"; readonly index: number; readonly navigated?: boolean }
-  | { readonly type: "ITEMS_CHANGED"; readonly items: readonly JokiTriggerMenuItemData[] }
-  | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly JokiTriggerMenuItemData[] }
+  | { readonly type: "ITEMS_CHANGED"; readonly items: readonly TriggerMenuItemData[] }
+  | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly TriggerMenuItemData[] }
   | { readonly type: "LOAD_ERROR"; readonly query: string }
   | { readonly type: "COMMIT"; readonly event?: Event | undefined }
   | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean };
@@ -99,7 +99,7 @@ type Payload<Type extends TriggerMenuMachineEvent["type"]> = Omit<
   "type"
 >;
 
-function firstEnabledIndex(items: readonly JokiTriggerMenuItemData[]): number {
+function firstEnabledIndex(items: readonly TriggerMenuItemData[]): number {
   return items.findIndex((item) => !item.disabled);
 }
 

@@ -82,7 +82,7 @@ function deployPreview(): Promise<void> {
     <div class="machine-head">
       <JokiSelect
         v-model="selected"
-        :options="machineOptions"
+        :items="machineOptions"
         :placement="{ side: 'bottom', align: 'start', offset: 6 }"
       >
         <JokiSelectTrigger class="machine-picker" aria-label="Choose component state machine">

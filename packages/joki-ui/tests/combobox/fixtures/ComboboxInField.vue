@@ -40,7 +40,7 @@ function onSubmit(event: SubmitEvent): void {
     <fieldset :disabled="fieldsetDisabled">
       <JokiField name="country">
         <JokiFieldLabel>Country</JokiFieldLabel>
-        <JokiCombobox v-model="value" :options="options" :required="required">
+        <JokiCombobox v-model="value" :items="options" :required="required">
           <JokiComboboxInput />
           <JokiComboboxContent>
             <JokiComboboxList aria-label="Country">

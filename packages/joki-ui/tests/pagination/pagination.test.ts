@@ -304,17 +304,12 @@ describe("JokiPagination", () => {
     expect(currentPages()).toEqual(["10"]);
   });
 
-  test("controlled v-model:page and v-model follow owner state and respect frozen owner", async () => {
+  test("controlled v-model:page follows owner state and respects frozen owner", async () => {
     render(PaginationPlayground, { props: { controlled: true } });
     await userEvent.click(part(4));
     expect(currentPages()).toEqual(["4"]);
     await userEvent.click(part("Next page"));
     expect(currentPages()).toEqual(["5"]);
-
-    cleanup();
-    render(PaginationPlayground, { props: { controlledModel: true } });
-    await userEvent.click(part(3));
-    expect(currentPages()).toEqual(["3"]);
 
     cleanup();
     render(PaginationPlayground, { props: { controlled: true, freezeControlled: true } });

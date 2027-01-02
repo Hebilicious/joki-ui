@@ -5,6 +5,6 @@ openDialogOnInput({
   control: 'button[aria-haspopup="dialog"]',
   dialog: "dialog",
   shortcut: (event) => (event.ctrlKey || event.metaKey) && event.key === "k",
-  opened: (dialog) => dialog.querySelector("input")?.focus(),
+  onOpen: (dialog) => dialog.querySelector("input")?.focus(),
 });
 selectTabsOnInput();

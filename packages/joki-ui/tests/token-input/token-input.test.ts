@@ -694,7 +694,7 @@ describe("JokiTokenInput submit and IME", () => {
   });
 
   test("with mod+enter, Enter is a new line and Cmd or Ctrl+Enter submits", async () => {
-    render(TokenInputFixture, { props: { submitShortcut: "mod+enter" } });
+    render(TokenInputFixture, { props: { submitOn: "mod+enter" } });
     editor().focus();
     await userEvent.keyboard("a{Enter}b");
     expect(submitted().textContent).toBe("");

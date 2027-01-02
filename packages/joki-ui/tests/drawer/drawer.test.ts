@@ -3,7 +3,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { nextTick, shallowRef } from "vue";
 
-import type { JokiDrawerSide } from "../../src/drawer/drawer-context.js";
+import type { DrawerSide } from "../../src/drawer/drawer-context.js";
 import JokiDrawerClose from "../../src/drawer/JokiDrawerClose.vue";
 import JokiDrawerContent from "../../src/drawer/JokiDrawerContent.vue";
 import JokiDrawerDescription from "../../src/drawer/JokiDrawerDescription.vue";
@@ -14,7 +14,7 @@ import { settle } from "../shared/support/pattern-run.ts";
 import SheetDrawer from "./fixtures/SheetDrawer.vue";
 
 type FixtureProps = Partial<{
-  side: JokiDrawerSide;
+  side: DrawerSide;
   dismissible: boolean;
   nested: boolean;
   scrollable: boolean;
@@ -43,7 +43,7 @@ async function closed(element: HTMLDialogElement): Promise<void> {
   await waitFor(() => expect(openState()).toBe("closed"));
 }
 
-function backdropPointFor(element: HTMLDialogElement, side: JokiDrawerSide): { x: number; y: number } {
+function backdropPointFor(element: HTMLDialogElement, side: DrawerSide): { x: number; y: number } {
   const box = element.getBoundingClientRect();
   if (side === "bottom") return { x: Math.round(box.left + box.width / 2), y: Math.max(5, Math.round(box.top - 40)) };
   if (side === "top") return { x: Math.round(box.left + box.width / 2), y: Math.round(box.bottom + 40) };
@@ -51,7 +51,7 @@ function backdropPointFor(element: HTMLDialogElement, side: JokiDrawerSide): { x
   return { x: Math.max(5, Math.round(box.left - 40)), y: Math.round(box.top + box.height / 2) };
 }
 
-function sideDelta(side: JokiDrawerSide, distance: number): { dx: number; dy: number } {
+function sideDelta(side: DrawerSide, distance: number): { dx: number; dy: number } {
   if (side === "bottom") return { dx: 0, dy: distance };
   if (side === "top") return { dx: 0, dy: -distance };
   if (side === "left") return { dx: -distance, dy: 0 };
@@ -67,7 +67,7 @@ function createTimedPointerEvent(type: string, init: PointerEventInit, timeStamp
 interface SwipeOptions {
   readonly target: Element;
   readonly moveTarget?: EventTarget;
-  readonly side: JokiDrawerSide;
+  readonly side: DrawerSide;
   readonly distance: number;
   readonly steps?: number;
   readonly stepMs?: number;

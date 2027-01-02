@@ -3,7 +3,7 @@ import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { NUMBER_INPUT } from "./number-input-context.js";
-import type { NumberInputChangeDetails, NumberInputCommitDetails } from "./number-input-machine.js";
+import type { NumberInputValueChangeDetails, NumberInputValueCommitDetails } from "./number-input-machine.js";
 import { useJokiNumberInput } from "./use-joki-number-input.js";
 
 defineOptions({ inheritAttrs: false });
@@ -57,8 +57,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [value: number | null];
-  valueChange: [value: number | null, details: NumberInputChangeDetails];
-  valueCommit: [value: number | null, details: NumberInputCommitDetails];
+  valueChange: [value: number | null, details: NumberInputValueChangeDetails];
+  valueCommit: [value: number | null, details: NumberInputValueCommitDetails];
 }>();
 
 const attrs = useAttrs();

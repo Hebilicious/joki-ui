@@ -20,7 +20,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue?: readonly number[] | undefined;
+    readonly layout?: readonly number[] | undefined;
     readonly defaultLayout?: readonly number[] | undefined;
     readonly orientation?: ResizableOrientation;
     readonly disabled?: boolean;
@@ -32,7 +32,7 @@ const props = withDefaults(
     readonly as?: string;
   }>(),
   {
-    modelValue: undefined,
+    layout: undefined,
     defaultLayout: undefined,
     orientation: "horizontal",
     disabled: false,
@@ -46,7 +46,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [layout: number[]];
+  "update:layout": [layout: number[]];
   layoutChange: [layout: number[], details: ResizableLayoutChangeDetails];
   layoutCommit: [layout: number[], details: ResizableLayoutCommitDetails];
   draggingChange: [dragging: boolean];
@@ -56,7 +56,7 @@ const attrs = useAttrs();
 const root = useTemplateRef<HTMLElement>("root");
 
 const resizable = useJokiResizable({
-  modelValue: () => props.modelValue,
+  layout: () => props.layout,
   defaultLayout: () => props.defaultLayout,
   orientation: () => props.orientation,
   disabled: () => props.disabled,
@@ -65,7 +65,7 @@ const resizable = useJokiResizable({
   autoSaveId: () => props.autoSaveId,
   storage: () => props.storage,
   controller: () => props.controller,
-  onUpdateModelValue: (layout) => emit("update:modelValue", layout),
+  onUpdateLayout: (layout) => emit("update:layout", layout),
   onLayoutChange: (layout, details) => emit("layoutChange", layout, details),
   onLayoutCommit: (layout, details) => emit("layoutCommit", layout, details),
   onDraggingChange: (dragging) => emit("draggingChange", dragging),

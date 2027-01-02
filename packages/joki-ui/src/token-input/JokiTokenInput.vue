@@ -11,7 +11,7 @@ import {
   type TokenInputController,
   type TokenInputCopyMode,
   type TokenInputSubmitDetails,
-  type TokenInputSubmitShortcut,
+  type TokenInputSubmitOn,
   type TokenInputTokenState,
   type TokenInputValueChangeDetails,
 } from "./token-input-context.js";
@@ -24,8 +24,8 @@ const props = withDefaults(
     readonly modelValue?: TokenInputValue | undefined;
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: TokenInputValue | undefined;
-    /** Keyboard shortcut that submits: `"enter"` (Shift+Enter inserts a newline) or `"mod+enter"`. */
-    readonly submitShortcut?: TokenInputSubmitShortcut;
+    /** Keyboard shortcut that submits: `"enter"` (Shift+Enter inserts a newline), `"mod+enter"`, or `"none"`. */
+    readonly submitOn?: TokenInputSubmitOn;
     readonly tokenDeletion?: TokenDeletion;
     readonly copy?: TokenInputCopyMode;
     readonly codec?: TokenCodec | undefined;
@@ -45,7 +45,7 @@ const props = withDefaults(
   {
     modelValue: undefined,
     defaultValue: undefined,
-    submitShortcut: "enter",
+    submitOn: "enter",
     tokenDeletion: "whole",
     copy: "codec",
     codec: undefined,
@@ -91,7 +91,7 @@ const tokenInput = useJokiTokenInput({
   id: `joki-token-input-${uid}`,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  submitShortcut: () => props.submitShortcut,
+  submitOn: () => props.submitOn,
   tokenDeletion: () => props.tokenDeletion,
   copy: () => props.copy,
   codec: () => props.codec,

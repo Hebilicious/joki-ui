@@ -3,7 +3,7 @@ import type { useJokiCommand } from "./use-joki-command.js";
 
 type Command = ReturnType<typeof useJokiCommand>;
 
-export interface JokiCommandItemData {
+export interface CommandItemData {
   readonly label: string;
   readonly disabled?: boolean;
   /** Page opened when this command is chosen, instead of emitting `select`. */

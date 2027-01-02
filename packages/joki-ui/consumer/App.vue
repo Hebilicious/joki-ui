@@ -9,11 +9,11 @@ import {
   JokiSelectList,
   JokiSelectOption,
   JokiSelectTrigger,
-  type JokiSelectItem,
+  type SelectItemData,
 } from "joki-ui";
 
 // An app that installs the published package, not the workspace's source.
-const versions: readonly JokiSelectItem<string>[] = [
+const versions: readonly SelectItemData<string>[] = [
   { value: "0.2", label: "0.2 (next)" },
   { value: "0.1", label: "0.1" },
 ];
@@ -27,7 +27,7 @@ const version = shallowRef("0.1");
       <JokiPopoverTrigger>On this page</JokiPopoverTrigger>
       <JokiPopoverContent aria-label="On this page"><a href="#install">Install</a></JokiPopoverContent>
     </JokiPopover>
-    <JokiSelect v-model="version" :options="versions">
+    <JokiSelect v-model="version" :items="versions">
       <JokiSelectTrigger aria-label="Version">{{ version }}</JokiSelectTrigger>
       <JokiSelectContent>
         <JokiSelectList aria-label="Version">

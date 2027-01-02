@@ -7,13 +7,13 @@ import { useControllable } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
-import { TREE, type JokiTreeItemData } from "./tree-context.js";
+import { TREE, type TreeItemData } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
 
-defineSlots<{ default?(props: { item: JokiTreeItemData; level: number }): unknown }>();
+defineSlots<{ default?(props: { item: TreeItemData; level: number }): unknown }>();
 const props = withDefaults(
   defineProps<{
-    readonly items: readonly JokiTreeItemData[];
+    readonly items: readonly TreeItemData[];
     readonly modelValue?: string | readonly string[] | null | undefined;
     readonly defaultValue?: string | readonly string[] | null | undefined;
     readonly expanded?: readonly string[] | undefined;
@@ -61,12 +61,12 @@ const selected = (value: string) =>
 const isOpen = (value: string) => expandedValues.value.includes(value);
 
 interface Row {
-  item: JokiTreeItemData;
+  item: TreeItemData;
   parent: Row | undefined;
 }
 const rows = computed(() => {
   const result: Row[] = [];
-  function visit(items: readonly JokiTreeItemData[], parent?: Row) {
+  function visit(items: readonly TreeItemData[], parent?: Row) {
     for (const item of items) {
       const row = { item, parent };
       result.push(row);
@@ -100,12 +100,12 @@ watch(rows, (next, previous) => {
   });
 });
 
-function toggle(item: JokiTreeItemData) {
+function toggle(item: TreeItemData) {
   expandedValues.value = isOpen(item.value)
     ? expandedValues.value.filter((value) => value !== item.value)
     : [...expandedValues.value, item.value];
 }
-function select(item: JokiTreeItemData) {
+function select(item: TreeItemData) {
   const values = Array.isArray(selection.value) ? selection.value : [];
   selection.value = !props.multiple
     ? item.value
@@ -128,7 +128,7 @@ function expandSiblings() {
   expandedValues.value = [...new Set([...expandedValues.value, ...siblings.map((entry) => entry.item.value)])];
 }
 
-function press(item: JokiTreeItemData) {
+function press(item: TreeItemData) {
   actor.send({
     type: "PRESS",
     item,

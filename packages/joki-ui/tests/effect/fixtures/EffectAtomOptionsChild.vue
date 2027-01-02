@@ -8,13 +8,13 @@ import {
   JokiComboboxList,
   JokiComboboxOption,
   type AsyncOptionsPage,
-  type JokiComboboxItem,
+  type ComboboxItemData,
 } from "../../../src/index.js";
 import { useAtomOptions } from "../../../src/effect/index.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly getAtom: (query: string) => Atom.Atom<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>;
+    readonly getAtom: (query: string) => Atom.Atom<AsyncResult.AsyncResult<AsyncOptionsPage<ComboboxItemData<string>>, string>>;
     readonly viaRef?: boolean | undefined;
   }>(),
   { viaRef: false },
@@ -34,7 +34,7 @@ function switchQuery(next: string): void {
 <template>
   <div>
     <button type="button" @click="switchQuery('second')">Switch query</button>
-    <JokiCombobox v-model="model" :options="options.items" :status="options.status">
+    <JokiCombobox v-model="model" :items="options.items" :status="options.status">
       <JokiComboboxInput aria-label="Atom options" />
       <JokiComboboxContent>
         <JokiComboboxList aria-label="Atom options">

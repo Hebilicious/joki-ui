@@ -3,7 +3,7 @@ import { computed, mergeProps, useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   STEPPER,
-  type StepperChangeDetails,
+  type StepperValueChangeDetails,
   type StepperOrientation,
   type StepperState,
 } from "./stepper-context.js";
@@ -36,7 +36,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [value: string | null];
-  valueChange: [value: string | null, details: StepperChangeDetails];
+  valueChange: [value: string | null, details: StepperValueChangeDetails];
 }>();
 
 const attrs = useAttrs();

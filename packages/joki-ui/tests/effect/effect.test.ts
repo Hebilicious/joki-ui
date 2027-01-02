@@ -13,9 +13,9 @@ import { effectScope } from "vue";
 import {
   createToaster,
   type AsyncOptionsPage,
-  type JokiComboboxItem,
-  type JokiSelectItem,
-  type JokiTriggerMenuItemData,
+  type ComboboxItemData,
+  type SelectItemData,
+  type TriggerMenuItemData,
 } from "../../src/index.js";
 import {
   createJokiRuntimeContext,
@@ -284,7 +284,7 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
     const runtime = trackRuntime(ManagedRuntime.make(TestClock.layer()));
     const started: string[] = [];
     const interrupted: string[] = [];
-    const pendingGates = new Map<string, Deferred.Deferred<AsyncOptionsPage<JokiComboboxItem<string>>, SearchError>>();
+    const pendingGates = new Map<string, Deferred.Deferred<AsyncOptionsPage<ComboboxItemData<string>>, SearchError>>();
 
     render(EffectOptionsFixture, {
       props: {
@@ -293,7 +293,7 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
         load: (query: string) =>
           Effect.suspend(() => {
             started.push(query);
-            const deferred = Deferred.makeUnsafe<AsyncOptionsPage<JokiComboboxItem<string>>, SearchError>();
+            const deferred = Deferred.makeUnsafe<AsyncOptionsPage<ComboboxItemData<string>>, SearchError>();
             pendingGates.set(query, deferred);
             return Deferred.await(deferred).pipe(
               Effect.onInterrupt(() =>
@@ -417,7 +417,7 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
     render(EffectSelectFixture, {
       props: {
         runtime,
-        load: (query: string): Effect.Effect<readonly JokiSelectItem<string>[]> =>
+        load: (query: string): Effect.Effect<readonly SelectItemData<string>[]> =>
           Effect.sleep("10 seconds").pipe(
             Effect.as([{ value: query, label: `Result: ${query}` }]),
             Effect.onInterrupt(() =>
@@ -460,13 +460,13 @@ describe("JokiCombobox and JokiSelect with useEffectOptions, effectLoader, and T
 describe("JokiTriggerMenu with effectTriggerLoader and useEffectTriggerLoader", () => {
   test("loads items from an Effect and interrupts the in-flight fiber on query change or Escape", async () => {
     const interrupted: string[] = [];
-    const gates = new Map<string, Deferred.Deferred<readonly JokiTriggerMenuItemData[]>>();
+    const gates = new Map<string, Deferred.Deferred<readonly TriggerMenuItemData[]>>();
 
     render(EffectTriggerMenuFixture, {
       props: {
         load: (query: string) =>
           Effect.suspend(() => {
-            const deferred = Deferred.makeUnsafe<readonly JokiTriggerMenuItemData[]>();
+            const deferred = Deferred.makeUnsafe<readonly TriggerMenuItemData[]>();
             gates.set(query, deferred);
             return Deferred.await(deferred).pipe(
               Effect.onInterrupt(() =>
@@ -885,10 +885,10 @@ describe("JokiToast with effectToast and useEffectToast", () => {
 describe("@effect/atom-vue bridge with useAtomOptions", () => {
   test("bridges Atom<AsyncResult<AsyncOptionsPage<Item>, E>> across initial, waiting, success, failure, and reactive atom switching", async () => {
     const registry = AtomRegistry.make();
-    const initialAtom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>(
+    const initialAtom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<ComboboxItemData<string>>, string>>(
       AsyncResult.initial(false),
     );
-    const secondAtom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>(
+    const secondAtom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<ComboboxItemData<string>>, string>>(
       AsyncResult.success([{ value: "s1", label: "Second Result" }]),
     );
 
@@ -906,7 +906,7 @@ describe("@effect/atom-vue bridge with useAtomOptions", () => {
     await waitFor(() => expect(screen.getByTestId("atom-status").textContent).toBe("loading"));
     expect(screen.getByTestId("atom-waiting").textContent).toBe("true");
 
-    const firstSuccess = AsyncResult.success<AsyncOptionsPage<JokiComboboxItem<string>>, string>({
+    const firstSuccess = AsyncResult.success<AsyncOptionsPage<ComboboxItemData<string>>, string>({
       items: [
         { value: "a", label: "Alpha" },
         { value: "b", label: "Beta" },
@@ -944,10 +944,10 @@ describe("@effect/atom-vue bridge with useAtomOptions", () => {
 
   test("supports keepPrevious: false, explicit registry, and useAtomValue refs", async () => {
     const registry = AtomRegistry.make();
-    const atom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>(
+    const atom = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<ComboboxItemData<string>>, string>>(
       AsyncResult.fail("offline", {
         previousSuccess: Option.some(
-          AsyncResult.success<AsyncOptionsPage<JokiComboboxItem<string>>, string>([
+          AsyncResult.success<AsyncOptionsPage<ComboboxItemData<string>>, string>([
             { value: "cached", label: "Cached" },
           ]),
         ),
@@ -965,7 +965,7 @@ describe("@effect/atom-vue bridge with useAtomOptions", () => {
 
     scope.stop();
 
-    const atomForRef = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<JokiComboboxItem<string>>, string>>(
+    const atomForRef = Atom.make<AsyncResult.AsyncResult<AsyncOptionsPage<ComboboxItemData<string>>, string>>(
       AsyncResult.success([{ value: "v", label: "Vue Atom" }]),
     );
     const view = render(EffectAtomOptionsFixture, {
