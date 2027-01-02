@@ -484,7 +484,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       current.trigger === found.match.trigger;
 
     if (found === null || (!same && !(user && touched))) {
-      if (isActive.value) actor.send({ type: "CLOSE", reason: "input-change" });
+      if (isActive.value) actor.send({ type: "CLOSE", reason: "input-change", invalidate: true });
       return;
     }
 
@@ -511,11 +511,16 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     processEdit(range, inserted.length, user);
   }
 
+  function recordSelection(): void {
+    const field = fieldEl.value;
+    if (field !== null) lastSelection = `${field.selectionStart}:${field.selectionEnd}`;
+  }
+
   function onInput(event: Event): void {
     if ((event as InputEvent).isComposing === false) composing = false;
     if (composing) return;
     processInput(!programmatic);
-    noteSelection();
+    recordSelection();
   }
 
   function onCompositionStart(): void {
@@ -530,7 +535,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (field === null) return;
     const { range, inserted } = textDiff(previousValue, field.value);
     if (range.start !== range.end || inserted.length > 0) processInput(true);
-    noteSelection();
+    recordSelection();
   }
 
   function onSelection(): void {
@@ -539,12 +544,12 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (current === null) return;
     const at = caret();
     if (at === null || at < current.start + current.trigger.length) {
-      actor.send({ type: "CLOSE", reason: "caret-move" });
+      actor.send({ type: "CLOSE", reason: "caret-move", invalidate: true });
       return;
     }
     const found = matchAtCaret();
     if (found === null || found.match.start !== current.start || found.match.trigger !== current.trigger) {
-      actor.send({ type: "CLOSE", reason: "caret-move" });
+      actor.send({ type: "CLOSE", reason: "caret-move", invalidate: true });
     }
   }
 
@@ -864,10 +869,18 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   watch(
     () => {
       if (!isActive.value || isAsyncActive.value || match.value === null) return null;
-      return { items: resolveStaticItems(ruleIndex.value, match.value.query), emptyAllowed: hasEmpty() };
+      return {
+        query: match.value.query,
+        items: resolveStaticItems(ruleIndex.value, match.value.query),
+        emptyAllowed: hasEmpty(),
+      };
     },
-    (next) => {
-      if (next !== null) actor.send({ type: "ITEMS_CHANGED", items: next.items });
+    (next, prev) => {
+      if (next === null) return;
+      if (prev !== undefined && prev !== null && next.query !== prev.query && next.emptyAllowed === prev.emptyAllowed) {
+        return;
+      }
+      actor.send({ type: "ITEMS_CHANGED", items: next.items });
     },
   );
 

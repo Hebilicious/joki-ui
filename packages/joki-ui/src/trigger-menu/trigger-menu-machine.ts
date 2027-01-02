@@ -89,7 +89,12 @@ type TriggerMenuMachineEvent =
   | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly TriggerMenuItemData[] }
   | { readonly type: "LOAD_ERROR"; readonly query: string }
   | { readonly type: "COMMIT"; readonly event?: Event | undefined }
-  | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean }
+  | {
+      readonly type: "CLOSE";
+      readonly reason: TriggerMenuOpenChangeReason;
+      readonly remember?: boolean;
+      readonly invalidate?: boolean;
+    }
   | { readonly type: "SYNC_CLOSE" };
 
 type Payload<Type extends TriggerMenuMachineEvent["type"]> = Omit<
@@ -156,7 +161,21 @@ function closeActive(
 ) {
   if (wasOpen) {
     const decision = decideOpenChange(context, false, event.reason, null);
-    if (decision === "cancel") return {};
+    if (decision === "cancel") {
+      if (event.invalidate) {
+        return {
+          context: {
+            ...context,
+            items: [],
+            activeIndex: -1,
+            navigated: false,
+            pendingRemember: null,
+            lastReason: event.reason,
+          },
+        };
+      }
+      return {};
+    }
     if (decision === "defer") {
       const remembered =
         event.remember && context.match !== null
@@ -165,6 +184,7 @@ function closeActive(
       return {
         context: {
           ...context,
+          ...(event.invalidate ? { items: [], activeIndex: -1, navigated: false } : {}),
           pendingRemember: remembered,
           lastReason: event.reason,
         },
@@ -483,8 +503,7 @@ export const triggerMenuMachine = setup({
             ITEMS_CHANGED: ({ context, event }) => {
               const current = context.navigated ? event.items[context.activeIndex] : undefined;
               const keepNavigated = current !== undefined && !current.disabled;
-              const shouldHide =
-                event.items.length === 0 && context.items.length > 0 && !context.input.hasEmpty();
+              const shouldHide = event.items.length === 0 && !context.input.hasEmpty();
               const hideAllowed =
                 !shouldHide || decideOpenChange(context, false, "input-change", null) === "allow";
               const target = shouldHide && hideAllowed ? "#jokiTriggerMenu.active.emptyHidden" : undefined;

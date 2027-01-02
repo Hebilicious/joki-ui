@@ -258,6 +258,29 @@ describe("JokiTriggerMenu opening and filtering", () => {
     expect(queryListbox()).not.toBeNull();
     expect(document.activeElement).toBe(field);
     expect(events).toEqual(["openChange:false:outside-press:null:false", "canceled:true"]);
+
+    events.length = 0;
+    await userEvent.keyboard(" ");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("@al ");
+    expect(events).toEqual(["openChange:false:input-change:null:false", "canceled:true"]);
+  });
+
+  test("unmounting JokiTriggerMenuEmpty while empty proposes close and hides the menu", async () => {
+    const view = render(TriggerMenuFixture, { props: { showEmpty: true } });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@zz");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    expect(options()).toHaveLength(0);
+
+    await view.rerender({ showEmpty: false });
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(openOutput().textContent).toBe("false:input-change");
   });
 
   test("controlled open=true keeps menu open on outside click, blur, and Escape until owner updates open (preserving delayed Escape dismiss)", async () => {
@@ -582,6 +605,7 @@ describe("JokiTriggerMenu async options", () => {
 
   test("loader rejection without JokiTriggerMenuEmpty stays open without closing when openChange cancels", async () => {
     const closedEvents: string[] = [];
+    let visibleBeforeCancel = false;
     const loader = () => Promise.reject(new Error("network"));
     render(TriggerMenuFixture, {
       props: {
@@ -589,6 +613,8 @@ describe("JokiTriggerMenu async options", () => {
         showEmpty: false,
         onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
           if (!open) {
+            const box = queryListbox();
+            visibleBeforeCancel = box !== null && !box.hasAttribute("hidden");
             closedEvents.push(details.reason);
             details.cancel();
           }
@@ -600,6 +626,7 @@ describe("JokiTriggerMenu async options", () => {
     await userEvent.keyboard("#");
     await waitFor(() => expect(screen.getByTestId("async-status").textContent).toBe("error"));
     await waitFor(() => expect(closedEvents).toEqual(["input-change"]));
+    expect(visibleBeforeCancel).toBe(true);
     expect(queryListbox()).not.toBeNull();
     expect(listbox().hasAttribute("hidden")).toBe(false);
   });
