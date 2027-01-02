@@ -677,8 +677,6 @@ kbd {
 }
 
 .install-tabs {
-  width: 100%;
-  min-width: 0;
   margin: 16px 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -758,13 +756,9 @@ kbd {
   background: transparent;
 }
 
-.pm-panel pre::-webkit-scrollbar {
-  display: none;
-}
-
 .install-tabs-compact .pm-panel pre {
   padding: 12px 14px;
-  font-size: clamp(0.7rem, 3.05vw, 0.8rem);
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
@@ -2148,7 +2142,7 @@ kbd {
   }
 
   .page-pager {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
   .pager-spacer {

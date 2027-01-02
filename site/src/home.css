@@ -28,10 +28,6 @@
   align-items: center;
 }
 
-.hero-copy {
-  min-width: 0;
-}
-
 .hero-inner {
   padding-block: clamp(64px, 6.4vw, 102px);
 }
@@ -715,7 +711,7 @@
 
 @media (max-width: 700px) {
   .features {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
     padding-block: 0;
   }
 
