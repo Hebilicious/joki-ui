@@ -131,7 +131,7 @@ try {
     [
       "--input-type=module",
       "-e",
-      'import { parseColor, formatColor } from "joki-ui/color"; import { fromText, toText } from "joki-ui/token"; import { JokiResolver, JOKI_COMPONENTS } from "joki-ui/resolver"; const parsed = parseColor("#3b82f6"); if (!parsed || formatColor(parsed, "hex") !== "#3b82f6") throw new Error("joki-ui/color failed"); if (toText(fromText("hi [@Ada](user:ada)")) !== "hi [@Ada](user:ada)") throw new Error("joki-ui/token failed"); if (JOKI_COMPONENTS.length === 0) throw new Error("JOKI_COMPONENTS empty"); if (JokiResolver().resolve("JokiPopover")?.name !== "JokiPopover") throw new Error("default JokiResolver failed"); if (JokiResolver({ prefix: "Ui" }).resolve("UiPopover")?.name !== "JokiPopover") throw new Error("Ui JokiResolver failed"); if (JokiResolver({ prefix: "" }).resolve("Popover")?.name !== "JokiPopover") throw new Error("empty prefix JokiResolver failed");',
+      'import { parseColor, formatColor } from "joki-ui/color"; import { fromText, toText } from "joki-ui/token"; const parsed = parseColor("#3b82f6"); if (!parsed || formatColor(parsed, "hex") !== "#3b82f6") throw new Error("joki-ui/color failed"); if (toText(fromText("hi [@Ada](user:ada)")) !== "hi [@Ada](user:ada)") throw new Error("joki-ui/token failed");',
     ],
     project,
   );

@@ -1,6 +1,5 @@
 import type { Component, ModuleMeta, Nuxt, NuxtModule } from "@nuxt/schema";
-import { formatComponentName } from "../resolver/index.js";
-import { JOKI_COMPONENTS } from "./components.js";
+import { formatComponentName, JOKI_COMPONENTS } from "./components.js";
 
 export interface ModuleOptions {
   /** Replaces the leading `Joki` prefix on auto-imported component names. Defaults to `"Joki"`. */
