@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useId, useTemplateRef } from "vue";
+import { useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
-import { ACCORDION } from "./accordion-context.js";
+import { ACCORDION, type AccordionItemEntry } from "./accordion-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
@@ -30,7 +30,7 @@ const values = useControllable<readonly string[]>({
   onUpdate: (next) => emit("update:modelValue", [...next]),
 });
 const name = `joki-accordion-${useId()}`;
-const root = useTemplateRef<HTMLElement>("root");
+const items = new Set<AccordionItemEntry>();
 const isOpen = (value: string) =>
   props.multiple ? values.value.value.includes(value) : values.value.value[0] === value;
 
@@ -51,21 +51,35 @@ provideFamily(ACCORDION, {
     if (open) values.set(props.multiple ? [...values.value.value, value] : [value]);
     else values.set(values.value.value.filter((item) => item !== value));
   },
+  registerItem(entry) {
+    items.add(entry);
+    return () => {
+      items.delete(entry);
+    };
+  },
 });
 
 defineExpose({
   focus: () => {
     if (props.disabled) return;
-    const el = root.value;
-    if (el === null) return;
-    const target =
-      el.querySelector<HTMLElement>('summary:not([aria-disabled="true"])') ??
-      el.querySelector<HTMLElement>("summary");
-    target?.focus();
+    const triggers: HTMLElement[] = [];
+    for (const entry of items) {
+      if (entry.disabled()) continue;
+      const trigger = entry.trigger();
+      if (trigger !== null && trigger.isConnected) triggers.push(trigger);
+    }
+    triggers.sort((a, b) => {
+      if (a === b) return 0;
+      const pos = a.compareDocumentPosition(b);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+      return 0;
+    });
+    triggers[0]?.focus();
   },
 });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" :data-disabled="props.disabled ? '' : undefined"><slot /></component>
+  <component :is="props.as" :data-disabled="props.disabled ? '' : undefined"><slot /></component>
 </template>

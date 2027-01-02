@@ -4,6 +4,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { reactive, ref } from "vue";
 import {
   JokiDateInput,
+  JokiPagination,
   JokiTimeInput,
   createCalendarController,
   createCarouselController,
@@ -228,10 +229,44 @@ describe("controller API contracts", () => {
     view.unmount();
 
     expect(controllers.stepper.getValue()).toBeNull();
+    expect(controllers.stepper.next()).toBe(false);
+    expect(controllers.stepper.setValue("a")).toBe(false);
     expect(controllers.pagination.getPageCount()).toBe(0);
+    expect(controllers.pagination.next()).toBe(false);
+    expect(controllers.pagination.setPage(2)).toBe(false);
+    expect(controllers.scrollArea.isAtEnd()).toBe(false);
+    expect(controllers.scrollArea.isAtStart()).toBe(false);
+    expect(controllers.scrollArea.isSticking()).toBe(false);
+    controllers.scrollArea.scrollToEnd();
+    controllers.scrollArea.scrollToStart();
     expect(controllers.password.getValue()).toBe("");
+    expect(controllers.password.setValue("after-unmount")).toBe(false);
+    expect(controllers.password.toggleVisible()).toBe(false);
     expect(controllers.file.getValue()).toEqual([]);
+    expect(controllers.file.setValue([fileA])).toBe(false);
+    expect(controllers.file.addFiles([fileB])).toBe(false);
     expect(controllers.listbox.selectAll()).toBe(false);
+    expect(controllers.listbox.clear()).toBe(false);
+  });
+
+  test("stale controller cleanup does not detach a newer mounted owner", () => {
+    const controller = createPaginationController();
+    const firstView = render(JokiPagination, { props: { controller, defaultPage: 1, pageCount: 3 } });
+    expect(controller.getPageCount()).toBe(3);
+
+    const secondView = render(JokiPagination, { props: { controller, defaultPage: 2, pageCount: 9 } });
+    expect(controller.getPage()).toBe(2);
+    expect(controller.getPageCount()).toBe(9);
+
+    firstView.unmount();
+    expect(controller.getPage()).toBe(2);
+    expect(controller.getPageCount()).toBe(9);
+    expect(controller.next()).toBe(true);
+    expect(controller.getPage()).toBe(3);
+
+    secondView.unmount();
+    expect(controller.getPageCount()).toBe(0);
+    expect(controller.next()).toBe(false);
   });
 
   test("JokiSelect, JokiTabs, JokiAccordion, JokiTree, and JokiCommand expose focus()", async () => {
@@ -250,13 +285,17 @@ describe("controller API contracts", () => {
     await userEvent.click(screen.getByTestId("focus-accordion"));
     expect(document.activeElement).toBe(screen.getByTestId("acc-trigger-second"));
 
+    await view.rerender({ accordionFirstDisabled: true, accordionSecondDisabled: true });
+    await userEvent.click(screen.getByTestId("focus-accordion"));
+    expect(document.activeElement).toBe(screen.getByTestId("focus-accordion"));
+
     await userEvent.click(screen.getByTestId("focus-tree"));
     expect(document.activeElement).toBe(screen.getByRole("treeitem", { name: "docs" }));
 
     await userEvent.click(screen.getByTestId("focus-command"));
     expect(document.activeElement).toBe(screen.getByTestId("command-input"));
 
-    await view.rerender({ accordionDisabled: true });
+    await view.rerender({ accordionDisabled: true, accordionFirstDisabled: false, accordionSecondDisabled: false });
     await userEvent.click(screen.getByTestId("focus-accordion"));
     expect(document.activeElement).toBe(screen.getByTestId("focus-accordion"));
 

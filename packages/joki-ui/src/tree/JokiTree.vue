@@ -9,7 +9,7 @@ import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js"
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: { item: Item; level: number; selected: boolean; expanded: boolean }): unknown }>();
 const props = withDefaults(
@@ -219,7 +219,7 @@ const rootBindings = computed(() => ({
 
 defineExpose({
   focus: () => {
-    const el = root.value;
+    const el = resolveElement(root.value);
     if (el === null) return;
     const target =
       el.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ??

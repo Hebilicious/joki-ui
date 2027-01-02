@@ -859,9 +859,10 @@ An always-visible list of options (`role="listbox"`) for single or multiple sele
 | `readonly`            | `boolean`                                                                       | `false`                          | Keeps the listbox browsable and submitted while ignoring selection changes                                |
 | `required`            | `boolean`                                                                       | `false`                          | Blocks form submission until at least one value is selected                                               |
 | `name` / `form`       | `string`                                                                        |                                  | Form field name (inherited from `JokiField`) and optional external form id for hidden inputs              |
+| `controller`          | `ListboxController`                                                             |                                  | External controller from `createListboxController()`                                                      |
 | `as`                  | `PolymorphicAs`                                                                        | `"div"`                          | Root element rendered for the `role="listbox"` container                                                  |
 | `@value-change`       | `(value, details: ListboxValueChangeDetails) => void`                           |                                  | Fires before a change with `details.reason` and `details.cancel()`                                        |
-| `focus()` / `clear()` / `selectAll()` | exposed methods                                                 |                                  | Moves focus to the tab stop, clears the selection, or selects all enabled options in multiple mode        |
+| `focus()` / `clear()` / `selectAll()` | exposed / controller methods                                    |                                  | Moves focus to the tab stop, clears the selection, or selects all enabled options in multiple mode        |
 
 Parts:
 
@@ -904,6 +905,7 @@ Parts:
 | `placement`    | `PlacementOptions`                | `{}`    | Where the popup sits beside the trigger                       |
 | `@value-change` | `(value: Item["value"] \| null, details: CancelableChangeDetails)` |  | Fires before the chosen value changes; call `details.cancel()` to reject the change |
 | `@open-change` | `(open: boolean, details: CancelableChangeDetails)` |         | Fires before the popup opens or closes; call `details.cancel()` to reject the change |
+| `focus()`      | exposed method                    |         | Moves focus to `JokiSelectTrigger`                            |
 
 `JokiSelect` supports both controlled (`v-model`) and uncontrolled (`default-value`) selection. `JokiSelectOption`
 takes the `index` of its item in `items`. The select filters nothing itself: a searchable select binds
@@ -1097,6 +1099,7 @@ site search inside a dialog. `JokiCommand` is generic over its items, `Item exte
 | `defaultPages`  | `readonly string[]`                                                  | `[]`    | Initial stack of open pages when uncontrolled                                     |
 | `@select`       | `(item: Item)`                                                       |         | A leaf result (one without a `page`) was chosen, with Enter or a click            |
 | `@pages-change` | `(pages: readonly string[], details: CommandPagesChangeDetails)`     |         | Fires before the page stack changes, with `details.reason` and `details.cancel()` |
+| `focus()`       | exposed method                                                       |         | Moves focus to `JokiCommandInput`                                                 |
 
 The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results for the
 current page as `items`. `JokiCommandItem` takes the `index` of its item in `items`, also inside a group. Setting
@@ -1188,6 +1191,7 @@ or without a transition when it was never measured.
 | `activation`       | `"automatic" \| "manual"`    | `"automatic"`  | `manual` moves focus with the arrows and selects on Enter, Space or click |
 | `loop`             | `boolean`                    | `true`         | Whether the arrows wrap from the last tab to the first                    |
 | `hiddenUntilFound` | `boolean`                    | `false`        | Hides the other panels with `hidden="until-found"`                        |
+| `focus()`          | exposed method               |                | Moves focus to the active tab stop                                        |
 
 `JokiTabsTab` takes the `value` that pairs it with the `JokiTabsPanel` of the same `value`, `disabled`, and `as`.
 Arrow keys, Home and End move between the enabled tabs, swapped right to left, and skip disabled ones; a disabled tab
@@ -1342,6 +1346,7 @@ attachments list, and a hidden native `<input type="file">` for form submission,
 | `name` / `form` | `string`                                                                   |         | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id                         |
 | `required` / `disabled` | `boolean`                                                          | `false` | Constraint validation and disabling (also inherited from `JokiField` and `<fieldset disabled>`)       |
 | `announcement`  | `(change: FileInputChange) => string \| null \| undefined`                 |         | Overrides the polite live-region announcement; return `null` to silence                               |
+| `controller`    | `FileInputController`                                                      |         | External controller from `createFileInputController()`                                                |
 | `@value-change` | `(value: File[], details: FileInputValueChangeDetails)`                    |         | Fires before changes with `reason`, `added`, `removed`, `rejected`, and `details.cancel()`            |
 | `@reject`       | `(rejected: FileRejection[], details: FileInputRejectDetails)`             |         | Fires after `@value-change` whenever any file fails validation, even when none are accepted           |
 
@@ -1373,7 +1378,7 @@ attachments list, and a hidden native `<input type="file">` for form submission,
 </JokiField>
 ```
 
-- Exposes `getValue()`, `setValue(files)`, `addFiles(files)`, `removeFile(file)`, `clear()`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput`, and `focus()` on `JokiFileInputTrigger`.
+- Exposes `getValue()`, `setValue(files)`, `addFiles(files)`, `removeFile(file)`, `clear()`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput` and on controllers from `createFileInputController()`, and `focus()` on `JokiFileInputTrigger`.
 - Helper export: `fileRelativePath(file)`.
 
 ### `JokiInput`
@@ -1505,6 +1510,7 @@ calculation.
 | `boundaryCount` | `number`                                                          | `1`     | Number of page links always shown at the start and end                                        |
 | `getHref`       | `(page: number) => string`                                        |         | Renders links (`<a>`) with `href` instead of `<button>`s; disabled bounds omit `href`         |
 | `disabled`      | `boolean`                                                         | `false` | Marks every control `aria-disabled="true"` and ignores clicks/keys (exposed methods still run) |
+| `controller`    | `PaginationController`                                            |         | External controller from `createPaginationController()` (`getPage`, `getPageCount`, `setPage`, `next`, `previous`, `first`, `last`) |
 | `as`            | `PolymorphicAs`                                                          | `"nav"` | Root element (`role="navigation"` is added when `as` is not `"nav"`)                          |
 | `@page-change`  | `(page: number, details: PaginationPageChangeDetails) => void`    |         | Fires before a page change with `details.reason` and `details.cancel()`                       |
 
@@ -1552,6 +1558,7 @@ non-interactive container clicks to focus the input, and wires automatically int
 | `required`        | `boolean`                                                                  | `false`              | Marks the input and its `JokiFieldLabel` required for constraint validation                                |
 | `disabled`        | `boolean`                                                                  | `false`              | Disables both the input and toggle (also inherited from `JokiField` and `<fieldset disabled>`)             |
 | `readonly`        | `boolean`                                                                  | `false`              | Makes the input read-only while still allowing the toggle to show and hide it                              |
+| `controller`      | `PasswordInputController`                                                  |                      | External controller from `createPasswordInputController()`                                                 |
 | `as`              | `PolymorphicAs`                                                                   | `"div"`              | Element rendered for the root (`JokiPasswordInputToggle` defaults to `"button"`)                           |
 | `@value-change`   | `(value: string, details: InputValueChangeDetails) => void`                |                      | Fires before value changes with `details.reason` and `details.cancel()`                                    |
 | `@visible-change` | `(visible: boolean, details: PasswordInputVisibleChangeDetails) => void`   |                      | Fires before visibility changes (`"toggle-press"`, `"form-submit"`, `"reset"`, `"page-hide"`, `"imperative"`) |
@@ -1581,7 +1588,8 @@ non-interactive container clicks to focus the input, and wires automatically int
   rendered with a non-button `as` tag) and `aria-pressed`. Pointer clicks keep focus and selection in the input (or
   restore them if blurred), while Space, Enter, and synthetic clicks keep focus on the toggle.
 - Exposes `getValue()`, `setValue()`, `clear()`, `isVisible()`, `setVisible()`, `toggleVisible()`, and `focus()` on
-  `JokiPasswordInput`, and `focus()` on `JokiPasswordInputControl` and `JokiPasswordInputToggle`.
+  `JokiPasswordInput` and on controllers from `createPasswordInputController()`, and `focus()` on
+  `JokiPasswordInputControl` and `JokiPasswordInputToggle`.
 
 ### `JokiProgress`
 
@@ -1667,9 +1675,10 @@ Native scrolling viewport with custom overlay scrollbars, draggable thumbs, trac
 | `type`            | `"auto" \| "always" \| "scroll" \| "hover"` | `"hover"` | When scrollbars enter `data-state="visible"`                                                         |
 | `scrollHideDelay` | `number`                                   | `600`     | Milliseconds before scrollbars return to `data-state="hidden"` in `"hover"` and `"scroll"` modes     |
 | `stickToEnd`      | `boolean`                                  | `false`   | Keeps the end in view as content grows; scrolling toward the start releases it, and reaching the end sticks again |
+| `controller`      | `ScrollAreaController`                     |           | External controller from `createScrollAreaController()`                                              |
 | `as`              | `PolymorphicAs`                                   | `"div"`   | Root element rendered for the scroll area                                                            |
 
-Exposes `scrollToEnd(options?)`, `scrollToStart(options?)`, `isAtEnd()`, `isAtStart()`, and `isSticking()` on `JokiScrollArea` via template ref.
+Exposes `scrollToEnd(options?)`, `scrollToStart(options?)`, `isAtEnd()`, `isAtStart()`, and `isSticking()` on `JokiScrollArea` via template ref and on controllers from `createScrollAreaController()`.
 
 Parts: `JokiScrollAreaViewport` (native scroller; gets `tabindex="0"` when overflowing with no focusable descendants and hides native scrollbars when custom scrollbars are mounted), `JokiScrollAreaContent`, `JokiScrollAreaScrollbar` (`orientation?: "vertical" | "horizontal"`, `aria-hidden="true"`, `data-state="visible" | "hidden"`), `JokiScrollAreaThumb` (inherits `orientation` from its scrollbar, `data-dragging`), `JokiScrollAreaCorner` (`aria-hidden="true"`), and `JokiScrollAreaScrollToEnd` (`behavior?: "smooth" | "instant"`, `inert` while hidden).
 
@@ -1775,9 +1784,10 @@ Ordered multi-step flow (`role="group"` with an `<ol role="list">` of step items
 | `orientation`                       | `"horizontal" \| "vertical"`                                            | `"horizontal"` | Arrow-key axis (`ArrowLeft`/`ArrowRight` swapped in RTL, or `ArrowUp`/`ArrowDown`)                               |
 | `linear`                            | `boolean`                                                               | `true`         | Allows moving back to any enabled step and forward only to the next step or past `completed` / `disabled` steps  |
 | `loop`                              | `boolean`                                                               | `true`         | Wraps arrow-key navigation from the last step to the first and back                                              |
+| `controller`                        | `StepperController`                                                     |                | External controller from `createStepperController()`                                                             |
 | `as`                                | `PolymorphicAs`                                                                | `"div"`        | Root element rendered for the `role="group"` container                                                           |
 | `@value-change`                     | `(value: string \| null, details: StepperValueChangeDetails) => void`        |                | Fires before a step change with `details.reason` (`item-press`, `next-press`, `previous-press`, `item-removed`, `imperative`) and `details.cancel()` |
-| `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref                                                                       |
+| `getValue` / `setValue` / `next` / `previous` / `focus` | `StepperPublicApi`                                |                | Exposed imperative methods on the root ref and on controllers from `createStepperController()`                   |
 
 Parts:
 
@@ -2298,6 +2308,7 @@ Single- or multi-item expandable sections built on native `<details>` grouping (
 | `as`           | `JokiAccordion`     | `PolymorphicAs`            | `"div"` | Rendered root element tag                                             |
 | `value`        | `JokiAccordionItem` | `string`            |         | Unique item value tracked in `v-model`                                |
 | `disabled`     | `JokiAccordionItem` | `boolean`           | `false` | Disables this item's collapsible `<details>`                          |
+| `focus()`      | `JokiAccordion`     | exposed method      |         | Moves focus to the first enabled item trigger                         |
 
 `JokiAccordionItem` passes `{ open }` to its default slot and sets `data-state="open" | "closed"`, `data-disabled`, and `--joki-collapsible-panel-height` via `JokiCollapsible`.
 
@@ -2324,6 +2335,7 @@ Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="grou
 | `multiple`         | `boolean`                             | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
 | `current`          | `string \| null`           |         | Sets `aria-current="page"` and `data-current` on the matching item   |
 | `as`               | `PolymorphicAs`                   | `"div"` | Rendered root element tag                                            |
+| `focus()`          | exposed method                    |         | Moves focus to the active roving treeitem                            |
 
 Default slot receives `{ item, level, selected, expanded }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), `aria-current="page"` (when matching `current`), `data-state="checked" | "unchecked"`, `data-disabled`, and `data-current`. Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
 

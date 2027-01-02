@@ -54,6 +54,7 @@ const props = withDefaults(
     readonly listboxController?: ListboxController | undefined;
     readonly accordionDisabled?: boolean | undefined;
     readonly accordionFirstDisabled?: boolean | undefined;
+    readonly accordionSecondDisabled?: boolean | undefined;
   }>(),
   {
     stepperController: undefined,
@@ -64,6 +65,7 @@ const props = withDefaults(
     listboxController: undefined,
     accordionDisabled: false,
     accordionFirstDisabled: false,
+    accordionSecondDisabled: false,
   },
 );
 
@@ -155,9 +157,14 @@ const commandItems = [
     <JokiAccordion ref="accordionRef" :disabled="props.accordionDisabled">
       <JokiAccordionItem value="first" :disabled="props.accordionFirstDisabled">
         <JokiAccordionTrigger data-testid="acc-trigger-first">First</JokiAccordionTrigger>
-        <JokiAccordionPanel>First Panel</JokiAccordionPanel>
+        <JokiAccordionPanel>
+          <details open>
+            <summary data-testid="nested-summary">Nested summary</summary>
+            Nested body
+          </details>
+        </JokiAccordionPanel>
       </JokiAccordionItem>
-      <JokiAccordionItem value="second">
+      <JokiAccordionItem value="second" :disabled="props.accordionSecondDisabled">
         <JokiAccordionTrigger data-testid="acc-trigger-second">Second</JokiAccordionTrigger>
         <JokiAccordionPanel>Second Panel</JokiAccordionPanel>
       </JokiAccordionItem>
