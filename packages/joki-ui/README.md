@@ -1920,7 +1920,7 @@ Imperative toast notifications queued through `toast()` (or an isolated `createT
 
 | `JokiToastRegion` prop | Type                           | Default     | Meaning                                                                             |
 | ---------------------- | ------------------------------ | ----------- | ----------------------------------------------------------------------------------- |
-| `toaster`              | `Toaster`                      | `toast`     | Queue to display; create a second with `createToaster()` for an independent region  |
+| `toaster`              | `Toaster`                      | `toast`     | Opaque queue instance created by `createToaster()` (or default `toast`)             |
 | `side`                 | `"top" \| "bottom"`            | `"bottom"`  | Edge of the viewport; swiping toward it dismisses a toast                           |
 | `align`                | `"start" \| "center" \| "end"` | `"end"`     | Alignment along `side`; `"start"` and `"end"` follow writing direction for swipes   |
 | `maxVisible`           | `number`                       | `3`         | Maximum toasts shown at once; older toasts wait paused until room opens             |

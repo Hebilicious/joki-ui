@@ -86,7 +86,10 @@ export interface ToasterOptions {
   readonly duration?: number | undefined;
 }
 
+const TOASTER_BRAND: unique symbol = Symbol("joki-toaster");
+
 export interface Toaster {
+  readonly [TOASTER_BRAND]: true;
   (message: string | ToastOptions, options?: ToastOptions): string;
   success(message: string | ToastOptions, options?: ToastOptions): string;
   error(message: string | ToastOptions, options?: ToastOptions): string;
@@ -220,6 +223,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   }
 
   const toaster: Toaster = Object.assign(toastFn, {
+    [TOASTER_BRAND]: true as const,
     success: addTyped("success"),
     error: addTyped("error"),
     info: addTyped("info"),
