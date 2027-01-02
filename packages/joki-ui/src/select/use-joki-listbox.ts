@@ -1,5 +1,5 @@
 import { useActorRef, useSelector } from "@xstate/vue";
-import { computed, toValue, useId, type MaybeRefOrGetter } from "vue";
+import { computed, toValue, useId, watch, type MaybeRefOrGetter } from "vue";
 import { listboxMachine } from "./listbox-machine.js";
 import { useListboxCore, type ListboxOption } from "../shared/listbox-core.js";
 import type { PlacementOptions } from "../shared/placement.js";
@@ -20,17 +20,30 @@ export interface JokiListboxOptions {
 
 /** The listbox core in a popover: the machine holds whether it is open and which option is active. */
 export function useJokiListbox(options: JokiListboxOptions) {
-  const actor = useActorRef(listboxMachine, { input: { commit: (index) => options.onCommit(index) } });
+  const isDisabled = () => toValue(options.disabled) === true;
+  const actor = useActorRef(listboxMachine, {
+    input: {
+      commit: (index) => options.onCommit(index),
+      blocked: isDisabled(),
+    },
+  });
   const isOpen = useSelector(actor, (snapshot) => snapshot.matches("open"));
   const active = useSelector(actor, (snapshot) => snapshot.context.active);
   const searchable = () => toValue(options.searchable) === true;
   const panelId = `joki-popover-${useId()}`;
 
   function openAt(index: number): void {
-    if (toValue(options.disabled)) return;
     const enabled = core.enabledIndexes();
     actor.send({ type: "OPEN", index: enabled.includes(index) ? index : (enabled[0] ?? -1) });
   }
+
+  watch(
+    isDisabled,
+    (blocked) => {
+      actor.send({ type: "SET_BLOCKED", blocked });
+    },
+    { flush: "sync" },
+  );
 
   const popover = useJokiPopover({
     open: computed({
@@ -91,6 +104,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
+    if (isDisabled()) return;
     if (isOpen.value) {
       if (searchable()) {
         if (event.key === "Escape") {

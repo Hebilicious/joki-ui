@@ -67,6 +67,26 @@ describe("JokiSelect, select-only", () => {
     await closedShowing("Calpheon");
     expect(view.emitted("choose")).toEqual([["calpheon"]]);
   });
+
+  test("toggling disabled to true while open closes the popup and blocks any option commit", async () => {
+    const view = render(SelectField, {
+      props: { options: REGIONS, label: "Region", modelValue: "calpheon", disabled: false },
+    });
+    await userEvent.click(trigger());
+    expect(screen.getByRole("listbox", { name: "Region" })).toBeTruthy();
+
+    await view.rerender({ options: REGIONS, label: "Region", modelValue: "calpheon", disabled: true });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+    expect(trigger().getAttribute("aria-disabled")).toBe("true");
+
+    trigger().focus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await nextTick();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(view.emitted("choose")).toBeUndefined();
+    expect(trigger().textContent?.trim()).toBe("Calpheon");
+  });
 });
 
 describe("JokiSelect, searchable", () => {
