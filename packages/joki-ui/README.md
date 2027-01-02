@@ -1965,6 +1965,7 @@ import {
 - Swiping toward `side` or the aligned edge (past 40 px or a fast flick) dismisses; short or opposite-direction swipes snap back.
 - Publishes `--joki-toast-count` on the region, `--joki-toast-index` on each toast, and `--joki-toast-swipe-x` / `--joki-toast-swipe-y` while swiping. Closing toasts keep `data-state="closed"` until exit animations finish via `usePresence`.
 - Announces new and updated toasts through visually-hidden polite (`role="status"`) and assertive (`role="alert"`) live regions.
+- During SSR (`typeof document === "undefined"`), mutating calls and subscriptions on the module-global `toast` singleton are no-ops so state cannot leak between concurrent requests; create a per-request instance with `createToaster()` if you need server-rendered toasts.
 
 ### `JokiTooltip`
 
