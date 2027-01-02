@@ -2,22 +2,31 @@
 import type { PlacementOptions } from "../shared/placement.js";
 import { useJokiPopover } from "./use-joki-popover.js";
 import { partElements, provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { POPOVER } from "./popover-context.js";
 
-const open = defineModel<boolean>("open", { default: false });
 const props = withDefaults(
   defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
     readonly placement?: PlacementOptions;
     readonly role?: "dialog" | "region";
     readonly focusOnOpen?: () => boolean;
     readonly triggerTogglesOpen?: boolean;
   }>(),
-  { placement: () => ({}), role: "dialog", focusOnOpen: () => true, triggerTogglesOpen: true },
+  { open: undefined, defaultOpen: false, placement: () => ({}), role: "dialog", focusOnOpen: () => true, triggerTogglesOpen: true },
 );
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 const elements = partElements();
 const popover = useJokiPopover({
-  open,
+  open: open.model,
   trigger: elements.trigger,
   panel: elements.panel,
   panelId: elements.panelId,
@@ -28,7 +37,7 @@ const popover = useJokiPopover({
 });
 provideFamily(POPOVER, {
   elements,
-  open,
+  open: open.model,
   get trigger() {
     return { ...popover.trigger, id: elements.triggerId };
   },
@@ -39,5 +48,5 @@ provideFamily(POPOVER, {
 </script>
 
 <template>
-  <slot :open="open" />
+  <slot :open="open.value.value" />
 </template>

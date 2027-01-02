@@ -20,6 +20,7 @@ export const tabsMachine = setup({
     events: {
       MOUNT: types<{ known: boolean }>(),
       MODEL: types<{ value: string }>(),
+      RESET: types<{ value: string | undefined }>(),
       FOCUS: types<{ value: string }>(),
       LEAVE: types<{}>(),
       SELECT: types<{ value: string }>(),
@@ -35,6 +36,7 @@ export const tabsMachine = setup({
   context: ({ input }) => ({ input, chosen: input.initial, focused: undefined }),
   on: {
     MODEL: ({ context, event }) => ({ context: { ...context, chosen: event.value } }),
+    RESET: ({ context, event }) => ({ context: { ...context, chosen: event.value } }),
     SELECT: (args, enq) => {
       enq(args.actions.change, args);
       return { context: { ...args.context, chosen: args.event.value } };

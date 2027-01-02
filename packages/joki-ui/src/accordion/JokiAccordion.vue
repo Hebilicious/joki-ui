@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { ACCORDION } from "./accordion-context.js";
 
-const values = defineModel<string[]>({ default: () => [] });
 const props = withDefaults(
   defineProps<{
+    readonly modelValue?: readonly string[] | undefined;
+    readonly defaultValue?: readonly string[] | undefined;
     readonly multiple?: boolean;
     readonly collapsible?: boolean;
     readonly disabled?: boolean;
   }>(),
-  { multiple: false, collapsible: true, disabled: false },
+  { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false },
 );
+const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+
+const values = useControllable<readonly string[]>({
+  value: () => props.modelValue,
+  defaultValue: () => (props.defaultValue !== undefined ? [...props.defaultValue] : []),
+  onUpdate: (next) => emit("update:modelValue", [...next]),
+});
 const name = `joki-accordion-${useId()}`;
 const isOpen = (value: string) =>
-  props.multiple ? values.value.includes(value) : values.value[0] === value;
+  props.multiple ? values.value.value.includes(value) : values.value.value[0] === value;
 
 provideFamily(ACCORDION, {
   get name() {
@@ -30,8 +39,8 @@ provideFamily(ACCORDION, {
   setOpen(value, open) {
     // Native grouping also sends a toggle for the previous item, possibly after its replacement opened.
     if (open === isOpen(value)) return;
-    if (open) values.value = props.multiple ? [...values.value, value] : [value];
-    else values.value = values.value.filter((item) => item !== value);
+    if (open) values.set(props.multiple ? [...values.value.value, value] : [value]);
+    else values.set(values.value.value.filter((item) => item !== value));
   },
 });
 </script>

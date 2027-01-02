@@ -8,14 +8,28 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 import { createDialogFamily } from "../dialog/dialog-context.js";
 import { provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { ALERT_DIALOG } from "./alert-dialog-context.js";
 
-const open = defineModel<boolean>("open", { default: false });
-const props = withDefaults(defineProps<{ readonly dismissible?: boolean }>(), { dismissible: true });
+const props = withDefaults(
+  defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
+    readonly dismissible?: boolean;
+  }>(),
+  { open: undefined, defaultOpen: false, dismissible: true },
+);
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
-provideFamily(ALERT_DIALOG, createDialogFamily({ open, dismissible: () => props.dismissible }));
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
+
+provideFamily(ALERT_DIALOG, createDialogFamily({ open: open.model, dismissible: () => props.dismissible }));
 </script>
 
 <template>
-  <slot :open="open" />
+  <slot :open="open.value.value" />
 </template>

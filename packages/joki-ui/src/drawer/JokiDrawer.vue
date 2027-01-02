@@ -1,32 +1,41 @@
 <script setup lang="ts">
 import JokiDialog from "../dialog/JokiDialog.vue";
 import { provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { DRAWER, type JokiDrawerSide } from "./drawer-context.js";
 
-const open = defineModel<boolean>("open", { default: false });
 const props = withDefaults(
   defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
     readonly side?: JokiDrawerSide;
     readonly dismissible?: boolean;
   }>(),
-  { side: "bottom", dismissible: true },
+  { open: undefined, defaultOpen: false, side: "bottom", dismissible: true },
 );
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 provideFamily(DRAWER, {
-  open,
+  open: open.model,
   side: () => props.side,
   dismissible: () => props.dismissible,
 });
 
 const listeners = {
   "onUpdate:open": (next: boolean) => {
-    open.value = next;
+    open.set(next);
   },
 };
 </script>
 
 <template>
-  <JokiDialog :open="open" :dismissible="props.dismissible" v-bind="listeners">
-    <slot :open="open" />
+  <JokiDialog :open="open.value.value" :dismissible="props.dismissible" v-bind="listeners">
+    <slot :open="open.value.value" />
   </JokiDialog>
 </template>

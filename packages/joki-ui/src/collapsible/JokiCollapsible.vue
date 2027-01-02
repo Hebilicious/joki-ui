@@ -1,17 +1,37 @@
 <script setup lang="ts">
 import { shallowRef, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { COLLAPSIBLE } from "./collapsible-context.js";
 import { useJokiCollapsible } from "./use-joki-collapsible.js";
 
-const open = defineModel<boolean>("open", { default: false });
-const props = withDefaults(defineProps<{ readonly disabled?: boolean }>(), { disabled: false });
+const props = withDefaults(
+  defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
+    readonly disabled?: boolean;
+  }>(),
+  { open: undefined, defaultOpen: false, disabled: false },
+);
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 const details = useTemplateRef<HTMLDetailsElement>("details");
 const panelElement = shallowRef<HTMLElement | null>(null);
-const collapsible = useJokiCollapsible({ open, disabled: () => props.disabled, details, panel: panelElement });
+const collapsible = useJokiCollapsible({
+  open: open.model,
+  isControlled: open.isControlled,
+  disabled: () => props.disabled,
+  details,
+  panel: panelElement,
+});
 provideFamily(COLLAPSIBLE, {
-  open,
+  open: open.model,
   panelElement,
   get trigger() {
     return collapsible.trigger;
@@ -28,6 +48,6 @@ provideFamily(COLLAPSIBLE, {
 -->
 <template>
   <details ref="details" data-allow-mismatch="attribute" v-bind="collapsible.root">
-    <slot :open="open" />
+    <slot :open="open.value.value" />
   </details>
 </template>

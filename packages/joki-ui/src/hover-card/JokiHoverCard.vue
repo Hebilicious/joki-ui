@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { partElements, provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { HOVER_CARD_HOVER_PRESET } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { HOVER_CARD } from "./hover-card-context.js";
 import { useJokiHoverCard } from "./use-joki-hover-card.js";
 
-const open = defineModel<boolean>("open", { default: false });
 const props = withDefaults(
   defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
     readonly placement?: PlacementOptions;
     readonly role?: "region" | "dialog";
     readonly openDelay?: number | undefined;
@@ -15,6 +17,8 @@ const props = withDefaults(
     readonly disabled?: boolean;
   }>(),
   {
+    open: undefined,
+    defaultOpen: false,
     placement: () => ({}),
     role: "region",
     openDelay: HOVER_CARD_HOVER_PRESET.openDelay,
@@ -22,10 +26,17 @@ const props = withDefaults(
     disabled: false,
   },
 );
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 const elements = partElements();
 const hoverCard = useJokiHoverCard({
-  open,
+  open: open.model,
   trigger: elements.trigger,
   panel: elements.panel,
   panelId: elements.panelId,
@@ -37,7 +48,7 @@ const hoverCard = useJokiHoverCard({
 });
 provideFamily(HOVER_CARD, {
   elements,
-  open,
+  open: open.model,
   get trigger() {
     return { ...hoverCard.trigger, id: elements.triggerId };
   },
@@ -48,5 +59,5 @@ provideFamily(HOVER_CARD, {
 </script>
 
 <template>
-  <slot :open="open" />
+  <slot :open="open.value.value" />
 </template>

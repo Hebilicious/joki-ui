@@ -41,6 +41,7 @@ const modalOpen = computed({
 
 const { listeners } = useJokiDialog({
   open: modalOpen,
+  reconcileOpen: () => dialogFamily.open.value,
   dialog: element,
   trigger: dialogFamily.elements.trigger,
   dismissible: dialogFamily.dismissible,

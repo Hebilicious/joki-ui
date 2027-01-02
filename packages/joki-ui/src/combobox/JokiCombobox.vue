@@ -14,6 +14,7 @@ import { useJokiCombobox } from "./use-joki-combobox.js";
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: Item["value"] | null | undefined;
+    readonly defaultValue?: Item["value"] | null | undefined;
     readonly options: readonly Item[];
     readonly status?: ComboboxStatus;
     readonly itemToLabel?: ((value: Item["value"]) => string) | undefined;
@@ -26,6 +27,7 @@ const props = withDefaults(
   }>(),
   {
     modelValue: undefined,
+    defaultValue: undefined,
     status: "idle",
     itemToLabel: undefined,
     autoHighlight: false,
@@ -49,6 +51,7 @@ const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
 
 const combobox = useJokiCombobox<Item>({
   modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
   options: () => props.options,
   status: () => props.status,
   itemToLabel: () => props.itemToLabel,

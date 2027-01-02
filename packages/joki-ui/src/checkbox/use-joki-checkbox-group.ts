@@ -152,7 +152,7 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
     resetWatcher?.invalidate();
     const next = inOrder(nextRaw, allValues.value);
     if (sameArray(next, value.value)) return false;
-    localValue.value = next;
+    if (options.modelValue() === undefined) localValue.value = next;
     options.onUpdate(next);
     return true;
   }

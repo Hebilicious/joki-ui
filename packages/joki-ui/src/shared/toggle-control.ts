@@ -158,7 +158,7 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
       if (!result.accepted) return false;
       next = result.next;
     } else {
-      localChecked.value = proposed;
+      if (options.modelValue() === undefined) localChecked.value = proposed;
       options.onUpdate(proposed);
       next = proposed;
     }

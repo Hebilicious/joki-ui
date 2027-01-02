@@ -8,11 +8,13 @@
    Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
 import { onBeforeUnmount, onMounted, watch, type Ref, type ShallowRef } from "vue";
 import { useActorRef } from "@xstate/vue";
+import { createReconciler } from "../shared/controllable.js";
 import { dialogMachine } from "./dialog-machine.js";
 import { lockScroll } from "./scroll-lock.js";
 
 export interface JokiDialogOptions {
   readonly open: Ref<boolean>;
+  readonly reconcileOpen?: () => boolean;
   readonly dialog: Readonly<ShallowRef<HTMLDialogElement | null>>;
   readonly trigger: () => HTMLElement | null;
   readonly dismissible: () => boolean;
@@ -61,6 +63,8 @@ function onBackdrop(dialog: HTMLDialogElement, event: MouseEvent): boolean {
 export function useJokiDialog(options: JokiDialogOptions) {
   const { open, dialog } = options;
   const allowsOutsidePress = () => options.closeOnOutsidePress !== false && options.dismissible();
+  const desiredOpen = () => (options.reconcileOpen !== undefined ? options.reconcileOpen() : open.value);
+  const reconciler = createReconciler();
   let releaseScroll: (() => void) | undefined;
   let focusedBefore: Element | null = null;
 
@@ -101,13 +105,30 @@ export function useJokiDialog(options: JokiDialogOptions) {
     },
   });
 
+  function reconcileDialog(): void {
+    const element = dialog.value;
+    if (element === null) return;
+    const expected = desiredOpen();
+    if (expected && !element.open) {
+      if (actor.getSnapshot().matches("closed")) actor.send({ type: "OPEN" });
+      else show(element);
+    } else if (!expected && element.open) {
+      if (actor.getSnapshot().matches("open")) actor.send({ type: "CLOSE" });
+      else hide(element);
+    }
+  }
+
   watch(open, (shown) => actor.send({ type: shown ? "OPEN" : "CLOSE" }), { flush: "post" });
 
   onMounted(() => {
     const element = dialog.value;
     if (element === null) return;
-    if (element.open && !open.value) open.value = true;
-    else if (open.value) actor.send({ type: "OPEN" });
+    if (element.open && !open.value) {
+      open.value = true;
+      reconciler.schedule(reconcileDialog);
+    } else if (open.value) {
+      actor.send({ type: "OPEN" });
+    }
   });
 
   onBeforeUnmount(() => {
@@ -123,11 +144,19 @@ export function useJokiDialog(options: JokiDialogOptions) {
       if (options.dismissible()) actor.send({ type: "CANCEL" });
     },
     onToggle(event: ToggleEvent) {
-      if (event.newState === "open" && !open.value) open.value = true;
+      if (event.newState === "open" && !open.value) {
+        open.value = true;
+        reconciler.schedule(reconcileDialog);
+      }
     },
     // `<form method="dialog">`, script `close()`, or repeated Escape (which Chromium stops letting pages cancel) close the element directly.
     onClose() {
-      if (dialog.value?.open === false) open.value = false;
+      if (dialog.value?.open === false) {
+        if (open.value) {
+          open.value = false;
+          reconciler.schedule(reconcileDialog);
+        }
+      }
     },
     onKeydown(event: KeyboardEvent) {
       const element = dialog.value;

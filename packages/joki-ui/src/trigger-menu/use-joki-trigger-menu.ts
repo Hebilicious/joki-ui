@@ -726,7 +726,12 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
+      if (controlledOpen() === true) {
+        options.onUpdateOpen?.(false);
+        options.onOpenChange?.(false, { reason: "escape-key", trigger: null });
+      } else {
+        actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
+      }
     }
   }
 
@@ -735,7 +740,12 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     if (target === null) return;
     const hostEl = fieldEl.value ?? externalAdapter.value?.element;
     if (elements.panel.value?.contains(target) || hostEl?.contains(target)) return;
-    actor.send({ type: "CLOSE", reason: "outside-press" });
+    if (controlledOpen() === true) {
+      options.onUpdateOpen?.(false);
+      options.onOpenChange?.(false, { reason: "outside-press", trigger: null });
+    } else {
+      actor.send({ type: "CLOSE", reason: "outside-press" });
+    }
   }
 
   watch(
@@ -790,8 +800,10 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
 
   watch(isOpen, setOutsideListener);
 
+  let syncingControlledOpen = false;
+
   watch(machineOpen, (open, wasOpen) => {
-    if (wasOpen !== undefined && open !== wasOpen) {
+    if (wasOpen !== undefined && open !== wasOpen && !syncingControlledOpen) {
       const reason = lastReason.value ?? "imperative";
       options.onUpdateOpen?.(open);
       options.onOpenChange?.(open, { reason, trigger: open ? trigger.value : null });
@@ -814,8 +826,13 @@ export function useJokiTriggerMenu<Item extends JokiTriggerMenuItemData = JokiTr
     controlledOpen,
     (next) => {
       if (next === undefined) return;
-      if (!next && isActive.value) actor.send({ type: "CLOSE", reason: "imperative" });
-      else if (next && !machineOpen.value) reopenAtCaret("imperative");
+      syncingControlledOpen = true;
+      try {
+        if (!next && isActive.value) actor.send({ type: "CLOSE", reason: "imperative" });
+        else if (next && !machineOpen.value) reopenAtCaret("imperative");
+      } finally {
+        syncingControlledOpen = false;
+      }
     },
     { immediate: true },
   );

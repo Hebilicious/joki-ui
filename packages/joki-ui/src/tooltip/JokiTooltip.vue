@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { provide, shallowRef } from "vue";
 import { partElements, provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import type { HoverWarmGroup } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
 import { useJokiTooltip, type TooltipType } from "./use-joki-tooltip.js";
 
-const open = defineModel<boolean>("open", { default: false });
-
 const props = withDefaults(
   defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
     readonly type?: TooltipType | undefined;
     readonly placement?: PlacementOptions | undefined;
     readonly openDelay?: number | undefined;
@@ -20,6 +21,8 @@ const props = withDefaults(
     readonly warmGroup?: HoverWarmGroup | null | undefined;
   }>(),
   {
+    open: undefined,
+    defaultOpen: false,
     type: undefined,
     placement: undefined,
     openDelay: undefined,
@@ -30,12 +33,19 @@ const props = withDefaults(
     warmGroup: undefined,
   },
 );
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 const elements = partElements();
 const triggerElement = shallowRef<HTMLElement | null>(null);
 
 const tooltip = useJokiTooltip({
-  open,
+  open: open.model,
   trigger: () => triggerElement.value ?? elements.trigger(),
   panel: elements.panel,
   panelId: elements.panelId,
