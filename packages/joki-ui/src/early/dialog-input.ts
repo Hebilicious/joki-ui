@@ -18,11 +18,11 @@ export interface DialogInput {
 /**
  * Opens the dialog on a click on one of its controls or on the shortcut, with one click and one keydown listener on
  * the document, so a control rendered later needs nothing more. It installs once per `dialog` selector in a document,
- * marked in `data-joki-dialog-input` on <html>; a second call for the same dialog does nothing. An event that another
- * listener has already handled with `preventDefault()` is left alone.
+ * marked in `data-joki-dialog-input` on <html>, and returns a cleanup function that removes its listeners. An event
+ * that another listener has already handled with `preventDefault()` is left alone.
  */
-export function openDialogOnInput({ control, dialog, shortcut, onOpen }: DialogInput): void {
-  installOncePerDocument("data-joki-dialog-input", dialog, () => {
+export function openDialogOnInput({ control, dialog, shortcut, onOpen }: DialogInput): () => void {
+  return installOncePerDocument("data-joki-dialog-input", dialog, () => {
     function open(event: Event): void {
       const element = document.querySelector(dialog);
       if (!(element instanceof HTMLDialogElement)) return;
@@ -33,14 +33,22 @@ export function openDialogOnInput({ control, dialog, shortcut, onOpen }: DialogI
       onOpen?.(element);
     }
 
-    document.addEventListener("click", (event) => {
+    const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || !(event.target instanceof Element)) return;
       if (event.target.closest(control) !== null) open(event);
-    });
-    if (shortcut !== undefined) {
-      document.addEventListener("keydown", (event) => {
-        if (!event.defaultPrevented && shortcut(event)) open(event);
-      });
-    }
+    };
+    const onKeydown =
+      shortcut === undefined
+        ? undefined
+        : (event: KeyboardEvent) => {
+            if (!event.defaultPrevented && shortcut(event)) open(event);
+          };
+
+    document.addEventListener("click", onClick);
+    if (onKeydown !== undefined) document.addEventListener("keydown", onKeydown);
+    return () => {
+      document.removeEventListener("click", onClick);
+      if (onKeydown !== undefined) document.removeEventListener("keydown", onKeydown);
+    };
   });
 }

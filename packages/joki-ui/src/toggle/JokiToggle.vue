@@ -6,7 +6,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { computed, inject, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useId, useTemplateRef } from "vue";
-import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
+import { createCancelableDetails, useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
@@ -56,12 +56,17 @@ const rovingKey = `joki-toggle-${generatedId}`;
 const itemKey = () => props.value ?? rovingKey;
 
 const control = useTemplateRef<HTMLElement>("control");
-const localPressed = shallowRef<boolean>(props.pressed ?? props.defaultPressed);
+const standalone = useControllable<boolean>({
+  value: () => props.pressed,
+  defaultValue: () => props.defaultPressed,
+  onBeforeChange: (next, details) => emit("pressedChange", next, details),
+  onUpdate: (next) => emit("update:pressed", next),
+});
 const formDisabled = shallowRef(false);
 
 const isPressed = computed<boolean>(() => {
   if (group !== null) return group.isPressed(itemKey());
-  return props.pressed !== undefined ? props.pressed : localPressed.value;
+  return standalone.value.value;
 });
 
 const isDisabled = computed<boolean>(() => {
@@ -103,15 +108,14 @@ onMounted(() => {
 function toggle(): void {
   if (isDisabled.value) return;
   const next = !isPressed.value;
-  const details = createCancelableDetails();
-  emit("pressedChange", next, details);
-  if (details.canceled) return;
   if (group !== null) {
+    const details = createCancelableDetails();
+    emit("pressedChange", next, details);
+    if (details.canceled) return;
     if (group.press(itemKey(), next)) emit("update:pressed", next);
     return;
   }
-  if (props.pressed === undefined) localPressed.value = next;
-  emit("update:pressed", next);
+  standalone.set(next);
 }
 
 const toggleProps = computed<Record<string, unknown>>(() => {

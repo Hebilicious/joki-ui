@@ -2394,7 +2394,7 @@ selectTabsOnInput({ onSelect: (list, value) => localStorage.setItem("package-man
   `JokiDialogContent` renders, with `showModal()` when a click lands on an element that `control` selects or a key
   makes `shortcut` return `true`, and calls `onOpen` with it. It calls `preventDefault()` on that click or key, so a
   control may be a link to a search page for a browser without scripts. Text typed into the dialog stays through
-  hydration.
+  hydration. Returns a cleanup function that removes its document listeners.
 - `selectTabsOnInput({ list?, loop?, activation?, onSelect? })` answers the `JokiTabs` lists that `list` selects
   (`[role="tablist"][data-joki-tabs]` by default, leaving `JokiCarouselIndicatorGroup` and non-Joki tablists alone) as
   `JokiTabs` does: a click selects a tab, and the arrows, Home and End move focus between the enabled tabs, read from
@@ -2402,8 +2402,8 @@ selectTabsOnInput({ onSelect: (list, value) => localStorage.setItem("package-man
   `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `onSelect` receives the list and the
   value of each tab it selects, to remember the choice. Returns a cleanup function that removes its document listeners.
 - `selectTab(list, value)` selects a tab of a `JokiTabs` list by its value, as the tabs render it, and returns whether
-  the list has such an enabled tab: for a script that restores a remembered choice before the page paints. A panel
-  that hides takes the way of hiding (`hidden` or `hidden="until-found"`) of the panel it replaces.
+  the list has such an enabled tab: for a script that restores a remembered choice before the page paints. Each panel
+  keeps its own `hiddenUntilFound` policy (`hidden` or `hidden="until-found"`).
 
 The listeners stay after hydration. A hydrated trigger opens its dialog before the click reaches the document, and the
 script then leaves it alone; the hydrated tabs handle their keys first. A dialog the shortcut opens after hydration

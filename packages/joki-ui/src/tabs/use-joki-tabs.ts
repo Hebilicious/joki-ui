@@ -107,20 +107,24 @@ export function useJokiTabs(options: JokiTabsOptions) {
     actor.send({ type: "MOUNT", known: chosen.value !== undefined && hasTab(chosen.value) });
     if (adopted !== undefined && hasTab(adopted)) {
       const bound = options.modelValue();
-      if (bound !== undefined) {
-        if (adopted !== bound) {
-          options.onChange(adopted);
+      const expected = bound ?? options.defaultValue?.() ?? tabs.value.find((tab) => !tab.disabled())?.value;
+      if (adopted !== expected) {
+        if (options.onBeforeChange !== undefined) {
+          const details = createCancelableDetails();
+          options.onBeforeChange(adopted, details);
+          if (details.canceled) {
+            actor.send({ type: "RESET", value: expected !== undefined && hasTab(expected) ? expected : undefined });
+            return;
+          }
+        }
+        options.onChange(adopted);
+        if (bound !== undefined) {
           reconciler.schedule(() => {
             const current = options.modelValue();
             if (current !== undefined && current !== adopted) {
               actor.send({ type: "RESET", value: hasTab(current) ? current : undefined });
             }
           });
-        }
-      } else {
-        const initialExpected = options.defaultValue?.() ?? tabs.value.find((tab) => !tab.disabled())?.value;
-        if (adopted !== initialExpected) {
-          options.onChange(adopted);
         }
       }
     }
@@ -163,8 +167,11 @@ export function useJokiTabs(options: JokiTabsOptions) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const tab = tabOf(event.target);
     if (tab === undefined) return;
-    // A button clicks itself on Enter and Space, and a link on Enter; Space on a link needs the click.
-    if (event.key === " " && tab.tagName !== "BUTTON") {
+    // Native buttons click on Enter and Space, and links with href on Enter; other elements need synthetic clicks.
+    const needsSyntheticClick =
+      (event.key === " " && tab.tagName !== "BUTTON") ||
+      (event.key === "Enter" && tab.tagName !== "BUTTON" && !(tab.tagName === "A" && tab.hasAttribute("href")));
+    if (needsSyntheticClick) {
       event.preventDefault();
       tab.click();
       return;
@@ -249,6 +256,7 @@ export function useJokiTabs(options: JokiTabsOptions) {
         tabindex: 0,
         "aria-labelledby": tabId(panel.value),
         hidden: isSelected ? undefined : untilFound ? "until-found" : true,
+        "data-joki-hidden": untilFound ? "until-found" : undefined,
         "data-state": isSelected ? "active" : "inactive",
         "data-orientation": options.orientation(),
         // Find in page matched text in this hidden panel, and the browser showed it: its tab selects.

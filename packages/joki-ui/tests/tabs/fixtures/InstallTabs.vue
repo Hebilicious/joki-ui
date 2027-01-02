@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { shallowRef } from "vue";
+import type { CancelableChangeDetails } from "../../../src/shared/controllable.js";
 import JokiTabs from "../../../src/tabs/JokiTabs.vue";
 import JokiTabsList from "../../../src/tabs/JokiTabsList.vue";
 import JokiTabsPanel from "../../../src/tabs/JokiTabsPanel.vue";
@@ -9,19 +10,29 @@ import type { TabsActivation, TabsOrientation } from "../../../src/tabs/use-joki
 const props = withDefaults(
   defineProps<{
     readonly initial?: string | undefined;
+    readonly defaultValue?: string | undefined;
     readonly orientation?: TabsOrientation;
     readonly activation?: TabsActivation;
     readonly loop?: boolean;
     readonly hiddenUntilFound?: boolean;
+    readonly panelHiddenUntilFound?: Readonly<Record<string, boolean>> | undefined;
     readonly as?: string;
+    readonly cancelValueChange?: boolean;
+    readonly onBeforeChangeHook?: ((value: string) => void) | undefined;
+    readonly onUpdateHook?: ((value: string) => void) | undefined;
   }>(),
   {
     initial: undefined,
+    defaultValue: undefined,
     orientation: "horizontal",
     activation: "automatic",
     loop: true,
     hiddenUntilFound: false,
+    panelHiddenUntilFound: undefined,
     as: "button",
+    cancelValueChange: false,
+    onBeforeChangeHook: undefined,
+    onUpdateHook: undefined,
   },
 );
 const emit = defineEmits<{ change: [value: string] }>();
@@ -34,8 +45,14 @@ const managers = [
 ] as const;
 const choice = shallowRef(props.initial);
 
+function handleValueChange(value: string, details: CancelableChangeDetails): void {
+  props.onBeforeChangeHook?.(value);
+  if (props.cancelValueChange) details.cancel();
+}
+
 function choose(value: string): void {
   choice.value = value;
+  props.onUpdateHook?.(value);
   emit("change", value);
 }
 </script>
@@ -43,10 +60,12 @@ function choose(value: string): void {
 <template>
   <JokiTabs
     :model-value="choice"
+    :default-value="props.defaultValue"
     :orientation="props.orientation"
     :activation="props.activation"
     :loop="props.loop"
     :hidden-until-found="props.hiddenUntilFound"
+    @value-change="handleValueChange"
     @update:model-value="choose"
   >
     <JokiTabsList aria-label="Package manager">
@@ -60,7 +79,12 @@ function choose(value: string): void {
         {{ manager.value }}
       </JokiTabsTab>
     </JokiTabsList>
-    <JokiTabsPanel v-for="manager in managers" :key="manager.value" :value="manager.value">
+    <JokiTabsPanel
+      v-for="manager in managers"
+      :key="manager.value"
+      :value="manager.value"
+      :hidden-until-found="props.panelHiddenUntilFound?.[manager.value]"
+    >
       <code>{{ manager.command }}</code>
     </JokiTabsPanel>
   </JokiTabs>

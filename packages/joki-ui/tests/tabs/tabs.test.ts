@@ -78,6 +78,22 @@ describe("JokiTabs", () => {
     await focused("yarn");
   });
 
+  test("manual tabs rendered as div activate on Enter and Space", async () => {
+    const view = render(InstallTabs, { props: { activation: "manual", as: "div" } });
+    expect(tab("npm").tagName).toBe("DIV");
+    tab("npm").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    await focused("yarn");
+    expect(selectedTab()).toBe(tab("npm"));
+    await userEvent.keyboard("{Enter}");
+    expect(selectedTab()).toBe(tab("yarn"));
+    await userEvent.keyboard("{ArrowRight}");
+    await focused("bun");
+    await userEvent.keyboard(" ");
+    expect(selectedTab()).toBe(tab("bun"));
+    expect(view.emitted("change")).toEqual([["yarn"], ["bun"]]);
+  });
+
   test("a tab rendered as a link points at its panel, and a click selects it without following the link", async () => {
     render(InstallTabs, { props: { as: "a" } });
     const before = location.href;
@@ -145,6 +161,36 @@ describe("JokiTabs on the server", () => {
     expect(within(container).getByRole("tab", { selected: true }).textContent?.trim()).toBe("yarn");
     expect(within(container).getByRole("tabpanel").textContent).toBe("yarn add joki-ui");
     await waitFor(() => expect(container.querySelector("output")?.textContent).toBe("yarn"));
+  });
+
+  test("hydration adoption respects valueChange cancellation in controlled and uncontrolled modes", async () => {
+    for (const baseProps of [
+      { initial: "npm", cancelValueChange: true },
+      { defaultValue: "npm", cancelValueChange: true },
+    ]) {
+      const beforeChanges: string[] = [];
+      const updates: string[] = [];
+      const html = await renderToHtml("./fixtures/InstallTabs.vue", baseProps);
+      const view = await hydrate(InstallTabs, {
+        html,
+        props: {
+          ...baseProps,
+          onBeforeChangeHook: (value: string) => beforeChanges.push(value),
+          onUpdateHook: (value: string) => updates.push(value),
+        },
+        beforeHydrate(page) {
+          const list = within(page).getByRole<HTMLElement>("tablist");
+          expect(selectTab(list, "yarn")).toBe(true);
+        },
+      });
+      expect(beforeChanges).toEqual(["yarn"]);
+      expect(updates).toEqual([]);
+      await waitFor(() =>
+        expect(within(view.container).getByRole("tab", { selected: true }).textContent?.trim()).toBe("npm"),
+      );
+      expect(within(view.container).getByRole("tabpanel").textContent).toBe("npm install joki-ui");
+      view.unmount();
+    }
   });
 
   test("idPart is injective across arbitrary distinct strings and prevents tab/stepper/early panel ID collisions", async () => {

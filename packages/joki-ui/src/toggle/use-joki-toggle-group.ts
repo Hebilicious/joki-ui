@@ -7,7 +7,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { computed, onMounted, onScopeDispose, shallowRef, type ShallowRef } from "vue";
-import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
@@ -49,13 +49,21 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   const parentScope = options.rovingScope ?? null;
   const mounted = shallowRef(false);
   const formDisabled = shallowRef(false);
-  const internalValue = shallowRef<readonly string[]>([
-    ...(options.modelValue() ?? options.defaultValue() ?? []),
-  ]);
+  const controllable = useControllable<readonly string[]>({
+    value: () => options.modelValue(),
+    defaultValue: () => [...(options.defaultValue() ?? [])],
+    onBeforeChange: options.onBeforeChange
+      ? (next, details) => options.onBeforeChange?.([...next], details)
+      : undefined,
+    onUpdate: (next) => options.onChange([...next]),
+  });
   const remembered = shallowRef<string | undefined>(undefined);
   const items = shallowRef<readonly RegisteredToggle[]>([]);
 
-  const value = computed<readonly string[]>(() => options.modelValue() ?? internalValue.value);
+  const value = computed<readonly string[]>(() => {
+    const raw = controllable.value.value;
+    return options.multiple() ? raw : raw.length > 0 ? [raw[0]!] : [];
+  });
   const orientation = (): ToggleGroupOrientation =>
     parentScope !== null ? parentScope.orientation() : options.orientation();
   const groupDisabled = computed(() => options.disabled() || formDisabled.value || (parentScope?.disabled() ?? false));
@@ -125,14 +133,7 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
       : nextPressed
         ? [key]
         : [];
-    if (options.onBeforeChange !== undefined) {
-      const details = createCancelableDetails();
-      options.onBeforeChange(next, details);
-      if (details.canceled) return false;
-    }
-    if (options.modelValue() === undefined) internalValue.value = next;
-    options.onChange(next);
-    return true;
+    return controllable.set(next);
   }
 
   function focus(key?: string): void {

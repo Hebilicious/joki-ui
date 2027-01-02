@@ -36,16 +36,14 @@ const panelOf = (tab: HTMLElement) => document.getElementById(tab.getAttribute("
 
 /**
  * Selects the enabled tab whose `data-value` is `value` in a JokiTabs list, as the tabs would: the tab takes
- * `aria-selected`, the tab stop and `data-state="active"`, and its panel shows, while the other panels hide the way
- * they were hidden (`hidden`, or `hidden="until-found"`). Call it from an inline script to restore a remembered choice
- * before the page paints. Returns whether such a tab exists.
+ * `aria-selected`, the tab stop and `data-state="active"`, and its panel shows, while each inactive panel hides
+ * according to its own `hiddenUntilFound` policy (`hidden`, or `hidden="until-found"`). Call it from an inline script
+ * to restore a remembered choice before the page paints. Returns whether such a tab exists.
  */
 export function selectTab(list: HTMLElement, value: string): boolean {
   const tabs = tabsOf(list);
   const chosen = tabs.find((tab) => tab.dataset.value === value && isEnabled(tab));
   if (chosen === undefined) return false;
-  // The chosen panel's way of hiding passes to the panel that hides in its place.
-  const hiddenWas = panelOf(chosen)?.getAttribute("hidden");
   for (const tab of tabs) {
     const selected = tab === chosen;
     tab.setAttribute("aria-selected", String(selected));
@@ -55,7 +53,7 @@ export function selectTab(list: HTMLElement, value: string): boolean {
     if (panel === null) continue;
     panel.dataset.state = selected ? "active" : "inactive";
     if (selected) panel.removeAttribute("hidden");
-    else if (!panel.hasAttribute("hidden")) panel.setAttribute("hidden", hiddenWas ?? "");
+    else if (!panel.hasAttribute("hidden")) panel.setAttribute("hidden", panel.getAttribute("data-joki-hidden") ?? "");
   }
   return true;
 }
@@ -109,8 +107,13 @@ export function selectTabsOnInput({
     const onKeydown = (event: KeyboardEvent) => {
       const target = found(event);
       if (target === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      // A button clicks itself on Enter and Space, and a link on Enter; Space on a link needs the click.
-      if (event.key === " " && target.tab.tagName !== "BUTTON") {
+      // Native buttons click on Enter and Space, and links with href on Enter; other elements need synthetic clicks.
+      const needsSyntheticClick =
+        (event.key === " " && target.tab.tagName !== "BUTTON") ||
+        (event.key === "Enter" &&
+          target.tab.tagName !== "BUTTON" &&
+          !(target.tab.tagName === "A" && target.tab.hasAttribute("href")));
+      if (needsSyntheticClick) {
         event.preventDefault();
         target.tab.click();
         return;
