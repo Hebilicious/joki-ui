@@ -1,27 +1,15 @@
 import { setup, types } from "xstate";
+import type {
+  NumberInputValueChangeDetails,
+  NumberInputValueChangeReason,
+  NumberInputValueCommitDetails,
+} from "./number-input-context.js";
 
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type NumberInputValueChangeReason =
-  | "input-change"
-  | "input-commit"
-  | "step-key"
-  | "increment-press"
-  | "decrement-press"
-  | "wheel"
-  | "reset"
-  | (string & {});
-
-export interface NumberInputValueChangeDetails {
-  readonly reason: NumberInputValueChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
-
-export interface NumberInputValueCommitDetails {
-  readonly reason: NumberInputValueChangeReason;
-  readonly event?: Event | undefined;
-}
+export type {
+  NumberInputValueChangeDetails,
+  NumberInputValueChangeReason,
+  NumberInputValueCommitDetails,
+};
 
 export type HoldInputKind = "mouse" | "touch" | "pen";
 

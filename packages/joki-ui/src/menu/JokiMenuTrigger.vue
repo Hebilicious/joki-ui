@@ -5,6 +5,12 @@ import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.j
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { MENU } from "./menu-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

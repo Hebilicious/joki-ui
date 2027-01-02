@@ -5,6 +5,12 @@ import { useControllable, type CancelableChangeDetails } from "../shared/control
 import { COLLAPSIBLE } from "./collapsible-context.js";
 import { useJokiCollapsible } from "./use-joki-collapsible.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;

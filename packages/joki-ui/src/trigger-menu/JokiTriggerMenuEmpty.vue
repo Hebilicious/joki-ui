@@ -4,6 +4,12 @@ import { useFamily } from "../shared/context.js";
 import { TRIGGER_MENU } from "./trigger-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      query: string;
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const menu = useFamily(TRIGGER_MENU, "JokiTriggerMenuEmpty", "JokiTriggerMenu");
 const unregister = menu.registerEmpty();

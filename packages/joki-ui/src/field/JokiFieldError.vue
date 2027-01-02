@@ -4,6 +4,12 @@ import { FIELD, type ValidityKey } from "./field-context.js";
 import { registerElementId } from "./field-dom.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      message: string;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;

@@ -8,22 +8,12 @@
 // its own, written for Vue Vapor and XState v6.
 
 import { setup, types, type SnapshotFrom } from "xstate";
+import type {
+  PasswordInputVisibleChangeDetails,
+  PasswordInputVisibleChangeReason,
+} from "./password-input-context.js";
 
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type PasswordInputVisibleChangeReason =
-  | "toggle-press"
-  | "form-submit"
-  | "reset"
-  | "page-hide"
-  | "imperative"
-  | (string & {});
-
-export interface PasswordInputVisibleChangeDetails {
-  readonly reason: PasswordInputVisibleChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
+export type { PasswordInputVisibleChangeDetails, PasswordInputVisibleChangeReason };
 
 export function createVisibleChangeDetails(
   reason: PasswordInputVisibleChangeReason,

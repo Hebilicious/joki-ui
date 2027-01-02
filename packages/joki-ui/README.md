@@ -24,8 +24,9 @@ bun add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
 While Vue 3.6 and XState 6 are in prerelease, pin those prerelease versions instead of bare package names (which resolve npm `latest`). `npm` requires `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
 
 The package ships the components compiled twice: for the browser, in Vapor mode, and for Vue's server renderer, which
-Vite picks under its `node` export condition when it renders a page on the server. An app renders its pages with
-`renderToString` and hydrates them with `createVaporSSRApp`, or mounts with `createVaporApp`. Types come with it.
+Node, Cloudflare Workers (`workerd`), Vercel Edge (`edge-light`), Deno, Bun, and worker SSR runtimes pick under their
+export conditions when rendering a page on the server. An app renders its pages with `renderToString` and hydrates them
+with `createVaporSSRApp`, or mounts with `createVaporApp`. Types come with it.
 
 Each module ships as its own file, and the package declares no side effects, so an app's bundler keeps only the
 components it imports: an app that uses only `JokiPopover` carries none of the Select's or the Menu's code. CI checks
@@ -100,7 +101,7 @@ export default {
 ## Effect (`joki-ui/effect`)
 
 First-class Effect v4 (`effect` `^4.2.3`) integration is shipped via the optional `"joki-ui/effect"` subpath export.
-Core `"joki-ui"` has zero Effect dependencies; `effect` and `@effect/atom-vue` are optional peer dependencies.
+Core `"joki-ui"` has zero Effect dependencies; `effect` is an optional peer dependency.
 
 ```sh
 pnpm add effect

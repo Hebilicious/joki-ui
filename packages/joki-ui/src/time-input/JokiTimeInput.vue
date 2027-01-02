@@ -9,6 +9,7 @@ import {
 import {
   TIME_INPUT,
   type TimeInputController,
+  type TimeInputPublicApi,
   type TimeInputState,
   type TimeInputValueChangeDetails,
 } from "./time-input-context.js";
@@ -89,7 +90,7 @@ const segmented = useSegmentedInput({
 
 provideFamily(TIME_INPUT, segmented.family);
 
-defineExpose({
+defineExpose<TimeInputPublicApi>({
   getValue: segmented.getValue,
   setValue: segmented.setValue,
   clear: segmented.clear,

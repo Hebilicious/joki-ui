@@ -15,6 +15,17 @@ import {
 import { useJokiSlider } from "./use-joki-slider.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: SliderShape<Value>;
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+      dragging: boolean;
+      orientation: SliderOrientation;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

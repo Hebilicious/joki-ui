@@ -2,8 +2,8 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { useId, watch } from "vue";
 import { useFamily } from "../shared/context.js";
-import { menuActionMachine, type MenuItemState } from "./menu-action-machine.js";
-import { MENU } from "./menu-context.js";
+import { menuActionMachine } from "./menu-action-machine.js";
+import { MENU, type MenuItemState } from "./menu-context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: MenuItemState): unknown }>();

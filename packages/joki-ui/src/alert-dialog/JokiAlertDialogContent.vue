@@ -5,6 +5,12 @@ import { adoptPanelId, useFamily } from "../shared/context.js";
 import { usePresence } from "../shared/presence.js";
 import { ALERT_DIALOG } from "./alert-dialog-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly hasTitle?: boolean | undefined;

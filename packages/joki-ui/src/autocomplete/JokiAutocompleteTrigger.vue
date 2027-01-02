@@ -4,6 +4,12 @@ import { useFamily } from "../shared/context.js";
 import { buildActionBindings, focusElement, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });

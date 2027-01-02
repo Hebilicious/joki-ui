@@ -8,6 +8,15 @@ import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { HIDDEN_COLLAPSE_STYLES } from "./navigation-menu-dom.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { NavigationMenuMotion, NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
+
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      motion: NavigationMenuMotion | undefined;
+      orientation: NavigationMenuOrientation;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

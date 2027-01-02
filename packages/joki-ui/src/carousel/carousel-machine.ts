@@ -7,52 +7,25 @@
    under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { setup, types, type SnapshotFrom } from "xstate";
+import type {
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPlaybackState,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+} from "./carousel-context.js";
 
-export type CarouselOrientation = "horizontal" | "vertical";
-
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type CarouselPageChangeReason =
-  | "previous-press"
-  | "next-press"
-  | "item-press"
-  | "list-navigation"
-  | "swipe"
-  | "scroll"
-  | "timeout"
-  | "content-resize"
-  | "imperative"
-  | (string & {});
-
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type CarouselPlayingChangeReason =
-  | "toggle-press"
-  | "focus-in"
-  | "previous-press"
-  | "next-press"
-  | "item-press"
-  | "list-navigation"
-  | "swipe"
-  | "scroll"
-  | "imperative"
-  | (string & {});
-
-export interface CarouselPageChangeDetails {
-  readonly reason: CarouselPageChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
-
-export interface CarouselPlayingChangeDetails {
-  readonly reason: CarouselPlayingChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
+export type {
+  CarouselOrientation,
+  CarouselPageChangeDetails,
+  CarouselPageChangeReason,
+  CarouselPlaybackState,
+  CarouselPlayingChangeDetails,
+  CarouselPlayingChangeReason,
+};
 
 export type CarouselPauseCause = "hover" | "hidden" | "offscreen" | "touch" | "drag";
-
-export type CarouselPlaybackState = "idle" | "playing" | "paused";
 
 export interface CarouselMachineInput {
   readonly initialPage: number;

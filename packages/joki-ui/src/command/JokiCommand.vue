@@ -1,8 +1,19 @@
 <script setup lang="ts" generic="Item extends CommandItemData">
 import { provideFamily } from "../shared/context.js";
-import { COMMAND, type CommandItemData } from "./command-context.js";
-import type { CommandPagesChangeDetails } from "./command-pages-machine.js";
+import {
+  COMMAND,
+  type CommandItemData,
+  type CommandPagesChangeDetails,
+} from "./command-context.js";
 import { useJokiCommand } from "./use-joki-command.js";
+
+defineSlots<{
+  default?: (props: {
+      count: number;
+      page: string | null;
+      pages: readonly string[];
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

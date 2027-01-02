@@ -5,6 +5,12 @@ import { usePresence } from "../shared/presence.js";
 import { DIALOG } from "./dialog-context.js";
 import { useJokiDialog } from "./use-joki-dialog.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** Whether a JokiDialogTitle is inside, so the server HTML can name the dialog. */

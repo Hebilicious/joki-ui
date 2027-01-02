@@ -12,17 +12,43 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import { verifyApiSnapshot, verifyDtsHygiene } from "./api-snapshot.ts";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** A version from the workspace catalog (pnpm-workspace.yaml), which every package's `catalog:` points at. */
-function catalogVersion(name: string): string {
+function catalogVersion(name: string, catalogName?: string): string {
   const yaml = readFileSync(join(workspace, "pnpm-workspace.yaml"), "utf8");
   const quoted = name.replace(/[/.]/g, (char) => `\\${char}`);
+  if (catalogName !== undefined) {
+    const sectionMatch = new RegExp(`^  ${catalogName}:\\n((?:    [^\\n]+\\n?)+)`, "m").exec(yaml);
+    const entryMatch = sectionMatch?.[1]
+      ? new RegExp(`^    "?${quoted}"?: "?([^"\\n]+)"?$`, "m").exec(sectionMatch[1])
+      : null;
+    if (!entryMatch?.[1]) throw new Error(`${name} is not in workspace catalog "${catalogName}"`);
+    return entryMatch[1];
+  }
   const match = new RegExp(`^  "?${quoted}"?: "?([^"\\n]+)"?$`, "m").exec(yaml);
   if (!match?.[1]) throw new Error(`${name} is not in the workspace catalog`);
   return match[1];
+}
+
+function writeConsumerWorkspace(dir: string): void {
+  const vueTscVersion = catalogVersion("vue-tsc");
+  writeFileSync(
+    join(dir, "pnpm-workspace.yaml"),
+    [
+      "minimumReleaseAgeExclude:",
+      `  - vue-tsc@${vueTscVersion}`,
+      `  - "@vue/language-core@${vueTscVersion}"`,
+      '  - "@volar/typescript@2.5.0-alpha.4"',
+      '  - "@volar/language-core@2.5.0-alpha.4"',
+      '  - "@volar/language-service@2.5.0-alpha.4"',
+      '  - "@volar/source-map@2.5.0-alpha.4"',
+      "",
+    ].join("\n"),
+  );
 }
 
 function run(command: string, args: readonly string[], cwd: string): string {
@@ -94,12 +120,15 @@ try {
   const dependencies = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue"].map((name) => [name, catalogVersion(name)]),
   );
-  const devDependencies = Object.fromEntries(
-    ["vite-plus", "@vitejs/plugin-vue", "vize", "tsrs", "unplugin-vue-components"].map((name) => [
-      name,
-      catalogVersion(name),
-    ]),
-  );
+  const devDependencies = {
+    ...Object.fromEntries(
+      ["vite-plus", "@vitejs/plugin-vue", "vize", "tsrs", "unplugin-vue-components", "vue-tsc", "@types/node"].map(
+        (name) => [name, catalogVersion(name)],
+      ),
+    ),
+    typescript: catalogVersion("typescript", "vueTsc"),
+  };
+  writeConsumerWorkspace(project);
   writeFileSync(
     join(project, "package.json"),
     JSON.stringify(
@@ -114,7 +143,12 @@ try {
       2,
     ),
   );
-  run("pnpm", ["install", "--ignore-workspace"], project);
+  run("pnpm", ["install"], project);
+
+  const packedTypesDir = join(project, "node_modules/joki-ui/dist/types");
+  const packedPkgJson = join(project, "node_modules/joki-ui/package.json");
+  verifyDtsHygiene(packedTypesDir, packedPkgJson);
+  verifyApiSnapshot(packedTypesDir, packedPkgJson, join(packageDir, "build/public-api.snapshot.txt"));
 
   for (const dir of ["dist/client", "dist/server"]) {
     const baseDir = join(project, "node_modules/joki-ui", dir);
@@ -131,7 +165,7 @@ try {
     [
       "--input-type=module",
       "-e",
-      'import { parseColor, formatColor } from "joki-ui/color"; import { fromText, toText } from "joki-ui/token"; const parsed = parseColor("#3b82f6"); if (!parsed || formatColor(parsed, "hex") !== "#3b82f6") throw new Error("joki-ui/color failed"); if (toText(fromText("hi [@Ada](user:ada)")) !== "hi [@Ada](user:ada)") throw new Error("joki-ui/token failed");',
+      'import pkg from "joki-ui/package.json" with { type: "json" }; import { parseColor, formatColor } from "joki-ui/color"; import { fromText, toText } from "joki-ui/token"; if (pkg.name !== "joki-ui") throw new Error("joki-ui/package.json failed"); const parsed = parseColor("#3b82f6"); if (!parsed || formatColor(parsed, "hex") !== "#3b82f6") throw new Error("joki-ui/color failed"); if (toText(fromText("hi [@Ada](user:ada)")) !== "hi [@Ada](user:ada)") throw new Error("joki-ui/token failed");',
     ],
     project,
   );
@@ -148,6 +182,68 @@ try {
   }
 
   run(join(project, "node_modules/.bin/vize"), ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."], project);
+  run(join(project, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.json"], project);
+
+  writeFileSync(
+    join(project, "nodenext-check.ts"),
+    [
+      'import pkg from "joki-ui/package.json" with { type: "json" };',
+      'import {',
+      '  JokiPopover,',
+      '  JokiSelect,',
+      '  createFileInputController,',
+      '  createListboxController,',
+      '  createPaginationController,',
+      '  createPasswordInputController,',
+      '  createScrollAreaController,',
+      '  createStepperController,',
+      '  type PlacementOptions,',
+      '} from "joki-ui";',
+      'import { parseColor, formatColor } from "joki-ui/color";',
+      'import { selectTabsOnInput } from "joki-ui/early";',
+      'import { JokiResolver, JOKI_COMPONENTS } from "joki-ui/resolver";',
+      'import { fromText, toText } from "joki-ui/token";',
+      'const placement: PlacementOptions = { side: undefined, offset: 4 };',
+      'const controllers = [',
+      '  createStepperController(),',
+      '  createPaginationController(),',
+      '  createScrollAreaController(),',
+      '  createPasswordInputController(),',
+      '  createFileInputController(),',
+      '  createListboxController(),',
+      '];',
+      'void [pkg.name, JokiPopover, JokiSelect, placement, controllers, parseColor, formatColor, selectTabsOnInput, JokiResolver({ prefix: "Ui" }), JOKI_COMPONENTS, fromText, toText];',
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(project, "tsconfig.nodenext.json"),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: "ES2022",
+          lib: ["ES2023", "DOM", "DOM.Iterable"],
+          module: "NodeNext",
+          moduleResolution: "NodeNext",
+          resolveJsonModule: true,
+          noEmit: true,
+          strict: true,
+          verbatimModuleSyntax: true,
+          skipLibCheck: false,
+        },
+        include: ["nodenext-check.ts", "App.vue", "PopoverOnly.vue"],
+      },
+      null,
+      2,
+    ),
+  );
+  run(join(project, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.nodenext.json"], project);
+  // Vue 3.6-rc.21's own @vue/reactivity and @vue/runtime-vapor .d.ts files fail exactOptionalPropertyTypes without skipLibCheck.
+  run(
+    join(project, "node_modules/.bin/vue-tsc"),
+    ["--noEmit", "-p", "tsconfig.nodenext.json", "--exactOptionalPropertyTypes", "--skipLibCheck"],
+    project,
+  );
 
   writeFileSync(
     join(project, "ResolverApp.vue"),
@@ -252,6 +348,7 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   const effectDeps = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue", "effect"].map((name) => [name, catalogVersion(name)]),
   );
+  writeConsumerWorkspace(effectProject);
   writeFileSync(
     join(effectProject, "package.json"),
     JSON.stringify(
@@ -266,12 +363,13 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
       2,
     ),
   );
-  run("pnpm", ["install", "--ignore-workspace"], effectProject);
+  run("pnpm", ["install"], effectProject);
   run(
     join(effectProject, "node_modules/.bin/vize"),
     ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."],
     effectProject,
   );
+  run(join(effectProject, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.json"], effectProject);
   run(
     "node",
     [

@@ -2,10 +2,22 @@
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
-import { NUMBER_INPUT } from "./number-input-context.js";
-import type { NumberInputValueChangeDetails, NumberInputValueCommitDetails } from "./number-input-machine.js";
+import {
+  NUMBER_INPUT,
+  type NumberInputValueChangeDetails,
+  type NumberInputValueCommitDetails,
+} from "./number-input-context.js";
 import { useJokiNumberInput } from "./use-joki-number-input.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+
+defineSlots<{
+  default?: (props: {
+      value: number | null;
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

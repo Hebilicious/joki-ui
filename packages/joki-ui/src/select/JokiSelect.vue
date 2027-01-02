@@ -15,6 +15,13 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { SELECT, type SelectItemData } from "./select-context.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      value: Item["value"] | null;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** The chosen value; every choice is reported through `update:modelValue`, even of the value already chosen. */

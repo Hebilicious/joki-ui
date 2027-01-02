@@ -3,6 +3,10 @@ import { useFamily } from "../shared/context.js";
 import { PAGINATION } from "./pagination-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;

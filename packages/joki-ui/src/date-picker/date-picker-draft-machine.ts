@@ -1,8 +1,8 @@
 import { setup, types } from "xstate";
 import type { ISODate } from "../shared/date/index.js";
-import type { DatePickerOpenChangeReason } from "./date-picker-context.js";
+import type { DatePickerOpenChangeReason, DatePickerSlotIndex } from "./date-picker-context.js";
 
-export type DatePickerSlotIndex = 0 | 1;
+export type { DatePickerSlotIndex };
 
 export interface DatePickerSlotContext {
   readonly draft: string | null;

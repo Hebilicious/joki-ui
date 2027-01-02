@@ -7,8 +7,8 @@ import {
   type PasswordInputAutoComplete,
   type PasswordInputController,
   type PasswordInputState,
+  type PasswordInputVisibleChangeDetails,
 } from "./password-input-context.js";
-import type { PasswordInputVisibleChangeDetails } from "./password-input-machine.js";
 import { useJokiPasswordInput } from "./use-joki-password-input.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 

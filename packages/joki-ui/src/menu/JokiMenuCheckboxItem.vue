@@ -4,6 +4,13 @@ import { MENU } from "./menu-context.js";
 import { useFamily } from "../shared/context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: boolean | undefined;

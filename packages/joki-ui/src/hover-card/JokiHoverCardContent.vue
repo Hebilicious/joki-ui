@@ -6,6 +6,12 @@ import { usePresence } from "../shared/presence.js";
 import { HOVER_CARD } from "./hover-card-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const hoverCard = useFamily(HOVER_CARD, "JokiHoverCardContent", "JokiHoverCard");
 const panel = useTemplateRef<HTMLElement>("panel");

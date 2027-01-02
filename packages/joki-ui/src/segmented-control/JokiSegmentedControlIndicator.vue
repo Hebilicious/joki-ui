@@ -10,6 +10,16 @@ import {
 } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { SegmentedControlOrientation } from "./indicator-layout.js";
+
+defineSlots<{
+  default?: (props: {
+      value: string | null;
+      orientation: SegmentedControlOrientation;
+      direction: SegmentedControlDirection;
+      visible: boolean;
+  }) => any;
+}>();
 
 const INDICATOR_PROPS = ["left", "right", "top", "bottom", "width", "height"] as const;
 

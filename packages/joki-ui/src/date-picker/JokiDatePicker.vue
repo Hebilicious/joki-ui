@@ -12,6 +12,7 @@ import {
   type DatePickerMode,
   type DatePickerMonthChangeReason,
   type DatePickerOpenChangeReason,
+  type DatePickerPublicApi,
   type DatePickerState,
   type DatePickerValue,
   type DatePickerValueChangeReason,
@@ -179,7 +180,7 @@ provideFamily(CALENDAR, picker.calendarFamily);
 const state = computed(() => picker.family.state.value as DatePickerState<Mode>);
 const bindings = computed(() => mergeProps(picker.rootAttrs.value, attrs));
 
-defineExpose({
+defineExpose<DatePickerPublicApi>({
   isOpen: picker.isOpen,
   setOpen: picker.setOpen,
   open: picker.open,

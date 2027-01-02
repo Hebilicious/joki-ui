@@ -4,6 +4,12 @@ import { useJokiCollapsible } from "../collapsible/use-joki-collapsible.js";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { ACCORDION, ACCORDION_ITEM } from "./accordion-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = defineProps<{ readonly value: string; readonly disabled?: boolean | undefined }>();
 const accordion = useFamily(ACCORDION, "JokiAccordionItem", "JokiAccordion");
 

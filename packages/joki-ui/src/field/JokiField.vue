@@ -5,6 +5,18 @@ import { FIELD, FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-cont
 import { useJokiField } from "./use-joki-field.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      disabled: boolean;
+      invalid: boolean;
+      valid: boolean;
+      required: boolean;
+      focused: boolean;
+      controlId: string;
+      describedBy: string | undefined;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;

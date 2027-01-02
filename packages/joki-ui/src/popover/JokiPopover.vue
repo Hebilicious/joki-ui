@@ -5,6 +5,12 @@ import { partElements, provideFamily } from "../shared/context.js";
 import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { POPOVER } from "./popover-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;

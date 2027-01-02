@@ -3,7 +3,7 @@ import type * as ManagedRuntime from "effect/ManagedRuntime";
 import type {
   TriggerMenuItemData,
   TriggerItemsLoader,
-} from "../trigger-menu/trigger-menu-machine.js";
+} from "../trigger-menu/trigger-context.js";
 import { runEffectWithSignal } from "./error.js";
 import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 

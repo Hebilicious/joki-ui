@@ -61,11 +61,11 @@ tasks:
     outputs: ["dist"]
 
   package:
-    description: "Pack the package, install it in a new app outside the workspace, then type-check, build and server-render that app."
+    description: "Pack the package, install it in a new app outside the workspace, verify .d.ts hygiene and public API snapshot, type-check with Vize and vue-tsc (Bundler and NodeNext), build and server-render that app."
     command: "node"
     args: ["build/check-package.ts"]
     deps: ["build"]
-    inputs: ["consumer/**/*", "build/check-package.ts", "README.md", "LICENSE", "/README.md", "/site/src/home.md"]
+    inputs: ["consumer/**/*", "build/check-package.ts", "build/api-snapshot.ts", "build/public-api.snapshot.txt", "README.md", "LICENSE", "/README.md", "/site/src/home.md"]
 
   nuxt:
     description: "Pack the package, install it in a standalone Nuxt app, build it, server-render all widget families, and verify hydration in Chromium."

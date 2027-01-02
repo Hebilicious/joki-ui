@@ -1,12 +1,50 @@
 import { computed, markRaw, shallowRef, toRaw, type ComputedRef, type InjectionKey, type ShallowRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
-import type {
-  CarouselOrientation,
-  CarouselPageChangeReason,
-  CarouselPlaybackState,
-  CarouselPlayingChangeReason,
-} from "./carousel-machine.js";
+
+export type CarouselOrientation = "horizontal" | "vertical";
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CarouselPageChangeReason =
+  | "previous-press"
+  | "next-press"
+  | "item-press"
+  | "list-navigation"
+  | "swipe"
+  | "scroll"
+  | "timeout"
+  | "content-resize"
+  | "imperative"
+  | (string & {});
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CarouselPlayingChangeReason =
+  | "toggle-press"
+  | "focus-in"
+  | "previous-press"
+  | "next-press"
+  | "item-press"
+  | "list-navigation"
+  | "swipe"
+  | "scroll"
+  | "imperative"
+  | (string & {});
+
+export interface CarouselPageChangeDetails {
+  readonly reason: CarouselPageChangeReason;
+  readonly event?: Event | undefined;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+}
+
+export interface CarouselPlayingChangeDetails {
+  readonly reason: CarouselPlayingChangeReason;
+  readonly event?: Event | undefined;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+}
+
+export type CarouselPlaybackState = "idle" | "playing" | "paused";
 
 export interface CarouselPageOptions {
   readonly reason?: CarouselPageChangeReason | undefined;

@@ -7,6 +7,14 @@ import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: boolean;
+      disabled: boolean;
+      readonly: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

@@ -30,12 +30,12 @@ import {
   type NavigationMenuMotion,
   type NavigationMenuOrientation,
 } from "./navigation-menu-keyboard.js";
-import {
-  navigationMenuMachine,
-  type NavigationMenuValueChangeDetails,
-  type NavigationMenuOpener,
-  type NavigationMenuValueChangeReason,
-} from "./navigation-menu-machine.js";
+import type {
+  NavigationMenuOpener,
+  NavigationMenuValueChangeDetails,
+  NavigationMenuValueChangeReason,
+} from "./navigation-menu-context.js";
+import { navigationMenuMachine } from "./navigation-menu-machine.js";
 
 export interface JokiNavigationMenuParent {
   readonly value: () => string | null;

@@ -2,11 +2,23 @@
 import { computed, inject, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
+import {
+  NAVIGATION_MENU,
+  NAVIGATION_MENU_ITEM,
+  type NavigationMenuValueChangeDetails,
+} from "./navigation-menu-context.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
-import type { NavigationMenuValueChangeDetails } from "./navigation-menu-machine.js";
 import { useJokiNavigationMenu } from "./use-joki-navigation-menu.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+
+defineSlots<{
+  default?: (props: {
+      value: string | null;
+      open: boolean;
+      orientation: NavigationMenuOrientation;
+      nested: boolean;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

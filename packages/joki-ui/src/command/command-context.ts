@@ -10,6 +10,16 @@ export interface CommandItemData {
   readonly page?: string | undefined;
 }
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CommandPagesChangeReason = "item-press" | "back" | "escape-key" | (string & {});
+
+export interface CommandPagesChangeDetails {
+  readonly reason: CommandPagesChangeReason;
+  readonly event?: Event | undefined;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+}
+
 export interface CommandInputConnection {
   readonly getQuery: () => string;
   readonly setQuery: (query: string) => void;

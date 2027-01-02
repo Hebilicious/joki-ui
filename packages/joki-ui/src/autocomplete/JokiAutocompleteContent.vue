@@ -6,6 +6,15 @@ import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { AutocompleteItemData, AutocompleteStatus } from "./autocomplete-context.js";
+
+defineSlots<{
+  default?: (props: {
+      items: readonly AutocompleteItemData[];
+      status: AutocompleteStatus;
+      count: number;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

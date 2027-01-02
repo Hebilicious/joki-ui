@@ -4,6 +4,20 @@ import type { FieldControlBinding } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import { SLIDER } from "./slider-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { SliderOrientation } from "./slider-values.js";
+
+defineSlots<{
+  default?: (props: {
+      index: number;
+      thumbValue: number;
+      percent: number;
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+      dragging: boolean;
+      orientation: SliderOrientation;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

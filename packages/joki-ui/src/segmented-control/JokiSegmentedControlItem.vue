@@ -5,6 +5,13 @@ import { useFamily } from "../shared/context.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

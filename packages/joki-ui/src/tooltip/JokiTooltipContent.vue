@@ -4,6 +4,13 @@ import { bindPanel, useFamily } from "../shared/context.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      instant: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });

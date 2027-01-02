@@ -5,6 +5,10 @@ import { useControllable, type CancelableChangeDetails } from "../shared/control
 import { ACCORDION, type AccordionItemEntry } from "./accordion-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** Controlled set of open item values (`string[]` in both single and multiple modes). */

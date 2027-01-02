@@ -4,6 +4,10 @@ import { useFamily } from "../shared/context.js";
 import { buildActionBindings, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { COMBOBOX } from "./combobox-context.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });

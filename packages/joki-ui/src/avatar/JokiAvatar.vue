@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { provideFamily } from "../shared/context.js";
-import { AVATAR } from "./avatar-context.js";
-import type { AvatarLoadingStatus, AvatarLoadingStatusChangeDetails } from "./avatar-machine.js";
+import {
+  AVATAR,
+  type AvatarLoadingStatus,
+  type AvatarLoadingStatusChangeDetails,
+} from "./avatar-context.js";
 import { useJokiAvatar } from "./use-joki-avatar.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+
+defineSlots<{
+  default?: (props: {
+      status: AvatarLoadingStatus;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

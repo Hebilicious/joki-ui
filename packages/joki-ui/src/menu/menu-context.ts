@@ -1,7 +1,21 @@
 import type { ComputedRef, InjectionKey, Ref, ShallowRef } from "vue";
-import type { MenuActionHandler } from "./menu-action-machine.js";
 import type { JokiMenuItemOptions, useJokiMenu } from "./use-joki-menu.js";
 import type { PartElements } from "../shared/context.js";
+
+export interface MenuActionContext {
+  readonly signal: AbortSignal;
+}
+
+export type MenuActionHandler = (
+  value: string,
+  context: MenuActionContext,
+) => unknown;
+
+export interface MenuItemState {
+  readonly disabled: boolean;
+  readonly pending: boolean;
+  readonly error: unknown;
+}
 
 type Menu = ReturnType<typeof useJokiMenu>;
 

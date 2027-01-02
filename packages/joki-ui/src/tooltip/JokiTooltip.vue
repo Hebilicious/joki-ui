@@ -7,6 +7,13 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
 import { useJokiTooltip, type TooltipType } from "./use-joki-tooltip.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      instant: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;

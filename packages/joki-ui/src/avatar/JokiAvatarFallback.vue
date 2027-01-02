@@ -4,6 +4,13 @@ import { useFamily } from "../shared/context.js";
 import { AVATAR } from "./avatar-context.js";
 import { normalizeFallbackDelay } from "./avatar-machine.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { AvatarLoadingStatus } from "./avatar-context.js";
+
+defineSlots<{
+  default?: (props: {
+      status: AvatarLoadingStatus;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

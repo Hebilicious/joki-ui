@@ -7,8 +7,13 @@ import { isRightToLeft } from "../shared/roving-focus.js";
 import { useJokiMenu } from "./use-joki-menu.js";
 import { partElements, provideFamily } from "../shared/context.js";
 import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
-import type { MenuActionHandler } from "./menu-action-machine.js";
-import { MENU } from "./menu-context.js";
+import { MENU, type MenuActionHandler } from "./menu-context.js";
+
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

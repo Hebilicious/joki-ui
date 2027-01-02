@@ -34,6 +34,7 @@
     "./early": "./src/early/index.ts",
     "./effect": "./src/effect/index.ts",
     "./nuxt": "./src/nuxt/index.ts",
+    "./package.json": "./package.json",
     "./resolver": "./src/resolver/index.ts",
     "./token": "./src/token/index.ts"
   },
@@ -46,11 +47,21 @@
       ".": {
         "types": "./dist/types/index.d.ts",
         "node": "./dist/server/index.js",
+        "workerd": "./dist/server/index.js",
+        "edge-light": "./dist/server/index.js",
+        "deno": "./dist/server/index.js",
+        "bun": "./dist/server/index.js",
+        "worker": "./dist/server/index.js",
         "default": "./dist/client/index.js"
       },
       "./color": {
         "types": "./dist/types/color/index.d.ts",
         "node": "./dist/server/color/index.js",
+        "workerd": "./dist/server/color/index.js",
+        "edge-light": "./dist/server/color/index.js",
+        "deno": "./dist/server/color/index.js",
+        "bun": "./dist/server/color/index.js",
+        "worker": "./dist/server/color/index.js",
         "default": "./dist/client/color/index.js"
       },
       "./early": {
@@ -60,12 +71,18 @@
       "./effect": {
         "types": "./dist/types/effect/index.d.ts",
         "node": "./dist/server/effect/index.js",
+        "workerd": "./dist/server/effect/index.js",
+        "edge-light": "./dist/server/effect/index.js",
+        "deno": "./dist/server/effect/index.js",
+        "bun": "./dist/server/effect/index.js",
+        "worker": "./dist/server/effect/index.js",
         "default": "./dist/client/effect/index.js"
       },
       "./nuxt": {
         "types": "./dist/types/nuxt/index.d.ts",
         "default": "./dist/client/nuxt/index.js"
       },
+      "./package.json": "./package.json",
       "./resolver": {
         "types": "./dist/types/resolver/index.d.ts",
         "default": "./dist/client/resolver/index.js"
@@ -73,12 +90,16 @@
       "./token": {
         "types": "./dist/types/token/index.d.ts",
         "node": "./dist/server/token/index.js",
+        "workerd": "./dist/server/token/index.js",
+        "edge-light": "./dist/server/token/index.js",
+        "deno": "./dist/server/token/index.js",
+        "bun": "./dist/server/token/index.js",
+        "worker": "./dist/server/token/index.js",
         "default": "./dist/client/token/index.js"
       }
     }
   },
   "peerDependencies": {
-    "@effect/atom-vue": "^4.2.3",
     "@nuxt/schema": "^4.6.0 || ^5.0.0-0",
     "@xstate/vue": "^6.0.0-beta.2",
     "effect": "^4.2.3",
@@ -86,9 +107,6 @@
     "xstate": "^6.0.0-beta.13"
   },
   "peerDependenciesMeta": {
-    "@effect/atom-vue": {
-      "optional": true
-    },
     "@nuxt/schema": {
       "optional": true
     },

@@ -3,6 +3,10 @@ import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch }
 import { useFieldControl } from "./field-context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "input" });

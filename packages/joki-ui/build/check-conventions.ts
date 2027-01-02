@@ -289,6 +289,10 @@ for (const file of srcFiles) {
       problems.push(`${rel}: use useControllable with explicit props/emits instead of defineModel`);
     }
 
+    if (basename(file).startsWith("Joki") && /<slot\b/.test(content) && !/\bdefineSlots\s*(?:<|\()/.test(content)) {
+      problems.push(`${rel}: components with <slot> must declare explicit defineSlots<...>()`);
+    }
+
     const updateModels = [...content.matchAll(/["']update:([A-Za-z0-9]+)["']\s*:/g)]
       .map((match) => match[1])
       .filter((name): name is string => Boolean(name));

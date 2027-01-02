@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { CAROUSEL } from "./carousel-context.js";
-import type { CarouselOrientation } from "./carousel-machine.js";
+import { CAROUSEL, type CarouselOrientation } from "./carousel-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });

@@ -4,6 +4,10 @@ import { useFamily } from "../shared/context.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 
 const region = useFamily(TOAST_REGION, "JokiToastDescription", "JokiToastRegion");

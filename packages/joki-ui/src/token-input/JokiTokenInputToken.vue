@@ -3,6 +3,18 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TOKEN_INPUT, TOKEN_INPUT_TOKEN } from "./token-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { Token } from "../shared/text-editor.js";
+
+defineSlots<{
+  default?: (props: {
+      token: Token;
+      selected: boolean;
+      pending: boolean;
+      unresolved: boolean;
+      disabled: boolean;
+      readonly: boolean;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

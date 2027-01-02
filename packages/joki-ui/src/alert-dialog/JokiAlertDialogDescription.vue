@@ -4,6 +4,10 @@ import { useFamily } from "../shared/context.js";
 import { ALERT_DIALOG } from "./alert-dialog-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "p" });
 const dialog = useFamily(ALERT_DIALOG, "JokiAlertDialogDescription", "JokiAlertDialog");
 dialog.hasDescription.value = true;

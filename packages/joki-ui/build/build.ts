@@ -12,7 +12,7 @@ import { build } from "vite-plus";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
-const external = ["vue", /^@vue\//, "xstate", /^@xstate\//, "effect", /^effect\//, "@effect/atom-vue"];
+const external = ["vue", /^@vue\//, "xstate", /^@xstate\//, "effect", /^effect\//];
 
 rmSync(dist, { recursive: true, force: true });
 

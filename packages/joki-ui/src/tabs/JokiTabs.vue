@@ -5,6 +5,12 @@ import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { TABS } from "./tabs-context.js";
 import { useJokiTabs, type TabsActivation, type TabsOrientation } from "./use-joki-tabs.js";
 
+defineSlots<{
+  default?: (props: {
+      value: string | undefined;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** The selected tab's value. Without it, the first enabled tab is selected. */

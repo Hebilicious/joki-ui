@@ -8,6 +8,15 @@ import {
 } from "./file-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      dragging: boolean;
+      dragAccept: boolean;
+      dragReject: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

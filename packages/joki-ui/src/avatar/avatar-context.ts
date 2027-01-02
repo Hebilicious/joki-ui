@@ -1,5 +1,14 @@
 import type { InjectionKey } from "vue";
-import type { AvatarLoadingStatus } from "./avatar-machine.js";
+
+export type AvatarLoadingStatus = "idle" | "loading" | "loaded" | "error";
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type AvatarLoadingStatusChangeReason = "image-load" | "image-error" | "src-change" | (string & {});
+
+export interface AvatarLoadingStatusChangeDetails {
+  readonly reason: AvatarLoadingStatusChangeReason;
+  readonly event?: Event | undefined;
+}
 
 export interface AvatarFamily {
   readonly status: AvatarLoadingStatus;

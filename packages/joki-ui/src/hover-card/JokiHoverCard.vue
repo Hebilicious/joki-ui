@@ -6,6 +6,12 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { HOVER_CARD } from "./hover-card-context.js";
 import { useJokiHoverCard } from "./use-joki-hover-card.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;

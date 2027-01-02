@@ -3,6 +3,18 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { SLIDER } from "./slider-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { SliderOrientation, SliderValue } from "./slider-values.js";
+
+defineSlots<{
+  default?: (props: {
+      value: SliderValue;
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+      dragging: boolean;
+      orientation: SliderOrientation;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
-import { CAROUSEL, type CarouselController } from "./carousel-context.js";
+import {
+  CAROUSEL,
+  type CarouselController,
+  type CarouselOrientation,
+  type CarouselPageChangeDetails,
+  type CarouselPlayingChangeDetails,
+} from "./carousel-context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
-import type {
-  CarouselOrientation,
-  CarouselPageChangeDetails,
-  CarouselPlayingChangeDetails,
-} from "./carousel-machine.js";
 import { useJokiCarousel } from "./use-joki-carousel.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 

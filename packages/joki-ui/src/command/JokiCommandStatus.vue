@@ -4,6 +4,14 @@ import { useFamily } from "../shared/context.js";
 import { COMMAND } from "./command-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      count: number;
+      page: string | null;
+      pages: readonly string[];
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const command = useFamily(COMMAND, "JokiCommandStatus", "JokiCommand");
 

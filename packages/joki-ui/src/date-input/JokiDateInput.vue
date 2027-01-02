@@ -10,6 +10,7 @@ import {
 import {
   DATE_INPUT,
   type DateInputController,
+  type DateInputPublicApi,
   type DateInputState,
   type DateInputValueChangeDetails,
 } from "./date-input-context.js";
@@ -93,7 +94,7 @@ const segmented = useSegmentedInput({
 
 provideFamily(DATE_INPUT, segmented.family);
 
-defineExpose({
+defineExpose<DateInputPublicApi>({
   getValue: segmented.getValue,
   setValue: segmented.setValue,
   clear: segmented.clear,

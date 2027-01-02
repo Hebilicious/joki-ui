@@ -4,6 +4,13 @@ import { useFamily } from "../shared/context.js";
 import { NUMBER_INPUT } from "./number-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      disabled: boolean;
+      atBound: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

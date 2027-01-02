@@ -11,6 +11,22 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 export type PasswordInputAutoComplete = "current-password" | "new-password" | "off" | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type PasswordInputVisibleChangeReason =
+  | "toggle-press"
+  | "form-submit"
+  | "reset"
+  | "page-hide"
+  | "imperative"
+  | (string & {});
+
+export interface PasswordInputVisibleChangeDetails {
+  readonly reason: PasswordInputVisibleChangeReason;
+  readonly event?: Event | undefined;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
+}
+
 export interface PasswordInputState {
   readonly visible: boolean;
   readonly capsLock: boolean;

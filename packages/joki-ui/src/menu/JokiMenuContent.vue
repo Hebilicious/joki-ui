@@ -7,6 +7,10 @@ import { leaveTopLayer } from "../shared/top-layer.js";
 import { MENU } from "./menu-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
