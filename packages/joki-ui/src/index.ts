@@ -248,13 +248,16 @@ export { default as JokiFileInputItem } from "./file-input/JokiFileInputItem.vue
 export { default as JokiFileInputItemRemove } from "./file-input/JokiFileInputItemRemove.vue";
 export { default as JokiFileInputList } from "./file-input/JokiFileInputList.vue";
 export { default as JokiFileInputTrigger } from "./file-input/JokiFileInputTrigger.vue";
-export type {
-  FileInputChange,
-  FileInputDropzoneTarget,
-  FileInputPasteTarget,
-  FileInputRejectDetails,
-  FileInputValueChangeDetails,
-  FileInputValueChangeReason,
+export {
+  createFileInputController,
+  type FileInputChange,
+  type FileInputController,
+  type FileInputDropzoneTarget,
+  type FileInputPasteTarget,
+  type FileInputPublicApi,
+  type FileInputRejectDetails,
+  type FileInputValueChangeDetails,
+  type FileInputValueChangeReason,
 } from "./file-input/file-input-context.js";
 export {
   relativePath as fileRelativePath,
@@ -279,13 +282,16 @@ export { default as JokiListboxGroup } from "./listbox/JokiListboxGroup.vue";
 export { default as JokiListboxGroupLabel } from "./listbox/JokiListboxGroupLabel.vue";
 export { default as JokiListboxOption } from "./listbox/JokiListboxOption.vue";
 export { default as JokiListboxOptionIndicator } from "./listbox/JokiListboxOptionIndicator.vue";
-export type {
-  ListboxActivation,
-  ListboxModelInput,
-  ListboxOrientation,
-  ListboxValue,
-  ListboxValueChangeDetails,
-  ListboxValueChangeReason,
+export {
+  createListboxController,
+  type ListboxActivation,
+  type ListboxController,
+  type ListboxModelInput,
+  type ListboxOrientation,
+  type ListboxPublicApi,
+  type ListboxValue,
+  type ListboxValueChangeDetails,
+  type ListboxValueChangeReason,
 } from "./listbox/listbox-context.js";
 export type { ListboxOption } from "./shared/listbox-core.js";
 export {
@@ -378,19 +384,25 @@ export {
   type PaginationRangeItem,
   type PaginationRangeOptions,
 } from "./pagination/pagination-range.js";
-export type {
-  PaginationLinkState,
-  PaginationPageChangeDetails,
-  PaginationPageChangeReason,
-  PaginationState,
-  PaginationStepState,
+export {
+  createPaginationController,
+  type PaginationController,
+  type PaginationLinkState,
+  type PaginationPageChangeDetails,
+  type PaginationPageChangeReason,
+  type PaginationPublicApi,
+  type PaginationState,
+  type PaginationStepState,
 } from "./pagination/pagination-context.js";
 export { default as JokiPasswordInput } from "./password-input/JokiPasswordInput.vue";
 export { default as JokiPasswordInputControl } from "./password-input/JokiPasswordInputControl.vue";
 export { default as JokiPasswordInputToggle } from "./password-input/JokiPasswordInputToggle.vue";
-export type {
-  PasswordInputAutoComplete,
-  PasswordInputState,
+export {
+  createPasswordInputController,
+  type PasswordInputAutoComplete,
+  type PasswordInputController,
+  type PasswordInputPublicApi,
+  type PasswordInputState,
 } from "./password-input/password-input-context.js";
 export type {
   PasswordInputVisibleChangeDetails,
@@ -440,12 +452,15 @@ export { default as JokiScrollAreaScrollbar } from "./scroll-area/JokiScrollArea
 export { default as JokiScrollAreaScrollToEnd } from "./scroll-area/JokiScrollAreaScrollToEnd.vue";
 export { default as JokiScrollAreaThumb } from "./scroll-area/JokiScrollAreaThumb.vue";
 export { default as JokiScrollAreaViewport } from "./scroll-area/JokiScrollAreaViewport.vue";
-export type {
-  ScrollAreaScrollbarState,
-  ScrollAreaScrollOptions,
-  ScrollAreaScrollToEndState,
-  ScrollAreaState,
-  ScrollAreaThumbState,
+export {
+  createScrollAreaController,
+  type ScrollAreaController,
+  type ScrollAreaPublicApi,
+  type ScrollAreaScrollbarState,
+  type ScrollAreaScrollOptions,
+  type ScrollAreaScrollToEndState,
+  type ScrollAreaState,
+  type ScrollAreaThumbState,
 } from "./scroll-area/scroll-area-context.js";
 export type {
   ScrollAreaOrientation,
@@ -493,15 +508,17 @@ export { default as JokiStepperPrevious } from "./stepper/JokiStepperPrevious.vu
 export { default as JokiStepperSeparator } from "./stepper/JokiStepperSeparator.vue";
 export { default as JokiStepperTitle } from "./stepper/JokiStepperTitle.vue";
 export { default as JokiStepperTrigger } from "./stepper/JokiStepperTrigger.vue";
-export type {
-  StepperValueChangeDetails,
-  StepperChangeOptions,
-  StepperOrientation,
-  StepperPublicApi,
-  StepperState,
-  StepperStatus,
-  StepperStepState,
-  StepperValueChangeReason,
+export {
+  createStepperController,
+  type StepperValueChangeDetails,
+  type StepperChangeOptions,
+  type StepperController,
+  type StepperOrientation,
+  type StepperPublicApi,
+  type StepperState,
+  type StepperStatus,
+  type StepperStepState,
+  type StepperValueChangeReason,
 } from "./stepper/stepper-context.js";
 export { default as JokiSwitch } from "./switch/JokiSwitch.vue";
 export { default as JokiSwitchThumb } from "./switch/JokiSwitchThumb.vue";

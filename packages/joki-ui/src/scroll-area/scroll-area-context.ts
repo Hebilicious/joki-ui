@@ -1,4 +1,4 @@
-import type { InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type {
   ScrollAreaAxis,
   ScrollAreaOrientation,
@@ -36,12 +36,15 @@ export interface ScrollAreaScrollToEndState {
   readonly visible: boolean;
 }
 
-export interface ScrollAreaFamily {
+export interface ScrollAreaPublicApi {
   readonly scrollToEnd: (options?: ScrollAreaScrollOptions) => void;
   readonly scrollToStart: (options?: ScrollAreaScrollOptions) => void;
   readonly isAtEnd: () => boolean;
   readonly isAtStart: () => boolean;
   readonly isSticking: () => boolean;
+}
+
+export interface ScrollAreaFamily extends ScrollAreaPublicApi {
   readonly type: () => ScrollAreaType;
   readonly counted: () => boolean;
   readonly scrollbarsX: () => number;
@@ -78,3 +81,37 @@ export const SCROLL_AREA: InjectionKey<ScrollAreaFamily> = Symbol("joki-scroll-a
 export const SCROLL_AREA_SCROLLBAR: InjectionKey<ScrollAreaScrollbarContext> = Symbol(
   "joki-scroll-area-scrollbar",
 );
+
+export type ScrollAreaController = ScrollAreaPublicApi;
+
+const scrollAreaControllers = new WeakMap<
+  ScrollAreaController,
+  ShallowRef<ScrollAreaPublicApi | null>
+>();
+
+export function attachScrollAreaController(
+  controller: ScrollAreaController,
+  api: ScrollAreaPublicApi,
+): () => void {
+  const slot = scrollAreaControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
+  return () => {
+    if (slot.value === api) {
+      slot.value = null;
+    }
+  };
+}
+
+export function createScrollAreaController(): ScrollAreaController {
+  const api = shallowRef<ScrollAreaPublicApi | null>(null);
+  const controller: ScrollAreaController = markRaw({
+    scrollToEnd: (options) => api.value?.scrollToEnd(options),
+    scrollToStart: (options) => api.value?.scrollToStart(options),
+    isAtEnd: () => api.value?.isAtEnd() ?? false,
+    isAtStart: () => api.value?.isAtStart() ?? false,
+    isSticking: () => api.value?.isSticking() ?? false,
+  });
+  scrollAreaControllers.set(controller, api);
+  return controller;
+}

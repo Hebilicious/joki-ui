@@ -26,10 +26,13 @@ import { useJokiInput } from "../input/use-joki-input.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
-import type {
-  PasswordInputAutoComplete,
-  PasswordInputContext,
-  PasswordInputState,
+import {
+  attachPasswordInputController,
+  type PasswordInputAutoComplete,
+  type PasswordInputContext,
+  type PasswordInputController,
+  type PasswordInputPublicApi,
+  type PasswordInputState,
 } from "./password-input-context.js";
 import {
   createVisibleChangeDetails,
@@ -59,6 +62,7 @@ export interface JokiPasswordInputOptions {
   readonly required: () => boolean;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
+  readonly controller?: (() => PasswordInputController | undefined) | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onValueChange: (value: string, details: InputValueChangeDetails) => void;
   readonly onUpdateVisible: (visible: boolean) => void;
@@ -424,10 +428,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     toggleAttrs,
   };
 
-  return {
-    context,
-    rootBindings,
-    state,
+  const publicApi: PasswordInputPublicApi = {
     getValue: input.getValue,
     setValue: input.setValue,
     clear: input.clear,
@@ -435,5 +436,23 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
     setVisible: (next) => commitVisible(next, "imperative"),
     toggleVisible: () => commitVisible(!visible.value, "imperative"),
     focus: input.focus,
+  };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachPasswordInputController(controller, publicApi));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
+  return {
+    context,
+    rootBindings,
+    state,
+    ...publicApi,
   };
 }

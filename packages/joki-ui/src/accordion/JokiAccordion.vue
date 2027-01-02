@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from "vue";
+import { useId, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { ACCORDION } from "./accordion-context.js";
@@ -30,6 +30,7 @@ const values = useControllable<readonly string[]>({
   onUpdate: (next) => emit("update:modelValue", [...next]),
 });
 const name = `joki-accordion-${useId()}`;
+const root = useTemplateRef<HTMLElement>("root");
 const isOpen = (value: string) =>
   props.multiple ? values.value.value.includes(value) : values.value.value[0] === value;
 
@@ -51,8 +52,20 @@ provideFamily(ACCORDION, {
     else values.set(values.value.value.filter((item) => item !== value));
   },
 });
+
+defineExpose({
+  focus: () => {
+    if (props.disabled) return;
+    const el = root.value;
+    if (el === null) return;
+    const target =
+      el.querySelector<HTMLElement>('summary:not([aria-disabled="true"])') ??
+      el.querySelector<HTMLElement>("summary");
+    target?.focus();
+  },
+});
 </script>
 
 <template>
-  <component :is="props.as" :data-disabled="props.disabled ? '' : undefined"><slot /></component>
+  <component :is="props.as" ref="root" :data-disabled="props.disabled ? '' : undefined"><slot /></component>
 </template>

@@ -1,4 +1,4 @@
-import type { InjectionKey, ShallowRef } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 
 export type ListboxValue<Multiple extends boolean = boolean> =
   boolean extends Multiple
@@ -53,6 +53,41 @@ export interface ListboxOptionContext {
   readonly disabled: () => boolean;
 }
 
+export interface ListboxPublicApi {
+  readonly focus: () => void;
+  readonly clear: () => boolean;
+  readonly selectAll: () => boolean;
+}
+
 export const LISTBOX: InjectionKey<ListboxFamily> = Symbol("joki-listbox");
 export const LISTBOX_GROUP: InjectionKey<ListboxGroupContext> = Symbol("joki-listbox-group");
 export const LISTBOX_OPTION: InjectionKey<ListboxOptionContext> = Symbol("joki-listbox-option");
+
+export type ListboxController = ListboxPublicApi;
+
+const listboxControllers = new WeakMap<ListboxController, ShallowRef<ListboxPublicApi | null>>();
+
+export function attachListboxController(
+  controller: ListboxController,
+  api: ListboxPublicApi,
+): () => void {
+  const slot = listboxControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
+  return () => {
+    if (slot.value === api) {
+      slot.value = null;
+    }
+  };
+}
+
+export function createListboxController(): ListboxController {
+  const api = shallowRef<ListboxPublicApi | null>(null);
+  const controller: ListboxController = markRaw({
+    focus: () => api.value?.focus(),
+    clear: () => api.value?.clear() ?? false,
+    selectAll: () => api.value?.selectAll() ?? false,
+  });
+  listboxControllers.set(controller, api);
+  return controller;
+}

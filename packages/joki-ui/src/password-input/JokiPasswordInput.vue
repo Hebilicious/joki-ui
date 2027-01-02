@@ -5,6 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import {
   PASSWORD_INPUT,
   type PasswordInputAutoComplete,
+  type PasswordInputController,
   type PasswordInputState,
 } from "./password-input-context.js";
 import type { PasswordInputVisibleChangeDetails } from "./password-input-machine.js";
@@ -31,6 +32,7 @@ const props = withDefaults(
     readonly required?: boolean | undefined;
     readonly disabled?: boolean | undefined;
     readonly readonly?: boolean | undefined;
+    readonly controller?: PasswordInputController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {
@@ -45,6 +47,7 @@ const props = withDefaults(
     required: false,
     disabled: false,
     readonly: false,
+    controller: undefined,
     as: "div",
   },
 );
@@ -72,6 +75,7 @@ const passwordInput = useJokiPasswordInput({
   required: () => props.required,
   disabled: () => props.disabled,
   readonly: () => props.readonly,
+  controller: () => props.controller,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
   onUpdateVisible: (visible) => emit("update:visible", visible),

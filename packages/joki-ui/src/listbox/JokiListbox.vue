@@ -5,6 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import {
   LISTBOX,
   type ListboxActivation,
+  type ListboxController,
   type ListboxModelInput,
   type ListboxOrientation,
   type ListboxValue,
@@ -41,6 +42,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
+    readonly controller?: ListboxController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {
@@ -55,6 +57,7 @@ const props = withDefaults(
     required: false,
     name: undefined,
     form: undefined,
+    controller: undefined,
     as: "div",
   },
 );
@@ -89,6 +92,7 @@ const listbox = useJokiListbox({
   required: () => props.required || (field?.required() ?? false),
   name: () => props.name ?? field?.name(),
   form: () => props.form,
+  controller: () => props.controller,
   onUpdate: (next) => emit("update:modelValue", next as ListboxValue<Multiple>),
   onValueChange: (next, details) => emit("valueChange", next as ListboxValue<Multiple>, details),
   onValidityChange: field !== null ? () => field.checkValidity() : undefined,

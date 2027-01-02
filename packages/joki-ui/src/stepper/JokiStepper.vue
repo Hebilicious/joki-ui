@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   STEPPER,
+  type StepperController,
   type StepperValueChangeDetails,
   type StepperOrientation,
   type StepperState,
@@ -23,6 +24,7 @@ const props = withDefaults(
     readonly orientation?: StepperOrientation | undefined;
     readonly linear?: boolean | undefined;
     readonly loop?: boolean | undefined;
+    readonly controller?: StepperController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {
@@ -31,6 +33,7 @@ const props = withDefaults(
     orientation: "horizontal",
     linear: true,
     loop: true,
+    controller: undefined,
     as: "div",
   },
 );
@@ -49,6 +52,7 @@ const stepper = useJokiStepper({
   orientation: () => props.orientation,
   linear: () => props.linear,
   loop: () => props.loop,
+  controller: () => props.controller,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
 });

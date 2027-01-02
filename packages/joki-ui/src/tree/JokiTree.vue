@@ -216,6 +216,17 @@ const rootBindings = computed(() => ({
   onKeydown: keydown,
   onFocusout: leave,
 }));
+
+defineExpose({
+  focus: () => {
+    const el = root.value;
+    if (el === null) return;
+    const target =
+      el.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ??
+      el.querySelector<HTMLElement>('[role="treeitem"]');
+    target?.focus();
+  },
+});
 </script>
 <template>
   <component :is="props.as" ref="root" v-bind="rootBindings">

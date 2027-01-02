@@ -44,6 +44,10 @@ const tabs = useJokiTabs({
   hiddenUntilFound: () => props.hiddenUntilFound,
 });
 provideFamily(TABS, tabs);
+
+defineExpose({
+  focus: tabs.focus,
+});
 </script>
 
 <template>
