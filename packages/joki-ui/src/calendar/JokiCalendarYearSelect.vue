@@ -11,10 +11,6 @@ defineSlots<{
   default?(props: CalendarSelectState): unknown;
 }>();
 
-defineProps<{
-  readonly as?: "select" | undefined;
-}>();
-
 const attrs = useAttrs();
 const calendar = useFamily(CALENDAR, "JokiCalendarYearSelect", "JokiCalendar");
 const selectEl = useTemplateRef<HTMLElement>("selectEl");

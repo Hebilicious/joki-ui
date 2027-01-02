@@ -253,10 +253,25 @@ export const defaultCodec: TokenCodec = {
 };
 
 export function toText(value: readonly (string | Token)[], codec: TokenCodec = defaultCodec): string {
-  return value
+  const merged: (string | Token)[] = [];
+  for (const segment of value) {
+    if (isToken(segment)) {
+      merged.push(segment);
+      continue;
+    }
+    if (segment.length === 0) continue;
+    const lastIndex = merged.length - 1;
+    const prev = merged[lastIndex];
+    if (typeof prev === "string") {
+      merged[lastIndex] = prev + segment;
+    } else {
+      merged.push(segment);
+    }
+  }
+  return merged
     .map((segment, index) => {
       if (isToken(segment)) return codec.format(segment);
-      const next = value[index + 1];
+      const next = merged[index + 1];
       return codec.escape ? codec.escape(segment, isToken(next) ? next : undefined) : segment;
     })
     .join("");

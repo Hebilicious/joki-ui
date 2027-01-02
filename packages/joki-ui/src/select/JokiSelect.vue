@@ -57,6 +57,17 @@ const emit = defineEmits<{
   openChange: [open: boolean, details: CancelableChangeDetails];
 }>();
 
+function assertNonNullishItems(items: readonly Item[]): void {
+  for (const item of items) {
+    if (item.value === null || item.value === undefined) {
+      throw new RangeError("<JokiSelect> item values must be non-nullish (null represents an empty selection).");
+    }
+  }
+}
+
+assertNonNullishItems(props.items);
+watch(() => props.items, assertNonNullishItems, { flush: "sync" });
+
 const selectedValue = useControllable<Item["value"] | null>({
   value: () => props.modelValue,
   defaultValue: () => props.defaultValue ?? null,

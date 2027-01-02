@@ -8,6 +8,7 @@ import type { CommandPagesChangeDetails } from "../../src/command/command-pages-
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import { confirmCompositionWithEnter } from "../shared/support/input-method.ts";
 import CommandPagesFixture from "./fixtures/CommandPagesFixture.vue";
+import MutablePagesCommand from "./fixtures/MutablePagesCommand.vue";
 import type { PaletteCommand } from "./fixtures/command-pages-data.js";
 import SearchResults, { type SearchResult } from "./fixtures/SearchResults.vue";
 
@@ -457,5 +458,11 @@ describe("JokiCommand SSR and hydration", () => {
     await waitFor(() => expect(screen.getByTestId("active-page").textContent).toBe("root"));
     await highlightedCommand("Calendar");
     expect(screen.getByRole("status").textContent?.trim()).toBe("8 results");
+  });
+
+  test("v-model:pages binds directly to mutable ref<string[]>", async () => {
+    render(MutablePagesCommand);
+    await userEvent.click(screen.getByRole("option", { name: "Theme" }));
+    await waitFor(() => expect(screen.getByTestId("mutable-pages").textContent).toBe('["theme"]'));
   });
 });

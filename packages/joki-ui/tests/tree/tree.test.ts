@@ -2,6 +2,7 @@ import { render, renderToHtml, screen } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { test, expect } from "vite-plus/test";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import BareMultipleTree from "./fixtures/BareMultipleTree.vue";
 import Files from "./fixtures/Files.vue";
 import TreeHooksFixture from "./fixtures/TreeHooksFixture.vue";
 const item = (name: string) => screen.getByRole("treeitem", { name });
@@ -109,4 +110,12 @@ test("emits data-state, data-disabled, data-current, selected/expanded slot prop
   expect(item("Source").dataset.state).toBe("checked");
   expect(item("Readme").dataset.state).toBe("unchecked");
   expect(view.container.querySelector('[data-slot-state="src:true:false"]')).not.toBeNull();
+});
+
+test("bare boolean multiple shorthand enables multi-selection and updates v-model", async () => {
+  render(BareMultipleTree);
+  expect(screen.getByRole("tree", { name: "Bare multiple tree" }).getAttribute("aria-multiselectable")).toBe("true");
+  item("Source").focus();
+  await userEvent.keyboard(" {ArrowDown} ");
+  expect(screen.getByTestId("bare-tree-value").textContent).toBe('["src","docs"]');
 });

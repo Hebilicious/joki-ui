@@ -35,8 +35,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   select: [item: Item];
-  "update:pages": [pages: readonly string[]];
-  pagesChange: [pages: readonly string[], details: CommandPagesChangeDetails];
+  "update:pages": [pages: string[]];
+  pagesChange: [pages: string[], details: CommandPagesChangeDetails];
 }>();
 
 const command = useJokiCommand({

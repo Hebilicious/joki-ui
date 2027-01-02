@@ -6,11 +6,16 @@
 // under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
 // joki-ui's code is its own, written for Vue Vapor.
 
-export type FileRejectionReason = "file-type" | "file-too-large" | "file-too-small" | "too-many-files";
+export type FileRejectionReason =
+  | "file-type"
+  | "file-too-large"
+  | "file-too-small"
+  | "too-many-files"
+  | (string & {});
 
 export interface FileRejection {
   readonly file: File;
-  readonly reasons: (FileRejectionReason | (string & {}))[];
+  readonly reasons: FileRejectionReason[];
 }
 
 export type FileValidator = (file: File, batch: { readonly accepted: readonly File[] }) => string | null | undefined | void;

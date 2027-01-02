@@ -88,6 +88,13 @@ describe("JokiSelect, select-only", () => {
     expect(view.emitted("choose")).toBeUndefined();
     expect(trigger().textContent?.trim()).toBe("Calpheon");
   });
+
+  test("throws RangeError at runtime when an item value is null or undefined", () => {
+    const nullItems = [{ value: null, label: "Empty" }] as unknown as readonly SelectOption[];
+    const undefItems = [{ value: undefined, label: "Missing" }] as unknown as readonly SelectOption[];
+    expect(() => render(SelectField, { props: { options: nullItems, label: "Region" } })).toThrow(RangeError);
+    expect(() => render(SelectField, { props: { options: undefItems, label: "Region" } })).toThrow(RangeError);
+  });
 });
 
 describe("JokiSelect forms, readonly, required, and nullable v-model", () => {

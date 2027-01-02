@@ -19,7 +19,7 @@ export type AsyncOptionsPage<Item> =
   | readonly Item[]
   | {
       readonly items: readonly Item[];
-      readonly hasMore?: boolean;
+      readonly hasMore?: boolean | undefined;
     };
 
 export type AsyncOptionsLoader<Item> = (

@@ -218,7 +218,6 @@ export { default as JokiListboxGroupLabel } from "./listbox/JokiListboxGroupLabe
 export { default as JokiListboxOption } from "./listbox/JokiListboxOption.vue.js";
 export { default as JokiListboxOptionIndicator } from "./listbox/JokiListboxOptionIndicator.vue.js";
 export { createListboxController, type ListboxActivation, type ListboxController, type ListboxModelInput, type ListboxOrientation, type ListboxPublicApi, type ListboxValue, type ListboxValueChangeDetails, type ListboxValueChangeReason, } from "./listbox/listbox-context.js";
-export type { ListboxOption } from "./shared/listbox-core.js";
 export { useFieldControl, type FieldControlAttrs, type FieldControlAttrsOptions, type FieldControlBinding, type FieldDataAttrs, type FieldState, type ValidityKey, } from "./field/field-context.js";
 export { default as JokiMenu } from "./menu/JokiMenu.vue.js";
 export { default as JokiMenuCheckboxItem } from "./menu/JokiMenuCheckboxItem.vue.js";
@@ -393,7 +392,7 @@ export type { SelectItemData } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
 export type { GaugeFormat, GaugeLabelDetails, GaugeOptions } from "./shared/gauge.js";
-export { createHoverWarmGroup, defaultHoverWarmGroup, type HoverWarmGroup, type HoverWarmGroupMember, type HoverWarmGroupOptions, } from "./shared/hover-intent.js";
+export { createHoverWarmGroup, defaultHoverWarmGroup, type HoverWarmGroup, type HoverWarmGroupOptions, } from "./shared/hover-intent.js";
 export type { PlacementAlign, PlacementOptions, PlacementSide, PlacementStrategy } from "./shared/placement.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
 export type { CancelableChangeDetails } from "./shared/controllable.js";
@@ -999,9 +998,7 @@ export type { Slots as Slots };
 ### calendar/JokiCalendarMonthSelect.vue.d.ts
 
 import type { CalendarSelectState } from "./calendar-model.js";
-export type Props = {
-    readonly as?: "select" | undefined;
-};
+export type Props = {};
 export type Emits = {};
 type Slots = {
     default?(props: CalendarSelectState): unknown;
@@ -1080,9 +1077,7 @@ export type { Slots as Slots };
 ### calendar/JokiCalendarYearSelect.vue.d.ts
 
 import type { CalendarSelectState } from "./calendar-model.js";
-export type Props = {
-    readonly as?: "select" | undefined;
-};
+export type Props = {};
 export type Emits = {};
 type Slots = {
     default?(props: CalendarSelectState): unknown;
@@ -1826,8 +1821,8 @@ declare function __setup<Item extends CommandItemData>(): {
 export type Props<Item extends CommandItemData = any> = Awaited<ReturnType<typeof __setup<Item>>>["__vize_setup_props"];
 export type Emits<Item extends CommandItemData = any> = {
     select: [item: Item];
-    "update:pages": [pages: readonly string[]];
-    pagesChange: [pages: readonly string[], details: CommandPagesChangeDetails];
+    "update:pages": [pages: string[]];
+    pagesChange: [pages: string[], details: CommandPagesChangeDetails];
 };
 type Slots = {
     default?: (props: {
@@ -2717,7 +2712,7 @@ declare function __setup<Multiple extends boolean = false>(): {
     __vize_setup_props: {
         readonly modelValue?: ListboxModelInput<Multiple> | undefined;
         readonly defaultValue?: ListboxModelInput<Multiple> | undefined;
-        readonly multiple?: Multiple | undefined;
+        readonly multiple?: (Multiple & boolean) | undefined;
         readonly activation?: ListboxActivation | undefined;
         readonly deselectable?: boolean | undefined;
         readonly orientation?: ListboxOrientation | undefined;
@@ -5510,7 +5505,7 @@ declare function __setup<Item extends TreeItemData & {
         readonly defaultValue?: TreeModelInput<Multiple> | undefined;
         readonly expanded?: readonly string[] | undefined;
         readonly defaultExpanded?: readonly string[] | undefined;
-        readonly multiple?: Multiple | undefined;
+        readonly multiple?: (Multiple & boolean) | undefined;
         readonly current?: string | null | undefined;
         readonly as?: PolymorphicAs | undefined;
     };
@@ -6213,9 +6208,9 @@ export declare function contrastRatio(first: Color, second: Color): number;
 export type ColorSpace = "srgb" | "srgb-linear" | "display-p3" | "hsl" | "hsv" | "hwb" | "lab" | "lch" | "oklab" | "oklch" | "xyz-d65" | "xyz-d50";
 /** Plain color data in a named space. A `null` coordinate represents CSS `none` (e.g. an achromatic hue). */
 export interface Color {
-    space: ColorSpace;
-    coords: [number | null, number | null, number | null];
-    alpha: number;
+    readonly space: ColorSpace;
+    readonly coords: readonly [number | null, number | null, number | null];
+    readonly alpha: number;
 }
 export declare function normalizeHue(hue: number): number;
 /** Converts a color into another space; missing channels count as `0`, and achromatic hues return `null`. */
@@ -6463,7 +6458,7 @@ export interface AsyncOptionsContext {
 }
 export type AsyncOptionsPage<Item> = readonly Item[] | {
     readonly items: readonly Item[];
-    readonly hasMore?: boolean;
+    readonly hasMore?: boolean | undefined;
 };
 export type AsyncOptionsLoader<Item> = (query: string, context: AsyncOptionsContext) => Promise<AsyncOptionsPage<Item>>;
 export interface AsyncOptionsConfig {
@@ -6655,8 +6650,8 @@ export interface JokiCommandOptions {
     readonly pages: () => readonly string[] | undefined;
     readonly defaultPages: () => readonly string[];
     readonly onSelect: (index: number) => void;
-    readonly onUpdatePages: (pages: readonly string[]) => void;
-    readonly onPagesChange: (pages: readonly string[], details: CommandPagesChangeDetails) => void;
+    readonly onUpdatePages: (pages: string[]) => void;
+    readonly onPagesChange: (pages: string[], details: CommandPagesChangeDetails) => void;
 }
 export declare function useJokiCommand(options: JokiCommandOptions): {
     readonly count: number;
@@ -6725,7 +6720,7 @@ export type DatePickerValueChangeReason = "item-press" | "input-commit" | "prese
 export type DatePickerMonthChangeReason = CalendarMonthChangeReason | "input-commit" | "preset-press" | (string & {});
 /** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type DatePickerOpenChangeReason = "trigger-press" | "item-press" | "preset-press" | "outside-press" | "escape-key" | "imperative" | (string & {});
-export type DatePickerDismissReason = "escape-key" | "outside-press";
+export type DatePickerDismissReason = "escape-key" | "outside-press" | (string & {});
 export interface DatePickerDismissAttemptDetails {
     readonly reason: DatePickerDismissReason;
     readonly event?: Event | undefined;
@@ -7237,10 +7232,10 @@ export declare function createFileInputController(): FileInputController;
 
 ### file-input/file-rules.d.ts
 
-export type FileRejectionReason = "file-type" | "file-too-large" | "file-too-small" | "too-many-files";
+export type FileRejectionReason = "file-type" | "file-too-large" | "file-too-small" | "too-many-files" | (string & {});
 export interface FileRejection {
     readonly file: File;
-    readonly reasons: (FileRejectionReason | (string & {}))[];
+    readonly reasons: FileRejectionReason[];
 }
 export type FileValidator = (file: File, batch: {
     readonly accepted: readonly File[];
@@ -8359,7 +8354,7 @@ import type { InjectionKey } from "vue";
 import type { useJokiListbox } from "./use-joki-listbox.js";
 import type { PartElements } from "../shared/context.js";
 type Listbox = ReturnType<typeof useJokiListbox>;
-export interface SelectItemData<Value = unknown> {
+export interface SelectItemData<Value extends {} = {}> {
     readonly value: Value;
     readonly label: string;
     readonly disabled?: boolean | undefined;
@@ -9621,7 +9616,7 @@ export type ToastType = "default" | "success" | "error" | "info" | "warning" | "
 export type ToastPriority = "polite" | "assertive";
 export type ToastSide = "top" | "bottom";
 export type ToastAlign = "start" | "center" | "end";
-export type ToastDismissReason = "timeout" | "close-press" | "swipe" | "escape-key" | "action" | "imperative";
+export type ToastDismissReason = "timeout" | "close-press" | "swipe" | "escape-key" | "action" | "imperative" | (string & {});
 export type ToastPauseReason = "detached" | "item-hover" | "focus-in" | "window-blur" | "page-hide" | "swipe" | (string & {});
 export interface ToastDismissDetails {
     readonly reason: ToastDismissReason;

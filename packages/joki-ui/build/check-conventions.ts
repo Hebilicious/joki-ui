@@ -95,7 +95,7 @@ function hasUndefinedType(typeNode: unknown): boolean {
   return false;
 }
 
-function findMissingUndefinedMembers(members: readonly unknown[]): string[] {
+function collectMissingUndefinedInMembers(members: readonly unknown[]): string[] {
   const missing: string[] = [];
   for (const member of members) {
     const prop = member as {
@@ -104,44 +104,55 @@ function findMissingUndefinedMembers(members: readonly unknown[]): string[] {
       readonly key?: { readonly name?: string; readonly value?: string };
       readonly typeAnnotation?: { readonly typeAnnotation?: unknown };
     };
-    if (
-      prop.type === "TSPropertySignature" &&
-      prop.optional &&
-      prop.typeAnnotation &&
-      !hasUndefinedType(prop.typeAnnotation.typeAnnotation)
-    ) {
-      missing.push(prop.key?.name ?? prop.key?.value ?? "<unknown>");
+    if (prop.type !== "TSPropertySignature" || !prop.typeAnnotation?.typeAnnotation) continue;
+    const key = prop.key?.name ?? prop.key?.value ?? "<unknown>";
+    if (prop.optional && !hasUndefinedType(prop.typeAnnotation.typeAnnotation)) {
+      missing.push(key);
+    }
+    for (const nested of collectMissingUndefinedInType(prop.typeAnnotation.typeAnnotation)) {
+      missing.push(`${key}.${nested}`);
     }
   }
   return missing;
 }
 
-function findMissingUndefinedOnDefineProps(source: string, filename: string): string[] {
-  const { descriptor } = parse(source, { filename });
-  const scriptContent = descriptor.scriptSetup?.content;
-  if (!scriptContent) return [];
-  const ast = babelParse(scriptContent, { sourceType: "module", plugins: ["typescript"] });
-  const findings: string[] = [];
+function collectMissingUndefinedInType(typeNode: unknown): string[] {
+  if (!typeNode || typeof typeNode !== "object") return [];
+  const node = typeNode as {
+    readonly type?: string;
+    readonly members?: readonly unknown[];
+    readonly types?: readonly unknown[];
+    readonly typeAnnotation?: unknown;
+    readonly elementType?: unknown;
+  };
+  if (node.type === "TSTypeLiteral" && Array.isArray(node.members)) {
+    return collectMissingUndefinedInMembers(node.members);
+  }
+  if ((node.type === "TSUnionType" || node.type === "TSIntersectionType") && Array.isArray(node.types)) {
+    return node.types.flatMap(collectMissingUndefinedInType);
+  }
+  if (node.type === "TSParenthesizedType" || node.type === "TSTypeOperator") {
+    return collectMissingUndefinedInType(node.typeAnnotation);
+  }
+  if (node.type === "TSArrayType") {
+    return collectMissingUndefinedInType(node.elementType);
+  }
+  return [];
+}
 
+function findMacroTypeArg(ast: ReturnType<typeof babelParse>, macroName: string): unknown {
+  let result: unknown = null;
   const visit = (node: unknown): void => {
-    if (!node || typeof node !== "object") return;
+    if (result !== null || !node || typeof node !== "object") return;
     const item = node as {
       readonly type?: string;
       readonly callee?: { readonly type?: string; readonly name?: string };
       readonly typeParameters?: { readonly params?: readonly unknown[] };
       readonly [key: string]: unknown;
     };
-    if (
-      item.type === "CallExpression" &&
-      item.callee?.type === "Identifier" &&
-      item.callee.name === "defineProps"
-    ) {
-      const firstParam = item.typeParameters?.params?.[0] as
-        | { readonly type?: string; readonly members?: readonly unknown[] }
-        | undefined;
-      if (firstParam?.type === "TSTypeLiteral" && Array.isArray(firstParam.members)) {
-        findings.push(...findMissingUndefinedMembers(firstParam.members));
-      }
+    if (item.type === "CallExpression" && item.callee?.type === "Identifier" && item.callee.name === macroName) {
+      result = item.typeParameters?.params?.[0] ?? null;
+      return;
     }
     for (const value of Object.values(item)) {
       if (Array.isArray(value)) {
@@ -151,9 +162,358 @@ function findMissingUndefinedOnDefineProps(source: string, filename: string): st
       }
     }
   };
-
   visit(ast.program);
+  return result;
+}
+
+type DeclaredProp = {
+  readonly name: string;
+  readonly optional: boolean;
+  readonly typeAnnotation: unknown;
+};
+
+function collectPropertySignatures(typeNode: unknown): readonly DeclaredProp[] {
+  if (!typeNode || typeof typeNode !== "object") return [];
+  const node = typeNode as {
+    readonly type?: string;
+    readonly members?: readonly unknown[];
+    readonly types?: readonly unknown[];
+    readonly typeAnnotation?: unknown;
+  };
+  if (node.type === "TSTypeLiteral" && Array.isArray(node.members)) {
+    const out: DeclaredProp[] = [];
+    for (const member of node.members) {
+      const prop = member as {
+        readonly type?: string;
+        readonly optional?: boolean;
+        readonly key?: { readonly name?: string; readonly value?: string };
+        readonly typeAnnotation?: { readonly typeAnnotation?: unknown };
+      };
+      if (prop.type === "TSPropertySignature") {
+        const name = prop.key?.name ?? prop.key?.value;
+        if (name) {
+          out.push({
+            name,
+            optional: Boolean(prop.optional),
+            typeAnnotation: prop.typeAnnotation?.typeAnnotation ?? null,
+          });
+        }
+      }
+    }
+    return out;
+  }
+  if (node.type === "TSIntersectionType" && Array.isArray(node.types)) {
+    return node.types.flatMap(collectPropertySignatures);
+  }
+  if (node.type === "TSParenthesizedType") {
+    return collectPropertySignatures(node.typeAnnotation);
+  }
+  return [];
+}
+
+function findBareBooleanGenericProps(
+  genericAttr: string | boolean | undefined,
+  declaredProps: readonly DeclaredProp[],
+): { readonly propName: string; readonly paramName: string }[] {
+  if (typeof genericAttr !== "string" || genericAttr.trim() === "") return [];
+  const genericAst = babelParse(`type __Generic<${genericAttr}> = unknown;`, {
+    sourceType: "module",
+    plugins: ["typescript"],
+  });
+  const firstStmt = genericAst.program.body[0] as {
+    readonly typeParameters?: {
+      readonly params?: readonly {
+        readonly name?: string;
+        readonly constraint?: { readonly type?: string };
+      }[];
+    };
+  };
+  const boolParams = new Set<string>();
+  for (const param of firstStmt?.typeParameters?.params ?? []) {
+    if (param.name && param.constraint?.type === "TSBooleanKeyword") {
+      boolParams.add(param.name);
+    }
+  }
+  if (boolParams.size === 0) return [];
+
+  const findBareParam = (typeNode: unknown, intersectedWithBoolean: boolean): string | null => {
+    if (!typeNode || typeof typeNode !== "object") return null;
+    const node = typeNode as {
+      readonly type?: string;
+      readonly typeName?: { readonly type?: string; readonly name?: string };
+      readonly types?: readonly unknown[];
+      readonly typeAnnotation?: unknown;
+    };
+    if (
+      node.type === "TSTypeReference" &&
+      node.typeName?.type === "Identifier" &&
+      node.typeName.name &&
+      boolParams.has(node.typeName.name)
+    ) {
+      return intersectedWithBoolean ? null : node.typeName.name;
+    }
+    if (node.type === "TSIntersectionType" && Array.isArray(node.types)) {
+      const hasBool =
+        intersectedWithBoolean ||
+        node.types.some((item) => (item as { readonly type?: string } | null)?.type === "TSBooleanKeyword");
+      for (const child of node.types) {
+        const hit = findBareParam(child, hasBool);
+        if (hit !== null) return hit;
+      }
+      return null;
+    }
+    if (node.type === "TSUnionType" && Array.isArray(node.types)) {
+      for (const child of node.types) {
+        const hit = findBareParam(child, intersectedWithBoolean);
+        if (hit !== null) return hit;
+      }
+      return null;
+    }
+    if (node.type === "TSParenthesizedType") {
+      return findBareParam(node.typeAnnotation, intersectedWithBoolean);
+    }
+    return null;
+  };
+
+  const findings: { readonly propName: string; readonly paramName: string }[] = [];
+  for (const prop of declaredProps) {
+    const paramName = findBareParam(prop.typeAnnotation, false);
+    if (paramName !== null) {
+      findings.push({ propName: prop.name, paramName });
+    }
+  }
   return findings;
+}
+
+function isReadonlyArrayType(typeNode: unknown): boolean {
+  if (!typeNode || typeof typeNode !== "object") return false;
+  const node = typeNode as {
+    readonly type?: string;
+    readonly operator?: string;
+    readonly typeAnnotation?: unknown;
+    readonly typeName?: { readonly type?: string; readonly name?: string };
+    readonly types?: readonly unknown[];
+    readonly elementType?: unknown;
+  };
+  if (node.type === "TSNamedTupleMember") {
+    return isReadonlyArrayType(node.elementType);
+  }
+  if (node.type === "TSParenthesizedType" || node.type === "TSOptionalType") {
+    return isReadonlyArrayType(node.typeAnnotation);
+  }
+  if (node.type === "TSTypeOperator" && node.operator === "readonly") {
+    const inner = node.typeAnnotation as { readonly type?: string } | undefined;
+    return inner?.type === "TSArrayType" || inner?.type === "TSTupleType";
+  }
+  if (
+    node.type === "TSTypeReference" &&
+    node.typeName?.type === "Identifier" &&
+    node.typeName.name === "ReadonlyArray"
+  ) {
+    return true;
+  }
+  if ((node.type === "TSUnionType" || node.type === "TSIntersectionType") && Array.isArray(node.types)) {
+    return node.types.some(isReadonlyArrayType);
+  }
+  return false;
+}
+
+function findReadonlyUpdateEmits(ast: ReturnType<typeof babelParse>): string[] {
+  const firstParam = findMacroTypeArg(ast, "defineEmits") as
+    | { readonly type?: string; readonly members?: readonly unknown[] }
+    | undefined;
+  if (firstParam?.type !== "TSTypeLiteral" || !Array.isArray(firstParam.members)) return [];
+  const findings: string[] = [];
+  for (const member of firstParam.members) {
+    const sig = member as {
+      readonly type?: string;
+      readonly key?: { readonly name?: string; readonly value?: string };
+      readonly typeAnnotation?: {
+        readonly typeAnnotation?: { readonly type?: string; readonly elementTypes?: readonly unknown[] };
+      };
+      readonly parameters?: readonly { readonly typeAnnotation?: { readonly typeAnnotation?: unknown } }[];
+    };
+    if (sig.type === "TSPropertySignature") {
+      const name = sig.key?.value ?? sig.key?.name;
+      const tuple = sig.typeAnnotation?.typeAnnotation;
+      if (
+        name?.startsWith("update:") &&
+        tuple?.type === "TSTupleType" &&
+        Array.isArray(tuple.elementTypes) &&
+        tuple.elementTypes.some(isReadonlyArrayType)
+      ) {
+        findings.push(name);
+      }
+    } else if (sig.type === "TSCallSignatureDeclaration" && Array.isArray(sig.parameters)) {
+      const firstArg = sig.parameters[0]?.typeAnnotation?.typeAnnotation as
+        | { readonly type?: string; readonly literal?: { readonly value?: unknown } }
+        | undefined;
+      const eventName =
+        firstArg?.type === "TSLiteralType" && typeof firstArg.literal?.value === "string"
+          ? firstArg.literal.value
+          : null;
+      if (
+        eventName?.startsWith("update:") &&
+        sig.parameters.slice(1).some((param) => isReadonlyArrayType(param.typeAnnotation?.typeAnnotation))
+      ) {
+        findings.push(eventName);
+      }
+    }
+  }
+  return findings;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasUnusedAsProp(
+  descriptor: ReturnType<typeof parse>["descriptor"],
+  ast: ReturnType<typeof babelParse>,
+  declaredProps: readonly DeclaredProp[],
+): boolean {
+  if (!declaredProps.some((prop) => prop.name === "as")) return false;
+
+  const isPropsCall = (node: unknown): boolean => {
+    const item = node as {
+      readonly type?: string;
+      readonly callee?: { readonly type?: string; readonly name?: string };
+      readonly arguments?: readonly unknown[];
+    } | null;
+    if (item?.type !== "CallExpression" || item.callee?.type !== "Identifier") return false;
+    return item.callee.name === "defineProps" || (item.callee.name === "withDefaults" && isPropsCall(item.arguments?.[0]));
+  };
+
+  let propsVarName: string | null = null;
+  let destructuredAsLocal: string | null = null;
+  let definePropsNode: unknown = null;
+
+  for (const stmt of ast.program.body) {
+    if (stmt.type === "VariableDeclaration") {
+      for (const decl of stmt.declarations) {
+        if (!isPropsCall(decl.init)) continue;
+        definePropsNode = decl.init;
+        if (decl.id.type === "Identifier") {
+          propsVarName = decl.id.name;
+        } else if (decl.id.type === "ObjectPattern") {
+          for (const prop of decl.id.properties) {
+            if (prop.type !== "ObjectProperty") continue;
+            const keyName =
+              prop.key.type === "Identifier"
+                ? prop.key.name
+                : prop.key.type === "StringLiteral"
+                  ? prop.key.value
+                  : null;
+            if (keyName === "as") {
+              const target = prop.value.type === "AssignmentPattern" ? prop.value.left : prop.value;
+              if (target.type === "Identifier") destructuredAsLocal = target.name;
+            }
+          }
+        }
+      }
+    } else if (stmt.type === "ExpressionStatement" && isPropsCall(stmt.expression)) {
+      definePropsNode = stmt.expression;
+    }
+  }
+
+  let usedInScript = false;
+  const visitScript = (node: unknown, parent: unknown): void => {
+    if (usedInScript || !node || typeof node !== "object" || node === definePropsNode) return;
+    const item = node as {
+      readonly type?: string;
+      readonly name?: string;
+      readonly object?: { readonly type?: string; readonly name?: string };
+      readonly property?: { readonly type?: string; readonly name?: string; readonly value?: string };
+      readonly computed?: boolean;
+      readonly id?: { readonly type?: string; readonly properties?: readonly unknown[] };
+      readonly init?: { readonly type?: string; readonly name?: string };
+      readonly [key: string]: unknown;
+    };
+    if (
+      propsVarName !== null &&
+      item.type === "MemberExpression" &&
+      item.object?.type === "Identifier" &&
+      item.object.name === propsVarName &&
+      ((!item.computed && item.property?.type === "Identifier" && item.property.name === "as") ||
+        (item.computed && item.property?.type === "StringLiteral" && item.property.value === "as"))
+    ) {
+      usedInScript = true;
+      return;
+    }
+    if (
+      propsVarName !== null &&
+      item.type === "VariableDeclarator" &&
+      item.init?.type === "Identifier" &&
+      item.init.name === propsVarName &&
+      item.id?.type === "ObjectPattern"
+    ) {
+      for (const prop of item.id.properties ?? []) {
+        const objProp = prop as {
+          readonly type?: string;
+          readonly key?: { readonly type?: string; readonly name?: string; readonly value?: string };
+        };
+        if (
+          objProp.type === "ObjectProperty" &&
+          ((objProp.key?.type === "Identifier" && objProp.key.name === "as") ||
+            (objProp.key?.type === "StringLiteral" && objProp.key.value === "as"))
+        ) {
+          usedInScript = true;
+          return;
+        }
+      }
+    }
+    if (destructuredAsLocal !== null && item.type === "Identifier" && item.name === destructuredAsLocal) {
+      const parentType = (parent as { readonly type?: string } | null)?.type;
+      if (parentType !== "ObjectProperty" && parentType !== "AssignmentPattern") {
+        usedInScript = true;
+        return;
+      }
+    }
+    for (const [key, value] of Object.entries(item)) {
+      if (key === "loc" || key === "start" || key === "end") continue;
+      if (Array.isArray(value)) {
+        for (const child of value) visitScript(child, item);
+      } else if (value && typeof value === "object" && "type" in value) {
+        visitScript(value, item);
+      }
+    }
+  };
+  visitScript(ast.program, null);
+  if (usedInScript) return false;
+
+  const templateRoot = descriptor.template?.ast;
+  if (!templateRoot) return true;
+  const escapedProps = propsVarName ? escapeRegExp(propsVarName) : null;
+  const escapedLocal = destructuredAsLocal ? escapeRegExp(destructuredAsLocal) : null;
+  const templatePatterns = [
+    /\b\$props\.as\b/,
+    ...(escapedProps ? [new RegExp(`\\b${escapedProps}\\.as\\b`)] : []),
+    ...(escapedLocal ? [new RegExp(`\\b${escapedLocal}\\b`)] : [/(?<!\.)\bas\b/]),
+  ];
+
+  let usedInTemplate = false;
+  const visitTemplate = (node: unknown): void => {
+    if (usedInTemplate || !node || typeof node !== "object") return;
+    const item = node as {
+      readonly type?: number;
+      readonly content?: { readonly content?: string };
+      readonly exp?: { readonly content?: string };
+      readonly props?: readonly unknown[];
+      readonly children?: readonly unknown[];
+    };
+    const expr = item.type === 5 ? item.content?.content : item.type === 7 ? item.exp?.content : undefined;
+    if (expr && templatePatterns.some((pattern) => pattern.test(expr))) {
+      usedInTemplate = true;
+      return;
+    }
+    for (const list of [item.props, item.children]) {
+      if (Array.isArray(list)) {
+        for (const child of list) visitTemplate(child);
+      }
+    }
+  };
+  visitTemplate(templateRoot);
+  return !usedInTemplate;
 }
 
 function resolveLocalModule(fromFile: string, specifier: string): string | null {
@@ -164,7 +524,7 @@ function resolveLocalModule(fromFile: string, specifier: string): string | null 
   return existsSync(indexCandidate) ? indexCandidate : null;
 }
 
-function findMissingUndefinedOnPublicTypes(): string[] {
+function collectPublicSymbols() {
   const entrypoints = [
     "index.ts",
     "color/index.ts",
@@ -234,14 +594,129 @@ function findMissingUndefinedOnPublicTypes(): string[] {
     }
   }
 
+  return { publicSymbolsByFile, parseTs };
+}
+
+function isStringAutocompleteBranch(typeNode: unknown): boolean {
+  if (!typeNode || typeof typeNode !== "object") return false;
+  const node = typeNode as {
+    readonly type?: string;
+    readonly types?: readonly unknown[];
+    readonly typeAnnotation?: unknown;
+    readonly members?: readonly unknown[];
+  };
+  if (node.type === "TSParenthesizedType") {
+    return isStringAutocompleteBranch(node.typeAnnotation);
+  }
+  if (node.type === "TSIntersectionType" && Array.isArray(node.types)) {
+    const hasString = node.types.some((t) => (t as { readonly type?: string } | null)?.type === "TSStringKeyword");
+    const hasEmptyObject = node.types.some((t) => {
+      const item = t as { readonly type?: string; readonly members?: readonly unknown[] } | null;
+      return item?.type === "TSTypeLiteral" && Array.isArray(item.members) && item.members.length === 0;
+    });
+    return hasString && hasEmptyObject;
+  }
+  return false;
+}
+
+function findTypeAliasInModule(
+  filePath: string,
+  symbolName: string,
+  parseTs: (file: string) => ReturnType<typeof babelParse>,
+  seen = new Set<string>(),
+): { readonly file: string; readonly typeAnnotation: unknown } | null {
+  const key = `${filePath}#${symbolName}`;
+  if (seen.has(key) || !existsSync(filePath)) return null;
+  seen.add(key);
+  const ast = parseTs(filePath);
+  for (const stmt of ast.program.body) {
+    const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+    if (decl?.type === "TSTypeAliasDeclaration" && decl.id.name === symbolName) {
+      return { file: filePath, typeAnnotation: decl.typeAnnotation };
+    }
+    if (stmt.type === "ExportNamedDeclaration" && stmt.source) {
+      for (const spec of stmt.specifiers) {
+        if (spec.type === "ExportSpecifier") {
+          const exportedName = spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value;
+          if (exportedName === symbolName) {
+            const target = resolveLocalModule(filePath, stmt.source.value);
+            if (target) {
+              const found = findTypeAliasInModule(target, spec.local.name, parseTs, seen);
+              if (found) return found;
+            }
+          }
+        }
+      }
+    } else if (stmt.type === "ExportAllDeclaration") {
+      const target = resolveLocalModule(filePath, stmt.source.value);
+      if (target) {
+        const found = findTypeAliasInModule(target, symbolName, parseTs, seen);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+function isExtensibleReasonType(
+  filePath: string,
+  typeNode: unknown,
+  parseTs: (file: string) => ReturnType<typeof babelParse>,
+  seen = new Set<string>(),
+): boolean {
+  if (!typeNode || typeof typeNode !== "object") return false;
+  const node = typeNode as {
+    readonly type?: string;
+    readonly types?: readonly unknown[];
+    readonly typeAnnotation?: unknown;
+    readonly typeName?: { readonly type?: string; readonly name?: string };
+  };
+  if (isStringAutocompleteBranch(node)) return true;
+  if (node.type === "TSParenthesizedType") {
+    return isExtensibleReasonType(filePath, node.typeAnnotation, parseTs, seen);
+  }
+  if (node.type === "TSUnionType" && Array.isArray(node.types)) {
+    return node.types.some((branch) => isExtensibleReasonType(filePath, branch, parseTs, seen));
+  }
+  if (node.type === "TSTypeReference" && node.typeName?.type === "Identifier" && node.typeName.name) {
+    const refName = node.typeName.name;
+    const key = `${filePath}#${refName}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const localFound = findTypeAliasInModule(filePath, refName, parseTs);
+    if (localFound) {
+      return isExtensibleReasonType(localFound.file, localFound.typeAnnotation, parseTs, seen);
+    }
+    const ast = parseTs(filePath);
+    for (const stmt of ast.program.body) {
+      if (stmt.type === "ImportDeclaration") {
+        for (const spec of stmt.specifiers) {
+          if (spec.type === "ImportSpecifier" && spec.local.name === refName) {
+            const target = resolveLocalModule(filePath, stmt.source.value);
+            if (!target) continue;
+            const importedName = spec.imported.type === "Identifier" ? spec.imported.name : spec.imported.value;
+            const importedFound = findTypeAliasInModule(target, importedName, parseTs);
+            if (importedFound) {
+              return isExtensibleReasonType(importedFound.file, importedFound.typeAnnotation, parseTs, seen);
+            }
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function checkPublicTypes(): string[] {
+  const { publicSymbolsByFile, parseTs } = collectPublicSymbols();
   const findings: string[] = [];
   for (const [file, names] of publicSymbolsByFile) {
     if (!existsSync(file)) continue;
     const rel = relative(packageDir, file);
-    const report = (typeName: string, members: readonly unknown[]): void => {
-      for (const propName of findMissingUndefinedMembers(members)) {
+    const reportMissingUndefined = (typeName: string, missingProps: readonly string[]): void => {
+      for (const propName of missingProps) {
         findings.push(
-          `${rel}: optional property "${typeName}.${propName}" must include "| undefined" for exactOptionalPropertyTypes`,
+          `${rel}: optional property "${typeName}.${propName}" is missing "| undefined". Why: consumers compiling with exactOptionalPropertyTypes cannot pass explicit undefined values otherwise. Fix: type "${propName}?: <Type> | undefined".`,
         );
       }
     };
@@ -249,13 +724,14 @@ function findMissingUndefinedOnPublicTypes(): string[] {
       const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
       if (!decl) continue;
       if (decl.type === "TSInterfaceDeclaration" && names.has(decl.id.name)) {
-        report(decl.id.name, decl.body.body);
-      } else if (
-        decl.type === "TSTypeAliasDeclaration" &&
-        names.has(decl.id.name) &&
-        decl.typeAnnotation.type === "TSTypeLiteral"
-      ) {
-        report(decl.id.name, decl.typeAnnotation.members);
+        reportMissingUndefined(decl.id.name, collectMissingUndefinedInMembers(decl.body.body));
+      } else if (decl.type === "TSTypeAliasDeclaration" && names.has(decl.id.name)) {
+        reportMissingUndefined(decl.id.name, collectMissingUndefinedInType(decl.typeAnnotation));
+        if (decl.id.name.endsWith("Reason") && !isExtensibleReasonType(file, decl.typeAnnotation, parseTs)) {
+          findings.push(
+            `${rel}: exported reason union "${decl.id.name}" must include "| (string & {})". Why: minor 1.x releases may add new reasons without breaking consumer code. Fix: append "| (string & {})" to "${decl.id.name}".`,
+          );
+        }
       }
     }
   }
@@ -281,8 +757,38 @@ for (const file of srcFiles) {
       problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
     }
 
-    for (const propName of findMissingUndefinedOnDefineProps(content, rel)) {
-      problems.push(`${rel}: optional prop "${propName}" must include "| undefined" for exactOptionalPropertyTypes`);
+    const { descriptor } = parse(content, { filename: rel });
+    const scriptContent = descriptor.scriptSetup?.content;
+    if (scriptContent) {
+      const scriptAst = babelParse(scriptContent, { sourceType: "module", plugins: ["typescript"] });
+      const propsType = findMacroTypeArg(scriptAst, "defineProps");
+      const declaredProps = collectPropertySignatures(propsType);
+
+      for (const propName of collectMissingUndefinedInType(propsType)) {
+        problems.push(
+          `${rel}: optional prop "${propName}" is missing "| undefined". Why: consumers compiling with exactOptionalPropertyTypes cannot pass explicit undefined values otherwise. Fix: type "${propName}?: <Type> | undefined".`,
+        );
+      }
+
+      for (const hit of findBareBooleanGenericProps(descriptor.scriptSetup?.attrs.generic, declaredProps)) {
+        problems.push(
+          `${rel}: generic boolean prop "${hit.propName}" uses bare "${hit.paramName}" without "& boolean". Why: Vue's SFC compiler drops runtime { type: Boolean } coercion for generic parameters, so shorthand <Comp ${hit.propName}> arrives as "" instead of true. Fix: type "${hit.propName}?: (${hit.paramName} & boolean) | undefined".`,
+        );
+      }
+
+      if (basename(file).startsWith("Joki")) {
+        for (const emitName of findReadonlyUpdateEmits(scriptAst)) {
+          problems.push(
+            `${rel}: emit "${emitName}" uses a readonly array payload. Why: Vue v-model bound to mutable refs like ref<T[]>([]) fails type-checking against readonly arrays. Fix: emit a mutable array type (T[]) and clone readonly internal state before emitting.`,
+          );
+        }
+      }
+
+      if (hasUnusedAsProp(descriptor, scriptAst, declaredProps)) {
+        problems.push(
+          `${rel}: declared prop "as" is never referenced in template or script. Why: dead "as" props mislead consumers into thinking the component is polymorphic when it renders a fixed element. Fix: bind <component :is="props.as"> (or consume props.as) or remove the "as" prop.`,
+        );
+      }
     }
 
     if (/\bdefineModel\s*(?:<|\()/.test(content)) {
@@ -343,15 +849,6 @@ for (const file of srcFiles) {
         problems.push(`${rel}: ${iface} must use cancel()/canceled instead of preventDefault/defaultPrevented`);
       }
     }
-
-    for (const match of content.matchAll(/export\s+type\s+([A-Za-z0-9]+ChangeReason)\s*=\s*([\s\S]*?);/g)) {
-      const name = match[1];
-      const body = (match[2] ?? "").trim();
-      const inheritsExtensible = /^[A-Za-z0-9]+ChangeReason$/.test(body);
-      if (!inheritsExtensible && !body.includes("(string & {})")) {
-        problems.push(`${rel}: ${name} must include "(string & {})" so minor 1.x releases can add reasons`);
-      }
-    }
   }
 
   if (file.endsWith(".vue") || file.endsWith(".ts") || file.endsWith(".css")) {
@@ -377,7 +874,7 @@ for (const file of srcFiles) {
   }
 }
 
-problems.push(...findMissingUndefinedOnPublicTypes());
+problems.push(...checkPublicTypes());
 
 const indexPath = join(srcDir, "index.ts");
 const indexContent = readFileSync(indexPath, "utf8");

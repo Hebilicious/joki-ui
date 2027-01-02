@@ -34,7 +34,7 @@ const props = withDefaults(
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: ListboxModelInput<Multiple> | undefined;
     /** Whether several options can be selected at once, enabling Shift ranges and Ctrl/Cmd+A. */
-    readonly multiple?: Multiple | undefined;
+    readonly multiple?: (Multiple & boolean) | undefined;
     /** Whether selection follows focus (`"automatic"`) or waits for Space/Enter (`"manual"`). Defaults to `"automatic"` in single mode and `"manual"` with `multiple`. */
     readonly activation?: ListboxActivation | undefined;
     /** Whether pressing the selected option in single mode clears the selection. */

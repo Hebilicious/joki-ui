@@ -1,10 +1,12 @@
 import type {
   AsyncOptionsConfig,
+  AsyncOptionsPage,
   AsyncOptionsResult,
   ColorFormat,
   ColorGamut,
   ComboboxValue,
-  HoverWarmGroupMember,
+  DatePickerDismissReason,
+  FileRejectionReason,
   HoverWarmGroupOptions,
   InputModelModifiers,
   JokiDialog,
@@ -13,18 +15,20 @@ import type {
   JokiTextarea,
   JokiTimeInputSegment,
   ListboxModelInput,
-  ListboxOption,
   MenuActionHandler,
   PlacementAlign,
   PlacementOptions,
+  SelectItemData,
   SliderShape,
   SliderValueInput,
   TimeInputSegmentData,
   TimeInputSegmentType,
+  ToastDismissReason,
   TreeModelInput,
   TreeValue,
   TriggerDefinitionBase,
 } from "../../src/index.js";
+import type { Color } from "../../src/color/index.js";
 
 type PropsOf<C extends abstract new (...args: any) => { $props: unknown }> = InstanceType<C>["$props"];
 
@@ -48,8 +52,26 @@ export const asyncConfigCheck: AsyncOptionsConfig = {
 };
 
 export const modifiersCheck: InputModelModifiers = { trim: undefined };
-export const optionCheck: ListboxOption = { label: "Alpha", disabled: undefined };
-export const memberCheck: HoverWarmGroupMember = { close: () => {} };
+export const asyncPageCheck: AsyncOptionsPage<string> = { items: ["a"], hasMore: undefined };
+export const toastDismissReasonCheck: ToastDismissReason = "custom-reason";
+export const datePickerDismissReasonCheck: DatePickerDismissReason = "custom-reason";
+export const fileRejectionReasonCheck: FileRejectionReason = "custom-reason";
+
+// @ts-expect-error null is reserved for empty selection in JokiSelect
+export type RejectNullSelectItem = SelectItemData<null>;
+// @ts-expect-error undefined is reserved for uncontrolled sentinel in JokiSelect
+export type RejectUndefinedSelectItem = SelectItemData<undefined>;
+
+export function verifyReadonlyColor(color: Color): void {
+  // @ts-expect-error Color.space is readonly
+  color.space = "hsl";
+  // @ts-expect-error Color.coords is readonly
+  color.coords = [0, 0, 0];
+  // @ts-expect-error Color.coords elements are readonly
+  color.coords[0] = 0.5;
+  // @ts-expect-error Color.alpha is readonly
+  color.alpha = 0.5;
+}
 export const triggerBaseCheck: TriggerDefinitionBase = {
   char: "@",
   boundary: undefined,

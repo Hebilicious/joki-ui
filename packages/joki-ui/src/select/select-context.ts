@@ -4,7 +4,7 @@ import type { PartElements } from "../shared/context.js";
 
 type Listbox = ReturnType<typeof useJokiListbox>;
 
-export interface SelectItemData<Value = unknown> {
+export interface SelectItemData<Value extends {} = {}> {
   readonly value: Value;
   readonly label: string;
   readonly disabled?: boolean | undefined;

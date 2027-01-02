@@ -10,6 +10,7 @@ import {
   JokiListboxOptionIndicator,
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import BareMultipleListbox from "./fixtures/BareMultipleListbox.vue";
 import ToppingsListbox from "./fixtures/ToppingsListbox.vue";
 import { DEFAULT_TOPPINGS, type ToppingItem } from "./fixtures/toppings.ts";
 
@@ -546,5 +547,14 @@ describe("JokiListbox", () => {
       expect(stops[0]?.textContent).toContain("Basil");
       expect(selectedLabels(container)).toEqual(["Olive"]);
     });
+  });
+
+  test("bare boolean multiple shorthand enables multi-selection and updates v-model", async () => {
+    render(BareMultipleListbox);
+    const lb = screen.getByRole("listbox", { name: "Bare multiple" });
+    expect(lb.getAttribute("aria-multiselectable")).toBe("true");
+    await userEvent.click(screen.getByRole("option", { name: "Alpha" }));
+    await userEvent.click(screen.getByRole("option", { name: "Gamma" }));
+    expect(screen.getByTestId("bare-value").textContent).toBe('["alpha","gamma"]');
   });
 });
