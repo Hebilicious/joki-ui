@@ -685,6 +685,8 @@ and closes by a pointer swipe toward that edge, Escape, or a press on the backdr
 
 An outside press or Escape closes the panel, and focus returns to the trigger.
 
+Floating content parts (`JokiPopoverContent`, `JokiMenuContent`, `JokiSelectContent`, `JokiComboboxContent`, `JokiAutocompleteContent`, `JokiDatePickerContent`, `JokiTriggerMenuContent`) wait for CSS exit animations on `[data-state="closed"]` via `usePresence` before unmounting (or closing the native `<dialog>` on `JokiDialogContent`, `JokiAlertDialogContent`, and `JokiDrawerContent`), become `inert` while exiting, and accept `keepMounted` (`false` by default) to keep the closed panel in the DOM with `hidden`.
+
 ### `JokiHoverCard`
 
 | Prop / event   | Type                                         | Default  | Meaning                                                                             |

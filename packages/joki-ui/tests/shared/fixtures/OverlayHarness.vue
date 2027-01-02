@@ -57,8 +57,10 @@ const props = withDefaults(
   defineProps<{
     readonly family: OverlayFamily;
     readonly panelId?: string | undefined;
+    readonly animated?: boolean;
+    readonly strategy?: "script" | "css";
   }>(),
-  { panelId: undefined },
+  { panelId: undefined, animated: false, strategy: "script" },
 );
 
 const items = [
@@ -70,90 +72,107 @@ const triggers = [{ char: "@", items }] as const;
 </script>
 
 <template>
-  <JokiDialog v-if="props.family === 'dialog'">
-    <JokiDialogTrigger>Open</JokiDialogTrigger>
-    <JokiDialogContent :id="props.panelId" aria-label="Dialog">
-      <button type="button">Inside</button>
-    </JokiDialogContent>
-  </JokiDialog>
+  <div :class="props.animated ? 'overlay-presence-animated' : ''">
+    <JokiDialog v-if="props.family === 'dialog'">
+      <JokiDialogTrigger>Open</JokiDialogTrigger>
+      <JokiDialogContent :id="props.panelId" class="overlay-presence-panel" aria-label="Dialog">
+        <button type="button">Inside</button>
+      </JokiDialogContent>
+    </JokiDialog>
 
-  <JokiAlertDialog v-else-if="props.family === 'alert-dialog'">
-    <JokiAlertDialogTrigger>Open</JokiAlertDialogTrigger>
-    <JokiAlertDialogContent :id="props.panelId" aria-label="Alert">
-      <JokiAlertDialogClose>Cancel</JokiAlertDialogClose>
-    </JokiAlertDialogContent>
-  </JokiAlertDialog>
+    <JokiAlertDialog v-else-if="props.family === 'alert-dialog'">
+      <JokiAlertDialogTrigger>Open</JokiAlertDialogTrigger>
+      <JokiAlertDialogContent :id="props.panelId" class="overlay-presence-panel" aria-label="Alert">
+        <JokiAlertDialogClose>Cancel</JokiAlertDialogClose>
+      </JokiAlertDialogContent>
+    </JokiAlertDialog>
 
-  <JokiPopover v-else-if="props.family === 'popover'">
-    <JokiPopoverTrigger>Open</JokiPopoverTrigger>
-    <JokiPopoverContent :id="props.panelId" aria-label="Popover">
-      <button type="button">Inside</button>
-    </JokiPopoverContent>
-  </JokiPopover>
+    <JokiPopover
+      v-else-if="props.family === 'popover'"
+      :placement="{ side: 'bottom', align: 'start', offset: 6, strategy: props.strategy }"
+    >
+      <JokiPopoverTrigger>Open</JokiPopoverTrigger>
+      <JokiPopoverContent :id="props.panelId" class="overlay-presence-panel" aria-label="Popover">
+        <button type="button">Inside</button>
+      </JokiPopoverContent>
+    </JokiPopover>
 
-  <JokiMenu v-else-if="props.family === 'menu'">
-    <JokiMenuTrigger>Open</JokiMenuTrigger>
-    <JokiMenuContent :id="props.panelId">
-      <JokiMenuItem>Rename</JokiMenuItem>
-    </JokiMenuContent>
-  </JokiMenu>
+    <JokiMenu v-else-if="props.family === 'menu'">
+      <JokiMenuTrigger>Open</JokiMenuTrigger>
+      <JokiMenuContent :id="props.panelId" class="overlay-presence-panel">
+        <JokiMenuItem>Rename</JokiMenuItem>
+      </JokiMenuContent>
+    </JokiMenu>
 
-  <JokiSelect v-else-if="props.family === 'select'" :items="items">
-    <JokiSelectTrigger>Open</JokiSelectTrigger>
-    <JokiSelectContent :id="props.panelId">
-      <JokiSelectList>
-        <JokiSelectOption v-for="(item, index) in items" :key="item.value" :index="index">
+    <JokiSelect v-else-if="props.family === 'select'" :items="items">
+      <JokiSelectTrigger>Open</JokiSelectTrigger>
+      <JokiSelectContent :id="props.panelId" class="overlay-presence-panel">
+        <JokiSelectList>
+          <JokiSelectOption v-for="(item, index) in items" :key="item.value" :index="index">
+            {{ item.label }}
+          </JokiSelectOption>
+        </JokiSelectList>
+      </JokiSelectContent>
+    </JokiSelect>
+
+    <JokiCombobox v-else-if="props.family === 'combobox'" :items="items">
+      <JokiComboboxInput aria-label="Filter" />
+      <JokiComboboxTrigger>Open</JokiComboboxTrigger>
+      <JokiComboboxContent :id="props.panelId" class="overlay-presence-panel">
+        <JokiComboboxList>
+          <JokiComboboxOption v-for="(item, index) in items" :key="item.value" :index="index">
+            {{ item.label }}
+          </JokiComboboxOption>
+        </JokiComboboxList>
+      </JokiComboboxContent>
+    </JokiCombobox>
+
+    <JokiAutocomplete v-else-if="props.family === 'autocomplete'" :items="items">
+      <JokiAutocompleteInput aria-label="Search" />
+      <JokiAutocompleteTrigger>Open</JokiAutocompleteTrigger>
+      <JokiAutocompleteContent :id="props.panelId" class="overlay-presence-panel">
+        <JokiAutocompleteList>
+          <JokiAutocompleteItem v-for="(item, index) in items" :key="item.value" :index="index">
+            {{ item.label }}
+          </JokiAutocompleteItem>
+        </JokiAutocompleteList>
+      </JokiAutocompleteContent>
+    </JokiAutocomplete>
+
+    <JokiHoverCard v-else-if="props.family === 'hover-card'" :open-delay="0" :close-delay="0" :default-open="true">
+      <JokiHoverCardTrigger href="#preview">Open</JokiHoverCardTrigger>
+      <JokiHoverCardContent :id="props.panelId" class="overlay-presence-panel" aria-label="Preview">
+        <p>Card body</p>
+      </JokiHoverCardContent>
+    </JokiHoverCard>
+
+    <JokiDatePicker v-else-if="props.family === 'date-picker'">
+      <JokiDatePickerTrigger>Open</JokiDatePickerTrigger>
+      <JokiDatePickerContent :id="props.panelId" class="overlay-presence-panel" />
+    </JokiDatePicker>
+
+    <JokiTriggerMenu v-else-if="props.family === 'trigger-menu'" :triggers="triggers">
+      <JokiTriggerMenuInput aria-label="Editor" />
+      <JokiTriggerMenuContent :id="props.panelId" class="overlay-presence-panel">
+        <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
           {{ item.label }}
-        </JokiSelectOption>
-      </JokiSelectList>
-    </JokiSelectContent>
-  </JokiSelect>
-
-  <JokiCombobox v-else-if="props.family === 'combobox'" :items="items">
-    <JokiComboboxInput aria-label="Filter" />
-    <JokiComboboxTrigger>Open</JokiComboboxTrigger>
-    <JokiComboboxContent :id="props.panelId">
-      <JokiComboboxList>
-        <JokiComboboxOption v-for="(item, index) in items" :key="item.value" :index="index">
-          {{ item.label }}
-        </JokiComboboxOption>
-      </JokiComboboxList>
-    </JokiComboboxContent>
-  </JokiCombobox>
-
-  <JokiAutocomplete v-else-if="props.family === 'autocomplete'" :items="items">
-    <JokiAutocompleteInput aria-label="Search" />
-    <JokiAutocompleteTrigger>Open</JokiAutocompleteTrigger>
-    <JokiAutocompleteContent :id="props.panelId">
-      <JokiAutocompleteList>
-        <JokiAutocompleteItem v-for="(item, index) in items" :key="item.value" :index="index">
-          {{ item.label }}
-        </JokiAutocompleteItem>
-      </JokiAutocompleteList>
-    </JokiAutocompleteContent>
-  </JokiAutocomplete>
-
-  <JokiHoverCard v-else-if="props.family === 'hover-card'" :open-delay="0" :close-delay="0" :default-open="true">
-    <JokiHoverCardTrigger href="#preview">Open</JokiHoverCardTrigger>
-    <JokiHoverCardContent :id="props.panelId" aria-label="Preview">
-      <p>Card body</p>
-    </JokiHoverCardContent>
-  </JokiHoverCard>
-
-  <JokiDatePicker v-else-if="props.family === 'date-picker'">
-    <JokiDatePickerTrigger>Open</JokiDatePickerTrigger>
-    <JokiDatePickerContent :id="props.panelId" />
-  </JokiDatePicker>
-
-  <JokiTriggerMenu
-    v-else-if="props.family === 'trigger-menu'"
-    :triggers="triggers"
-  >
-    <JokiTriggerMenuInput aria-label="Editor" />
-    <JokiTriggerMenuContent :id="props.panelId">
-      <JokiTriggerMenuItem v-for="(item, index) in items" :key="item.value" :index="index">
-        {{ item.label }}
-      </JokiTriggerMenuItem>
-    </JokiTriggerMenuContent>
-  </JokiTriggerMenu>
+        </JokiTriggerMenuItem>
+      </JokiTriggerMenuContent>
+    </JokiTriggerMenu>
+  </div>
 </template>
+
+<style>
+@keyframes joki-overlay-presence-exit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.overlay-presence-animated .overlay-presence-panel[data-state="closed"] {
+  animation: joki-overlay-presence-exit 5000ms linear forwards;
+}
+</style>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
+import { computed, onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
 import { useJokiDialog } from "../dialog/use-joki-dialog.js";
 import { adoptPanelId, useFamily } from "../shared/context.js";
+import { usePresence } from "../shared/presence.js";
 import { ALERT_DIALOG } from "./alert-dialog-context.js";
 
 const props = withDefaults(
@@ -14,8 +15,22 @@ const props = withDefaults(
 const family = useFamily(ALERT_DIALOG, "JokiAlertDialogContent", "JokiAlertDialog");
 adoptPanelId(family.elements, useAttrs());
 const element = useTemplateRef<HTMLDialogElement>("dialog");
-const { listeners } = useJokiDialog({
+
+const presence = usePresence({
   open: family.open,
+  element,
+});
+
+const modalOpen = computed({
+  get: () => presence.present.value,
+  set: (value: boolean) => {
+    family.open.value = value;
+  },
+});
+
+const { listeners } = useJokiDialog({
+  open: modalOpen,
+  reconcileOpen: () => family.open.value,
   dialog: element,
   trigger: family.elements.trigger,
   dismissible: family.dismissible,
@@ -44,7 +59,8 @@ const reference = (said: boolean, present: boolean, id: string) => ((mounted.val
     tabindex="-1"
     :aria-labelledby="reference(props.hasTitle, family.hasTitle.value, family.titleId)"
     :aria-describedby="reference(props.hasDescription, family.hasDescription.value, family.descriptionId)"
-    :data-state="family.open.value ? 'open' : 'closed'"
+    :data-state="presence.state.value"
+    :inert="presence.status.value === 'closing' || undefined"
     @cancel="listeners.onCancel"
     @toggle="listeners.onToggle"
     @close="listeners.onClose"

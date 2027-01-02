@@ -15,6 +15,7 @@ export interface JokiListboxOptions {
   readonly searchable?: MaybeRefOrGetter<boolean>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions>;
+  readonly present?: MaybeRefOrGetter<boolean>;
 }
 
 /** The listbox core in a popover: the machine holds whether it is open and which option is active. */
@@ -42,6 +43,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
     role: "listbox",
     focusOnOpen: searchable,
     panelId,
+    present: options.present,
   });
 
   const core = useListboxCore({

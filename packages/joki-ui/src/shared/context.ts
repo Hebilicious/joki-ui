@@ -6,6 +6,7 @@ import {
   useId,
   watch,
   type InjectionKey,
+  type Ref,
   type ShallowRef,
 } from "vue";
 
@@ -15,6 +16,7 @@ export interface PartElements {
   readonly setPanelId: (id: string | undefined) => void;
   readonly trigger: () => HTMLElement | null;
   readonly panel: ShallowRef<HTMLElement | null>;
+  readonly present: ShallowRef<boolean>;
 }
 
 export function partElements(customTriggerId?: string, customPanelId?: string): PartElements {
@@ -32,6 +34,7 @@ export function partElements(customTriggerId?: string, customPanelId?: string): 
     },
     trigger: () => (typeof document === "undefined" ? null : document.getElementById(triggerId)),
     panel: shallowRef(null),
+    present: shallowRef(false),
   };
 }
 
@@ -74,5 +77,18 @@ export function bindPanel(
   );
   onBeforeUnmount(() => {
     elements.panel.value = null;
+  });
+}
+
+export function bindPresence(elements: PartElements, present: Readonly<Ref<boolean>>): void {
+  watch(
+    present,
+    (value) => {
+      elements.present.value = value;
+    },
+    { immediate: true, flush: "sync" },
+  );
+  onBeforeUnmount(() => {
+    elements.present.value = false;
   });
 }

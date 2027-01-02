@@ -40,6 +40,7 @@ const hoverCard = useJokiHoverCard({
   trigger: elements.trigger,
   panel: elements.panel,
   panelId: () => elements.panelId,
+  present: elements.present,
   placement: () => props.placement,
   role: () => props.role,
   openDelay: () => props.openDelay ?? HOVER_CARD_HOVER_PRESET.openDelay,

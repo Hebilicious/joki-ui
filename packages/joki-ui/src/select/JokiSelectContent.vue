@@ -1,25 +1,50 @@
 <script setup lang="ts">
-import { useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs, useTemplateRef } from "vue";
+import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
+import { usePresence } from "../shared/presence.js";
+import { leaveTopLayer } from "../shared/top-layer.js";
 import { SELECT } from "./select-context.js";
-import { bindPanel, useFamily } from "../shared/context.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(
+  defineProps<{
+    readonly as?: string;
+    readonly keepMounted?: boolean;
+  }>(),
+  { as: "div", keepMounted: false },
+);
 const select = useFamily(SELECT, "JokiSelectContent", "JokiSelect");
 const panel = useTemplateRef<HTMLElement>("panel");
 bindPanel(select.elements, panel, useAttrs());
+
+const presence = usePresence({
+  open: () => select.isOpen(),
+  element: select.elements.panel,
+  onExitComplete: () => {
+    const el = select.elements.panel.value;
+    if (props.keepMounted && el !== null) leaveTopLayer(el);
+  },
+});
+bindPresence(select.elements, presence.present);
+
+const rendered = computed(() => presence.present.value || props.keepMounted);
+
 const layer = useFloatingLayer({
   panel: select.elements.panel,
   active: () => select.isOpen(),
   dismiss: () => {
     select.close();
   },
-  bindings: () => select.panel,
+  bindings: () => ({
+    ...select.panel,
+    "data-state": presence.state.value,
+    hidden: props.keepMounted && !presence.present.value ? "" : undefined,
+  }),
 });
 </script>
 
 <template>
-  <component :is="props.as" v-if="select.isOpen()" ref="panel" v-bind="layer.bindings()">
+  <component :is="props.as" v-if="rendered" ref="panel" v-bind="layer.bindings()">
     <slot />
   </component>
 </template>

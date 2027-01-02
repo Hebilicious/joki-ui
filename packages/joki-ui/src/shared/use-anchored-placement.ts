@@ -53,7 +53,7 @@ export function useAnchoredPlacement(
   function place(): void {
     const target = toValue(anchor);
     const element = toValue(panel);
-    if (!toValue(active) || target === null || element === null) return;
+    if (!toValue(active) || target === null || element === null || element.dataset.state === "closed") return;
     const settings = resolvePlacementOptions(toValue(options));
     // A reserved scrollbar gutter moves the top layer's origin off the viewport's, while `getBoundingClientRect` and the
     // viewport's width both start at the viewport: placement reckons there, and the origin is taken off the style alone.

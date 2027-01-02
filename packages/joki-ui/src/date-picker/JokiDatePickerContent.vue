@@ -4,7 +4,7 @@ import JokiCalendarGrid from "../calendar/JokiCalendarGrid.vue";
 import JokiCalendarHeading from "../calendar/JokiCalendarHeading.vue";
 import JokiCalendarNext from "../calendar/JokiCalendarNext.vue";
 import JokiCalendarPrevious from "../calendar/JokiCalendarPrevious.vue";
-import { bindPanel, useFamily } from "../shared/context.js";
+import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
@@ -49,6 +49,7 @@ const presence = usePresence({
     picker.onExitComplete();
   },
 });
+bindPresence(picker.elements, presence.present);
 
 const rendered = computed(() => presence.present.value || props.keepMounted);
 
