@@ -42,5 +42,6 @@ const open = ref(false);
 - `joki-ui`: all 53 component families (tree-shakeable, `"sideEffects": false`)
 - `joki-ui/early`: inline pre-hydration helpers (`openDialogOnInput`, `selectTabsOnInput`, `selectTab`)
 - `joki-ui/nuxt`: Nuxt module auto-importing all 265 `Joki*` components with Vue Vapor interop
+- `joki-ui/resolver`: `unplugin-vue-components` resolver (`JokiResolver`) and `JOKI_COMPONENTS` metadata for Vite/Vue apps
 - `joki-ui/effect`: Effect v4 runtime DI, typed `Cause<E>` errors, fiber interruption, and atom bridges
 - Agent docs: `.md` pages, `/llms.txt`, `/llms-full.txt`, `Accept: text/markdown`, and `/mcp`

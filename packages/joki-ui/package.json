@@ -34,6 +34,7 @@
     "./early": "./src/early/index.ts",
     "./effect": "./src/effect/index.ts",
     "./nuxt": "./src/nuxt/index.ts",
+    "./resolver": "./src/resolver/index.ts",
     "./token": "./src/token/index.ts"
   },
   "files": [
@@ -64,6 +65,10 @@
       "./nuxt": {
         "types": "./dist/types/nuxt/index.d.ts",
         "default": "./dist/client/nuxt/index.js"
+      },
+      "./resolver": {
+        "types": "./dist/types/resolver/index.d.ts",
+        "default": "./dist/client/resolver/index.js"
       },
       "./token": {
         "types": "./dist/types/token/index.d.ts",

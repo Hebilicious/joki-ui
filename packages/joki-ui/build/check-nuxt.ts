@@ -263,13 +263,28 @@ try {
     JOKI_UI_PREFIX: "Ui",
   });
   const prefixedTypes = readFileSync(join(project, ".nuxt/components.d.ts"), "utf8");
-  for (const expected of ["export const UiJokiPopover:", "export const UiJokiDialog:", "export const UiJokiSelect:"]) {
+  for (const expected of ["export const UiPopover:", "export const UiDialog:", "export const UiSelect:"]) {
     if (!prefixedTypes.includes(expected)) {
       throw new Error(`Expected prefixed component type "${expected}" in .nuxt/components.d.ts`);
     }
   }
-  if (prefixedTypes.includes("export const JokiPopover:")) {
-    throw new Error("Unprefixed JokiPopover should not be registered when prefix is set");
+  if (prefixedTypes.includes("export const JokiPopover:") || prefixedTypes.includes("export const UiJokiPopover:")) {
+    throw new Error("Default or double-prefixed JokiPopover should not be registered when prefix is Ui");
+  }
+
+  rmSync(join(project, ".nuxt"), { recursive: true, force: true });
+  run(join(project, "node_modules/.bin/nuxt"), ["prepare"], project, {
+    NUXT_TELEMETRY_DISABLED: "1",
+    JOKI_UI_PREFIX: "",
+  });
+  const unprefixedTypes = readFileSync(join(project, ".nuxt/components.d.ts"), "utf8");
+  for (const expected of ["export const Popover:", "export const Dialog:", "export const Select:"]) {
+    if (!unprefixedTypes.includes(expected)) {
+      throw new Error(`Expected unprefixed component type "${expected}" in .nuxt/components.d.ts`);
+    }
+  }
+  if (unprefixedTypes.includes("export const JokiPopover:")) {
+    throw new Error("JokiPopover should not be registered when prefix is empty");
   }
 
   console.log(

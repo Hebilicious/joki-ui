@@ -39,6 +39,7 @@ for (const target of ["client", "server"] as const) {
                 "early/index": "src/early/index.ts",
                 "effect/index": "src/effect/index.ts",
                 "nuxt/index": "src/nuxt/index.ts",
+                "resolver/index": "src/resolver/index.ts",
                 "token/index": "src/token/index.ts",
               }
             : {

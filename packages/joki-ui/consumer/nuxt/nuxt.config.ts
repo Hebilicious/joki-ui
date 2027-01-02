@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   telemetry: false,
   debug: { hydration: true },
   modules: ["joki-ui/nuxt"],
-  jokiUi: {
-    prefix: process.env.JOKI_UI_PREFIX ?? "",
-  },
+  ...(process.env.JOKI_UI_PREFIX !== undefined
+    ? { jokiUi: { prefix: process.env.JOKI_UI_PREFIX } }
+    : {}),
 });

@@ -24,7 +24,7 @@ const RUN_TOGETHER_DATA_ATTRS = new Set(["data-capslock"]);
 const MULTI_AXIS_SECOND_MODELS = new Set(["month", "open", "visible", "expanded"]);
 const SINGLE_DELAY_ALLOWLIST = new Set(["src/avatar/JokiAvatarFallback.vue"]);
 
-const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt", "color", "token"]);
+const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt", "resolver", "color", "token"]);
 
 const SHARED_PLACEMENT_CSS_VARS = new Set([
   "--joki-offset",
@@ -171,6 +171,7 @@ function findMissingUndefinedOnPublicTypes(): string[] {
     "early/index.ts",
     "effect/index.ts",
     "nuxt/index.ts",
+    "resolver/index.ts",
     "token/index.ts",
   ];
   const astCache = new Map<string, ReturnType<typeof babelParse>>();
