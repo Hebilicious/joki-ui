@@ -23,9 +23,13 @@
 .hero-inner,
 .home-section {
   display: grid;
-  grid-template-columns: 1fr 0.96fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.96fr);
   gap: clamp(48px, 6vw, 92px);
   align-items: center;
+}
+
+.hero-copy {
+  min-width: 0;
 }
 
 .hero-inner {
@@ -667,7 +671,7 @@
 @media (max-width: 900px) {
   .hero-inner,
   .home-section {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 42px;
     padding-block: 56px;
   }
@@ -711,7 +715,7 @@
 
 @media (max-width: 700px) {
   .features {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding-block: 0;
   }
 
