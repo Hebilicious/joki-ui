@@ -102,7 +102,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "v-model:open", part: "JokiPopover", type: "boolean", default: "false", description: "Controlled open state." },
       { name: "placement", part: "JokiPopover", type: "PlacementOptions", default: "{}", description: "Side, align, offset, padding, and script or CSS anchor strategy." },
       { name: "role", part: "JokiPopover", type: '"dialog" | "region"', default: '"dialog"', description: "ARIA landmark role on the content panel." },
-      { name: "focusOnOpen", part: "JokiPopover", type: "() => boolean", default: "() => true", description: "Controls whether focus moves into the panel on open." },
+      { name: "focusOnOpen", part: "JokiPopover", type: "boolean", default: "true", description: "Controls whether focus moves into the panel on open." },
       { name: "triggerTogglesOpen", part: "JokiPopover", type: "boolean", default: "true", description: "Whether pressing the trigger toggles open automatically." },
     ],
     dataAttrs: [expanded, side],

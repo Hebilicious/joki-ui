@@ -11,10 +11,10 @@ const props = withDefaults(
     readonly defaultOpen?: boolean;
     readonly placement?: PlacementOptions;
     readonly role?: "dialog" | "region";
-    readonly focusOnOpen?: () => boolean;
+    readonly focusOnOpen?: boolean | undefined;
     readonly triggerTogglesOpen?: boolean;
   }>(),
-  { open: undefined, defaultOpen: false, placement: () => ({}), role: "dialog", focusOnOpen: () => true, triggerTogglesOpen: true },
+  { open: undefined, defaultOpen: false, placement: () => ({}), role: "dialog", focusOnOpen: true, triggerTogglesOpen: true },
 );
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
@@ -32,7 +32,7 @@ const popover = useJokiPopover({
   panelId: elements.panelId,
   placement: () => props.placement,
   role: () => props.role,
-  focusOnOpen: () => props.focusOnOpen(),
+  focusOnOpen: () => props.focusOnOpen,
   triggerTogglesOpen: () => props.triggerTogglesOpen,
 });
 provideFamily(POPOVER, {

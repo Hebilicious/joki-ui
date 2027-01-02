@@ -24,6 +24,16 @@ describe("JokiPopover", () => {
     expect(details().getAttribute("aria-expanded")).toBe("false");
   });
 
+  test("focusOnOpen=false opens the panel without moving focus inside", async () => {
+    render(DetailsPopover, { props: { focusOnOpen: false } });
+    const trigger = details();
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog", { name: "Details" });
+    expect(dialog.contains(document.activeElement)).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   test("an open popover passes the dialog pattern check, left to right and right to left", async () => {
     await checkPatternInBothDirections("dialog", async (container) => {
       render(DetailsPopover, { container });
