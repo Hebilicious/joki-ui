@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Item extends SelectItemData">
-import { watch } from "vue";
+import { computed, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
@@ -33,6 +33,7 @@ const selectedValue = useControllable<Item["value"] | null>({
 
 const field = useFieldControl();
 const elements = partElements(field?.id);
+const isDisabled = computed(() => props.disabled || (field?.disabled() ?? false));
 const isChosen = (option: Item | undefined) =>
   option !== undefined && selectedValue.value.value !== null && option.value === selectedValue.value.value;
 const listbox = useJokiListbox({
@@ -42,11 +43,12 @@ const listbox = useJokiListbox({
   options: () => props.items,
   selected: () => props.items.findIndex(isChosen),
   onCommit: (index) => {
+    if (isDisabled.value) return;
     const option = props.items[index];
-    if (option !== undefined) selectedValue.set(option.value);
+    if (option !== undefined && !option.disabled) selectedValue.set(option.value);
   },
   searchable: () => props.searchable,
-  disabled: () => props.disabled || (field?.disabled() ?? false),
+  disabled: () => isDisabled.value,
   placement: () => props.placement,
 });
 watch(

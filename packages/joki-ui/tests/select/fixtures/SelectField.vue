@@ -14,8 +14,13 @@ export interface SelectOption {
 }
 
 const props = withDefaults(
-  defineProps<{ readonly options: readonly SelectOption[]; readonly label: string; readonly searchable?: boolean }>(),
-  { searchable: false },
+  defineProps<{
+    readonly options: readonly SelectOption[];
+    readonly label: string;
+    readonly searchable?: boolean;
+    readonly disabled?: boolean;
+  }>(),
+  { searchable: false, disabled: false },
 );
 const model = defineModel<string>({ required: true });
 const emit = defineEmits<{ choose: [value: string] }>();
@@ -36,6 +41,7 @@ const chosen = computed(() => props.options.find((option) => option.value === mo
     :model-value="model"
     :items="visible"
     :searchable="searchable"
+    :disabled="disabled"
     :placement="{ align: 'start', offset: 6, padding: 8 }"
     @update:model-value="choose"
     @open-change="query = ''"

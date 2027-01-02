@@ -1,5 +1,5 @@
 import { useActorRef, useSelector } from "@xstate/vue";
-import { computed, toValue, useId, type MaybeRefOrGetter } from "vue";
+import { computed, toValue, useId, watch, type MaybeRefOrGetter } from "vue";
 import { listboxMachine } from "./listbox-machine.js";
 import { useListboxCore, type ListboxOption } from "../shared/listbox-core.js";
 import type { PlacementOptions } from "../shared/placement.js";
@@ -20,17 +20,32 @@ export interface JokiListboxOptions {
 
 /** The listbox core in a popover: the machine holds whether it is open and which option is active. */
 export function useJokiListbox(options: JokiListboxOptions) {
-  const actor = useActorRef(listboxMachine, { input: { commit: (index) => options.onCommit(index) } });
+  const isDisabled = () => toValue(options.disabled) === true;
+  const actor = useActorRef(listboxMachine, {
+    input: {
+      commit: (index) => {
+        if (!isDisabled()) options.onCommit(index);
+      },
+    },
+  });
   const isOpen = useSelector(actor, (snapshot) => snapshot.matches("open"));
   const active = useSelector(actor, (snapshot) => snapshot.context.active);
   const searchable = () => toValue(options.searchable) === true;
   const panelId = `joki-popover-${useId()}`;
 
   function openAt(index: number): void {
-    if (toValue(options.disabled)) return;
+    if (isDisabled()) return;
     const enabled = core.enabledIndexes();
     actor.send({ type: "OPEN", index: enabled.includes(index) ? index : (enabled[0] ?? -1) });
   }
+
+  watch(
+    isDisabled,
+    (disabled) => {
+      if (disabled && isOpen.value) actor.send({ type: "CLOSE" });
+    },
+    { flush: "sync" },
+  );
 
   const popover = useJokiPopover({
     open: computed({
@@ -50,8 +65,12 @@ export function useJokiListbox(options: JokiListboxOptions) {
     id: panelId,
     options: options.options,
     active: () => active.value,
-    onMove: (index) => actor.send({ type: "MOVE", index }),
-    onCommit: () => actor.send({ type: "COMMIT" }),
+    onMove: (index) => {
+      if (!isDisabled()) actor.send({ type: "MOVE", index });
+    },
+    onCommit: () => {
+      if (!isDisabled()) actor.send({ type: "COMMIT" });
+    },
     onOptionsChange: (enabled) => actor.send({ type: "OPTIONS_CHANGED", enabled }),
     shown: () => isOpen.value,
   });
@@ -76,6 +95,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
 
   /** Keys for the open list of a select-only control, pressed while DOM focus stays on its trigger. */
   function handleOpenListKeydown(event: KeyboardEvent): void {
+    if (isDisabled()) return;
     if (event.key === "Escape") {
       event.preventDefault();
       actor.send({ type: "CLOSE" });
@@ -91,6 +111,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
+    if (isDisabled()) return;
     if (isOpen.value) {
       if (searchable()) {
         if (event.key === "Escape") {
@@ -114,6 +135,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
   // Focus lands on the panel only when a pointer presses its padding; its keys then work as on the trigger.
   // A searchable select's keys come from its search field, which bubble here too, so they are left to it.
   function handlePanelKeydown(event: KeyboardEvent): void {
+    if (isDisabled()) return;
     if (!searchable()) handleOpenListKeydown(event);
   }
 
