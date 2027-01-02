@@ -25,15 +25,15 @@
 
 joki-ui is a headless component library written directly for Vue 3.6 Vapor, with no virtual DOM. It ships 53 WAI-ARIA component families (265 `Joki*` exports).
 
-- **Explicit state machines.** Stateful keyboard, focus, async, and pointer interactions run on XState v6 state machines, verified with model-based tests in Chromium.
+- **Explicit state machines.** Complex stateful interactions (such as popups, focus restoration, async actions, and hover corridors) run on XState v6 state machines, verified with model-based tests in Chromium, while simpler controls use plain Vue reactivity.
 - **Headless and Vapor-native.** Each part renders its own semantic element and forwards classes, attributes, and listeners with no `asChild` prop or VNode cloning.
 - **Native top layer.** Popups use native `<dialog>` and `popover="manual"` so ancestor `overflow`, `z-index`, or `transform` rules cannot clip them.
 - **Server rendering and pre-hydration.** Dual builds ship Vapor client code and Vue SSR code, with `joki-ui/early` helpers to handle dialog and tab input before hydration.
-- **Tree-shakeable.** Every module ships in its own file with `"sideEffects": false`, so bundlers keep only the families you import (about 7 kB gzip for `joki-ui` alone, with Vue and XState external).
+- **Tree-shakeable.** Every module ships in its own file with `"sideEffects": false`, so bundlers keep only the families you import (about 7 kB gzip for `JokiPopover` and `JokiSelect`, with Vue and XState external; see [size against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk)).
 
 ## Components
 
-Browse all 53 component families with live demos, keyboard maps, and API references on the [components catalog](https://joki-ui.hebilicious.workers.dev/components/).
+Browse all 53 component families with live demos, API references, and keyboard maps (where applicable) on the [components catalog](https://joki-ui.hebilicious.workers.dev/components/).
 
 | Category | Count | Components |
 | --- | ---: | --- |
@@ -94,14 +94,14 @@ The full interactive documentation lives at [joki-ui.hebilicious.workers.dev](ht
 | Guide | Contents |
 | --- | --- |
 | [Quick Start](https://joki-ui.hebilicious.workers.dev/docs/) | Installation, Vapor setup, dual SSR/client builds, and tree-shaking |
-| [Components](https://joki-ui.hebilicious.workers.dev/components/) | Live demos, anatomy, props, data attributes, and keyboard maps for all 53 families |
+| [Components](https://joki-ui.hebilicious.workers.dev/components/) | Live demos, anatomy, props, data attributes, and keyboard maps (where applicable) for all 53 families |
 | [Styling and Top Layer](https://joki-ui.hebilicious.workers.dev/docs/styling/) | `data-state` attributes, `--joki-*` custom properties, and top-layer styling |
 | [Placement](https://joki-ui.hebilicious.workers.dev/docs/placement/) | Anchored popup positioning via script or CSS Anchor Positioning |
 | [Before Hydration](https://joki-ui.hebilicious.workers.dev/docs/early/) | `joki-ui/early`: inline helpers that handle dialog and tab input before hydration |
 | [Nuxt Module](https://joki-ui.hebilicious.workers.dev/docs/nuxt/) | `joki-ui/nuxt`: auto-imports all 265 `Joki*` components and enables Vue Vapor interop |
 | [Effect v4](https://joki-ui.hebilicious.workers.dev/docs/effect/) | `joki-ui/effect`: optional Effect v4 runtime DI, typed `Cause<E>` errors, fiber interruption, and `@effect/atom-vue` bridge |
 | [For AI Agents](https://joki-ui.hebilicious.workers.dev/docs/agents/) | `llms.txt`, `llms-full.txt`, per-page Markdown, content negotiation, and MCP |
-| [Package reference](packages/joki-ui/README.md) | Offline Markdown reference and [size comparison against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) |
+| [Package README](packages/joki-ui/README.md) | Package setup, Nuxt, Effect, placement, partial offline API notes, and [size comparison against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) |
 
 ## For AI agents
 

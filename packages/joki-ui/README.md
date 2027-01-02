@@ -1,9 +1,10 @@
 # joki-ui
 
 State-machine-driven, headless UI primitives for Vue 3.6 Vapor: 53 WAI-ARIA component families (265 tree-shakeable
-`Joki*` exports) with no virtual DOM. Stateful interactions run on XState v6, and every popup opens in the browser's
-native top layer (`<dialog>` or `popover="manual"`), so no ancestor's `overflow`, `z-index`, or `transform` clips it.
-joki-ui ships behavior, ARIA wiring, and placement only; the markup and every style are yours.
+`Joki*` exports) with no virtual DOM. Complex stateful interactions run on XState v6 (while simpler controls use Vue
+reactivity), and every popup opens in the browser's native top layer (`<dialog>` or `popover="manual"`), so no
+ancestor's `overflow`, `z-index`, or `transform` clips it. joki-ui ships behavior, ARIA wiring, and placement only; the
+markup and every style are yours.
 
 Documentation, interactive examples, and AI agent endpoints (`/llms.txt`, `/llms-full.txt`, per-page `.md`, and `/mcp`)
 live at [joki-ui.hebilicious.workers.dev](https://joki-ui.hebilicious.workers.dev).
