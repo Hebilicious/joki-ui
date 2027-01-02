@@ -7,7 +7,7 @@ import {
   type VaporComponent,
 } from "@vue/runtime-vapor";
 import { onMounted, shallowRef } from "vue";
-import { asVaporComponent, type Renderable } from "./vapor-component.ts";
+import { asVaporComponent, DYNAMIC_PROPS, type Renderable } from "./vapor-component.ts";
 
 /* Props pass through one function source, whose values Vapor reads as-is: a callback prop stays a
    callback instead of being read as a getter. */
@@ -26,7 +26,10 @@ export function withProps(
   name = "WithProps",
 ): VaporComponent {
   const source = typeof props === "function" ? props : () => props;
-  return defineVaporComponent({ name, setup: () => createComponent(vapor(component), { $: [source] }) });
+  return defineVaporComponent({
+    name,
+    setup: () => createComponent(vapor(component), source, null, DYNAMIC_PROPS),
+  });
 }
 
 /* BOUNDARY: A child\'s props are its component\'s own props, which the component validates. */
@@ -45,7 +48,7 @@ export function harness(
       const blocks = setup().map(([component, props]) =>
         createIf(
           () => props() !== null,
-          () => createComponent(vapor(component), { $: [() => props() ?? {}] }),
+          () => createComponent(vapor(component), () => props() ?? {}, null, DYNAMIC_PROPS),
         ),
       );
       if (options.tag === undefined) return blocks;
@@ -69,9 +72,16 @@ export function withModel(component: Renderable, props: Props, model: string, na
       const update = (next: unknown): void => {
         value.value = next;
       };
-      return createComponent(vapor(component), {
-        $: [() => ({ ...props, [model]: value.value, [`onUpdate:${model}`]: update })],
-      });
+      return createComponent(
+        vapor(component),
+        () => ({
+          ...props,
+          [model]: value.value,
+          [`onUpdate:${model}`]: update,
+        }),
+        null,
+        DYNAMIC_PROPS,
+      );
     },
   });
 }
@@ -110,7 +120,12 @@ export function inScope(
     name,
     setup() {
       const props = typeof scopeProps === "function" ? scopeProps() : scopeProps;
-      return createComponent(vapor(scope), { $: [() => props] }, { default: () => createComponent(vapor(content)) });
+      return createComponent(
+        vapor(scope),
+        () => props,
+        { default: () => createComponent(vapor(content)) },
+        DYNAMIC_PROPS,
+      );
     },
   });
 }
@@ -125,7 +140,9 @@ export function afterMount(
     setup() {
       const instance = createComponent(vapor(component));
       onMounted(() => {
-        if (!(instance.block instanceof Element)) throw new Error("afterMount needs a single-root component");
+        if (!("block" in instance) || !(instance.block instanceof Element)) {
+          throw new Error("afterMount needs a single-root component");
+        }
         void mounted(instance.block);
       });
       return instance;

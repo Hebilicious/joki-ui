@@ -1,6 +1,6 @@
 import { createComponent, defineVaporComponent, type VaporComponent } from "@vue/runtime-vapor";
 import type { Component } from "vue";
-import { asVaporComponent } from "./vapor-component.ts";
+import { asVaporComponent, DYNAMIC_PROPS } from "./vapor-component.ts";
 
 /* Vapor imports a `<script setup>` child directly and creates it with `createComponent`, so no application-level hook
    can swap it the way a virtual-DOM test library stubs a child. */
@@ -30,8 +30,8 @@ export function stubbable(name: string, real: VaporComponent): VaporComponent {
       if (stub === true) return document.createElement(tag);
       // Props and listeners all arrive as attrs, since the stand-in declares none; one dynamic
       // source forwards them reactively, so a parent's later prop change still reaches the child.
-      const instance = createComponent(asVaporComponent(stub ?? real), { $: [() => attrs] }, slots);
-      if (instance.exposed) expose(instance.exposed);
+      const instance = createComponent(asVaporComponent(stub ?? real), () => attrs, slots, DYNAMIC_PROPS);
+      if ("exposed" in instance && instance.exposed) expose(instance.exposed);
       return instance;
     },
   });

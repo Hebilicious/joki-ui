@@ -9,7 +9,7 @@
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import { build, type Rolldown } from "vite-plus";
 
 interface Size {
@@ -38,7 +38,7 @@ async function measure(page: Page, external: readonly (string | RegExp)[]): Prom
     root: page.root,
     mode: "production",
     logLevel: "silent",
-    plugins: [...vize({ configMode: false, scanPatterns: [], vapor: page.vapor })],
+    plugins: [vue({ features: { vapor: page.vapor } })],
     build: { write: false, rolldownOptions: { external: [...external] } },
   });
   const outputs = (Array.isArray(result) ? result : [result]) as Rolldown.RolldownOutput[];

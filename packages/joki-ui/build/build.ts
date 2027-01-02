@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import { build } from "vite-plus";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -22,7 +22,7 @@ for (const target of ["client", "server"] as const) {
     root,
     mode: "production",
     logLevel: "warn",
-    plugins: [...vize({ configMode: false, scanPatterns: [], vapor: true })],
+    plugins: [vue({ features: { vapor: true } })],
     build: {
       outDir: `${dist}${target}`,
       emptyOutDir: true,

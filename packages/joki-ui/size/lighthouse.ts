@@ -20,7 +20,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import lighthouse from "lighthouse";
 import { chromium } from "playwright";
 import { build } from "vite-plus";
@@ -86,7 +86,7 @@ const PAGES: readonly Page[] = [
  * HTML into `#app` of the built index.html, and the client bundle hydrates it.
  */
 async function buildPage(page: Page, dir: string): Promise<void> {
-  const plugins = () => [...vize({ configMode: false, scanPatterns: [], vapor: page.vapor })];
+  const plugins = () => [vue({ features: { vapor: page.vapor } })];
   // Inside the package, where Node resolves the server bundle's imports (Vue, ui-sdk) from its node_modules.
   const serverDir = fileURLToPath(new URL(`../.tmp/lighthouse-server/${page.name}/`, import.meta.url));
   await build({

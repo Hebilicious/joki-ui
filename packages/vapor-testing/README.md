@@ -3,18 +3,18 @@
 Renders Vue 3.6 Vapor components in the real browser page Vitest Browser Mode runs, and queries them with
 `@testing-library/dom`. Each mount is a `createVaporApp`, the way Vue's own Vapor runtime tests mount components.
 
-It depends on Vue and its Vapor runtime, Vite, Vitest with its Playwright provider, Testing Library, and Vize with
-its Vite plugin, and on nothing from the application, so another project can take it as it is.
+It depends on Vue and its Vapor runtime, Vite, Vitest with its Playwright provider, Testing Library, and
+`@vitejs/plugin-vue`, and on nothing from the application, so another project can take it as it is.
 
 ## Setup
 
 ```ts
 // vitest.config.ts
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import { vaporTesting } from "@joki-ui/vapor-testing/vite";
 
 export default defineConfig({
-  plugins: [...vize({ vapor: true }), vaporTesting({ stubbable: ["InteractiveMap"] })],
+  plugins: [vue({ features: { vapor: true } }), vaporTesting({ stubbable: ["InteractiveMap"] })],
   test: {
     setupFiles: ["@joki-ui/vapor-testing/setup"],
     browser: { enabled: true, provider: playwright(), instances: [{ browser: "chromium" }] },

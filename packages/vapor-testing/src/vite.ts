@@ -22,7 +22,7 @@ export interface VaporTestingOptions {
 
 export function vaporTesting(options: VaporTestingOptions = {}): Plugin {
   const names = new Set(options.stubbable ?? []);
-  const defaultExport = "export default _sfc_main;";
+  const defaultExport = /^export default ([^\n;]+);?$/m;
   const stubsModule = "@joki-ui/vapor-testing/stubs";
   return {
     name: "vapor-testing",
@@ -56,10 +56,11 @@ export function vaporTesting(options: VaporTestingOptions = {}): Plugin {
       if (!path.endsWith(".vue") || new URLSearchParams(query).has("type")) return null;
       const name = basename(path, ".vue");
       if (!names.has(name)) return null;
-      if (!code.includes(defaultExport)) this.error(`${id} has no \`${defaultExport}\` to wrap in its stand-in`);
+      const match = defaultExport.exec(code);
+      if (!match?.[1]) this.error(`${id} has no default export to wrap in its stand-in`);
       return code.replace(
         defaultExport,
-        `import { stubbable as __stubbable } from ${JSON.stringify(stubsModule)};\nexport default __stubbable(${JSON.stringify(name)}, _sfc_main);`,
+        `import { stubbable as __stubbable } from ${JSON.stringify(stubsModule)};\nexport default __stubbable(${JSON.stringify(name)}, ${match[1]});`,
       );
     },
   };

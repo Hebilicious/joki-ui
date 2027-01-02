@@ -1,4 +1,4 @@
-import vize from "@vizejs/vite-plugin";
+import vue from "@vitejs/plugin-vue";
 import { playwright } from "vite-plus/test/browser-playwright";
 import { defineConfig } from "vite-plus/test/config";
 
@@ -6,7 +6,7 @@ import { vaporTesting } from "./src/vite.ts";
 
 export default defineConfig({
   plugins: [
-    ...vize({ configMode: false, scanPatterns: [], vapor: true }),
+    vue({ features: { vapor: true } }),
     vaporTesting({ stubbable: ["GreetingButton"] }),
   ],
   test: {
