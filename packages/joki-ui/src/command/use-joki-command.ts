@@ -192,6 +192,9 @@ export function useJokiCommand(options: JokiCommandOptions) {
         if (connectedInput === connection) connectedInput = null;
       };
     },
+    focus() {
+      connectedInput?.focus();
+    },
     input() {
       return {
         role: "combobox",

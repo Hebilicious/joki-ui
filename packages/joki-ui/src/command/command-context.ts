@@ -13,6 +13,7 @@ export interface CommandItemData {
 export interface CommandInputConnection {
   readonly getQuery: () => string;
   readonly setQuery: (query: string) => void;
+  readonly focus: () => void;
 }
 
 export interface CommandFamily {

@@ -1,4 +1,4 @@
-import type { InjectionKey, ShallowRef } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 
 export type StepperOrientation = "horizontal" | "vertical";
 export type StepperStatus = "complete" | "current" | "upcoming";
@@ -91,3 +91,34 @@ export interface StepperItemContext {
 
 export const STEPPER: InjectionKey<StepperFamily> = Symbol("joki-stepper");
 export const STEPPER_ITEM: InjectionKey<StepperItemContext> = Symbol("joki-stepper-item");
+
+export type StepperController = StepperPublicApi;
+
+const stepperControllers = new WeakMap<StepperController, ShallowRef<StepperPublicApi | null>>();
+
+export function attachStepperController(
+  controller: StepperController,
+  api: StepperPublicApi,
+): () => void {
+  const slot = stepperControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
+  return () => {
+    if (slot.value === api) {
+      slot.value = null;
+    }
+  };
+}
+
+export function createStepperController(): StepperController {
+  const api = shallowRef<StepperPublicApi | null>(null);
+  const controller: StepperController = markRaw({
+    getValue: () => api.value?.getValue() ?? null,
+    setValue: (value, options) => api.value?.setValue(value, options) ?? false,
+    next: (options) => api.value?.next(options) ?? false,
+    previous: (options) => api.value?.previous(options) ?? false,
+    focus: () => api.value?.focus(),
+  });
+  stepperControllers.set(controller, api);
+  return controller;
+}

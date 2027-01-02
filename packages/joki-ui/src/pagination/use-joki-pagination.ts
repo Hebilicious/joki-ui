@@ -12,10 +12,13 @@ import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
+  attachPaginationController,
   PAGINATION,
+  type PaginationController,
   type PaginationFamily,
   type PaginationPageChangeDetails,
   type PaginationPageChangeReason,
+  type PaginationPublicApi,
   type PaginationStep,
   type PaginationStepState,
 } from "./pagination-context.js";
@@ -32,6 +35,7 @@ export interface UseJokiPaginationOptions {
   readonly boundaryCount: () => number;
   readonly getHref: () => ((page: number) => string) | undefined;
   readonly disabled: () => boolean;
+  readonly controller?: (() => PaginationController | undefined) | undefined;
   readonly onUpdatePage: (page: number) => void;
   readonly onPageChange: (page: number, details: PaginationPageChangeDetails) => void;
 }
@@ -409,13 +413,7 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     },
   };
 
-  return {
-    family,
-    page,
-    pageCount,
-    pageSize,
-    items,
-    disabled,
+  const publicApi: PaginationPublicApi = {
     getPage: () => page.value,
     getPageCount: () => pageCount.value,
     setPage: (targetPage) => go(targetPage, "imperative"),
@@ -423,5 +421,26 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     previous: createStepper("previous"),
     first: createStepper("first"),
     last: createStepper("last"),
+  };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachPaginationController(controller, publicApi));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
+  return {
+    family,
+    page,
+    pageCount,
+    pageSize,
+    items,
+    disabled,
+    ...publicApi,
   };
 }

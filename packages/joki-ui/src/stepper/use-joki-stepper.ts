@@ -21,14 +21,16 @@ import { idPart } from "../shared/id-part.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
-import type {
-  RegisteredStepperItem,
-  StepperValueChangeDetails,
-  StepperChangeOptions,
-  StepperFamily,
-  StepperOrientation,
-  StepperStatus,
-  StepperValueChangeReason,
+import {
+  attachStepperController,
+  type RegisteredStepperItem,
+  type StepperController,
+  type StepperValueChangeDetails,
+  type StepperChangeOptions,
+  type StepperFamily,
+  type StepperOrientation,
+  type StepperStatus,
+  type StepperValueChangeReason,
 } from "./stepper-context.js";
 import { stepperMachine } from "./stepper-machine.js";
 
@@ -39,6 +41,7 @@ export interface UseJokiStepperOptions {
   readonly orientation: () => StepperOrientation;
   readonly linear: () => boolean;
   readonly loop: () => boolean;
+  readonly controller?: (() => StepperController | undefined) | undefined;
   readonly onUpdateModelValue: (value: string | null) => void;
   readonly onValueChange: (value: string | null, details: StepperValueChangeDetails) => void;
 }
@@ -411,7 +414,7 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
   const hasNext = () => stepFrom(1) !== null;
   const hasPrevious = () => stepFrom(-1) !== null;
 
-  return {
+  const family: StepperFamily = {
     id: options.id,
     mounted: () => mounted.value,
     orientation,
@@ -452,5 +455,18 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
     next: (changeOptions) => step(1, changeOptions),
     previous: (changeOptions) => step(-1, changeOptions),
     focus,
-  } satisfies StepperFamily;
+  };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachStepperController(controller, family));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
+  return family;
 }

@@ -6,7 +6,7 @@
 // Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is
 // its own, written for Vue Vapor.
 
-import type { InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 export type PasswordInputAutoComplete = "current-password" | "new-password" | "off" | (string & {});
@@ -31,4 +31,50 @@ export interface PasswordInputContext {
   ) => Record<string, unknown>;
 }
 
+export interface PasswordInputPublicApi {
+  readonly getValue: () => string;
+  readonly setValue: (value: string) => boolean;
+  readonly clear: () => boolean;
+  readonly isVisible: () => boolean;
+  readonly setVisible: (visible: boolean) => boolean;
+  readonly toggleVisible: () => boolean;
+  readonly focus: () => void;
+}
+
 export const PASSWORD_INPUT: InjectionKey<PasswordInputContext> = Symbol("joki-password-input");
+
+export type PasswordInputController = PasswordInputPublicApi;
+
+const passwordInputControllers = new WeakMap<
+  PasswordInputController,
+  ShallowRef<PasswordInputPublicApi | null>
+>();
+
+export function attachPasswordInputController(
+  controller: PasswordInputController,
+  api: PasswordInputPublicApi,
+): () => void {
+  const slot = passwordInputControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
+  return () => {
+    if (slot.value === api) {
+      slot.value = null;
+    }
+  };
+}
+
+export function createPasswordInputController(): PasswordInputController {
+  const api = shallowRef<PasswordInputPublicApi | null>(null);
+  const controller: PasswordInputController = markRaw({
+    getValue: () => api.value?.getValue() ?? "",
+    setValue: (value) => api.value?.setValue(value) ?? false,
+    clear: () => api.value?.clear() ?? false,
+    isVisible: () => api.value?.isVisible() ?? false,
+    setVisible: (visible) => api.value?.setVisible(visible) ?? false,
+    toggleVisible: () => api.value?.toggleVisible() ?? false,
+    focus: () => api.value?.focus(),
+  });
+  passwordInputControllers.set(controller, api);
+  return controller;
+}

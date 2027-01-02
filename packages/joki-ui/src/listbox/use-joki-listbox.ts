@@ -19,15 +19,18 @@ import {
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft, moveIndex, rovingStep, tabStopIndex, type RovingStep } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
-import type {
-  ListboxActivation,
-  ListboxFamily,
-  ListboxModelInput,
-  ListboxOrientation,
-  ListboxValue,
-  ListboxValueChangeDetails,
-  ListboxValueChangeReason,
-  RegisteredListboxOption,
+import {
+  attachListboxController,
+  type ListboxActivation,
+  type ListboxController,
+  type ListboxFamily,
+  type ListboxModelInput,
+  type ListboxOrientation,
+  type ListboxPublicApi,
+  type ListboxValue,
+  type ListboxValueChangeDetails,
+  type ListboxValueChangeReason,
+  type RegisteredListboxOption,
 } from "./listbox-context.js";
 import { standaloneListboxMachine } from "./listbox-machine.js";
 import { allToggled, isSameKeys, rangeSelection, toggledKeys, type RangeAnchor } from "./listbox-range.js";
@@ -52,6 +55,7 @@ export interface UseJokiListboxOptions {
   readonly required: () => boolean;
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
+  readonly controller?: (() => ListboxController | undefined) | undefined;
   readonly onUpdate: (value: ListboxValue) => void;
   readonly onValueChange: (value: ListboxValue, details: ListboxValueChangeDetails) => void;
   readonly onValidityChange?: (() => void) | undefined;
@@ -668,6 +672,23 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     optionAttrs,
   };
 
+  const publicApi: ListboxPublicApi = {
+    focus: focusStop,
+    clear,
+    selectAll,
+  };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachListboxController(controller, publicApi));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
   return {
     context,
     value: () => value.value,
@@ -676,8 +697,6 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     formProxyAttrs,
     submittedValues,
     submittedName: options.name,
-    focus: focusStop,
-    clear,
-    selectAll,
+    ...publicApi,
   };
 }

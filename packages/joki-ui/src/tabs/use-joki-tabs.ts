@@ -174,8 +174,19 @@ export function useJokiTabs(options: JokiTabsOptions) {
     if (value !== undefined) select(value);
   }
 
+  function focus(): void {
+    if (typeof document === "undefined") return;
+    const list = document.getElementById(listId);
+    if (list === null) return;
+    const target =
+      list.querySelector<HTMLElement>('[role="tab"][tabindex="0"]') ??
+      list.querySelector<HTMLElement>('[role="tab"]:not([aria-disabled="true"])');
+    target?.focus();
+  }
+
   return {
     selected: () => selected.value,
+    focus,
     get list() {
       const orientation = options.orientation();
       return {

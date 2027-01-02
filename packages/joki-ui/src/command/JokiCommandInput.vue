@@ -38,6 +38,7 @@ const disconnect = command.connectInput({
     query.set(next);
     if (query.isControlled()) reconciler.schedule(reconcileInput);
   },
+  focus: () => inputEl.value?.focus(),
 });
 onBeforeUnmount(disconnect);
 

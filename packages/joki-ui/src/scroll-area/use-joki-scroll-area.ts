@@ -11,7 +11,12 @@ import { useActorRef, useSelector } from "@xstate/vue";
 import { onScopeDispose, shallowRef, watch } from "vue";
 import { prefersReducedMotion } from "../shared/presence.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
-import type { ScrollAreaFamily, ScrollAreaScrollOptions } from "./scroll-area-context.js";
+import {
+  attachScrollAreaController,
+  type ScrollAreaController,
+  type ScrollAreaFamily,
+  type ScrollAreaScrollOptions,
+} from "./scroll-area-context.js";
 import {
   bindTabStop,
   isEditingTarget,
@@ -43,6 +48,7 @@ export interface JokiScrollAreaOptions {
   readonly type: () => ScrollAreaType;
   readonly scrollHideDelay: () => number;
   readonly stickToEnd: () => boolean;
+  readonly controller?: (() => ScrollAreaController | undefined) | undefined;
 }
 
 const AXES = ["x", "y"] as const;
@@ -616,7 +622,7 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     destroyed = true;
   });
 
-  return {
+  const family: ScrollAreaFamily = {
     type: options.type,
     counted: () => countedRef.value,
     scrollbarsX: () => scrollbarsXRef.value,
@@ -660,4 +666,17 @@ export function useJokiScrollArea(options: JokiScrollAreaOptions): ScrollAreaFam
     isAtStart: () => isAtEdge("start"),
     isSticking: isStickingState,
   };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachScrollAreaController(controller, family));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
+  return family;
 }

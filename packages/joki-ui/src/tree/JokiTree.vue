@@ -9,7 +9,7 @@ import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js"
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: { item: Item; level: number; selected: boolean; expanded: boolean }): unknown }>();
 const props = withDefaults(
@@ -94,7 +94,7 @@ const stop = computed(
 );
 
 function focus(index: number) {
-  root.value?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
+  resolveElement(root.value)?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
 }
 
 // When an external expansion change hides the focused row, keep focus on its closest visible ancestor.
@@ -162,7 +162,7 @@ provideFamily(TREE, {
 });
 
 function leave(event: FocusEvent) {
-  if (!(event.relatedTarget instanceof Node && root.value?.contains(event.relatedTarget)))
+  if (!(event.relatedTarget instanceof Node && resolveElement(root.value)?.contains(event.relatedTarget)))
     actor.send({ type: "BLUR" });
 }
 
@@ -186,7 +186,7 @@ function keydown(event: KeyboardEvent) {
     const target = moveIndex(index, step, list.length, false);
     move(target);
   } else if (key === "ArrowLeft" || key === "ArrowRight") {
-    const forward = key === (isRightToLeft(root.value) ? "ArrowLeft" : "ArrowRight");
+    const forward = key === (isRightToLeft(resolveElement(root.value)) ? "ArrowLeft" : "ArrowRight");
     if (forward && !item.children?.length) return;
     actor.send({
       type: "BRANCH",
@@ -216,6 +216,17 @@ const rootBindings = computed(() => ({
   onKeydown: keydown,
   onFocusout: leave,
 }));
+
+defineExpose({
+  focus: () => {
+    const el = resolveElement(root.value);
+    if (el === null) return;
+    const target =
+      el.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ??
+      el.querySelector<HTMLElement>('[role="treeitem"]');
+    target?.focus();
+  },
+});
 </script>
 <template>
   <component :is="props.as" ref="root" v-bind="rootBindings">

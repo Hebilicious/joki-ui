@@ -34,15 +34,18 @@ import {
   pastedFiles,
   registerDropzoneElement,
 } from "./file-drop.js";
-import type {
-  FileInputChange,
-  FileInputContext,
-  FileInputDropzoneState,
-  FileInputDropzoneTarget,
-  FileInputPasteTarget,
-  FileInputRejectDetails,
-  FileInputValueChangeDetails,
-  FileInputValueChangeReason,
+import {
+  attachFileInputController,
+  type FileInputChange,
+  type FileInputContext,
+  type FileInputController,
+  type FileInputDropzoneState,
+  type FileInputDropzoneTarget,
+  type FileInputPasteTarget,
+  type FileInputPublicApi,
+  type FileInputRejectDetails,
+  type FileInputValueChangeDetails,
+  type FileInputValueChangeReason,
 } from "./file-input-context.js";
 import {
   describeFileChange,
@@ -73,6 +76,7 @@ export interface JokiFileInputOptions {
   readonly required: () => boolean;
   readonly disabled: () => boolean;
   readonly announcement: () => ((change: FileInputChange) => string | null | undefined) | undefined;
+  readonly controller?: (() => FileInputController | undefined) | undefined;
   readonly onUpdateModelValue: (value: File[]) => void;
   readonly onValueChange: (value: File[], details: FileInputValueChangeDetails) => void;
   readonly onReject: (rejected: FileRejection[], details: FileInputRejectDetails) => void;
@@ -627,14 +631,7 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     bindDropzone,
   };
 
-  return {
-    context,
-    value,
-    disabled,
-    required,
-    dragging,
-    rootAttrs,
-    inputAttrs,
+  const publicApi: FileInputPublicApi = {
     getValue: () => value.value,
     setValue: (files) => replace(files, "imperative"),
     addFiles: (files) => receive(Array.from(files), "imperative"),
@@ -643,5 +640,27 @@ export function useJokiFileInput(options: JokiFileInputOptions): JokiFileInputRe
     open,
     focus,
     isDragging: () => dragging.value,
+  };
+
+  if (options.controller !== undefined) {
+    watch(
+      options.controller,
+      (controller, _prev, onCleanup) => {
+        if (controller === undefined) return;
+        onCleanup(attachFileInputController(controller, publicApi));
+      },
+      { immediate: true, flush: "sync" },
+    );
+  }
+
+  return {
+    context,
+    value,
+    disabled,
+    required,
+    dragging,
+    rootAttrs,
+    inputAttrs,
+    ...publicApi,
   };
 }

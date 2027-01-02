@@ -211,6 +211,10 @@ provideFamily(SELECT, {
   },
   option: (index) => listbox.option(index, isChosen(props.items[index])),
 });
+
+defineExpose({
+  focus: () => elements.trigger()?.focus(),
+});
 </script>
 
 <template>

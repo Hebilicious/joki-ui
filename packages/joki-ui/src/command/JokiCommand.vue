@@ -52,6 +52,10 @@ provideFamily(COMMAND, {
   },
   item: command.item,
 });
+
+defineExpose({
+  focus: command.focus,
+});
 </script>
 
 <template>

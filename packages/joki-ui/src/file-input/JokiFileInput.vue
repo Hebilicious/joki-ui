@@ -5,6 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import {
   FILE_INPUT,
   type FileInputChange,
+  type FileInputController,
   type FileInputRejectDetails,
   type FileInputValueChangeDetails,
 } from "./file-input-context.js";
@@ -31,6 +32,7 @@ const props = withDefaults(
     readonly required?: boolean | undefined;
     readonly disabled?: boolean | undefined;
     readonly announcement?: ((change: FileInputChange) => string | null | undefined) | undefined;
+    readonly controller?: FileInputController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {
@@ -49,6 +51,7 @@ const props = withDefaults(
     required: false,
     disabled: false,
     announcement: undefined,
+    controller: undefined,
     as: "div",
   },
 );
@@ -81,6 +84,7 @@ const fileInput = useJokiFileInput({
   required: () => props.required,
   disabled: () => props.disabled,
   announcement: () => props.announcement,
+  controller: () => props.controller,
   onUpdateModelValue: (next) => emit("update:modelValue", next),
   onValueChange: (next, details) => emit("valueChange", next, details),
   onReject: (rejected, details) => emit("reject", rejected, details),

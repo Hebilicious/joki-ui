@@ -2,7 +2,12 @@
 import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
-import { PAGINATION, type PaginationPageChangeDetails, type PaginationState } from "./pagination-context.js";
+import {
+  PAGINATION,
+  type PaginationController,
+  type PaginationPageChangeDetails,
+  type PaginationState,
+} from "./pagination-context.js";
 import { useJokiPagination } from "./use-joki-pagination.js";
 
 defineSlots<{
@@ -20,6 +25,7 @@ const props = withDefaults(
     readonly boundaryCount?: number | undefined;
     readonly getHref?: ((page: number) => string) | undefined;
     readonly disabled?: boolean | undefined;
+    readonly controller?: PaginationController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {
@@ -32,6 +38,7 @@ const props = withDefaults(
     boundaryCount: 1,
     getHref: undefined,
     disabled: false,
+    controller: undefined,
     as: "nav",
   },
 );
@@ -54,6 +61,7 @@ const pagination = useJokiPagination({
   boundaryCount: () => props.boundaryCount,
   getHref: () => props.getHref,
   disabled: () => props.disabled,
+  controller: () => props.controller,
   onUpdatePage: (nextPage) => {
     emit("update:page", nextPage);
   },
