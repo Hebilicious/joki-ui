@@ -1,4 +1,4 @@
-import { inject, type InjectionKey } from "vue";
+import { computed, inject, mergeProps, onBeforeUnmount, onMounted, watch, type ComputedRef, type InjectionKey, type ShallowRef, type WatchSource } from "vue";
 
 export type ValidityKey =
   | "valueMissing"
@@ -117,4 +117,53 @@ export function useFieldControl(): FieldControlBinding | null {
     register: (element) => field.registerControl(element),
     checkValidity: () => field.checkValidity(),
   };
+}
+
+const asNonEmptyString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.length > 0 ? value : undefined;
+
+export function bindFieldControl(
+  field: FieldControlBinding | null,
+  element: Readonly<ShallowRef<HTMLElement | null>>,
+  base: () => Record<string, unknown>,
+  attrs: Record<string, unknown>,
+  validitySources: readonly WatchSource<unknown>[],
+): ComputedRef<Record<string, unknown>> {
+  if (field !== null) {
+    onMounted(() => {
+      field.register(element.value);
+    });
+    onBeforeUnmount(() => {
+      field.register(null);
+    });
+    if (validitySources.length > 0) {
+      watch(
+        validitySources,
+        () => {
+          field.checkValidity();
+        },
+        { flush: "post" },
+      );
+    }
+  }
+
+  return computed(() => {
+    const controlAttrs = base();
+    if (field === null) return mergeProps(controlAttrs, attrs);
+    const {
+      disabled: _disabled,
+      name: _name,
+      "data-disabled": _fieldDisabled,
+      "data-required": _fieldRequired,
+      ...restField
+    } = field.attrs({
+      id: asNonEmptyString(attrs.id),
+      ariaLabel: asNonEmptyString(attrs["aria-label"]),
+      ariaLabelledBy: asNonEmptyString(attrs["aria-labelledby"]),
+      ariaDescribedBy: asNonEmptyString(attrs["aria-describedby"]),
+    });
+    const merged = mergeProps(restField, controlAttrs, attrs);
+    if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
+    return merged;
+  });
 }

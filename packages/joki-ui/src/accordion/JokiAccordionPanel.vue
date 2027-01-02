@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import JokiCollapsiblePanel from "../collapsible/JokiCollapsiblePanel.vue";
+import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ACCORDION_ITEM } from "./accordion-context.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
-useFamily(ACCORDION_ITEM, "JokiAccordionPanel", "JokiAccordionItem");
+const item = useFamily(ACCORDION_ITEM, "JokiAccordionPanel", "JokiAccordionItem");
+const element = useTemplateRef<HTMLElement>("panel");
+onMounted(() => {
+  item.panelElement.value = element.value;
+});
+onBeforeUnmount(() => {
+  item.panelElement.value = null;
+});
 </script>
 
 <template>
-  <JokiCollapsiblePanel :as="props.as">
+  <component :is="props.as" ref="panel" v-bind="item.panel">
     <slot />
-  </JokiCollapsiblePanel>
+  </component>
 </template>

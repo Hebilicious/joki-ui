@@ -334,14 +334,21 @@ describe("JokiField SSR and hydration", () => {
     const html = await renderToHtml("./fixtures/ControlsInField.vue", { disabled: true, invalid: true });
     const doc = new DOMParser().parseFromString(html, "text/html");
 
+    const swLabel = [...doc.querySelectorAll("label")].find((el) => el.textContent === "Email alerts")!;
     const sw = doc.querySelector<HTMLElement>('[role="switch"]')!;
     expect(sw.id).toBeTruthy();
+    expect(swLabel.getAttribute("for")).toBe(sw.id);
+    expect(sw.getAttribute("aria-labelledby")).toBe(swLabel.id);
     expect(sw.getAttribute("aria-invalid")).toBe("true");
     expect(sw.hasAttribute("data-disabled")).toBe(true);
     expect(doc.querySelector<HTMLInputElement>('input[type="checkbox"][name="alerts"]')).not.toBeNull();
 
+    const radioLabel = [...doc.querySelectorAll("label")].find((el) => el.textContent === "Billing plan")!;
+    const segLabel = [...doc.querySelectorAll("label")].find((el) => el.textContent === "Layout view")!;
     const groups = [...doc.querySelectorAll<HTMLElement>('[role="radiogroup"]')];
     expect(groups).toHaveLength(2);
+    expect(groups[0]?.getAttribute("aria-labelledby")).toBe(radioLabel.id);
+    expect(groups[1]?.getAttribute("aria-labelledby")).toBe(segLabel.id);
     for (const group of groups) {
       expect(group.id).toBeTruthy();
       expect(group.hasAttribute("disabled")).toBe(false);

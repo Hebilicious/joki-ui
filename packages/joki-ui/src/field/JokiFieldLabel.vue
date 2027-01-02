@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { FIELD } from "./field-context.js";
 import { pressesInside, registerElementId, unfocusableControl } from "./field-dom.js";
 
@@ -33,12 +33,26 @@ function onClick(event: MouseEvent): void {
 
 if (field !== null) {
   let unregister: (() => void) | undefined;
+  let registeredId: string | undefined;
+  const syncId = (next: string | undefined) => {
+    if (next === registeredId) return;
+    unregister?.();
+    unregister = next ? field.registerId("labels", next) : undefined;
+    registeredId = next;
+  };
+  syncId(id.value);
+  watch(id, syncId);
+  let stopObserver: (() => void) | undefined;
   onMounted(() => {
     if (element.value !== null) {
-      unregister = registerElementId(element.value, (registeredId) => field.registerId("labels", registeredId));
+      stopObserver = registerElementId(element.value, (domId) => {
+        syncId(domId);
+        return () => {};
+      });
     }
   });
   onBeforeUnmount(() => {
+    stopObserver?.();
     unregister?.();
   });
 }

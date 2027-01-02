@@ -70,11 +70,14 @@ test("JokiAccordionTrigger and JokiAccordionPanel require JokiAccordionItem and 
   expect(() => render(JokiAccordionPanel)).toThrow(
     "<JokiAccordionPanel> must be used inside <JokiAccordionItem>",
   );
-  expect(() => render(CrossWiredAccordion, { props: { part: "trigger" } })).toThrow(
+  expect(() => render(CrossWiredAccordion, { props: { mode: "trigger-in-collapsible" } })).toThrow(
     "<JokiAccordionTrigger> must be used inside <JokiAccordionItem>",
   );
-  expect(() => render(CrossWiredAccordion, { props: { part: "panel" } })).toThrow(
+  expect(() => render(CrossWiredAccordion, { props: { mode: "panel-in-collapsible" } })).toThrow(
     "<JokiAccordionPanel> must be used inside <JokiAccordionItem>",
+  );
+  expect(() => render(CrossWiredAccordion, { props: { mode: "collapsible-trigger-in-accordion" } })).toThrow(
+    "<JokiCollapsibleTrigger> must be used inside <JokiCollapsible>",
   );
 
   const view = render(JokiAccordion, { props: { as: "section" } });

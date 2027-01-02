@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
-import { useFieldControl } from "../field/field-context.js";
+import { useAttrs, useTemplateRef } from "vue";
+import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
@@ -46,9 +46,6 @@ const control = useTemplateRef<HTMLElement>("control");
 const input = useTemplateRef<HTMLInputElement>("input");
 const field = useFieldControl();
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === "string" && value.length > 0 ? value : undefined;
-
 const sw = useToggleControl<boolean>({
   role: "switch",
   modelValue: () => props.modelValue,
@@ -65,40 +62,7 @@ const sw = useToggleControl<boolean>({
   input,
 });
 
-if (field !== null) {
-  onMounted(() => {
-    field.register(control.value);
-  });
-  onBeforeUnmount(() => {
-    field.register(null);
-  });
-  watch(
-    [sw.checked, () => props.required],
-    () => {
-      field.checkValidity();
-    },
-    { flush: "post" },
-  );
-}
-
-const rootProps = computed(() => {
-  if (field === null) return mergeProps(sw.root.value, attrs);
-  const {
-    disabled: _disabled,
-    name: _name,
-    "data-disabled": _fieldDisabled,
-    "data-required": _fieldRequired,
-    ...restField
-  } = field.attrs({
-    id: asString(attrs.id),
-    ariaLabel: asString(attrs["aria-label"]),
-    ariaLabelledBy: asString(attrs["aria-labelledby"]),
-    ariaDescribedBy: asString(attrs["aria-describedby"]),
-  });
-  const merged = mergeProps(restField, sw.root.value, attrs);
-  if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
-  return merged;
-});
+const rootProps = bindFieldControl(field, control, () => sw.root.value, attrs, [sw.checked, () => props.required]);
 
 provideFamily(SWITCH, {
   checked: sw.checked,
