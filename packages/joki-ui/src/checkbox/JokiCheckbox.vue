@@ -14,9 +14,9 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     /** Whether the checkbox is checked: `true`, `false`, or `"indeterminate"`. Pass with `v-model` to control it. */
-    readonly modelValue?: CheckedState | undefined;
+    readonly modelValue?: boolean | "indeterminate" | undefined;
     /** Initial checked state when uncontrolled. A form reset returns to it. */
-    readonly defaultChecked?: CheckedState | undefined;
+    readonly defaultChecked?: boolean | "indeterminate" | undefined;
     /** Disables the checkbox like a native control: it cannot be focused or toggled, and is not submitted. */
     readonly disabled?: boolean;
     /** Keeps the checkbox focusable and submitted, while ignoring user toggles. */
