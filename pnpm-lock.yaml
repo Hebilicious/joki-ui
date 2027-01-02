@@ -240,8 +240,8 @@ catalogs:
       specifier: 1.62.0
       version: 1.62.0
     reka-ui:
-      specifier: 2.13.2
-      version: 2.13.2
+      specifier: 2.13.3
+      version: 2.13.3
     semver:
       specifier: 7.8.6
       version: 7.8.6
@@ -301,7 +301,7 @@ importers:
         version: 6.0.0-beta.2(vue@3.6.0-rc.21(typescript@7.1.2))(xstate@6.0.0-beta.13)
       reka-ui:
         specifier: 'catalog:'
-        version: 2.13.2(@nuxt/schema@4.7.1)(vue@3.6.0-rc.21(typescript@7.1.2))
+        version: 2.13.3(@nuxt/schema@4.7.1)(vue@3.6.0-rc.21(typescript@7.1.2))
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs3
@@ -3693,8 +3693,8 @@ packages:
   rehype-minify-whitespace@6.0.2:
     resolution: {integrity: sha512-Zk0pyQ06A3Lyxhe9vGtOtzz3Z0+qZ5+7icZ/PL/2x1SHPbKao5oB/g/rlc6BCTajqBb33JcOe71Ye1oFsuYbnw==}
 
-  reka-ui@2.13.2:
-    resolution: {integrity: sha512-N6VKmnIGcuJ3jZdg7KSeTNXh9VTicHrYAawRDJzCv2JI9mAAKVh2huWtXKey1/4wWKzITrwyHrU2LnkJOVrPFQ==}
+  reka-ui@2.13.3:
+    resolution: {integrity: sha512-1eXSlzzgL3y/ccF68K2SURVQoIi1vy1MdZyi+FK1gasJ9S2K7qLMd6lpCTibyapvYYFgxeMz0E3m+21Ny1Gj+A==}
     peerDependencies:
       '@nuxt/kit': '>=3.0.0'
       '@nuxt/schema': '>=3.0.0'
@@ -7546,7 +7546,7 @@ snapshots:
       '@types/hast': 3.0.5
       hast-util-minify-whitespace: 1.0.1
 
-  reka-ui@2.13.2(@nuxt/schema@4.7.1)(vue@3.6.0-rc.21(typescript@7.1.2)):
+  reka-ui@2.13.3(@nuxt/schema@4.7.1)(vue@3.6.0-rc.21(typescript@7.1.2)):
     dependencies:
       '@floating-ui/vue': 2.0.1(vue@3.6.0-rc.21(typescript@7.1.2))
       '@internationalized/date': 3.12.4

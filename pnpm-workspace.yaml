@@ -79,7 +79,7 @@ catalog:
   lighthouse: "13.6.0"
   nuxt: "4.7.1"
   playwright: "1.62.0"
-  reka-ui: 2.13.2
+  reka-ui: 2.13.3
   semver: "7.8.6"
   shiki: "4.8.3"
   tsrs: "7.1.0-beta.tsrs3"
