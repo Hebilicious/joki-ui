@@ -9,7 +9,7 @@ import { isRightToLeft, moveIndex, rovingStep } from "../shared/roving-focus.js"
 import { installOncePerDocument } from "./once-per-document.js";
 
 export interface TabsInput {
-  /** The selector of the tab lists to answer for. Defaults to every `[role="tablist"]`. */
+  /** The selector of the tab lists to answer for. Defaults to `[role="tablist"][data-joki-tabs]`. */
   readonly list?: string;
   /** Whether the arrows wrap from the last tab to the first; match the tabs' `loop`. Defaults to `true`. */
   readonly loop?: boolean;
@@ -20,7 +20,9 @@ export interface TabsInput {
 }
 
 const isTab = (element: Element): element is HTMLElement =>
-  element instanceof HTMLElement && element.getAttribute("role") === "tab";
+  element instanceof HTMLElement &&
+  element.getAttribute("role") === "tab" &&
+  element.hasAttribute("data-value");
 const isEnabled = (tab: HTMLElement) => tab.getAttribute("aria-disabled") !== "true";
 
 /** The tabs of a list, in page order, without the tabs of a list nested inside it. */
@@ -62,10 +64,16 @@ export function selectTab(list: HTMLElement, value: string): boolean {
  * Answers clicks and keys on JokiTabs lists before hydration, with one click and one keydown listener on the
  * document: a click selects a tab, and the arrows, Home and End move focus between the enabled tabs and, with
  * `automatic` activation, select the one they focus. It installs once per `list` selector in a document, marked in
- * `data-joki-tabs-input` on <html>. An event that the tabs have already handled with `preventDefault()` is left
- * alone, so once the app has hydrated the two agree when `loop` and `activation` match the tabs' props.
+ * `data-joki-tabs-input` on <html>, and returns a cleanup function that removes its listeners. An event that the tabs
+ * have already handled with `preventDefault()` is left alone, so once the app has hydrated the two agree when `loop`
+ * and `activation` match the tabs' props.
  */
-export function selectTabsOnInput({ list = '[role="tablist"]', loop = true, activation = "automatic", chosen }: TabsInput = {}): void {
+export function selectTabsOnInput({
+  list = '[role="tablist"][data-joki-tabs]',
+  loop = true,
+  activation = "automatic",
+  chosen,
+}: TabsInput = {}): () => void {
   function found(event: Event): { tab: HTMLElement; list: HTMLElement } | undefined {
     if (event.defaultPrevented || !(event.target instanceof Element)) return undefined;
     const tab = event.target.closest('[role="tab"]');
@@ -80,16 +88,16 @@ export function selectTabsOnInput({ list = '[role="tablist"]', loop = true, acti
     if (selectTab(owner, value)) chosen?.(owner, value);
   }
 
-  installOncePerDocument("data-joki-tabs-input", list, () => {
-    document.addEventListener("click", (event) => {
+  return installOncePerDocument("data-joki-tabs-input", list, () => {
+    const onClick = (event: MouseEvent) => {
       const target = found(event);
       if (target === undefined) return;
       // A tab rendered as a link points at its panel; selecting shows the panel without following the link.
       if (target.tab.getAttribute("href") === `#${target.tab.getAttribute("aria-controls")}`) event.preventDefault();
       select(target.list, target.tab);
-    });
+    };
 
-    document.addEventListener("keydown", (event) => {
+    const onKeydown = (event: KeyboardEvent) => {
       const target = found(event);
       if (target === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       // A button clicks itself on Enter and Space, and a link on Enter; Space on a link needs the click.
@@ -107,6 +115,13 @@ export function selectTabsOnInput({ list = '[role="tablist"]', loop = true, acti
       if (next === undefined) return;
       next.focus({ preventScroll: true });
       if (activation === "automatic") select(target.list, next);
-    });
+    };
+
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKeydown);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKeydown);
+    };
   });
 }
