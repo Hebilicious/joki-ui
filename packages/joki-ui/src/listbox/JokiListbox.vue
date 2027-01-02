@@ -1,10 +1,11 @@
-<script setup lang="ts" generic="Value extends ListboxValue = ListboxValue">
+<script setup lang="ts" generic="Multiple extends boolean = false">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import {
   LISTBOX,
   type ListboxActivation,
+  type ListboxModelInput,
   type ListboxOrientation,
   type ListboxValue,
   type ListboxValueChangeDetails,
@@ -16,11 +17,11 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     /** Controlled selected value (`string | null` in single mode, `string[]` with `multiple`). */
-    readonly modelValue?: Value | undefined;
+    readonly modelValue?: ListboxModelInput<Multiple> | undefined;
     /** Initial value when uncontrolled, and the value restored on form reset. */
-    readonly defaultValue?: Value | undefined;
+    readonly defaultValue?: ListboxModelInput<Multiple> | undefined;
     /** Whether several options can be selected at once, enabling Shift ranges and Ctrl/Cmd+A. */
-    readonly multiple?: boolean | undefined;
+    readonly multiple?: Multiple | undefined;
     /** Whether selection follows focus (`"automatic"`) or waits for Space/Enter (`"manual"`). Defaults to `"automatic"` in single mode and `"manual"` with `multiple`. */
     readonly activation?: ListboxActivation | undefined;
     /** Whether pressing the selected option in single mode clears the selection. */
@@ -44,7 +45,6 @@ const props = withDefaults(
   {
     modelValue: undefined,
     defaultValue: undefined,
-    multiple: false,
     activation: undefined,
     deselectable: false,
     orientation: "vertical",
@@ -59,14 +59,15 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [value: Value];
-  valueChange: [value: Value, details: ListboxValueChangeDetails];
+  "update:modelValue": [value: ListboxValue<Multiple>];
+  valueChange: [value: ListboxValue<Multiple>, details: ListboxValueChangeDetails];
 }>();
 
 const attrs = useAttrs();
 const root = useTemplateRef<HTMLElement>("root");
 const formProxy = useTemplateRef<HTMLInputElement>("formProxy");
 const field = useFieldControl();
+const isMultiple = () => props.multiple === true;
 
 const asString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
@@ -77,7 +78,7 @@ const listbox = useJokiListbox({
   formProxy,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  multiple: () => props.multiple,
+  multiple: isMultiple,
   activation: () => props.activation,
   deselectable: () => props.deselectable,
   orientation: () => props.orientation,
@@ -87,8 +88,8 @@ const listbox = useJokiListbox({
   required: () => props.required || (field?.required() ?? false),
   name: () => props.name ?? field?.name(),
   form: () => props.form,
-  onUpdate: (next) => emit("update:modelValue", next as Value),
-  onValueChange: (next, details) => emit("valueChange", next as Value, details),
+  onUpdate: (next) => emit("update:modelValue", next as ListboxValue<Multiple>),
+  onValueChange: (next, details) => emit("valueChange", next as ListboxValue<Multiple>, details),
   onValidityChange: field !== null ? () => field.checkValidity() : undefined,
 });
 
@@ -132,8 +133,8 @@ defineExpose({
 <template>
   <component :is="props.as" ref="root" v-bind="rootProps">
     <slot
-      :value="listbox.value()"
-      :multiple="props.multiple"
+      :value="(listbox.value() as ListboxValue<Multiple>)"
+      :multiple="isMultiple()"
       :orientation="props.orientation"
       :disabled="listbox.disabled()"
       :readonly="props.readonly"

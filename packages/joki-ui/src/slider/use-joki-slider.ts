@@ -40,6 +40,7 @@ import {
   type BoxRect,
   type SliderOrientation,
   type SliderValue,
+  type SliderValueInput,
 } from "./slider-values.js";
 
 const DRAG_THRESHOLD = 3;
@@ -74,8 +75,8 @@ export interface JokiSliderOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly hiddenInput: Readonly<ShallowRef<HTMLInputElement | null>>;
   readonly field: FieldControlBinding | null;
-  readonly modelValue: () => SliderValue | undefined;
-  readonly defaultValue: () => SliderValue | undefined;
+  readonly modelValue: () => SliderValueInput | undefined;
+  readonly defaultValue: () => SliderValueInput | undefined;
   readonly onUpdate: (value: SliderValue) => void;
   readonly onValueChange: (value: SliderValue, details: SliderValueChangeDetails) => void;
   readonly onValueCommit: (value: SliderValue, details: SliderValueCommitDetails) => void;

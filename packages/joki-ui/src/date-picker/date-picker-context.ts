@@ -52,9 +52,9 @@ export interface DatePickerDismissAttemptDetails {
   readonly event?: Event | undefined;
 }
 
-export interface DatePickerState {
-  readonly value: DatePickerValue;
-  readonly mode: DatePickerMode;
+export interface DatePickerState<Mode extends DatePickerMode = DatePickerMode> {
+  readonly value: DatePickerValue<Mode>;
+  readonly mode: Mode;
   readonly open: boolean;
   readonly disabled: boolean;
   readonly readonly: boolean;

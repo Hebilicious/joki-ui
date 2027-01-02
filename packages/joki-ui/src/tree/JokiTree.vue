@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Item extends TreeItemData & { readonly children?: readonly Item[] } = TreeItemData, Multiple extends boolean = false">
 import { computed, useTemplateRef, watch } from "vue";
 import { useActorRef, useSelector } from "@xstate/vue";
 import { treeMachine } from "./tree-machine.js";
@@ -7,18 +7,18 @@ import { useControllable } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
-import { TREE, type TreeItemData } from "./tree-context.js";
+import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
 
-defineSlots<{ default?(props: { item: TreeItemData; level: number }): unknown }>();
+defineSlots<{ default?(props: { item: Item; level: number }): unknown }>();
 const props = withDefaults(
   defineProps<{
-    readonly items: readonly TreeItemData[];
-    readonly modelValue?: string | readonly string[] | null | undefined;
-    readonly defaultValue?: string | readonly string[] | null | undefined;
+    readonly items: readonly Item[];
+    readonly modelValue?: TreeModelInput<Multiple> | undefined;
+    readonly defaultValue?: TreeModelInput<Multiple> | undefined;
     readonly expanded?: readonly string[] | undefined;
     readonly defaultExpanded?: readonly string[] | undefined;
-    readonly multiple?: boolean;
+    readonly multiple?: Multiple | undefined;
     readonly current?: string | null | undefined;
   }>(),
   {
@@ -26,14 +26,15 @@ const props = withDefaults(
     defaultValue: undefined,
     expanded: undefined,
     defaultExpanded: undefined,
-    multiple: false,
     current: undefined,
   },
 );
 const emit = defineEmits<{
-  "update:modelValue": [value: string | string[] | null];
+  "update:modelValue": [value: TreeValue<Multiple>];
   "update:expanded": [value: string[]];
 }>();
+
+const isMultiple = computed(() => props.multiple === true);
 
 const selectionState = useControllable<string | readonly string[] | null>({
   value: () => props.modelValue,
@@ -41,7 +42,8 @@ const selectionState = useControllable<string | readonly string[] | null>({
     typeof props.defaultValue === "string" || props.defaultValue === null || props.defaultValue === undefined
       ? (props.defaultValue ?? null)
       : [...props.defaultValue],
-  onUpdate: (next) => emit("update:modelValue", typeof next === "string" || next === null ? next : [...next]),
+  onUpdate: (next) =>
+    emit("update:modelValue", (typeof next === "string" || next === null ? next : [...next]) as TreeValue<Multiple>),
 });
 const expandedState = useControllable<readonly string[]>({
   value: () => props.expanded,
@@ -107,7 +109,7 @@ function toggle(item: TreeItemData) {
 }
 function select(item: TreeItemData) {
   const values = Array.isArray(selection.value) ? selection.value : [];
-  selection.value = !props.multiple
+  selection.value = !isMultiple.value
     ? item.value
     : values.includes(item.value)
       ? values.filter((value) => value !== item.value)
@@ -169,7 +171,7 @@ function keydown(event: KeyboardEvent) {
   const { item, parent } = row;
   const key = event.key;
   const step = rovingStep(key, "vertical", false);
-  if ((event.ctrlKey || event.metaKey) && props.multiple && key.toLowerCase() === "a") {
+  if ((event.ctrlKey || event.metaKey) && isMultiple.value && key.toLowerCase() === "a") {
     actor.send({ type: "SELECT_ALL" });
   } else if (event.ctrlKey || event.metaKey || event.altKey) return;
   else if (step !== undefined) {
@@ -204,7 +206,7 @@ function keydown(event: KeyboardEvent) {
   <div
     ref="root"
     role="tree"
-    :aria-multiselectable="props.multiple || undefined"
+    :aria-multiselectable="isMultiple || undefined"
     @keydown="keydown"
     @focusout="leave"
   >

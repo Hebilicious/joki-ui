@@ -3,7 +3,7 @@ import { JokiCalendar, type CalendarValue, type ISODate, type ISOMonth } from ".
 
 const props = withDefaults(
   defineProps<{
-    readonly defaultValue?: CalendarValue | undefined;
+    readonly defaultValue?: CalendarValue<"single"> | undefined;
     readonly defaultMonth?: ISOMonth | undefined;
     readonly months?: number;
     readonly today?: ISODate | undefined;

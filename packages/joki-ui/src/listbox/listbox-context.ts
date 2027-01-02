@@ -1,6 +1,18 @@
 import type { InjectionKey, ShallowRef } from "vue";
 
-export type ListboxValue = string | readonly string[] | null;
+export type ListboxValue<Multiple extends boolean = boolean> =
+  boolean extends Multiple
+    ? string | string[] | null
+    : Multiple extends true
+      ? string[]
+      : string | null;
+
+export type ListboxModelInput<Multiple extends boolean = boolean> =
+  boolean extends Multiple
+    ? string | readonly string[] | null
+    : Multiple extends true
+      ? readonly string[]
+      : string | null;
 
 export type ListboxOrientation = "vertical" | "horizontal";
 

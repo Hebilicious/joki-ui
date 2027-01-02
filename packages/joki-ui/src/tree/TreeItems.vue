@@ -1,9 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Item extends TreeItemData & { readonly children?: readonly Item[] } = TreeItemData">
 import { useFamily } from "../shared/context.js";
 import { TREE, type TreeItemData } from "./tree-context.js";
-defineSlots<{ default(props: { item: TreeItemData; level: number }): unknown }>();
+defineSlots<{ default(props: { item: Item; level: number }): unknown }>();
 const props = defineProps<{
-  readonly items: readonly TreeItemData[];
+  readonly items: readonly Item[];
   readonly level: number;
 }>();
 const tree = useFamily(TREE, "TreeItems", "JokiTree");

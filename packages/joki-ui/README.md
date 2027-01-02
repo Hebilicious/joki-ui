@@ -1850,8 +1850,8 @@ Standalone toggle buttons (`aria-pressed`, `data-state="on" | "off"`) and roving
 
 | `JokiToggleGroup` prop / event | Type                         | Default        | Meaning                                                                    |
 | ------------------------------ | ---------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `v-model`                      | `string[]`                   |                | Controlled pressed toggle values in document order                         |
-| `defaultValue`                 | `string[]`                   | `[]`           | Initial pressed toggle values when uncontrolled                            |
+| `v-model`                      | `string[]`                   |                | Controlled set-valued pressed toggle values in document order (empty `[]` when none pressed, at most one entry in single mode) |
+| `defaultValue`                 | `string[]`                   | `[]`           | Initial set of pressed toggle values when uncontrolled                     |
 | `multiple`                     | `boolean`                    | `false`        | Allows multiple toggles pressed at once                                    |
 | `deselectable`                 | `boolean`                    | `true`         | Allows unpressing the active toggle in single mode (ignored when multiple) |
 | `disabled`                     | `boolean`                    | `false`        | Disables all toggles while keeping them focusable with `aria-disabled`     |
@@ -2282,8 +2282,8 @@ Single- or multi-item expandable sections built on native `<details>` grouping (
 
 | Prop           | Part                | Type                | Default | Meaning                                                               |
 | -------------- | ------------------- | ------------------- | ------- | --------------------------------------------------------------------- |
-| `v-model`      | `JokiAccordion`     | `readonly string[]` |         | Controlled list of open item values                                   |
-| `defaultValue` | `JokiAccordion`     | `readonly string[]` | `[]`    | Initial open item values when uncontrolled                            |
+| `v-model`      | `JokiAccordion`     | `readonly string[]` |         | Controlled set-valued open item values (`string[]` in both single and multiple modes) |
+| `defaultValue` | `JokiAccordion`     | `readonly string[]` | `[]`    | Initial set of open item values when uncontrolled                     |
 | `multiple`     | `JokiAccordion`     | `boolean`           | `false` | Allows more than one item to stay open at once                        |
 | `collapsible` | `JokiAccordion`     | `boolean`  | `true`  | Allows closing the sole open item in single mode                      |
 | `disabled`    | `JokiAccordion`     | `boolean`  | `false` | Disables every item and sets `data-disabled` on the root `<div>`      |
