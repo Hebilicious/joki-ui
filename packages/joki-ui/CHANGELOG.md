@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.0](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.15.1...joki-ui@0.16.0) (2027-01-02)
+
+### ⚠ BREAKING CHANGES
+
+- upgrade Vue to 3.6.0-rc.21, drop patches, and emit rc.21 Vapor ABI ([#153](https://github.com/Hebilicious/joki-ui/pull/153), [`170af82`](https://github.com/Hebilicious/joki-ui/commit/170af82bc2df76e4935d96a940c8ef4659c4f262))
+
+### Features
+
+- upgrade Vue to 3.6.0-rc.21, drop patches, and emit rc.21 Vapor ABI ([#153](https://github.com/Hebilicious/joki-ui/pull/153), [`170af82`](https://github.com/Hebilicious/joki-ui/commit/170af82bc2df76e4935d96a940c8ef4659c4f262))
+
 ## [0.15.1](https://github.com/Hebilicious/joki-ui/compare/joki-ui@0.15.0...joki-ui@0.15.1) (2027-01-01)
 
 ### Fixes
