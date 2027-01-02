@@ -955,7 +955,6 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
         tabindex: -1,
         "aria-selected": highlighted ? "true" : "false",
         "aria-disabled": disabled ? "true" : undefined,
-        "data-state": highlighted ? "checked" : "unchecked",
         "data-highlighted": highlighted ? "" : undefined,
         "data-disabled": disabled ? "" : undefined,
         onPointerdown: keepFocusInPlace,

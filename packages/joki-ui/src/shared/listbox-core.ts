@@ -102,16 +102,17 @@ export function useListboxCore(options: ListboxCoreOptions) {
     get listbox() {
       return { id: options.id, role: "listbox" };
     },
-    option(index: number, chosen: boolean) {
+    option(index: number, chosen?: boolean) {
       const option = options.options()[index];
+      const highlighted = options.active() === index;
       return {
         id: optionId(index),
         role: "option",
         tabindex: -1,
-        "aria-selected": chosen,
+        "aria-selected": chosen ?? highlighted,
         "aria-disabled": option?.disabled ? ("true" as const) : undefined,
-        "data-state": chosen ? "checked" : "unchecked",
-        "data-highlighted": options.active() === index ? "" : undefined,
+        "data-state": chosen === undefined ? undefined : chosen ? "checked" : "unchecked",
+        "data-highlighted": highlighted ? "" : undefined,
         "data-disabled": option?.disabled ? "" : undefined,
         onPointerdown: keepFocusInPlace,
         onPointermove: () => {

@@ -25,7 +25,9 @@ const labels = () => screen.queryAllByRole("option").map((item) => item.textCont
 
 async function highlighted(name: string): Promise<void> {
   await waitFor(() => expect(field().getAttribute("aria-activedescendant")).toBe(option(name).id));
-  expect(option(name).hasAttribute("data-highlighted")).toBe(true);
+  expect(option(name).getAttribute("data-highlighted")).toBe("");
+  expect(option(name).getAttribute("aria-selected")).toBe("true");
+  expect(option(name).hasAttribute("data-state")).toBe(false);
 }
 
 let documentListeners = new AbortController();

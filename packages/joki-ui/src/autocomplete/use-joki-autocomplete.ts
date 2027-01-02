@@ -770,7 +770,7 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
     }),
     itemBindings: (index: number) => {
       const item = visibleItems.value[index];
-      const base = core.option(index, activeIndex.value === index);
+      const base = core.option(index);
       return {
         ...base,
         onPointermove: (event: PointerEvent) => {

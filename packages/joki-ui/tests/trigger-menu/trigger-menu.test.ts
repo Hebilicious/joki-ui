@@ -215,6 +215,10 @@ describe("JokiTriggerMenu choosing and undo", () => {
     await userEvent.keyboard("{ArrowDown}");
     await waitFor(() => expect(highlightedText()).toBe("Bob Jones"));
     expect(field.getAttribute("aria-activedescendant")).toBe(option("Bob Jones").id);
+    expect(option("Bob Jones").getAttribute("data-highlighted")).toBe("");
+    expect(option("Bob Jones").getAttribute("aria-selected")).toBe("true");
+    expect(option("Bob Jones").hasAttribute("data-state")).toBe(false);
+    expect(option("Alice Smith").hasAttribute("data-state")).toBe(false);
 
     await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     await waitFor(() => expect(highlightedText()).toBe("山田太郎"));
