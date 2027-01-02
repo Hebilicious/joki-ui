@@ -804,6 +804,7 @@ Site navigation with dropdown panels on the WAI-ARIA disclosure navigation patte
 | `openOnHover`           | `boolean`                                                   | `true`         | Whether hovering a trigger opens its panel (`false` makes it click-only)            |
 | `closeOnSelect`         | `boolean`                                                   | `true`         | Whether clicking a link closes the menu (overridable per `JokiNavigationMenuLink`)  |
 | `orientation`           | `"horizontal" \| "vertical"`                                | `"horizontal"` | Arrow-key axis and default side panels open on                                      |
+| `placement`             | `PlacementOptions`                                          |                | Default placement for standalone content and viewport panels (overridable per part) |
 | `as`                    | `string`                                                    | `"nav"` / `"div"` | Root element (`"div"` with `data-nested` when nested inside another menu's item) |
 | `@value-change`         | `(value: string \| null, details: NavigationMenuValueChangeDetails)` |            | Fires before a value change with `details.reason` and `details.cancel()`            |
 | `@open-change-complete` | `(open: boolean)`                                           |                | Fires after the menu finishes opening or closing (including exit animations)        |
@@ -2390,7 +2391,12 @@ keep it inside the viewport, because the browser counts such a slide as not fitt
   the padding. That lands where the script clamps it once the overrun is at least half the panel's width; a smaller
   overrun leaves it centred on the anchor, short of the padding.
 - A `left` or `right` panel that would have to slide up or down drops below or above the anchor, aligned to its end.
-- `data-side` and `--joki-transform-origin` name the requested side even after the browser flips the panel.
+- `data-side` always names the requested side and `data-align` names the requested alignment (`start`, `center`, or
+  `end`). Under `script`, `data-resolved-side` names the actual side after any flip; under `css`, `data-resolved-side`
+  is omitted and `--joki-transform-origin` keeps the requested side because the browser does not report which fallback
+  it chose.
+- `side` is physical (`left` and `right` stay physical in RTL) while `align` is logical (`start` and `end` mirror
+  horizontally in RTL) identically in both `script` and `css`.
 - A panel whose anchor scrolls out of the viewport goes with it, where script placement holds it inside the padding.
 
 `tests/shared/anchored-placement.test.ts` places a panel at each of these positions.

@@ -1,4 +1,4 @@
-import { attribute, checked, expanded, orientation, segmentState, side, state } from "./style-hooks.ts";
+import { align, attribute, checked, expanded, orientation, resolvedSide, segmentState, side, state } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const datetimeColorCatalog: readonly ComponentDoc[] = [
@@ -107,7 +107,7 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       expanded,
       state("Indicates whether the input has a value.", "empty", "filled"),
       state("Marks selected dates and presets.", "selected", "unselected"),
-      side, "data-invalid",
+      side, resolvedSide, align, "data-invalid",
     ],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [

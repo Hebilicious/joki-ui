@@ -54,4 +54,32 @@ describe("placePanel", () => {
       height: 100,
     });
   });
+
+  test("in RTL, horizontal align flips logically while left and right sides stay physical", () => {
+    const control = { left: 400, top: 100, width: 100, height: 30 };
+    expect(placePanel(control, { width: 200, height: 100 }, viewport, { side: "bottom", align: "start", offset: 6, padding: 8 }, true)).toEqual({
+      left: 300,
+      top: 136,
+      side: "bottom",
+      height: 100,
+    });
+    expect(placePanel(control, { width: 200, height: 100 }, viewport, { side: "bottom", align: "end", offset: 6, padding: 8 }, true)).toEqual({
+      left: 400,
+      top: 136,
+      side: "bottom",
+      height: 100,
+    });
+    expect(placePanel(control, { width: 200, height: 100 }, viewport, { side: "left", align: "start", offset: 6, padding: 8 }, true)).toEqual({
+      left: 194,
+      top: 100,
+      side: "left",
+      height: 100,
+    });
+    expect(placePanel(control, { width: 200, height: 100 }, viewport, { side: "right", align: "start", offset: 6, padding: 8 }, true)).toEqual({
+      left: 506,
+      top: 100,
+      side: "right",
+      height: 100,
+    });
+  });
 });

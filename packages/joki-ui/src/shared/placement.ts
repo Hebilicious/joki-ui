@@ -2,10 +2,11 @@ import type { PlacementStrategy } from "./placement-machine.js";
 
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlacementSide = Side;
+export type PlacementAlign = "start" | "center" | "end";
 
 export interface PlacementOptions {
   readonly side?: Side;
-  readonly align?: "start" | "center" | "end";
+  readonly align?: PlacementAlign;
   readonly offset?: number;
   readonly padding?: number;
   readonly strategy?: PlacementStrategy;
@@ -54,7 +55,13 @@ export function availableSpace(anchor: Rect, viewport: Size, options: PlacementO
   };
 }
 
-export function placePanel(anchor: Rect, panel: Size, viewport: Size, options: PlacementOptions = {}): Placement {
+export function placePanel(
+  anchor: Rect,
+  panel: Size,
+  viewport: Size,
+  options: PlacementOptions = {},
+  rtl = false,
+): Placement {
   const { side: preferred, align, offset, padding } = resolvePlacementOptions(options);
   const space = availableSpace(anchor, viewport, options);
   const vertical = preferred === "top" || preferred === "bottom";
@@ -62,24 +69,26 @@ export function placePanel(anchor: Rect, panel: Size, viewport: Size, options: P
   const fits = (side: Side) => space[side] >= extent;
   const opposite = OPPOSITE[preferred];
   if (!vertical && !fits(preferred) && !fits(opposite)) {
-    return placePanel(anchor, panel, viewport, { ...options, side: "bottom", align: "end" });
+    return placePanel(anchor, panel, viewport, { ...options, side: "bottom", align: "end" }, rtl);
   }
   const side = !fits(preferred) && fits(opposite) ? opposite : preferred;
   const height = vertical ? Math.min(panel.height, space[side]) : panel.height;
-  const aligned = (start: number, length: number, size: number) =>
-    align === "start" ? start : align === "end" ? start + length - size : start + (length - size) / 2;
+  const horizontalAlign: PlacementAlign =
+    rtl && align !== "center" ? (align === "start" ? "end" : "start") : align;
+  const aligned = (start: number, length: number, size: number, axisAlign: PlacementAlign) =>
+    axisAlign === "start" ? start : axisAlign === "end" ? start + length - size : start + (length - size) / 2;
   const left =
     side === "right"
       ? anchor.left + anchor.width + offset
       : side === "left"
         ? anchor.left - offset - panel.width
-        : aligned(anchor.left, anchor.width, panel.width);
+        : aligned(anchor.left, anchor.width, panel.width, horizontalAlign);
   const top =
     side === "bottom"
       ? anchor.top + anchor.height + offset
       : side === "top"
         ? anchor.top - offset - height
-        : aligned(anchor.top, anchor.height, height);
+        : aligned(anchor.top, anchor.height, height, align);
   return {
     left: clamp(left, padding, viewport.width - padding - panel.width),
     top: clamp(top, padding, viewport.height - padding - height),

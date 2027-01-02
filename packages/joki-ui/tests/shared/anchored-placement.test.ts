@@ -214,12 +214,58 @@ describe("CSS placement", () => {
     await waitFor(() => expect(boxes("CSS").panel).toMatchObject(expected));
   });
 
-  test("a flipped panel names the side it asked for", async () => {
-    renderMenus({ label: "Low", left: 100, top: 700, placement: CSS_BELOW_START });
-    await openMenu("Low");
-    await waitFor(() => expect(sideOf("Low")).toBe("top"));
-    expect(panel("Low").dataset.side).toBe("bottom");
-    expect(getComputedStyle(panel("Low")).getPropertyValue("--joki-transform-origin")).toBe("top");
+  test("a flipped panel names the side it asked for, exposes data-align, and emits data-resolved-side only when resolved", async () => {
+    renderMenus(
+      { label: "CssLow", left: 100, top: 700, placement: CSS_BELOW_START },
+      { label: "ScriptLow", left: 400, top: 700, placement: { ...GAP, align: "start", strategy: "script" } },
+    );
+    await openMenu("CssLow");
+    await openMenu("ScriptLow");
+    await waitFor(() => {
+      expect(sideOf("CssLow")).toBe("top");
+      expect(sideOf("ScriptLow")).toBe("top");
+    });
+    expect(panel("CssLow").dataset.side).toBe("bottom");
+    expect(panel("CssLow").dataset.resolvedSide).toBeUndefined();
+    expect(panel("CssLow").dataset.align).toBe("start");
+    expect(getComputedStyle(panel("CssLow")).getPropertyValue("--joki-transform-origin")).toBe("top");
+
+    expect(panel("ScriptLow").dataset.side).toBe("bottom");
+    expect(panel("ScriptLow").dataset.resolvedSide).toBe("top");
+    expect(panel("ScriptLow").dataset.align).toBe("start");
+    expect(getComputedStyle(panel("ScriptLow")).getPropertyValue("--joki-transform-origin")).toBe("bottom");
+  });
+
+  test.each<{ readonly name: string; readonly left: number; readonly top: number; readonly placement: PlacementOptions; readonly expectedOrigin: string }>([
+    { name: "left side stays physical left in RTL", left: 500, top: 300, placement: { side: "left", align: "start" }, expectedOrigin: "right" },
+    { name: "right side stays physical right in RTL", left: 300, top: 300, placement: { side: "right", align: "start" }, expectedOrigin: "left" },
+    { name: "bottom align=start aligns right edges in RTL", left: 400, top: 100, placement: { side: "bottom", align: "start" }, expectedOrigin: "top" },
+    { name: "bottom align=end aligns left edges in RTL", left: 400, top: 100, placement: { side: "bottom", align: "end" }, expectedOrigin: "top" },
+  ])("matches script placement and transform-origin in RTL: $name", async ({ left, top, placement, expectedOrigin }) => {
+    const rtlContainer = document.body.appendChild(document.createElement("div"));
+    rtlContainer.dir = "rtl";
+    containers.push(rtlContainer);
+    render(PlacedMenus, {
+      container: rtlContainer,
+      props: {
+        menus: [
+          { label: "CSS", left, top, placement: { ...GAP, ...placement, strategy: "css" } },
+          { label: "Script", left, top, placement: { ...GAP, ...placement, strategy: "script" } },
+        ],
+      },
+    });
+    await openMenu("CSS");
+    await openMenu("Script");
+    await waitFor(() => {
+      expect(boxes("CSS").panel).toEqual(boxes("Script").panel);
+      expect(sideOf("CSS")).toBe(placement.side);
+    });
+    expect(getComputedStyle(panel("CSS")).getPropertyValue("--joki-transform-origin")).toBe(expectedOrigin);
+    expect(getComputedStyle(panel("Script")).getPropertyValue("--joki-transform-origin")).toBe(expectedOrigin);
+    expect(panel("CSS").dataset.side).toBe(placement.side);
+    expect(panel("Script").dataset.side).toBe(placement.side);
+    expect(panel("CSS").dataset.align).toBe(placement.align);
+    expect(panel("Script").dataset.align).toBe(placement.align);
   });
 
   test("a panel stays beside its trigger while the page scrolls, and leaves the viewport with it", async () => {

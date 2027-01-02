@@ -10,6 +10,7 @@ import {
   type Side,
 } from "./placement.js";
 import { placementMachine, type Attachment } from "./placement-machine.js";
+import { isRightToLeft } from "./roving-focus.js";
 
 function measureUnanimated(element: HTMLElement): DOMRect {
   const running = element
@@ -69,13 +70,16 @@ export function useAnchoredPlacement(
     element.style.setProperty("--joki-anchor-width", `${anchorBox.width}px`);
     element.style.setProperty("--joki-available-height", `${viewportHeight}px`);
     const box = measureUnanimated(element);
-    const placement = placePanel(anchorBox, { width: box.width, height: box.height }, viewport, settings);
+    const rtl = isRightToLeft(target instanceof Element ? target : element);
+    const placement = placePanel(anchorBox, { width: box.width, height: box.height }, viewport, settings, rtl);
     element.style.setProperty("--joki-available-height", `${availableHeight(placement.side)}px`);
     element.style.setProperty("--joki-transform-origin", TRANSFORM_ORIGIN[placement.side]);
     const snap = (value: number) => Math.round(value * window.devicePixelRatio) / window.devicePixelRatio;
     element.style.left = `${snap(placement.left - origin.left)}px`;
     element.style.top = `${snap(placement.top - origin.top)}px`;
-    element.dataset.side = placement.side;
+    element.dataset.side = settings.side;
+    element.dataset.resolvedSide = placement.side;
+    element.dataset.align = settings.align;
   }
 
   function placeAfterScroll(event: Event): void {
@@ -106,16 +110,19 @@ export function useAnchoredPlacement(
       anchor: target,
       anchorName,
       panel: element,
-      declarations: anchoredDeclarations(settings, anchorName),
+      declarations: anchoredDeclarations(settings, anchorName, isRightToLeft(target)),
       side: settings.side,
+      align: settings.align,
     };
   }
 
-  function attach({ anchor: target, anchorName: name, panel: element, declarations, side }: Attachment): void {
+  function attach({ anchor: target, anchorName: name, panel: element, declarations, side, align }: Attachment): void {
     setInlineAnchorNames(target, [...inlineAnchorNames(target).filter((other) => other !== name), name]);
     for (const [property, value] of Object.entries(declarations)) element.style.setProperty(property, value);
     // The requested side: the browser does not report which fallback it chose.
     element.dataset.side = side;
+    delete element.dataset.resolvedSide;
+    element.dataset.align = align;
   }
 
   function detach({ anchor: target, anchorName: name, panel: element, declarations }: Attachment): void {

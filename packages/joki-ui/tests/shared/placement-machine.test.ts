@@ -9,6 +9,7 @@ const attachment: Attachment = {
   panel: document.createElement("div"),
   declarations: { "position-anchor": "--joki-anchor-test" },
   side: "bottom",
+  align: "center",
 };
 
 function placement() {
