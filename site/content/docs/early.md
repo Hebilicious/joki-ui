@@ -31,7 +31,7 @@ selectTabsOnInput({
 | Export | Behavior |
 | --- | --- |
 | `openDialogOnInput({ control, dialog, shortcut?, opened? })` | Calls `showModal()` on `dialog` when `control` is clicked or `shortcut(event)` returns `true`. Calls `preventDefault()` so fallback links stay inert once scripted. |
-| `selectTabsOnInput({ list?, loop?, activation?, chosen? })` | Handles clicks, RTL-aware arrows, `Home`, and `End` on `[role="tablist"]` before hydration, updating `aria-selected`, `tabindex`, `data-state`, and panel `hidden`. |
+| `selectTabsOnInput({ list?, loop?, activation?, chosen? })` | Handles clicks, RTL-aware arrows, `Home`, and `End` on `[role="tablist"][data-joki-tabs]` before hydration (ignoring carousel and non-Joki tablists), updating `aria-selected`, `tabindex`, `data-state`, and panel `hidden`. Returns a cleanup function. |
 | `selectTab(list, value)` | Synchronously selects a tab by `data-value` before first paint (for restoring a stored tab choice without flash). |
 
 ## Hydration adoption

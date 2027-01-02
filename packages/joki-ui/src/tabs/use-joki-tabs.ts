@@ -141,6 +141,7 @@ export function useJokiTabs(options: JokiTabsOptions) {
       return {
         id: listId,
         role: "tablist",
+        "data-joki-tabs": "",
         "aria-orientation": orientation === "vertical" ? "vertical" : undefined,
         "data-orientation": orientation,
         onKeydown: handleListKeydown,

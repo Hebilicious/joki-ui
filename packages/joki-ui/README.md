@@ -2306,11 +2306,12 @@ selectTabsOnInput({ chosen: (list, value) => localStorage.setItem("package-manag
   makes `shortcut` return `true`, and calls `opened` with it. It calls `preventDefault()` on that click or key, so a
   control may be a link to a search page for a browser without scripts. Text typed into the dialog stays through
   hydration.
-- `selectTabsOnInput({ list?, loop?, activation?, chosen? })` answers the tab lists that `list` selects (every
-  `[role="tablist"]` by default) as `JokiTabs` does: a click selects a tab, and the arrows, Home and End move focus
-  between the enabled tabs, read from the list's `aria-orientation` and swapped right to left, and select the tab they
-  reach unless `activation` is `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `chosen`
-  receives the list and the value of each tab it selects, to remember the choice.
+- `selectTabsOnInput({ list?, loop?, activation?, chosen? })` answers the `JokiTabs` lists that `list` selects
+  (`[role="tablist"][data-joki-tabs]` by default, leaving `JokiCarouselIndicatorGroup` and non-Joki tablists alone) as
+  `JokiTabs` does: a click selects a tab, and the arrows, Home and End move focus between the enabled tabs, read from
+  the list's `aria-orientation` and swapped right to left, and select the tab they reach unless `activation` is
+  `"manual"`. Give `loop` and `activation` the values of the tabs' own props. `chosen` receives the list and the value
+  of each tab it selects, to remember the choice. Returns a cleanup function that removes its document listeners.
 - `selectTab(list, value)` selects a tab of a `JokiTabs` list by its value, as the tabs render it, and returns whether
   the list has such an enabled tab: for a script that restores a remembered choice before the page paints. A panel
   that hides takes the way of hiding (`hidden` or `hidden="until-found"`) of the panel it replaces.

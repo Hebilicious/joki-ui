@@ -110,4 +110,49 @@ describe("selectTabsOnInput", () => {
       expect(container.querySelector('[role="tabpanel"]:not([hidden])')?.textContent).toBe("bun add joki-ui");
     },
   );
+
+  test("ignores JokiCarouselIndicatorGroup and non-Joki tablists while handling JokiTabs, and tears down on cleanup", async () => {
+    const chosen: string[] = [];
+    const html = await renderToHtml("./fixtures/TabsWithCarousel.vue");
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    document.body.append(page);
+
+    const cleanup = selectTabsOnInput({ chosen: (_, value) => chosen.push(value) });
+    try {
+      const jokiList = within(page).getByRole("tablist", { name: "Package managers" });
+      expect(jokiList.hasAttribute("data-joki-tabs")).toBe(true);
+      within(jokiList).getByRole("tab", { name: "npm" }).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(document.activeElement).toBe(within(jokiList).getByRole("tab", { name: "pnpm" }));
+      expect(chosen).toEqual(["pnpm"]);
+
+      for (const [listName, tabName] of [
+        ["Slide indicators", "Go to slide 1"],
+        ["External tabs", "External 1"],
+      ] as const) {
+        const otherList = within(page).getByRole("tablist", { name: listName });
+        expect(otherList.hasAttribute("data-joki-tabs")).toBe(false);
+        const firstTab = within(otherList).getByRole("tab", { name: tabName });
+        let defaultPrevented = false;
+        const observeKey = (event: KeyboardEvent) => {
+          defaultPrevented = event.defaultPrevented;
+        };
+        document.addEventListener("keydown", observeKey);
+        firstTab.focus();
+        await userEvent.keyboard("{ArrowRight}");
+        document.removeEventListener("keydown", observeKey);
+        expect(document.activeElement).toBe(firstTab);
+        expect(defaultPrevented).toBe(false);
+      }
+      expect(chosen).toEqual(["pnpm"]);
+
+      cleanup();
+      await userEvent.click(within(jokiList).getByRole("tab", { name: "npm" }));
+      expect(chosen).toEqual(["pnpm"]);
+    } finally {
+      cleanup();
+      page.remove();
+    }
+  });
 });
