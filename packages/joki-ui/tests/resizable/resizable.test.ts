@@ -7,12 +7,12 @@ import {
   createResizableController,
   JokiResizableHandle,
   JokiResizablePanel,
-  resizableStorageKey,
   type ResizableLayoutChangeDetails,
   type ResizableLayoutCommitDetails,
   type ResizableSize,
   type ResizableStorage,
 } from "../../src/index.js";
+import { resizableStorageKey } from "../../src/resizable/resizable-storage.js";
 import { checkPattern, checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ResizableEditor from "./fixtures/ResizableEditor.vue";
 import ResizableRenderPerf from "./fixtures/ResizableRenderPerf.vue";

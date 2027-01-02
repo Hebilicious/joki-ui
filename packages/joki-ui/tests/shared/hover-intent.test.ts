@@ -6,6 +6,7 @@ import {
   createHoverWarmGroup,
   createSafeArea,
   defaultHoverWarmGroup,
+  resetHoverWarmGroup,
   type HoverCloseDetails,
   type HoverIntent,
   type HoverOpenDetails,
@@ -58,7 +59,7 @@ afterEach(() => {
   while (disposables.length > 0) {
     disposables.pop()?.dispose();
   }
-  defaultHoverWarmGroup.reset();
+  resetHoverWarmGroup(defaultHoverWarmGroup);
   document.body.replaceChildren();
   vi.useRealTimers();
 });
@@ -215,7 +216,6 @@ describe("warm group", () => {
     vi.advanceTimersByTime(600);
     now += 600;
     expect(aOpened).toEqual([{ by: "hover", instant: false }]);
-    expect(group.isWarm()).toBe(true);
 
     b.enterTrigger(pointerEvent("pointerenter"));
     expect(aClosed).toEqual([{ reason: "warm-group" }]);
@@ -226,7 +226,6 @@ describe("warm group", () => {
     b.leaveTrigger(pointerEvent("pointerleave"));
     expect(bClosed).toEqual([{ reason: "hover-leave" }]);
     now += 399;
-    expect(group.isWarm()).toBe(true);
 
     a.enterTrigger(pointerEvent("pointerenter"));
     expect(aOpened).toEqual([
@@ -237,7 +236,6 @@ describe("warm group", () => {
 
     a.leaveTrigger(pointerEvent("pointerleave"));
     now += 400;
-    expect(group.isWarm()).toBe(false);
 
     b.enterTrigger(pointerEvent("pointerenter"));
     expect(b.state).toBe("opening");
@@ -252,18 +250,25 @@ describe("warm group", () => {
   test("removing an active warm-group member does not expose an earlier member's cooldown", () => {
     let now = 10_000;
     const group = createHoverWarmGroup({ now: () => now });
-    const a = { close: vi.fn() };
-    const b = { close: vi.fn() };
+    const a = track(createHoverIntent({ preset: "tooltip", warmGroup: group }));
+    const b = track(createHoverIntent({ preset: "tooltip", warmGroup: group }));
+    const c = track(createHoverIntent({ preset: "tooltip", warmGroup: group }));
 
-    group.activate(a);
-    group.deactivate(a);
+    a.enterTrigger(pointerEvent("pointerenter"));
+    vi.advanceTimersByTime(600);
+    now += 600;
+    expect(a.isOpen).toBe(true);
+    a.leaveTrigger(pointerEvent("pointerleave"));
     now += 50;
-    group.activate(b);
-    now += 50;
-    group.remove(b);
 
-    expect(group.isWarm()).toBe(false);
-    expect(group.resolveDelay(600)).toBe(600);
+    b.enterTrigger(pointerEvent("pointerenter"));
+    expect(b.isOpen).toBe(true);
+    now += 50;
+    b.dispose();
+
+    c.enterTrigger(pointerEvent("pointerenter"));
+    expect(c.state).toBe("opening");
+    expect(c.isOpen).toBe(false);
   });
 
   test("cancelling a pending open never warms the group", () => {
@@ -274,7 +279,6 @@ describe("warm group", () => {
     a.enterTrigger(pointerEvent("pointerenter"));
     vi.advanceTimersByTime(200);
     a.leaveTrigger(pointerEvent("pointerleave"));
-    expect(group.isWarm()).toBe(false);
 
     b.enterTrigger(pointerEvent("pointerenter"));
     expect(b.state).toBe("opening");
@@ -696,7 +700,8 @@ describe("sync and lifecycle", () => {
 
     b.syncOpen(false);
     expect(b.state).toBe("idle");
-    expect(group.isWarm()).toBe(true);
+    a.enterTrigger(pointerEvent("pointerenter"));
+    expect(a.isOpen).toBe(true);
   });
 
   test("clear cancels pending open or close timers and close() emits imperative reason only when open", () => {
@@ -744,13 +749,17 @@ describe("sync and lifecycle", () => {
     const active = createHoverIntent({ preset: "hoverCard", warmGroup: group, onClose });
     active.enterTrigger(pointerEvent("pointerenter"));
     vi.advanceTimersByTime(600);
-    expect(group.isWarm()).toBe(true);
+    expect(active.isOpen).toBe(true);
     active.leaveTrigger(pointerEvent("pointerleave"));
     expect(active.state).toBe("closing");
 
     active.dispose();
     vi.advanceTimersByTime(1000);
     expect(onClose).not.toHaveBeenCalled();
-    expect(group.isWarm()).toBe(false);
+
+    const probe = track(createHoverIntent({ preset: "tooltip", warmGroup: group }));
+    probe.enterTrigger(pointerEvent("pointerenter"));
+    expect(probe.state).toBe("opening");
+    expect(probe.isOpen).toBe(false);
   });
 });

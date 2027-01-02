@@ -178,7 +178,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
     pattern: "File input & roving list",
     summary: "File picker, drag-and-drop dropzone, clipboard paste, size/type validation with rejections, and roving-focus removable file list.",
     parts: ["JokiFileInput", "JokiFileInputTrigger", "JokiFileInputDropzone", "JokiFileInputList", "JokiFileInputItem", "JokiFileInputItemRemove"],
-    helpers: ["relativePath"],
+    helpers: ["fileRelativePath"],
     anatomy: `<JokiFileInput v-model="files" accept="image/*,.pdf" multiple :max-files="3">
   <JokiFileInputDropzone>
     <JokiFileInputTrigger>Browse files</JokiFileInputTrigger>
@@ -209,7 +209,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
     pattern: "Multiline textbox with tokens",
     summary: "Contenteditable multiline editor with atomic inline tokens, codec serialization, undo/redo history, clipboard round-trip, and JokiTriggerMenu integration.",
     parts: ["JokiTokenInput", "JokiTokenInputEditor", "JokiTokenInputToken", "JokiTokenInputTokenRemove"],
-    helpers: ["createTokenInputController", "defaultCodec", "toText", "fromText", "toLabel"],
+    helpers: ["createTokenInputController", "joki-ui/token: defaultCodec, toText, fromText, toLabel"],
     anatomy: `<JokiTokenInput v-model="value" @submit="onSubmit">
   <JokiTokenInputEditor aria-label="Prompt" placeholder="Type @ to mention…" />
   <template #token="{ token }">

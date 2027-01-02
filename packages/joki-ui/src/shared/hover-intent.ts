@@ -350,7 +350,29 @@ const warmGroupMachine = setup({
   },
 });
 
-export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
+declare const HOVER_WARM_GROUP_BRAND: unique symbol;
+
+/** Opaque warm-group handle shared across tooltips to coordinate instant switching. */
+export interface HoverWarmGroup {
+  readonly [HOVER_WARM_GROUP_BRAND]: true;
+}
+
+interface HoverWarmGroupInternal {
+  readonly isWarm: () => boolean;
+  readonly resolveDelay: (delay: number) => number;
+  readonly activate: (member: HoverWarmGroupMember) => boolean;
+  readonly deactivate: (member: HoverWarmGroupMember) => void;
+  readonly remove: (member: HoverWarmGroupMember) => void;
+  readonly reset: () => void;
+}
+
+const WARM_GROUP_INTERNALS = new WeakMap<HoverWarmGroup, HoverWarmGroupInternal>();
+
+export function resetHoverWarmGroup(group: HoverWarmGroup): void {
+  WARM_GROUP_INTERNALS.get(group)?.reset();
+}
+
+export function createHoverWarmGroup(options?: HoverWarmGroupOptions): HoverWarmGroup {
   const windowMs = options?.windowMs ?? HOVER_WARM_WINDOW_MS;
   const now = options?.now ?? (() => performance.now());
   let actor: ReturnType<typeof createActor<typeof warmGroupMachine>> | undefined;
@@ -374,7 +396,7 @@ export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
     );
   };
 
-  return {
+  const internal: HoverWarmGroupInternal = {
     isWarm,
     resolveDelay: (delay: number): number => (isWarm() ? 0 : delay),
     activate(member: HoverWarmGroupMember): boolean {
@@ -398,9 +420,11 @@ export function createHoverWarmGroup(options?: HoverWarmGroupOptions) {
       actor?.send({ type: "RESET" });
     },
   };
-}
 
-export type HoverWarmGroup = ReturnType<typeof createHoverWarmGroup>;
+  const handle = Object.freeze({}) as HoverWarmGroup;
+  WARM_GROUP_INTERNALS.set(handle, internal);
+  return handle;
+}
 
 export const defaultHoverWarmGroup: HoverWarmGroup = /* @__PURE__ */ createHoverWarmGroup();
 
@@ -784,7 +808,7 @@ function resolvePreset(preset: HoverPresetName | HoverPreset | undefined): Hover
 export function createHoverIntent(options: HoverIntentOptions = {}) {
   const preset = resolvePreset(options.preset);
   const corridorPadding = options.corridorPadding ?? HOVER_CORRIDOR_PADDING;
-  const warmGroup = options.warmGroup ?? null;
+  const warmGroup = options.warmGroup ? (WARM_GROUP_INTERNALS.get(options.warmGroup) ?? null) : null;
 
   const isDisabled = (): boolean =>
     options.disabled !== undefined && readValue(options.disabled);

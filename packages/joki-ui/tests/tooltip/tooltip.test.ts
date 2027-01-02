@@ -9,6 +9,7 @@ import {
   JokiTooltipContent,
   JokiTooltipTrigger,
 } from "../../src/index.js";
+import { resetHoverWarmGroup } from "../../src/shared/hover-intent.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ControlledTooltip from "./fixtures/ControlledTooltip.vue";
 import PopoverWithTooltip from "./fixtures/PopoverWithTooltip.vue";
@@ -40,7 +41,7 @@ function visibleTooltips(container: Element = document.body): HTMLElement[] {
 
 afterEach(async () => {
   cleanup();
-  defaultHoverWarmGroup.reset();
+  resetHoverWarmGroup(defaultHoverWarmGroup);
   vi.useRealTimers();
   vi.restoreAllMocks();
   await userEvent.hover(document.body, { position: { x: 0, y: 0 } });

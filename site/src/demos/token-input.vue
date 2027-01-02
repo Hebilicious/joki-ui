@@ -8,9 +8,9 @@ import {
   JokiTriggerMenu,
   JokiTriggerMenuContent,
   JokiTriggerMenuItem,
-  toText,
   type TokenInputValue,
 } from "joki-ui";
+import { toText } from "joki-ui/token";
 
 const value = ref<TokenInputValue>([
   "Review ",

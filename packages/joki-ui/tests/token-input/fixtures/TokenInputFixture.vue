@@ -9,8 +9,6 @@ import {
   JokiTriggerMenuContent,
   JokiTriggerMenuItem,
   JokiTriggerMenuList,
-  fromText,
-  toText,
   type TriggerMenuItemData,
   type TokenDeletion,
   type TokenInputController,
@@ -21,6 +19,7 @@ import {
   type TokenInsert,
   type TriggerDefinition,
 } from "../../../src/index.js";
+import { fromText, toText } from "../../../src/token/index.js";
 
 const props = withDefaults(
   defineProps<{

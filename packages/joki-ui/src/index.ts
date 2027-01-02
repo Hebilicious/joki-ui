@@ -154,20 +154,6 @@ export type {
   HourCycle,
   TimeInputGranularity,
 } from "./shared/segmented-date-time/index.js";
-export { colorDistance, contrastRatio } from "./color-picker/color-compare.js";
-export { convertColor, type Color, type ColorSpace } from "./color-picker/color-convert.js";
-export {
-  formatColor,
-  type ColorFormat,
-  type ColorFormatOptions,
-} from "./color-picker/color-format.js";
-export { isInGamut, toGamut, type ColorGamut } from "./color-picker/color-gamut.js";
-export {
-  mixColor,
-  type ColorHueInterpolation,
-  type ColorMixOptions,
-} from "./color-picker/color-mix.js";
-export { parseColor } from "./color-picker/color-parse.js";
 export type { ColorChannel, ColorPickerSpace } from "./color-picker/color-picker-channels.js";
 export { default as JokiCombobox } from "./combobox/JokiCombobox.vue";
 export { default as JokiComboboxClear } from "./combobox/JokiComboboxClear.vue";
@@ -267,7 +253,7 @@ export type {
   FileInputValueChangeReason,
 } from "./file-input/file-input-context.js";
 export {
-  relativePath,
+  relativePath as fileRelativePath,
   type FileRejection,
   type FileRejectionReason,
   type FileValidator,
@@ -439,7 +425,7 @@ export {
   type ResizableState,
 } from "./resizable/resizable-context.js";
 export type { ResizableSize } from "./resizable/resizable-layout.js";
-export { resizableStorageKey, type ResizableStorage } from "./resizable/resizable-storage.js";
+export type { ResizableStorage } from "./resizable/resizable-storage.js";
 export { default as JokiScrollArea } from "./scroll-area/JokiScrollArea.vue";
 export { default as JokiScrollAreaContent } from "./scroll-area/JokiScrollAreaContent.vue";
 export { default as JokiScrollAreaCorner } from "./scroll-area/JokiScrollAreaCorner.vue";
@@ -558,13 +544,9 @@ export {
   type TokenInputValueChangeDetails,
   type TokenInputValueChangeReason,
 } from "./token-input/token-input-context.js";
-export {
-  defaultCodec,
-  fromText,
-  toLabel,
-  toText,
-  type TokenCodec,
-  type TokenInputValue,
+export type {
+  TokenCodec,
+  TokenInputValue,
 } from "./token-input/token-input-model.js";
 export { default as JokiToolbar } from "./toolbar/JokiToolbar.vue";
 export { default as JokiToolbarButton } from "./toolbar/JokiToolbarButton.vue";
@@ -636,21 +618,24 @@ export type { SelectItemData } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
 export type { GaugeFormat, GaugeLabelDetails, GaugeOptions } from "./shared/gauge.js";
-export { createHoverWarmGroup, defaultHoverWarmGroup, type HoverWarmGroup } from "./shared/hover-intent.js";
-export type { PlacementOptions, Side } from "./shared/placement.js";
+export {
+  createHoverWarmGroup,
+  defaultHoverWarmGroup,
+  type HoverWarmGroup,
+  type HoverWarmGroupOptions,
+} from "./shared/hover-intent.js";
+export type { PlacementOptions, PlacementSide } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
-export { isInputMethodKeydown } from "./shared/input-method.js";
 export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
 export type { CheckedState } from "./shared/toggle-control.js";
-export { leaveTopLayer, promoteToTopLayer } from "./shared/top-layer.js";
 export type {
   EditorChange,
   EditorReplaceOptions,
   TextEditorAdapter,
   TextRange,
   TextRect,
-  Token,
+  Token as TokenInputToken,
   TokenInsert,
 } from "./shared/text-editor.js";
 export type { UndoStackOptions } from "./shared/undo-stack.js";

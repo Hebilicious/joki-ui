@@ -30,7 +30,6 @@ Because every popup opens in the browser's top layer:
 
 - Ancestor `overflow: hidden`, `transform`, `filter`, and `z-index` stacking contexts cannot clip them.
 - Popups opened inside a `<dialog>` automatically stack above that dialog.
-- Use `promoteToTopLayer(el)` and `leaveTopLayer(el)` when a custom element must stack above an open popup.
 
 ## Animations and exit presence
 

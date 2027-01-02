@@ -1,6 +1,7 @@
 import type { PlacementStrategy } from "./placement-machine.js";
 
 export type Side = "top" | "bottom" | "left" | "right";
+export type PlacementSide = Side;
 
 export interface PlacementOptions {
   readonly side?: Side;

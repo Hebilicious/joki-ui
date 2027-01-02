@@ -162,7 +162,7 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       "JokiColorPickerSwatches",
       "JokiColorPickerSwatchItem",
     ],
-    helpers: ["createColorPickerController", "parseColor", "formatColor", "convertColor", "mixColor", "contrastRatio", "colorDistance", "isInGamut", "toGamut"],
+    helpers: ["createColorPickerController", "joki-ui/color: parseColor, formatColor, convertColor, mixColor, contrastRatio, colorDistance, isInGamut, toGamut"],
     anatomy: `<JokiColorPicker v-model="color" space="hsv" format="hex">
   <JokiColorPickerArea><JokiColorPickerAreaThumb /></JokiColorPickerArea>
   <JokiColorPickerSlider channel="hue"><JokiColorPickerSliderThumb /></JokiColorPickerSlider>
