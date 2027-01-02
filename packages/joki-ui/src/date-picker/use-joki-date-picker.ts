@@ -636,7 +636,7 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   useAnchoredPlacement(
     () => inputElements[0] ?? triggerElement.value ?? elements.trigger(),
     () => elements.panel.value,
-    () => isOpen.value,
+    () => isOpen.value || elements.present.value,
     effectivePlacement,
     `--${elements.panelId.replace(/[^\w-]/g, "-")}-anchor`,
   );

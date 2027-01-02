@@ -379,7 +379,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   useAnchoredPlacement(
     virtualAnchor,
     () => elements.panel.value,
-    () => isOpen.value,
+    () => isOpen.value || elements.present.value,
     () => ({ ...DEFAULT_PLACEMENT, ...toValue(options.placement) }),
     `--${elements.panelId.replace(/[^\w-]/g, "-")}-anchor`,
   );

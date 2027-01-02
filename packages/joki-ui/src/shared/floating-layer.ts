@@ -32,6 +32,7 @@ export function useFloatingLayer(options: {
       mergeProps(options.bindings(), {
         popover: "manual",
         "data-joki-panel": "",
+        inert: options.active() ? undefined : true,
         onKeydown: dismissOnEscape,
       }),
   };

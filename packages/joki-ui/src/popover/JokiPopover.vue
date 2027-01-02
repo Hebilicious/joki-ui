@@ -30,6 +30,7 @@ const popover = useJokiPopover({
   trigger: elements.trigger,
   panel: elements.panel,
   panelId: () => elements.panelId,
+  present: elements.present,
   placement: () => props.placement,
   role: () => props.role,
   focusOnOpen: () => props.focusOnOpen,

@@ -17,6 +17,7 @@ export interface JokiPopoverOptions {
   readonly isInside?: (target: Node) => boolean;
   readonly role?: MaybeRefOrGetter<"dialog" | "region" | "menu" | "listbox">;
   readonly panelId?: MaybeRefOrGetter<string>;
+  readonly present?: MaybeRefOrGetter<boolean> | undefined;
 }
 
 const FOCUSABLE =
@@ -32,7 +33,7 @@ export function useJokiPopover(options: JokiPopoverOptions) {
   useAnchoredPlacement(
     () => (options.anchor === undefined ? toValue(options.trigger) : toValue(options.anchor)),
     () => toValue(options.panel),
-    () => options.open.value,
+    () => options.open.value || toValue(options.present) === true,
     () => toValue(options.placement) ?? {},
     anchorName,
   );

@@ -32,6 +32,7 @@ export interface JokiHoverCardOptions {
   readonly closeDelay?: MaybeRefOrGetter<number>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
   readonly panelId?: MaybeRefOrGetter<string>;
+  readonly present?: MaybeRefOrGetter<boolean>;
 }
 
 function restoreFocus(element: HTMLElement): void {
@@ -121,6 +122,7 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
     trigger: options.trigger,
     panel: options.panel,
     ...(options.panelId !== undefined ? { panelId: options.panelId } : {}),
+    ...(options.present !== undefined ? { present: options.present } : {}),
     placement: () => toValue(options.placement) ?? {},
     role: () => toValue(options.role) ?? "region",
     focusOnOpen: () => false,

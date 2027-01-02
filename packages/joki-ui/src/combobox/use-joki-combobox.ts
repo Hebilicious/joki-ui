@@ -354,7 +354,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   useAnchoredPlacement(
     () => elements.input.value,
     elements.panel,
-    () => isOpen.value,
+    () => isOpen.value || elements.present.value,
     () => toValue(options.placement),
     `--joki-combobox-${id.replace(/[^\w-]/g, "-")}-anchor`,
   );

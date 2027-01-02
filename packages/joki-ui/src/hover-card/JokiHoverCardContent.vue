@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useAttrs, useTemplateRef } from "vue";
-import { bindPanel, useFamily } from "../shared/context.js";
+import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { HOVER_CARD } from "./hover-card-context.js";
@@ -13,6 +13,7 @@ const presence = usePresence({
   open: () => hoverCard.open.value,
   element: hoverCard.elements.panel,
 });
+bindPresence(hoverCard.elements, presence.present);
 const layer = useFloatingLayer({
   panel: hoverCard.elements.panel,
   active: () => hoverCard.open.value,

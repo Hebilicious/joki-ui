@@ -379,7 +379,7 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
   useAnchoredPlacement(
     () => elements.input.value,
     elements.panel,
-    () => isOpen.value,
+    () => isOpen.value || elements.present.value,
     () => toValue(options.placement),
     `--joki-autocomplete-${id.replace(/[^\w-]/g, "-")}-anchor`,
   );

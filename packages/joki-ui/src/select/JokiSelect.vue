@@ -38,6 +38,7 @@ const isChosen = (option: Item | undefined) =>
 const listbox = useJokiListbox({
   trigger: elements.trigger,
   panel: elements.panel,
+  present: elements.present,
   options: () => props.items,
   selected: () => props.items.findIndex(isChosen),
   onCommit: (index) => {
