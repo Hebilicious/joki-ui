@@ -732,6 +732,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
 
   onBeforeUnmount(() => {
     detachController?.();
+    detachController = undefined;
     actor.send({ type: "DISPOSE" });
     actor.stop();
   });

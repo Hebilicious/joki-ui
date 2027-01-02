@@ -1,4 +1,5 @@
-import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
+import { createActor, createCallbackLogic, setup, types } from "xstate";
+import { customRef, markRaw, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { EditorChange, TextEditorAdapter, TextRange, Token, TokenInsert } from "../shared/text-editor.js";
 import type { TokenCodec, TokenInputValue } from "./token-input-model.js";
 
@@ -107,42 +108,157 @@ export const TOKEN_INPUT_TOKEN: InjectionKey<TokenInputTokenScope> = Symbol("jok
 
 export type TokenInputController = TokenInputPublicApi;
 
-const tokenInputControllers = new WeakMap<TokenInputController, ShallowRef<TokenInputFamily | null>>();
+type EditorListener = (change: EditorChange) => void;
+
+interface ControllerSubscriptionContext {
+  readonly family: TokenInputFamily | null;
+  readonly listeners: ReadonlySet<EditorListener>;
+  readonly dispatch: (change: EditorChange) => void;
+}
+
+const editorSubscriptionActor = createCallbackLogic<
+  { readonly type: never },
+  { readonly family: TokenInputFamily; readonly dispatch: (change: EditorChange) => void }
+>(({ input }) => input.family.editor.subscribe(input.dispatch));
+
+const tokenInputControllerMachine = setup({
+  schemas: {
+    input: types<{
+      readonly dispatch: (change: EditorChange) => void;
+    }>(),
+    context: types<ControllerSubscriptionContext>(),
+    events: {
+      ATTACH: types<{ readonly family: TokenInputFamily }>(),
+      DETACH: types<{ readonly family: TokenInputFamily }>(),
+      SUBSCRIBE: types<{ readonly listener: EditorListener }>(),
+      UNSUBSCRIBE: types<{ readonly listener: EditorListener }>(),
+    },
+  },
+  actors: {
+    editorSubscription: editorSubscriptionActor,
+  },
+}).createMachine({
+  id: "tokenInputController" as const,
+  initial: "detached",
+  context: ({ input }) => ({
+    family: null,
+    listeners: new Set<EditorListener>(),
+    dispatch: input.dispatch,
+  }),
+  states: {
+    detached: {
+      on: {
+        ATTACH: ({ context, event }) => ({
+          target: context.listeners.size > 0 ? "subscribed" : "attachedIdle",
+          context: { ...context, family: event.family },
+        }),
+        SUBSCRIBE: ({ context, event }) => {
+          const next = new Set(context.listeners);
+          next.add(event.listener);
+          return { context: { ...context, listeners: next } };
+        },
+        UNSUBSCRIBE: ({ context, event }) => {
+          const next = new Set(context.listeners);
+          next.delete(event.listener);
+          return { context: { ...context, listeners: next } };
+        },
+      },
+    },
+    attachedIdle: {
+      on: {
+        ATTACH: ({ context, event }) => ({
+          context: { ...context, family: event.family },
+        }),
+        DETACH: ({ context, event }) =>
+          context.family === event.family ? { target: "detached", context: { ...context, family: null } } : {},
+        SUBSCRIBE: ({ context, event }) => {
+          const next = new Set(context.listeners);
+          next.add(event.listener);
+          return { target: "subscribed", context: { ...context, listeners: next } };
+        },
+      },
+    },
+    subscribed: {
+      invoke: {
+        src: "editorSubscription",
+        input: ({ context }) => ({
+          family: context.family!,
+          dispatch: context.dispatch,
+        }),
+      },
+      on: {
+        ATTACH: ({ context, event }) => ({
+          target: "subscribed",
+          reenter: true,
+          context: { ...context, family: event.family },
+        }),
+        DETACH: ({ context, event }) =>
+          context.family === event.family ? { target: "detached", context: { ...context, family: null } } : {},
+        SUBSCRIBE: ({ context, event }) => {
+          const next = new Set(context.listeners);
+          next.add(event.listener);
+          return { context: { ...context, listeners: next } };
+        },
+        UNSUBSCRIBE: ({ context, event }) => {
+          const next = new Set(context.listeners);
+          next.delete(event.listener);
+          return next.size === 0
+            ? { target: "attachedIdle", context: { ...context, listeners: next } }
+            : { context: { ...context, listeners: next } };
+        },
+      },
+    },
+  },
+});
+
+const tokenInputControllers = new WeakMap<
+  TokenInputController,
+  {
+    readonly attach: (family: TokenInputFamily) => void;
+    readonly detach: (family: TokenInputFamily) => void;
+  }
+>();
 
 export function attachTokenInputController(controller: TokenInputController, family: TokenInputFamily): () => void {
   const slot = tokenInputControllers.get(toRaw(controller));
   if (slot === undefined) return () => {};
-  slot.value = family;
+  slot.attach(family);
   return () => {
-    if (slot.value === family) {
-      slot.value = null;
-    }
+    slot.detach(family);
   };
 }
 
 export function createTokenInputController(): TokenInputController {
-  const family = shallowRef<TokenInputFamily | null>(null);
-  const proxyListeners = new Set<(change: EditorChange) => void>();
-  let attachedUnsubscribe: (() => void) | null = null;
-  let attachedFamily: TokenInputFamily | null = null;
+  const actor = createActor(tokenInputControllerMachine, {
+    input: {
+      dispatch: (change) => {
+        for (const listener of actor.getSnapshot().context.listeners) {
+          listener(change);
+        }
+      },
+    },
+  });
+  actor.start();
 
-  function syncSubscription(): void {
-    const current = family.value;
-    const wantsSub = current !== null && proxyListeners.size > 0;
-    if (current === attachedFamily && (attachedUnsubscribe !== null) === wantsSub) return;
-    attachedUnsubscribe?.();
-    attachedUnsubscribe = null;
-    attachedFamily = current;
-    if (wantsSub) {
-      attachedUnsubscribe = current.editor.subscribe((change) => {
-        proxyListeners.forEach((listener) => listener(change));
-      });
-    }
-  }
+  const family = customRef<TokenInputFamily | null>((track, trigger) => {
+    let lastFamily: TokenInputFamily | null = actor.getSnapshot().context.family;
+    actor.subscribe((snapshot) => {
+      if (snapshot.context.family !== lastFamily) {
+        lastFamily = snapshot.context.family;
+        trigger();
+      }
+    });
+    return {
+      get: () => {
+        track();
+        return actor.getSnapshot().context.family;
+      },
+      set: () => {},
+    };
+  });
 
   const editor: TextEditorAdapter = {
     get element() {
-      syncSubscription();
       return family.value?.editor.element;
     },
     textBefore: (length) => family.value?.editor.textBefore(length) ?? null,
@@ -152,11 +268,9 @@ export function createTokenInputController(): TokenInputController {
       family.value?.editor.replace(range, content, options);
     },
     subscribe(listener) {
-      proxyListeners.add(listener);
-      syncSubscription();
+      actor.send({ type: "SUBSCRIBE", listener });
       return () => {
-        proxyListeners.delete(listener);
-        syncSubscription();
+        actor.send({ type: "UNSUBSCRIBE", listener });
       };
     },
     composing: () => family.value?.editor.composing() ?? false,
@@ -184,6 +298,9 @@ export function createTokenInputController(): TokenInputController {
     },
     editor,
   });
-  tokenInputControllers.set(controller, family);
+  tokenInputControllers.set(controller, {
+    attach: (next) => actor.send({ type: "ATTACH", family: next }),
+    detach: (prev) => actor.send({ type: "DETACH", family: prev }),
+  });
   return controller;
 }
