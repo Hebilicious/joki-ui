@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import semver from "semver";
 import { verifyApiSnapshot, verifyDtsHygiene } from "./api-snapshot.ts";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
@@ -55,7 +56,16 @@ function run(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 }
 
-function readDocumentedInstallCommand(filePath: string, prefix: "pnpm add " | "npm install "): string[] {
+function splitPackageSpec(spec: string): { readonly name: string; readonly version: string } | null {
+  const atIndex = spec.lastIndexOf("@");
+  if (atIndex <= 0) return null;
+  return { name: spec.slice(0, atIndex), version: spec.slice(atIndex + 1) };
+}
+
+function readDocumentedInstallCommand(
+  filePath: string,
+  prefix: "pnpm add " | "npm install " | "yarn add " | "bun add ",
+): string[] {
   const source = readFileSync(filePath, "utf8");
   const line = source
     .split("\n")
@@ -65,38 +75,150 @@ function readDocumentedInstallCommand(filePath: string, prefix: "pnpm add " | "n
   return line.split(/\s+/);
 }
 
+function readInstallTabsSpec(filePath: string): { readonly packages: string; readonly npmFlags: string } {
+  const source = readFileSync(filePath, "utf8");
+  const tagMatch = /<InstallTabs\b[^>]*>/.exec(source);
+  if (!tagMatch) throw new Error(`${filePath} is missing <InstallTabs ... />`);
+  const packagesMatch = /\bpackages="([^"]+)"/.exec(tagMatch[0]);
+  const flagsMatch = /\bnpm-flags="([^"]+)"/.exec(tagMatch[0]);
+  if (!packagesMatch?.[1]) throw new Error(`${filePath} <InstallTabs> is missing packages attribute`);
+  return { packages: packagesMatch[1].trim(), npmFlags: flagsMatch?.[1]?.trim() ?? "" };
+}
+
 function verifyDocumentedInstall(tarballPath: string): void {
   const docPaths = [
     join(workspace, "README.md"),
     join(packageDir, "README.md"),
     join(workspace, "site/src/home.md"),
   ];
-  const requiredPeers = ["vue@", "xstate@", "@xstate/vue@"];
-  const manifest = JSON.stringify({ name: "joki-ui-doc-install", private: true, type: "module" }, null, 2);
+  const installTabsPaths = [
+    join(workspace, "site/content/docs/index.md"),
+    join(workspace, "site/content/index.vue"),
+  ];
+  const pkgJson = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+    readonly peerDependencies?: Record<string, string>;
+    readonly peerDependenciesMeta?: Record<string, { readonly optional?: boolean }>;
+  };
+  const peerDependencies = pkgJson.peerDependencies ?? {};
+  const peerDependenciesMeta = pkgJson.peerDependenciesMeta ?? {};
+  const requiredPeerNames = Object.keys(peerDependencies).filter(
+    (name) => !peerDependenciesMeta[name]?.optional,
+  );
 
-  for (const [bin, prefix, extraFlag] of [
-    ["pnpm", "pnpm add ", "--ignore-workspace"],
-    ["npm", "npm install ", "--dry-run"],
-  ] as const) {
+  const canonicalPnpm = readDocumentedInstallCommand(docPaths[0]!, "pnpm add ");
+  const canonicalPackages = canonicalPnpm.slice(2);
+  const canonicalNpm = readDocumentedInstallCommand(docPaths[0]!, "npm install ");
+  const canonicalNpmFlags = canonicalNpm.slice(2, canonicalNpm.length - canonicalPackages.length).join(" ");
+
+  for (const prefix of ["pnpm add ", "npm install ", "yarn add ", "bun add "] as const) {
     const [canonical, ...others] = docPaths.map((filePath) => readDocumentedInstallCommand(filePath, prefix));
     for (const [index, other] of others.entries()) {
       if (other.join(" ") !== canonical!.join(" ")) {
-        throw new Error(`${docPaths[index + 1]} ${bin} install command differs from ${docPaths[0]}`);
+        throw new Error(`${docPaths[index + 1]} \`${prefix.trim()}\` command differs from ${docPaths[0]}`);
       }
     }
-    for (const peer of requiredPeers) {
-      if (!canonical!.some((arg) => arg.startsWith(peer))) {
-        throw new Error(`Documented ${bin} install command is missing pinned peer ${peer}`);
-      }
+    const trailingPackages = canonical!.slice(canonical!.length - canonicalPackages.length);
+    if (trailingPackages.join(" ") !== canonicalPackages.join(" ")) {
+      throw new Error(`\`${prefix.trim()}\` packages in ${docPaths[0]} differ from \`pnpm add\``);
     }
+  }
+
+  for (const sitePath of installTabsPaths) {
+    const tabs = readInstallTabsSpec(sitePath);
+    if (tabs.packages !== canonicalPackages.join(" ")) {
+      throw new Error(
+        `${sitePath} <InstallTabs packages="${tabs.packages}"> differs from ${docPaths[0]} ("${canonicalPackages.join(" ")}")`,
+      );
+    }
+    if (tabs.npmFlags !== canonicalNpmFlags) {
+      throw new Error(
+        `${sitePath} <InstallTabs npm-flags="${tabs.npmFlags}"> differs from ${docPaths[0]} ("${canonicalNpmFlags}")`,
+      );
+    }
+  }
+
+  const pinnedPeers = new Map<string, string>();
+  for (const spec of canonicalPackages) {
+    const parsed = splitPackageSpec(spec);
+    if (!parsed) continue;
+    pinnedPeers.set(parsed.name, parsed.version);
+  }
+  for (const peerName of requiredPeerNames) {
+    const pinnedVersion = pinnedPeers.get(peerName);
+    const range = peerDependencies[peerName]!;
+    if (!pinnedVersion) {
+      throw new Error(
+        `Documented install command is missing pinned version for required peer "${peerName}" (${range})`,
+      );
+    }
+    if (!semver.satisfies(pinnedVersion, range)) {
+      throw new Error(
+        `Documented install pins ${peerName}@${pinnedVersion}, which does not satisfy package.json peerDependencies "${peerName}": "${range}"`,
+      );
+    }
+  }
+
+  const manifest = JSON.stringify({ name: "joki-ui-doc-install", private: true, type: "module" }, null, 2);
+
+  for (const [bin, command, extraFlag] of [
+    ["pnpm", canonicalPnpm, "--ignore-workspace"],
+    ["npm", canonicalNpm, "--dry-run"],
+  ] as const) {
     const dir = mkdtempSync(join(tmpdir(), `joki-ui-doc-${bin}-`));
     try {
       writeFileSync(join(dir, "package.json"), manifest);
       const args = [
-        ...canonical!.slice(1).map((arg) => (arg === "joki-ui" ? `file:${tarballPath}` : arg)),
+        ...command.slice(1).map((arg) => (arg === "joki-ui" ? `file:${tarballPath}` : arg)),
         extraFlag,
       ];
       run(bin, args, dir);
+
+      if (bin === "pnpm") {
+        for (const file of ["App.vue", "main.ts", "index.html"]) {
+          cpSync(join(packageDir, "consumer", file), join(dir, file));
+        }
+        run(
+          "pnpm",
+          [
+            "add",
+            "-D",
+            `vite-plus@${catalogVersion("vite-plus")}`,
+            `@vitejs/plugin-vue@${catalogVersion("@vitejs/plugin-vue")}`,
+            "--ignore-workspace",
+          ],
+          dir,
+        );
+        for (const [peerName, expectedVersion] of pinnedPeers) {
+          const installedPkg = JSON.parse(
+            readFileSync(join(dir, "node_modules", peerName, "package.json"), "utf8"),
+          ) as { readonly version: string };
+          if (installedPkg.version !== expectedVersion) {
+            throw new Error(
+              `Documented pnpm install resolved ${peerName}@${installedPkg.version}, expected ${expectedVersion}`,
+            );
+          }
+        }
+        const docBuild = join(dir, "build-doc.ts");
+        writeFileSync(
+          docBuild,
+          `import vue from "@vitejs/plugin-vue";
+import { build } from "vite-plus";
+await build({
+  configFile: false,
+  root: ".",
+  mode: "production",
+  logLevel: "warn",
+  plugins: [vue({ features: { vapor: true } })],
+  build: { outDir: "dist/client" },
+});
+`,
+        );
+        run("node", [docBuild], dir);
+        const builtJs = readBundle(join(dir, "dist/client/assets"));
+        if (builtJs.length === 0) {
+          throw new Error("Documented-install Vite client build produced no JavaScript bundle");
+        }
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -105,6 +227,7 @@ function verifyDocumentedInstall(tarballPath: string): void {
 
 const project = mkdtempSync(join(tmpdir(), "joki-ui-consumer-"));
 const effectProject = mkdtempSync(join(tmpdir(), "joki-ui-effect-consumer-"));
+const nuxtTypesProject = mkdtempSync(join(tmpdir(), "joki-ui-nuxt-types-consumer-"));
 try {
   run("pnpm", ["pack", "--pack-destination", project], packageDir);
   const tarball = readdirSync(project).find((file) => file.endsWith(".tgz"));
@@ -370,6 +493,70 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
     effectProject,
   );
   run(join(effectProject, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.json"], effectProject);
+  writeFileSync(
+    join(effectProject, "nodenext-effect-check.ts"),
+    [
+      'import * as Effect from "effect/Effect";',
+      'import * as Layer from "effect/Layer";',
+      'import {',
+      '  effectAction,',
+      '  effectLoader,',
+      '  effectTriggerLoader,',
+      '  extractEffectError,',
+      '  provideJokiLayer,',
+      '  useAtomOptions,',
+      '  useEffectAction,',
+      '  useEffectOptions,',
+      '  useEffectToast,',
+      '  useEffectTriggerLoader,',
+      '  useJokiRuntime,',
+      '} from "joki-ui/effect";',
+      'const action = effectAction((_value: string) => Effect.void);',
+      'const loader = effectLoader((query: string) => Effect.succeed([{ value: query, label: query }]));',
+      'const triggerLoader = effectTriggerLoader((query: string) => Effect.succeed([{ value: query, label: query }]));',
+      'void [',
+      '  action,',
+      '  loader,',
+      '  triggerLoader,',
+      '  extractEffectError,',
+      '  provideJokiLayer,',
+      '  Layer.empty,',
+      '  useAtomOptions,',
+      '  useEffectAction,',
+      '  useEffectOptions,',
+      '  useEffectToast,',
+      '  useEffectTriggerLoader,',
+      '  useJokiRuntime,',
+      '];',
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(effectProject, "tsconfig.nodenext.json"),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: "ES2022",
+          lib: ["ES2023", "DOM", "DOM.Iterable"],
+          module: "NodeNext",
+          moduleResolution: "NodeNext",
+          noEmit: true,
+          strict: true,
+          verbatimModuleSyntax: true,
+          skipLibCheck: false,
+        },
+        include: ["nodenext-effect-check.ts", "App.vue"],
+      },
+      null,
+      2,
+    ),
+  );
+  run(join(effectProject, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.nodenext.json"], effectProject);
+  run(
+    join(effectProject, "node_modules/.bin/vue-tsc"),
+    ["--noEmit", "-p", "tsconfig.nodenext.json", "--exactOptionalPropertyTypes", "--skipLibCheck"],
+    effectProject,
+  );
   run(
     "node",
     [
@@ -408,6 +595,66 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
     }
   }
 
+  writeConsumerWorkspace(nuxtTypesProject);
+  writeFileSync(
+    join(nuxtTypesProject, "package.json"),
+    JSON.stringify(
+      {
+        name: "joki-ui-nuxt-types-consumer",
+        private: true,
+        type: "module",
+        dependencies: {
+          "joki-ui": `file:${join(project, tarball)}`,
+          "@nuxt/schema": catalogVersion("@nuxt/schema"),
+          ...dependencies,
+        },
+        devDependencies: {
+          "vue-tsc": catalogVersion("vue-tsc"),
+          "@types/node": catalogVersion("@types/node"),
+          typescript: catalogVersion("typescript", "vueTsc"),
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(nuxtTypesProject, "nodenext-nuxt-check.ts"),
+    [
+      'import jokiUiModule, { type ModuleOptions } from "joki-ui/nuxt";',
+      'const options: ModuleOptions = { prefix: "Ui" };',
+      'void [jokiUiModule, options];',
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(nuxtTypesProject, "tsconfig.nodenext.json"),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: "ES2022",
+          lib: ["ES2023", "DOM", "DOM.Iterable"],
+          module: "NodeNext",
+          moduleResolution: "NodeNext",
+          noEmit: true,
+          strict: true,
+          verbatimModuleSyntax: true,
+          skipLibCheck: true,
+        },
+        include: ["nodenext-nuxt-check.ts"],
+      },
+      null,
+      2,
+    ),
+  );
+  run("pnpm", ["install"], nuxtTypesProject);
+  run(join(nuxtTypesProject, "node_modules/.bin/vue-tsc"), ["--noEmit", "-p", "tsconfig.nodenext.json"], nuxtTypesProject);
+  run(
+    join(nuxtTypesProject, "node_modules/.bin/vue-tsc"),
+    ["--noEmit", "-p", "tsconfig.nodenext.json", "--exactOptionalPropertyTypes"],
+    nuxtTypesProject,
+  );
+
   console.log(
     `The published package installs, type-checks, builds and renders on the server (${tarball}). An app with only ` +
       `JokiPopover ships ${popoverOnly.length} B of JavaScript, against ${fullPage.length} B with the popover and ` +
@@ -419,6 +666,7 @@ await build({ configFile: false, root: ".", mode: "production", logLevel: "warn"
 } finally {
   rmSync(project, { recursive: true, force: true });
   rmSync(effectProject, { recursive: true, force: true });
+  rmSync(nuxtTypesProject, { recursive: true, force: true });
 }
 
 function walkJsFiles(dir: string, skipDir: string): string[] {

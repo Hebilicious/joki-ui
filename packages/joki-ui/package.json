@@ -46,6 +46,7 @@
     "exports": {
       ".": {
         "types": "./dist/types/index.d.ts",
+        "browser": "./dist/client/index.js",
         "node": "./dist/server/index.js",
         "workerd": "./dist/server/index.js",
         "edge-light": "./dist/server/index.js",
@@ -56,6 +57,7 @@
       },
       "./color": {
         "types": "./dist/types/color/index.d.ts",
+        "browser": "./dist/client/color/index.js",
         "node": "./dist/server/color/index.js",
         "workerd": "./dist/server/color/index.js",
         "edge-light": "./dist/server/color/index.js",
@@ -70,6 +72,7 @@
       },
       "./effect": {
         "types": "./dist/types/effect/index.d.ts",
+        "browser": "./dist/client/effect/index.js",
         "node": "./dist/server/effect/index.js",
         "workerd": "./dist/server/effect/index.js",
         "edge-light": "./dist/server/effect/index.js",
@@ -89,6 +92,7 @@
       },
       "./token": {
         "types": "./dist/types/token/index.d.ts",
+        "browser": "./dist/client/token/index.js",
         "node": "./dist/server/token/index.js",
         "workerd": "./dist/server/token/index.js",
         "edge-light": "./dist/server/token/index.js",
@@ -119,6 +123,7 @@
     "@joki-ui/vapor-testing": "workspace:*",
     "@nuxt/schema": "catalog:",
     "@types/node": "catalog:",
+    "@types/semver": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/vue": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
@@ -130,6 +135,7 @@
     "fast-check": "catalog:",
     "lighthouse": "catalog:",
     "playwright": "catalog:",
+    "semver": "catalog:",
     "tsrs": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:",

@@ -3,13 +3,13 @@ A state-machine-driven, headless component library for pure Vue 3.6 Vapor. **jok
 ## Install
 
 ```sh
-pnpm add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-yarn add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-bun add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+pnpm add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+yarn add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+bun add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
 ```
 
-While Vue 3.6 and XState 6 are in prerelease, specify those prerelease versions explicitly. `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
+While Vue 3.6 and XState 6 are in prerelease, specify those prerelease versions explicitly; use `joki-ui@next` for prerelease/beta builds of joki-ui. `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which excludes Vue 3.6 RCs under strict peer resolution.
 
 ## Quick example
 
@@ -40,6 +40,8 @@ const open = ref(false);
 ## Key entry points
 
 - `joki-ui`: all 53 component families (tree-shakeable, `"sideEffects": false`)
+- `joki-ui/color`: color parsing, space conversion, gamut mapping, mixing, contrast, and formatting utilities
+- `joki-ui/token`: token serialization helpers (`fromText`, `toText`, `toLabel`, `defaultCodec`) for `JokiTokenInput`
 - `joki-ui/early`: inline pre-hydration helpers (`openDialogOnInput`, `selectTabsOnInput`, `selectTab`)
 - `joki-ui/nuxt`: Nuxt module auto-importing all 265 `Joki*` components with Vue Vapor interop
 - `joki-ui/resolver`: `unplugin-vue-components` resolver (`JokiResolver`) and `JOKI_COMPONENTS` metadata for Vite/Vue apps

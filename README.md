@@ -49,13 +49,13 @@ Browse all 53 component families with live demos, API references, and keyboard m
 ### 1. Install
 
 ```sh
-pnpm add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-yarn add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
-bun add joki-ui vue@3.6.0-rc.17 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+pnpm add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+npm install --legacy-peer-deps joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+yarn add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
+bun add joki-ui vue@3.6.0-rc.21 xstate@6.0.0-beta.13 @xstate/vue@6.0.0-beta.2
 ```
 
-`vue`, `xstate`, and `@xstate/vue` are peer dependencies. While Vue 3.6 and XState 6 are in prerelease, install those explicit prerelease versions rather than bare names (which resolve npm `latest` tags). `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which rejects Vue 3.6 RCs under strict peer resolution. If your app already uses XState, joki-ui shares that copy.
+`vue`, `xstate`, and `@xstate/vue` are peer dependencies. While Vue 3.6 and XState 6 are in prerelease, install those explicit prerelease versions rather than bare names (which resolve npm `latest` tags); use `joki-ui@next` if you want a prerelease/beta build of joki-ui. `npm` needs `--legacy-peer-deps` because `@xstate/vue@6.0.0-beta.2` declares `vue: "^3.2.0"`, which rejects Vue 3.6 RCs under strict peer resolution. If your app already uses XState, joki-ui shares that copy.
 
 ### 2. Use a component
 

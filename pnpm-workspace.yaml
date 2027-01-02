@@ -64,6 +64,7 @@ catalog:
   "@nuxt/schema": "4.7.1"
   "@testing-library/dom": "^10.4.2"
   "@types/node": "^24.0.0"
+  "@types/semver": "7.8.0"
   "@ui-sdk/core": "0.1.0-beta.26"
   "@ui-sdk/vue": "0.1.0-beta.26"
   "@vaporpress/cloudflare": "0.8.0"
@@ -79,6 +80,7 @@ catalog:
   nuxt: "4.7.1"
   playwright: "1.62.0"
   reka-ui: 2.13.2
+  semver: "7.8.6"
   shiki: "4.8.3"
   tsrs: "7.1.0-beta.tsrs3"
   typescript: "7.1.2"

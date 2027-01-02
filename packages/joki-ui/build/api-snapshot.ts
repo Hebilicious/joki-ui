@@ -96,6 +96,20 @@ export function verifyDtsHygiene(typesDir: string, pkgJsonPath: string): void {
     if (typeof entry !== "object" || entry === null) {
       throw new Error(`${pkgJsonPath}: exports["${subpath}"] must be a conditional export object`);
     }
+    const keys = Object.keys(entry);
+    const browserIndex = keys.indexOf("browser");
+    const nodeIndex = keys.indexOf("node");
+    if (browserIndex === -1 || nodeIndex === -1 || browserIndex > nodeIndex) {
+      throw new Error(`${pkgJsonPath}: exports["${subpath}"] must declare "browser" before "node"`);
+    }
+    if (typeof entry.default !== "string" || !entry.default.startsWith("./dist/client/")) {
+      throw new Error(`${pkgJsonPath}: exports["${subpath}"].default must point to ./dist/client/*`);
+    }
+    if (entry.browser !== entry.default) {
+      throw new Error(
+        `${pkgJsonPath}: exports["${subpath}"].browser must match default "${entry.default}" (got ${JSON.stringify(entry.browser)})`,
+      );
+    }
     const expectedServer = entry.node;
     if (typeof expectedServer !== "string" || !expectedServer.startsWith("./dist/server/")) {
       throw new Error(`${pkgJsonPath}: exports["${subpath}"].node must point to ./dist/server/*`);

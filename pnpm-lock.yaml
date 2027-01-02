@@ -197,6 +197,9 @@ catalogs:
     '@types/node':
       specifier: ^24.0.0
       version: 24.19.2
+    '@types/semver':
+      specifier: 7.8.0
+      version: 7.8.0
     '@ui-sdk/core':
       specifier: 0.1.0-beta.26
       version: 0.1.0-beta.26
@@ -239,6 +242,9 @@ catalogs:
     reka-ui:
       specifier: 2.13.2
       version: 2.13.2
+    semver:
+      specifier: 7.8.6
+      version: 7.8.6
     shiki:
       specifier: 4.8.3
       version: 4.8.3
@@ -329,6 +335,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
       '@ui-sdk/core':
         specifier: 'catalog:'
         version: 0.1.0-beta.26
@@ -362,6 +371,9 @@ importers:
       playwright:
         specifier: 'catalog:'
         version: 1.62.0
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.6
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs3
@@ -1979,6 +1991,9 @@ packages:
 
   '@types/node@24.19.2':
     resolution: {integrity: sha512-93d49wCWJkCyN87MxLpNN6KXPCwFw7bVUg79mGUV1OS40JGWwVCr8n61DXCSqz7CV6/VfPkb7xec7uP2M+QHWQ==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
@@ -5280,6 +5295,8 @@ snapshots:
   '@types/node@24.19.2':
     dependencies:
       undici-types: 7.24.6
+
+  '@types/semver@7.8.0': {}
 
   '@types/unist@3.0.3': {}
 
