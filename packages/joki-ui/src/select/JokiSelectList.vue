@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { SELECT } from "./select-context.js";
 import { useFamily } from "../shared/context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const select = useFamily(SELECT, "JokiSelectList", "JokiSelect");
 </script>
 

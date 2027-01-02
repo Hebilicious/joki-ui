@@ -3,10 +3,11 @@ import { computed, inject, useId, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { FIELD, FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
 import { useJokiField } from "./use-joki-field.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly name?: string | undefined;
     readonly disabled?: boolean;
     /** Explicit validity override. When omitted, native browser Constraint Validation drives validity. */

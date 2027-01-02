@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { STEPPER, type StepperOrientation } from "./stepper-context.js";
 import { resolveLabelledBy } from "./use-joki-stepper.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     readonly value: string;
     readonly keepMounted?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     keepMounted: false,

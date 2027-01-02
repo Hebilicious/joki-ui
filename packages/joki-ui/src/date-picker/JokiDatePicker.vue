@@ -20,6 +20,7 @@ import JokiDatePickerContent from "./JokiDatePickerContent.vue";
 import JokiDatePickerInput from "./JokiDatePickerInput.vue";
 import JokiDatePickerTrigger from "./JokiDatePickerTrigger.vue";
 import { useJokiDatePicker } from "./use-joki-date-picker.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -63,7 +64,7 @@ const props = withDefaults(
     readonly form?: string | undefined;
     readonly required?: boolean;
     readonly controller?: DatePickerController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

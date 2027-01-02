@@ -8,6 +8,7 @@ import { FIELD, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { useToggleControl, type CheckedState } from "../shared/toggle-control.js";
 import { CHECKBOX, CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -31,7 +32,7 @@ const props = withDefaults(
     readonly form?: string | undefined;
     /** Makes this checkbox the parent of its enclosing `JokiCheckboxGroup`, reflecting and toggling its children. */
     readonly parent?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

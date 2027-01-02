@@ -3,12 +3,13 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { MENUBAR, type MenubarOrientation } from "./menubar-context.js";
 import { useJokiMenubar } from "./use-joki-menubar.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly orientation?: MenubarOrientation;
     readonly loop?: boolean;
     readonly disabled?: boolean;

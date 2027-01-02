@@ -741,7 +741,6 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
       tabindex: -1,
       "aria-expanded": isOpen.value ? ("true" as const) : ("false" as const),
       "aria-controls": isOpen.value ? elements.listId : undefined,
-      disabled: disabled.value ? true : undefined,
       "data-state": isOpen.value ? ("open" as const) : ("closed" as const),
       "data-disabled": disabled.value ? ("" as const) : undefined,
       "data-readonly": readonly.value ? ("" as const) : undefined,
@@ -749,9 +748,7 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
       onClick: handleTriggerClick,
     }),
     clearBindings: () => ({
-      type: "button" as const,
       tabindex: -1,
-      disabled: disabled.value ? true : undefined,
       "data-disabled": !editable() ? ("" as const) : undefined,
       onPointerdown: keepFocusInPlace,
       onClick: handleClearClick,

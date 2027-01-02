@@ -3,6 +3,7 @@ import { computed, inject, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { ColorChannel } from "./color-picker-channels.js";
 import { COLOR_PICKER, COLOR_PICKER_AREA, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ const props = withDefaults(
   defineProps<{
     readonly x?: ColorChannel | undefined;
     readonly y?: ColorChannel | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     x: undefined,

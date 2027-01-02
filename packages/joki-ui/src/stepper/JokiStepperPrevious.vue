@@ -3,6 +3,7 @@ import { computed, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { STEPPER } from "./stepper-context.js";
 import { buildStepperButtonBindings } from "./use-joki-stepper.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "button" },
 );

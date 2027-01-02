@@ -17,6 +17,7 @@ import JokiCalendarHeading from "./JokiCalendarHeading.vue";
 import JokiCalendarNext from "./JokiCalendarNext.vue";
 import JokiCalendarPrevious from "./JokiCalendarPrevious.vue";
 import { useCalendarCore } from "./use-calendar-core.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -51,7 +52,7 @@ const props = withDefaults(
     readonly maxDays?: number | undefined;
     readonly allowUnavailable?: boolean;
     readonly controller?: CalendarController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

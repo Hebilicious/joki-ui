@@ -3,12 +3,13 @@ import { useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { usePresence } from "../shared/presence.js";
 import { CHECKBOX } from "./checkbox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
     /** Keeps the indicator in the DOM while unchecked, with `data-state="unchecked"`. */
     readonly keepMounted?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { keepMounted: false, as: "span" },
 );

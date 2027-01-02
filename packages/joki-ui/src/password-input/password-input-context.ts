@@ -7,6 +7,7 @@
 // its own, written for Vue Vapor.
 
 import type { InjectionKey } from "vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 export type PasswordInputAutoComplete = "current-password" | "new-password" | "off" | (string & {});
 
@@ -25,7 +26,7 @@ export interface PasswordInputContext {
   readonly registerControl: (element: HTMLInputElement | null) => void;
   readonly controlAttrs: (callSiteAttrs: Record<string, unknown>) => Record<string, unknown>;
   readonly toggleAttrs: (
-    asTag: string,
+    asTag: PolymorphicAs,
     callSiteAttrs: Record<string, unknown>,
   ) => Record<string, unknown>;
 }

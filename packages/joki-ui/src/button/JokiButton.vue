@@ -13,6 +13,7 @@ import { computed, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, sh
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { focusElement, isTag, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { IN_TOOLTIP_CONTENT, mergeIdTokens, TOOLTIP } from "../tooltip/tooltip-context.js";
 import {
   buttonMachine,
@@ -30,7 +31,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly type?: ButtonType;
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean;
@@ -46,7 +47,8 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const control = useTemplateRef<HTMLElement>("control");
+const controlRef = useTemplateRef<unknown>("control");
+const control = computed<HTMLElement | null>(() => resolveElement(controlRef.value));
 const formDisabled = shallowRef(false);
 
 const inTooltipContent = inject(IN_TOOLTIP_CONTENT, false);
@@ -65,9 +67,8 @@ const disabled = computed<boolean>(() => props.disabled || formDisabled.value);
 const unavailable = computed<boolean>(() => disabled.value || pending.value);
 
 const elementKind = computed<"button" | "link" | "other">(() => {
-  const tag = props.as.toLowerCase();
-  if (tag === "button") return "button";
-  if (tag === "a" && attrs.href !== undefined && attrs.href !== null && attrs.href !== false) return "link";
+  if (isTag(props.as, "button")) return "button";
+  if (isTag(props.as, "a") && attrs.href !== undefined && attrs.href !== null && attrs.href !== false) return "link";
   return "other";
 });
 
@@ -222,7 +223,7 @@ onBeforeUnmount(() => {
   }
 });
 
-defineExpose({ focus: () => control.value?.focus() });
+defineExpose({ focus: () => focusElement(controlRef.value) });
 </script>
 
 <template>

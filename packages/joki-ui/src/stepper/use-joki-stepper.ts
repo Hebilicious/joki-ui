@@ -10,7 +10,6 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import {
   computed,
-  mergeProps,
   onBeforeUnmount,
   onMounted,
   onScopeDispose,
@@ -18,9 +17,9 @@ import {
   watch,
   type ShallowRef,
 } from "vue";
-import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { idPart } from "../shared/id-part.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
 import type {
   RegisteredStepperItem,
@@ -44,8 +43,6 @@ export interface UseJokiStepperOptions {
   readonly onValueChange: (value: string | null, details: StepperValueChangeDetails) => void;
 }
 
-const BUTTON_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
-
 function compareByDocumentOrder(a: RegisteredStepperItem, b: RegisteredStepperItem): number {
   const elA = a.element.value;
   const elB = b.element.value;
@@ -68,7 +65,7 @@ function hasExplicitLabel(attrs: Record<string, unknown>): boolean {
 }
 
 export function buildStepperButtonBindings(options: {
-  readonly tag: string;
+  readonly tag: PolymorphicAs;
   readonly disabled: boolean;
   readonly attrs: Record<string, unknown>;
   readonly element: Readonly<ShallowRef<HTMLElement | null>>;
@@ -76,63 +73,18 @@ export function buildStepperButtonBindings(options: {
   readonly onPress: (event: MouseEvent) => void;
   readonly onKeydown?: (event: KeyboardEvent) => void;
 }): Record<string, unknown> {
-  const isButton = options.tag.toLowerCase() === "button";
-  const base: Record<string, unknown> = {
-    type: isButton ? "button" : undefined,
-    role: isButton ? undefined : "button",
-    tabindex: isButton ? undefined : 0,
-    "aria-disabled": options.disabled ? "true" : undefined,
-    "data-disabled": options.disabled ? "" : undefined,
-    ...options.extra,
-    onClick: (event: MouseEvent) => {
-      if (options.disabled) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      callEventHandler(options.attrs.onClick, event);
-      if (event.defaultPrevented) return;
-      options.onPress(event);
+  return buildActionBindings({
+    as: options.tag,
+    disabled: options.disabled,
+    focusableWhenDisabled: true,
+    attrs: options.attrs,
+    extra: {
+      "data-disabled": options.disabled ? "" : undefined,
+      ...options.extra,
     },
-    onKeydown: (event: KeyboardEvent) => {
-      if (isInputMethodKeydown(event)) return;
-      callEventHandler(options.attrs.onKeydown, event);
-      if (event.defaultPrevented) return;
-      options.onKeydown?.(event);
-      if (event.defaultPrevented) return;
-      if (options.disabled) {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-        }
-        return;
-      }
-      if (!isButton && event.target === event.currentTarget) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          if (!event.repeat) options.element.value?.click();
-          return;
-        }
-        if (event.key === " ") {
-          event.preventDefault();
-        }
-      }
-    },
-    onKeyup: (event: KeyboardEvent) => {
-      if (isInputMethodKeydown(event)) return;
-      callEventHandler(options.attrs.onKeyup, event);
-      if (event.defaultPrevented) return;
-      if (options.disabled) {
-        if (event.key === " ") {
-          event.preventDefault();
-        }
-        return;
-      }
-      if (!isButton && event.target === event.currentTarget && event.key === " ") {
-        options.element.value?.click();
-      }
-    },
-  };
-  return mergeProps(base, omitAttrs(options.attrs, BUTTON_HANDLED_ATTRS));
+    onPress: options.onPress,
+    onKeydown: options.onKeydown,
+  });
 }
 
 export function resolveLabelledBy(

@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CALENDAR } from "./calendar-context.js";
 import type { CalendarHeadingState } from "./calendar-model.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -12,7 +13,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "h2" },
 );

@@ -2,6 +2,7 @@
 import { useAttrs, useTemplateRef } from "vue";
 import type { PaginationStepState } from "./pagination-context.js";
 import { usePaginationStep } from "./use-joki-pagination.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,7 +11,7 @@ defineSlots<{
 }>();
 
 const props = defineProps<{
-  readonly as?: string | undefined;
+  readonly as?: PolymorphicAs | undefined;
 }>();
 
 const attrs = useAttrs();

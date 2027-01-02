@@ -2,13 +2,14 @@
 import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,

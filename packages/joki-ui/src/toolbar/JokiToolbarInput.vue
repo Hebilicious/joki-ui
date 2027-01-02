@@ -15,7 +15,7 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean;
-    readonly as?: string;
+    readonly as?: "input" | "textarea" | undefined;
   }>(),
   {
     modelValue: undefined,

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { MENU, MENU_RADIO_GROUP } from "./menu-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -9,7 +10,7 @@ const props = withDefaults(
     readonly defaultValue?: string | null | undefined;
     readonly name?: string | undefined;
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

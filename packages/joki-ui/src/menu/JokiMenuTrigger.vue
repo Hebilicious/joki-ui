@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
-import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
-import { isInputMethodKeydown } from "../shared/input-method.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { MENU } from "./menu-context.js";
 
@@ -10,7 +9,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean | undefined;
   }>(),
@@ -40,63 +39,43 @@ if (rovingScope !== null) {
   });
 }
 
-const HANDLED_ATTRS = ["onClick", "onKeydown"] as const;
-
-const triggerProps = computed<Record<string, unknown>>(() => {
+const bindings = computed<Record<string, unknown>>(() => {
   const { onClick: menuClick, onKeydown: menuKeydown, onFocus: menuFocus, ...menuAttrs } = menu.trigger;
-  const isButton = props.as === "button";
   const disabled = isDisabled.value;
   const focusable = isFocusable.value;
-  const nativeDisabled = isButton && disabled && !focusable;
+  const inMenubar = "role" in menuAttrs && menuAttrs.role === "menuitem";
 
-  return {
-    ...menuAttrs,
-    type: isButton ? "button" : undefined,
-    ...(nativeDisabled ? { disabled: true } : {}),
-    ...(disabled && !nativeDisabled ? { "aria-disabled": "true" } : {}),
-    ...(disabled ? { "data-disabled": "" } : {}),
-    ...(rovingScope !== null
-      ? {
-          tabindex: focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined,
-          "data-orientation": rovingScope.orientation(),
-        }
-      : {}),
-    onFocus:
-      menuFocus === undefined && rovingScope === null
-        ? undefined
-        : () => {
-            menuFocus?.();
-            rovingScope?.remember(rovingKey);
-          },
-    onClick: (event: MouseEvent) => {
-      if (isDisabled.value) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      callEventHandler(attrs.onClick, event);
-      if (!event.defaultPrevented) menuClick();
+  return buildActionBindings({
+    as: props.as,
+    disabled,
+    focusableWhenDisabled: focusable,
+    tabindex: rovingScope !== null ? (focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined) : undefined,
+    keyboardActivation: !inMenubar,
+    attrs,
+    extra: {
+      ...menuAttrs,
+      ...(disabled ? { "data-disabled": "" } : {}),
+      ...(rovingScope !== null ? { "data-orientation": rovingScope.orientation() } : {}),
+      onFocus:
+        menuFocus === undefined && rovingScope === null
+          ? undefined
+          : () => {
+              menuFocus?.();
+              rovingScope?.remember(rovingKey);
+            },
     },
-    onKeydown: (event: KeyboardEvent) => {
-      if (isInputMethodKeydown(event)) return;
-      if (isDisabled.value) {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-        }
-        return;
-      }
-      callEventHandler(attrs.onKeydown, event);
-      if (event.defaultPrevented) return;
-      menuKeydown(event);
+    onPress: () => menuClick(),
+    onKeydown: (event) => {
+      if (!isDisabled.value) menuKeydown(event);
     },
-  };
+  });
 });
 
 defineExpose({ focus: () => (control.value ?? menu.elements.trigger())?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(triggerProps, omitAttrs(attrs, HANDLED_ATTRS))">
+  <component :is="props.as" ref="control" v-bind="bindings">
     <slot :open="menu.open.value" />
   </component>
 </template>

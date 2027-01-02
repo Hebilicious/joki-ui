@@ -4,6 +4,7 @@ import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -11,7 +12,7 @@ const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,

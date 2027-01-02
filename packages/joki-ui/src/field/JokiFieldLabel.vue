@@ -2,8 +2,9 @@
 import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
 import { bindFieldPartId, FIELD } from "./field-context.js";
 import { pressesInside, unfocusableControl } from "./field-dom.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "label" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "label" });
 const attrs = useAttrs();
 const field = inject(FIELD, null);
 const fallbackId = `joki-field-label-${useId()}`;
@@ -14,7 +15,7 @@ const id = computed(() => {
   return field !== null ? fallbackId : undefined;
 });
 const htmlFor = computed(() => {
-  if (field === null || props.as !== "label") return undefined;
+  if (field === null || !isTag(props.as, "label")) return undefined;
   return field.labelFor();
 });
 const bindings = computed(() => ({

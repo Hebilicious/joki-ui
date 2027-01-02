@@ -2,8 +2,9 @@
 import { useId } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { COMMAND, COMMAND_GROUP } from "./command-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 useFamily(COMMAND, "JokiCommandGroup", "JokiCommand");
 const group = provideFamily(COMMAND_GROUP, { labelId: `joki-command-group-${useId()}` });
 </script>

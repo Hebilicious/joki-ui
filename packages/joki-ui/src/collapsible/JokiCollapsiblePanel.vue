@@ -2,8 +2,9 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { COLLAPSIBLE } from "./collapsible-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const collapsible = useFamily(COLLAPSIBLE, "JokiCollapsiblePanel", "JokiCollapsible");
 const element = useTemplateRef<HTMLElement>("panel");
 onMounted(() => {

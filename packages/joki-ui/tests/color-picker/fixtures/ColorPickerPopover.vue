@@ -33,9 +33,9 @@ const open = ref(false);
           </JokiColorPickerSlider>
           <JokiColorPickerInput aria-label="Hex" />
           <JokiColorPickerSwatches aria-label="Presets">
-            <JokiColorPickerSwatchItem value="#ef4444" />
-            <JokiColorPickerSwatchItem value="#22c55e" />
-            <JokiColorPickerSwatchItem value="#3b82f6" />
+            <JokiColorPickerSwatchItem style="width: 16px; height: 16px" value="#ef4444" />
+            <JokiColorPickerSwatchItem style="width: 16px; height: 16px" value="#22c55e" />
+            <JokiColorPickerSwatchItem style="width: 16px; height: 16px" value="#3b82f6" />
           </JokiColorPickerSwatches>
         </JokiPopoverContent>
       </JokiPopover>

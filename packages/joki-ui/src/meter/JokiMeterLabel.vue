@@ -2,8 +2,9 @@
 import { onBeforeUnmount } from "vue";
 import { useFamily } from "../shared/context.js";
 import { METER } from "./meter-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "span" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "span" });
 const meter = useFamily(METER, "JokiMeterLabel", "JokiMeter");
 onBeforeUnmount(meter.registerLabel());
 </script>

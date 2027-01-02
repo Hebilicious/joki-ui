@@ -1,4 +1,5 @@
 import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 import type { Color } from "./color-convert.js";
 import type { ColorGamut } from "./color-gamut.js";
 import type { Channel, ColorChannel, ColorPickerSpace } from "./color-picker-channels.js";
@@ -108,14 +109,14 @@ export interface JokiColorPickerContext {
   readonly channelInputValue: (channel: ColorChannel | undefined) => string;
   readonly channelInputAttrs: (channel: ColorChannel | undefined) => Record<string, unknown>;
   readonly swatchAttrs: () => Record<string, unknown>;
-  readonly eyeDropperAttrs: (as: string, source: symbol) => Record<string, unknown>;
+  readonly eyeDropperAttrs: (as: PolymorphicAs, source: symbol, callSiteAttrs?: Record<string, unknown>) => Record<string, unknown>;
   readonly detectEyeDropper: (el: HTMLElement | null) => void;
   readonly cancelEyeDropper: (source: symbol) => void;
   readonly swatchesAttrs: () => Record<string, unknown>;
   readonly isSwatchSelected: (value: string) => boolean;
   readonly chooseSwatch: (value: string, event?: Event) => boolean;
   readonly swatchItemState: (value: string) => ColorPickerSwatchItemState;
-  readonly swatchItemAttrs: (value: string, as: string, tabIndex: number) => Record<string, unknown>;
+  readonly swatchItemAttrs: (value: string, as: PolymorphicAs, tabIndex: number) => Record<string, unknown>;
 }
 
 export interface JokiColorPickerAreaContext {

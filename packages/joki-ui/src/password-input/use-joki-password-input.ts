@@ -25,6 +25,7 @@ import type { InputModelModifiers, InputValueChangeDetails } from "../input/inpu
 import { useJokiInput } from "../input/use-joki-input.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import type {
   PasswordInputAutoComplete,
   PasswordInputContext,
@@ -324,10 +325,10 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
   }
 
   function toggleAttrs(
-    asTag: string,
+    asTag: PolymorphicAs,
     callSiteAttrs: Record<string, unknown>,
   ): Record<string, unknown> {
-    const isNativeButton = asTag.toLowerCase() === "button";
+    const isNativeButton = isTag(asTag, "button");
     const isDisabled = input.disabled.value;
     const ownBindings: Record<string, unknown> = {
       type: isNativeButton ? "button" : undefined,

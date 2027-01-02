@@ -2,17 +2,18 @@
 import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { SLIDER } from "./slider-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "output" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "output" });
 const attrs = useAttrs();
 const slider = useFamily(SLIDER, "JokiSliderValue", "JokiSlider");
 
 const bindings = computed(() =>
   mergeProps(
     {
-      role: props.as === "output" ? undefined : "status",
+      role: isTag(props.as, "output") ? undefined : "status",
       ...slider.valueAttrs(),
     },
     attrs,

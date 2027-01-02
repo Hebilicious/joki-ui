@@ -20,6 +20,7 @@ import {
 } from "../shared/form.js";
 import { clamp } from "../shared/gauge.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { buildActionBindings, isTag } from "../shared/polymorphic.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import { colorDistance } from "./color-compare.js";
 import type { Color } from "./color-convert.js";
@@ -982,18 +983,21 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         },
       };
     },
-    eyeDropperAttrs(as, source) {
+    eyeDropperAttrs(as, source, callSiteAttrs) {
       const unsupported = eyeDropperSupported.value === false;
-      return {
-        type: as === "button" ? "button" : undefined,
-        disabled: locked.value || unsupported ? true : undefined,
-        "data-unsupported": unsupported ? "" : undefined,
-        ...dataAttrs.value,
-        onClick: (event: MouseEvent) => {
+      return buildActionBindings({
+        as,
+        disabled: locked.value || unsupported,
+        attrs: callSiteAttrs,
+        extra: {
+          "data-unsupported": unsupported ? "" : undefined,
+          ...dataAttrs.value,
+        },
+        onPress: (event) => {
           const target = event.currentTarget;
           pickFromScreen(target instanceof HTMLElement ? target : null, source, event);
         },
-      };
+      });
     },
     detectEyeDropper,
     cancelEyeDropper,
@@ -1019,7 +1023,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       const selected = isSwatchSelected(swatchValue);
       const parsed = parseColor(swatchValue);
       return {
-        type: as === "button" ? "button" : undefined,
+        type: isTag(as, "button") ? "button" : undefined,
         role: "option",
         "aria-selected": selected ? "true" : "false",
         "aria-label": parsed !== null ? describeColor(parsed) : swatchValue,

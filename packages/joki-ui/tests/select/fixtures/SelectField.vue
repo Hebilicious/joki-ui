@@ -83,7 +83,7 @@ const chosen = computed(() => props.options.find((option) => option.value === mo
   overflow-y: auto;
 }
 
-.select-options > button {
+.select-options > [role="option"] {
   height: 40px;
 }
 </style>

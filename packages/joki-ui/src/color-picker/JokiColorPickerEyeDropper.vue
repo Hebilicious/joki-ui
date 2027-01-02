@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 import { COLOR_PICKER, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -9,7 +10,7 @@ defineSlots<{ default?(props: ColorPickerState): unknown }>();
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     as: "button",
@@ -29,7 +30,7 @@ onBeforeUnmount(() => {
   picker.cancelEyeDropper(source);
 });
 
-const bindings = computed(() => mergeProps(picker.eyeDropperAttrs(props.as, source), definedAttrs(attrs)));
+const bindings = computed(() => picker.eyeDropperAttrs(props.as, source, definedAttrs(attrs)));
 </script>
 
 <template>

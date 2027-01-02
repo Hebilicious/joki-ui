@@ -9,6 +9,7 @@ import type {
   CarouselPlayingChangeDetails,
 } from "./carousel-machine.js";
 import { useJokiCarousel } from "./use-joki-carousel.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,7 +41,7 @@ const props = withDefaults(
     readonly drag?: boolean;
     readonly disabled?: boolean;
     readonly controller?: CarouselController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     page: undefined,

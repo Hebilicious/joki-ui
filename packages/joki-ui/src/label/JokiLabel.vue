@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
 import { activateControl, bindLabel, ownControl, pressesInside } from "./label-dom.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -8,7 +9,7 @@ const props = withDefaults(
   defineProps<{
     /** Id of the native or custom control this label names and activates. */
     readonly for?: string | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     for: undefined,

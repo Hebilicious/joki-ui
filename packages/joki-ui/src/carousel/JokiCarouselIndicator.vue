@@ -11,6 +11,7 @@ import {
   watch,
 } from "vue";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -22,7 +23,7 @@ const props = withDefaults(
   defineProps<{
     readonly page?: number | undefined;
     readonly controller?: CarouselController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { page: undefined, controller: undefined, as: "button" },
 );
@@ -82,7 +83,7 @@ const bindings = computed(() => {
     {
       id: current?.indicatorId(key),
       role: "tab",
-      type: props.as === "button" ? "button" : undefined,
+      type: isTag(props.as, "button") ? "button" : undefined,
       tabindex: current?.indicatorTabIndex(key) ?? -1,
       "aria-selected": String(selected.value),
       "aria-controls": current?.indicatorControls(key),

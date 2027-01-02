@@ -2,13 +2,14 @@
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NUMBER_INPUT } from "./number-input-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     disabled: false,

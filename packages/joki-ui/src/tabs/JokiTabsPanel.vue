@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { TABS } from "./tabs-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -8,7 +9,7 @@ const props = withDefaults(
     readonly value: string;
     /** Overrides the tabs' `hiddenUntilFound` for this panel. Unset, the tabs' applies. */
     readonly hiddenUntilFound?: boolean | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { hiddenUntilFound: undefined, as: "div" },
 );

@@ -2,8 +2,9 @@
 import { useId } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { LISTBOX, LISTBOX_GROUP } from "./listbox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 useFamily(LISTBOX, "JokiListboxGroup", "JokiListbox");
 const group = provideFamily(LISTBOX_GROUP, { labelId: `joki-listbox-group-${useId()}` });
 </script>

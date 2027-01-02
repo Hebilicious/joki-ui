@@ -2,13 +2,14 @@
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { FILE_INPUT, FILE_INPUT_ITEM } from "./file-input-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     readonly file: File;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "div" },
 );

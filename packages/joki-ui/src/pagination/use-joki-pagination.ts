@@ -10,6 +10,7 @@ import { computed, mergeProps, onBeforeUnmount, shallowRef, watch, type Computed
 import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   PAGINATION,
   type PaginationFamily,
@@ -59,7 +60,7 @@ function opensElsewhere(event: Event | undefined, el: HTMLElement | null): boole
 }
 
 export function buildPaginationControlBindings(options: {
-  readonly tag: string;
+  readonly tag: PolymorphicAs;
   readonly hasHref: boolean;
   readonly href: string | undefined;
   readonly disabled: boolean;
@@ -68,9 +69,8 @@ export function buildPaginationControlBindings(options: {
   readonly element: Readonly<ShallowRef<HTMLElement | null>>;
   readonly onPress: (event: MouseEvent, el: HTMLElement | null) => void;
 }): Record<string, unknown> {
-  const lower = options.tag.toLowerCase();
-  const isButton = lower === "button";
-  const isAnchor = lower === "a";
+  const isButton = isTag(options.tag, "button");
+  const isAnchor = isTag(options.tag, "a");
   const isLinkMode = options.hasHref;
   const isCustomElement = !isButton && !isAnchor;
 
@@ -163,17 +163,17 @@ export function buildPaginationControlBindings(options: {
 export function usePaginationStep(
   step: PaginationStep,
   partName: string,
-  asProp: () => string | undefined,
+  asProp: () => PolymorphicAs | undefined,
   attrs: Record<string, unknown>,
   control: Readonly<ShallowRef<HTMLElement | null>>,
 ): {
-  readonly tag: ComputedRef<string>;
+  readonly tag: ComputedRef<PolymorphicAs>;
   readonly state: ComputedRef<PaginationStepState>;
   readonly bindings: ComputedRef<Record<string, unknown>>;
 } {
   const pagination = useFamily(PAGINATION, partName, "JokiPagination");
 
-  const tag = computed<string>(() => asProp() ?? (pagination.hasHref.value ? "a" : "button"));
+  const tag = computed<PolymorphicAs>(() => asProp() ?? (pagination.hasHref.value ? "a" : "button"));
   const state = computed<PaginationStepState>(() => pagination.stepState(step));
   const bindings = computed<Record<string, unknown>>(() => {
     const currentStep = state.value;

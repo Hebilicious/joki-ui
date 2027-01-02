@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { CALENDAR, CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarWeekdayState } from "./calendar-model.js";
 
@@ -13,7 +14,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly index: number;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "th" },
 );
@@ -27,7 +28,7 @@ const bindings = computed(() =>
   mergeProps(
     {
       role: "columnheader",
-      scope: props.as.toLowerCase() === "th" ? "col" : undefined,
+      scope: isTag(props.as, "th") ? "col" : undefined,
       "aria-label": state.value.name,
     },
     attrs,

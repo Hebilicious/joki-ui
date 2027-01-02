@@ -4,6 +4,7 @@ import { provideFamily } from "../shared/context.js";
 import { SCROLL_AREA, type ScrollAreaState } from "./scroll-area-context.js";
 import { DEFAULT_HIDE_DELAY_MS, type ScrollAreaType } from "./scroll-area-geometry.js";
 import { useJokiScrollArea } from "./use-joki-scroll-area.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -16,7 +17,7 @@ const props = withDefaults(
     readonly type?: ScrollAreaType;
     readonly scrollHideDelay?: number;
     readonly stickToEnd?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     type: "hover",

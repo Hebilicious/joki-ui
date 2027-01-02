@@ -6,6 +6,7 @@ import {
   type FileInputDropzoneTarget,
   type FileInputPasteTarget,
 } from "./file-input-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -13,7 +14,7 @@ const props = withDefaults(
   defineProps<{
     readonly target?: FileInputDropzoneTarget;
     readonly pasteTarget?: FileInputPasteTarget | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     target: "element",

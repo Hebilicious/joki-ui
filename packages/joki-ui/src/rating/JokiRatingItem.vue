@@ -3,6 +3,7 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { RATING, type RatingItemFillState } from "./rating-context.js";
 import RatingRadio from "./RatingRadio.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -22,7 +23,7 @@ const props = withDefaults(
   defineProps<{
     /** Which star this is, 1-indexed. */
     readonly index: number;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "span" },
 );

@@ -3,6 +3,7 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useJokiRadioItem } from "../radio/use-joki-radio-group.js";
 import { useFamily } from "../shared/context.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,7 +11,7 @@ const props = withDefaults(
   defineProps<{
     readonly value: string;
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { disabled: false, as: "button" },
 );

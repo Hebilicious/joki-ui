@@ -1,4 +1,5 @@
 import type { ComputedRef, InjectionKey, ShallowRef } from "vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 export interface NumberInputButtonBinding {
   readonly disabled: ComputedRef<boolean>;
@@ -14,7 +15,7 @@ export interface NumberInputContext {
     readonly direction: 1 | -1;
     readonly element: Readonly<ShallowRef<HTMLElement | null>>;
     readonly disabled: () => boolean;
-    readonly as: () => string;
+    readonly as: () => PolymorphicAs;
   }) => NumberInputButtonBinding;
 }
 

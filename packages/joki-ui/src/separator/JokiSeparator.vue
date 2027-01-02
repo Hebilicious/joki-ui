@@ -7,6 +7,7 @@
 
 import { computed, mergeProps, useAttrs } from "vue";
 import type { SeparatorOrientation } from "./separator.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     readonly orientation?: SeparatorOrientation | undefined;
     readonly decorative?: boolean | undefined;
-    readonly as?: string | undefined;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     orientation: "horizontal",
@@ -36,7 +37,7 @@ const separatorProps = computed(() => ({
 </script>
 
 <template>
-  <hr v-if="props.as === 'hr'" v-bind="mergeProps(separatorProps, attrs)" />
+  <hr v-if="isTag(props.as, 'hr')" v-bind="mergeProps(separatorProps, attrs)" />
   <component :is="props.as" v-else v-bind="mergeProps(separatorProps, attrs)">
     <slot :orientation="orientation" />
   </component>

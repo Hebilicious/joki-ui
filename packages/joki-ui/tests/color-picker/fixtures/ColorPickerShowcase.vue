@@ -207,3 +207,10 @@ function onNativeChange(event: Event): void {
     <output data-testid="submitted">{{ submitted }}</output>
   </div>
 </template>
+
+<style scoped>
+.picker-swatch-item {
+  width: 16px;
+  height: 16px;
+}
+</style>

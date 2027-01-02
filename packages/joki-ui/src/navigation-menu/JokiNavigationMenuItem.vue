@@ -2,11 +2,12 @@
 import { computed, useId } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
     readonly value?: string | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { value: undefined, as: "li" },
 );

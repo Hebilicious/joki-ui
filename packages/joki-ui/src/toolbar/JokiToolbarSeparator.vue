@@ -3,10 +3,11 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import type { ToolbarOrientation } from "./use-joki-toolbar.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const scope = useFamily(ROVING_SCOPE, "JokiToolbarSeparator", "JokiToolbar");
 

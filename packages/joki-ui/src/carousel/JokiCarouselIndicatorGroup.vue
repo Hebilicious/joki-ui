@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs } from "vue";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -11,7 +12,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly controller?: CarouselController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { controller: undefined, as: "div" },
 );

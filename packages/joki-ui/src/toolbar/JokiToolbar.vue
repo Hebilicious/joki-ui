@@ -3,6 +3,7 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { useJokiToolbar, type ToolbarOrientation } from "./use-joki-toolbar.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -11,7 +12,7 @@ const props = withDefaults(
     readonly orientation?: ToolbarOrientation;
     readonly loop?: boolean;
     readonly disabled?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     orientation: "horizontal",

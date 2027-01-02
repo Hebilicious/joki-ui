@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs } from "vue";
+import { computed, useAttrs } from "vue";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -11,7 +12,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly controller?: CarouselController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   { controller: undefined, as: "button" },
 );
@@ -26,20 +27,20 @@ const stepDisabled = computed(() => {
 
 const bindings = computed(() => {
   const current = carousel.value;
-  return mergeProps(
-    {
-      type: props.as === "button" ? "button" : undefined,
+  return buildActionBindings({
+    as: props.as,
+    disabled: stepDisabled.value,
+    focusableWhenDisabled: true,
+    attrs,
+    extra: {
       "aria-controls": current?.contentId,
-      "aria-disabled": stepDisabled.value ? "true" : undefined,
       "data-disabled": stepDisabled.value ? "" : undefined,
       hidden: current?.disabled() || undefined,
-      onClick: (event: MouseEvent) => {
-        if (event.defaultPrevented || stepDisabled.value) return;
-        carousel.value?.previous({ reason: "previous-press", event });
-      },
     },
-    attrs,
-  );
+    onPress: (event) => {
+      carousel.value?.previous({ reason: "previous-press", event });
+    },
+  });
 });
 </script>
 

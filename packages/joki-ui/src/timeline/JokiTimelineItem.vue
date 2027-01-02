@@ -12,6 +12,7 @@ import {
 import { provideFamily, useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { TIMELINE, TIMELINE_ITEM, type TimelineStatus } from "./timeline-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -19,7 +20,7 @@ const props = withDefaults(
   defineProps<{
     readonly value?: string | undefined;
     readonly status?: TimelineStatus | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     value: undefined,

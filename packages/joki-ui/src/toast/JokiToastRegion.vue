@@ -10,6 +10,7 @@ import ToastScope from "./ToastScope.vue";
 import { TOAST_REGION } from "./toast-context.js";
 import type { ToastAlign, ToastData, ToastItem, ToastSide, Toaster } from "./toaster.js";
 import { useJokiToast } from "./use-joki-toast.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -25,7 +26,7 @@ const props = withDefaults(
     readonly maxVisible?: number;
     readonly expanded?: boolean;
     readonly shortcut?: string | null;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     toaster: undefined,

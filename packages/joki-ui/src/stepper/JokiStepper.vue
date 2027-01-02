@@ -8,6 +8,7 @@ import {
   type StepperState,
 } from "./stepper-context.js";
 import { useJokiStepper } from "./use-joki-stepper.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -22,7 +23,7 @@ const props = withDefaults(
     readonly orientation?: StepperOrientation;
     readonly linear?: boolean;
     readonly loop?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

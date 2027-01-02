@@ -6,6 +6,7 @@ import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 import type { NavigationMenuValueChangeDetails } from "./navigation-menu-machine.js";
 import { useJokiNavigationMenu } from "./use-joki-navigation-menu.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
@@ -17,7 +18,7 @@ const props = withDefaults(
     readonly closeOnSelect?: boolean;
     readonly orientation?: NavigationMenuOrientation;
     readonly placement?: PlacementOptions | undefined;
-    readonly as?: string | undefined;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

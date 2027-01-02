@@ -627,6 +627,7 @@ export {
 export type { PlacementOptions, PlacementSide } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
+export type { PolymorphicAs } from "./shared/polymorphic.js";
 export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
 export type { CheckedState } from "./shared/toggle-control.js";
 export type {

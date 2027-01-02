@@ -3,6 +3,7 @@ import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplate
 import { useFamily } from "../shared/context.js";
 import { CAROUSEL } from "./carousel-context.js";
 import type { CarouselOrientation } from "./carousel-machine.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -10,7 +11,7 @@ defineSlots<{
   default?(props: { readonly orientation: CarouselOrientation }): unknown;
 }>();
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const carousel = useFamily(CAROUSEL, "JokiCarouselContent", "JokiCarousel");
 const content = useTemplateRef<HTMLElement>("content");

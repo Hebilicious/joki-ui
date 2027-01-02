@@ -10,6 +10,7 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { DATE_PICKER, type DatePickerContentState } from "./date-picker-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -21,7 +22,7 @@ const props = withDefaults(
   defineProps<{
     readonly placement?: PlacementOptions | undefined;
     readonly keepMounted?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     placement: undefined,

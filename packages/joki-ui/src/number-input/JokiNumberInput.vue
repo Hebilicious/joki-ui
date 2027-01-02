@@ -5,6 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import { NUMBER_INPUT } from "./number-input-context.js";
 import type { NumberInputValueChangeDetails, NumberInputValueCommitDetails } from "./number-input-machine.js";
 import { useJokiNumberInput } from "./use-joki-number-input.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -33,7 +34,7 @@ const props = withDefaults(
     /** Form field name submitted with the unformatted numeric value. */
     readonly name?: string | undefined;
     readonly form?: string | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

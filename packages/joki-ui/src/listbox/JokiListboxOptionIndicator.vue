@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { LISTBOX_OPTION } from "./listbox-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
     /** Keep the indicator mounted while its option is unselected, e.g. for CSS transitions. */
     readonly keepMounted?: boolean;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     keepMounted: false,

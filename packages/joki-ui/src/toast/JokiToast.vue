@@ -5,6 +5,7 @@ import { isInputMethodKeydown } from "../shared/input-method.js";
 import { usePresence } from "../shared/presence.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
 import type { ToastData } from "./toaster.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(props: {
@@ -16,7 +17,7 @@ defineSlots<{
   }): unknown;
 }>();
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "li" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "li" });
 
 const region = useFamily(TOAST_REGION, "JokiToast", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToast", "JokiToastRegion");

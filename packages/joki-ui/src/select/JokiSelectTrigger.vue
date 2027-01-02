@@ -3,10 +3,11 @@ import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplate
 import { useFieldControl } from "../field/field-context.js";
 import { SELECT } from "./select-context.js";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "button" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
 const select = useFamily(SELECT, "JokiSelectTrigger", "JokiSelect");
 const field = useFieldControl();
@@ -16,11 +17,18 @@ const asString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
 
 const bindings = computed(() => {
-  const base = {
-    type: props.as === "button" ? "button" : undefined,
-    ...select.trigger,
-  };
-  if (field === null) return mergeProps(base, attrs);
+  const { onClick, onKeydown, ...restTrigger } = select.trigger;
+  const base = buildActionBindings({
+    as: props.as,
+    disabled: restTrigger["aria-disabled"] === "true",
+    focusableWhenDisabled: true,
+    keyboardActivation: false,
+    attrs,
+    extra: restTrigger,
+    onPress: onClick,
+    onKeydown,
+  });
+  if (field === null) return base;
   const {
     disabled: _disabled,
     name: _name,
@@ -32,7 +40,7 @@ const bindings = computed(() => {
     ariaLabelledBy: asString(attrs["aria-labelledby"]),
     ariaDescribedBy: asString(attrs["aria-describedby"]),
   });
-  const merged = mergeProps(restField, base, attrs);
+  const merged = mergeProps(restField, base);
   if (fieldDisabled !== undefined) merged["data-disabled"] = fieldDisabled;
   if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
   return merged;

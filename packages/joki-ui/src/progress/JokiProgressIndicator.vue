@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useFamily } from "../shared/context.js";
 import { PROGRESS } from "./progress-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "div" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const progress = useFamily(PROGRESS, "JokiProgressIndicator", "JokiProgress");
 </script>
 

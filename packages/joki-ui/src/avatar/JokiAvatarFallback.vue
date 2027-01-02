@@ -3,10 +3,11 @@ import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { AVATAR } from "./avatar-context.js";
 import { normalizeFallbackDelay } from "./avatar-machine.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     /** Milliseconds to wait before showing the fallback so fast images do not flash it. */
     readonly delay?: number;
   }>(),

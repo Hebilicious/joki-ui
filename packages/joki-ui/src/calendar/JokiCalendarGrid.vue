@@ -5,6 +5,7 @@ import { CALENDAR, CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarGridState } from "./calendar-model.js";
 import JokiCalendarWeekdays from "./JokiCalendarWeekdays.vue";
 import JokiCalendarWeeks from "./JokiCalendarWeeks.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,7 +16,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly offset?: number;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     offset: 0,

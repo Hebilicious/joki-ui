@@ -13,6 +13,7 @@ import {
   type TimeInputValueChangeDetails,
 } from "./time-input-context.js";
 import JokiTimeInputSegment from "./JokiTimeInputSegment.vue";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -35,7 +36,7 @@ const props = withDefaults(
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: TimeInputController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     modelValue: undefined,

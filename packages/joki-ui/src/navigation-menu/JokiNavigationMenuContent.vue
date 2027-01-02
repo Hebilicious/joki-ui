@@ -7,12 +7,13 @@ import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { HIDDEN_COLLAPSE_STYLES } from "./navigation-menu-dom.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly placement?: PlacementOptions | undefined;
     readonly keepMounted?: boolean;
     readonly hiddenUntilFound?: boolean;

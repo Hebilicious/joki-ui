@@ -6,10 +6,11 @@ import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
     readonly placement?: PlacementOptions | undefined;
   }>(),
   { as: "div", placement: undefined },

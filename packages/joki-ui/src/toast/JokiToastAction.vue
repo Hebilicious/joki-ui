@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
+import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
 import { useToastButton } from "./use-joki-toast.js";
+
+defineOptions({ inheritAttrs: false });
 
 defineSlots<{ default?(props: { readonly pending: boolean; readonly error: unknown }): unknown }>();
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: string | undefined;
+    readonly as?: PolymorphicAs | undefined;
     readonly onAction?: ((event?: Event) => unknown) | undefined;
     readonly dismiss?: boolean | undefined;
   }>(),
@@ -19,35 +22,39 @@ const props = withDefaults(
   },
 );
 
+const attrs = useAttrs();
 const region = useFamily(TOAST_REGION, "JokiToastAction", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToastAction", "JokiToastRegion");
 const button = useToastButton(region, () => scope.toast().id);
 
 const href = computed(() => scope.toast().action?.href);
-const tag = computed(() => props.as ?? (href.value ? "a" : "button"));
+const tag = computed<PolymorphicAs>(() => props.as ?? (href.value ? "a" : "button"));
 
-function onClick(event: MouseEvent): void {
-  const action = scope.toast().action;
-  button.run(props.onAction ?? action?.onAction, {
-    dismiss: props.dismiss ?? action?.dismiss ?? true,
-    reason: "action",
-    event,
-  });
-}
-
-const listeners = { onClick };
+const bindings = computed(() =>
+  buildActionBindings({
+    as: tag.value,
+    disabled: button.pending.value,
+    focusableWhenDisabled: true,
+    attrs,
+    extra: {
+      href: href.value,
+      "data-pending": button.pending.value ? "" : undefined,
+      "aria-busy": button.pending.value ? "true" : undefined,
+    },
+    onPress: (event) => {
+      const action = scope.toast().action;
+      button.run(props.onAction ?? action?.onAction, {
+        dismiss: props.dismiss ?? action?.dismiss ?? true,
+        reason: "action",
+        event,
+      });
+    },
+  }),
+);
 </script>
 
 <template>
-  <component
-    :is="tag"
-    :type="tag === 'button' ? 'button' : undefined"
-    :href="href"
-    :data-pending="button.pending.value ? '' : undefined"
-    :aria-busy="button.pending.value ? 'true' : undefined"
-    :aria-disabled="button.pending.value ? 'true' : undefined"
-    v-bind="listeners"
-  >
+  <component :is="tag" v-bind="bindings">
     <slot :pending="button.pending.value" :error="button.error.value">{{ scope.toast().action?.label }}</slot>
   </component>
 </template>

@@ -11,6 +11,7 @@ import { tabsMachine } from "./tabs-machine.js";
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from "vue";
 import { createReconciler } from "../shared/controllable.js";
 import { idPart } from "../shared/id-part.js";
+import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 
 /** Which arrow keys move between tabs: Left and Right, or Up and Down. */
@@ -37,7 +38,7 @@ export interface JokiTabOptions {
   readonly value: string;
   readonly disabled: () => boolean;
   /** The element the tab renders, such as `button` or `a`. */
-  readonly as: () => string;
+  readonly as: () => PolymorphicAs;
 }
 
 export interface JokiTabsPanelOptions {
@@ -200,8 +201,8 @@ export function useJokiTabs(options: JokiTabsOptions) {
         id: tabId(tab.value),
         role: "tab",
         // On a link, `type` names the linked file's kind; a link points at its panel, so it works before hydration.
-        type: element === "button" ? "button" : undefined,
-        href: element === "a" ? fragment : undefined,
+        type: isTag(element, "button") ? "button" : undefined,
+        href: isTag(element, "a") ? fragment : undefined,
         tabindex: tabStop.value === tab.value ? 0 : -1,
         "aria-selected": isSelected ? "true" : "false",
         "aria-controls": panelId(tab.value),

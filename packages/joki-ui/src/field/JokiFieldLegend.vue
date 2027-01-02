@@ -3,8 +3,9 @@ import { computed, onBeforeUnmount, onMounted, provide, useAttrs, useId, useTemp
 import { useFamily } from "../shared/context.js";
 import { FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
 import { registerElementId } from "./field-dom.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
-const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "legend" });
+const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "legend" });
 const attrs = useAttrs();
 const fieldSet = useFamily(FIELD_SET, "JokiFieldLegend", "JokiFieldSet");
 provide(IN_FIELD_LEGEND, true);

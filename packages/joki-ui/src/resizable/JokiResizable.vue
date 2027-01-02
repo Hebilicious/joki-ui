@@ -11,6 +11,7 @@ import {
 } from "./resizable-context.js";
 import type { ResizableStorage } from "./resizable-storage.js";
 import { useJokiResizable } from "./use-joki-resizable.js";
+import type { PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -29,7 +30,7 @@ const props = withDefaults(
     readonly autoSaveId?: string | undefined;
     readonly storage?: ResizableStorage | undefined;
     readonly controller?: ResizableController | undefined;
-    readonly as?: string;
+    readonly as?: PolymorphicAs | undefined;
   }>(),
   {
     layout: undefined,
