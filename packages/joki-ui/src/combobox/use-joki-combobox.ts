@@ -158,7 +158,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   const disabled = computed(
     () => options.disabled() || (options.field?.disabled() ?? false) || fieldsetDisabled.value,
   );
-  const required = computed(() => options.required() || (options.field?.required() ?? false));
+  const required = computed(() => options.required());
   const fieldName = computed(() => options.name() ?? options.field?.name());
   const serializedValue = computed(() => {
     const current = selected.value.value;
@@ -279,6 +279,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     moveCaret: boolean,
   ): void {
     if (!selected.isControlled()) {
+      resetWatcher?.invalidate();
       withCommit(() => {
         selected.set(next);
         applyCommittedSideEffects(next, label, reason, moveCaret);
@@ -289,6 +290,7 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
       writeQuery(resolveLabel(selected.value.value), reason, moveCaret);
       return;
     }
+    resetWatcher?.invalidate();
     pendingCommit = { value: next, label, reason, moveCaret };
     withCommit(() => {
       options.onUpdateModelValue(next);
@@ -456,15 +458,27 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
   watch(
     () => selected.value.value,
     (next) => {
+      resetWatcher?.invalidate();
       rememberCurrentOptions();
       syncValidationInput();
       if (settlePendingCommit(false)) return;
+      if (pendingCommit !== null) {
+        pendingCommit = null;
+        reconciler.cancel();
+      }
       syncLabelFromValue(next);
     },
     { flush: "sync" },
   );
 
   watch(options.validationInput, syncValidationInput, { flush: "sync" });
+  watch(
+    options.required,
+    () => {
+      options.field?.checkValidity();
+    },
+    { flush: "post" },
+  );
 
   let stopFieldset: (() => void) | undefined;
   let resetWatcher: FormResetWatcher | undefined;
