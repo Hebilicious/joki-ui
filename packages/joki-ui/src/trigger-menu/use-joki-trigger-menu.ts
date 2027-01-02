@@ -37,6 +37,7 @@ import type {
 import { filterTriggerItems, findTriggerMatch, lookBehind, type TriggerMatch } from "./trigger-match.js";
 import {
   triggerMenuMachine,
+  type OpenChangeDecision,
   type TriggerItemsLoader,
   type TriggerMenuAsyncStatus,
   type TriggerMenuOpenChangeReason,
@@ -188,6 +189,38 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   let lastRect = typeof DOMRect === "undefined" ? null : new DOMRect(0, 0, 0, 0);
   let detachFieldListeners: (() => void) | null = null;
   let detachAdapterListeners: (() => void) | null = null;
+  let lastOpenChangeDecision: OpenChangeDecision | null = null;
+
+  function proposeOpenChange(
+    nextOpen: boolean,
+    reason: TriggerMenuOpenChangeReason,
+    nextTrigger: string | null,
+  ): OpenChangeDecision {
+    let canceled = false;
+    const details: TriggerMenuOpenChangeDetails = {
+      reason,
+      trigger: nextOpen ? nextTrigger : null,
+      cancel() {
+        canceled = true;
+      },
+      get canceled() {
+        return canceled;
+      },
+    };
+    options.onOpenChange?.(nextOpen, details);
+    if (canceled) {
+      lastOpenChangeDecision = "cancel";
+      return "cancel";
+    }
+    options.onUpdateOpen?.(nextOpen);
+    const owned = controlledOpen();
+    if (owned !== undefined && owned !== nextOpen) {
+      lastOpenChangeDecision = "defer";
+      return "defer";
+    }
+    lastOpenChangeDecision = "allow";
+    return "allow";
+  }
 
   const listed = computed(() => listCount.value > 0);
   const activeListId = computed(() => (listed.value ? listId : elements.panelId));
@@ -308,13 +341,15 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
           : null;
       },
       onCommit: handleCommit,
+      canOpenChange: proposeOpenChange,
     },
   });
 
   const snap = useSelector(actor, (snapshot) => snapshot);
   const isActive = computed(() => snap.value.matches("active"));
+  const isOpeningSettling = computed(() => snap.value.matches({ active: "settling" }));
   const isSettling = computed(
-    () => snap.value.matches({ active: "settling" }) || snap.value.matches({ active: { error: "settling" } }),
+    () => isOpeningSettling.value || snap.value.matches({ active: { error: "settling" } }),
   );
   const match = computed(() => snap.value.context.match);
   const ruleIndex = computed(() => snap.value.context.ruleIndex);
@@ -334,6 +369,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     () =>
       snap.value.matches({ active: "open" }) ||
       snap.value.matches({ active: "loading" }) ||
+      snap.value.matches({ active: { error: "settling" } }) ||
       snap.value.matches({ active: { error: "shown" } }) ||
       (snap.value.matches({ active: { error: "hidden" } }) && hasEmpty()),
   );
@@ -420,6 +456,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     found: NonNullable<ReturnType<typeof matchAtCaret>>,
     reason: TriggerMenuOpenChangeReason,
     forceReopen = false,
+    sync = false,
   ): void {
     const rule = rules()[found.rule];
     if (rule === undefined) return;
@@ -432,6 +469,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       isAsync: asyncRule,
       reason,
       forceReopen,
+      sync,
     });
   }
 
@@ -446,7 +484,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       current.trigger === found.match.trigger;
 
     if (found === null || (!same && !(user && touched))) {
-      if (isActive.value) actor.send({ type: "CLOSE", reason: "input-change" });
+      if (isActive.value) actor.send({ type: "CLOSE", reason: "input-change", invalidate: true });
       return;
     }
 
@@ -473,11 +511,16 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     processEdit(range, inserted.length, user);
   }
 
+  function recordSelection(): void {
+    const field = fieldEl.value;
+    if (field !== null) lastSelection = `${field.selectionStart}:${field.selectionEnd}`;
+  }
+
   function onInput(event: Event): void {
     if ((event as InputEvent).isComposing === false) composing = false;
     if (composing) return;
     processInput(!programmatic);
-    noteSelection();
+    recordSelection();
   }
 
   function onCompositionStart(): void {
@@ -492,7 +535,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (field === null) return;
     const { range, inserted } = textDiff(previousValue, field.value);
     if (range.start !== range.end || inserted.length > 0) processInput(true);
-    noteSelection();
+    recordSelection();
   }
 
   function onSelection(): void {
@@ -501,12 +544,12 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (current === null) return;
     const at = caret();
     if (at === null || at < current.start + current.trigger.length) {
-      actor.send({ type: "CLOSE", reason: "caret-move" });
+      actor.send({ type: "CLOSE", reason: "caret-move", invalidate: true });
       return;
     }
     const found = matchAtCaret();
     if (found === null || found.match.start !== current.start || found.match.trigger !== current.trigger) {
-      actor.send({ type: "CLOSE", reason: "caret-move" });
+      actor.send({ type: "CLOSE", reason: "caret-move", invalidate: true });
     }
   }
 
@@ -663,6 +706,14 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     };
   }
 
+  function syncControlledOpen(next: boolean | undefined, previous?: boolean | undefined): void {
+    if (next === false || (next === undefined && previous !== undefined)) {
+      if (isActive.value) actor.send({ type: "SYNC_CLOSE" });
+    } else if (next === true && !machineOpen.value) {
+      reopenAtCaret("imperative", true);
+    }
+  }
+
   function registerField(element: TextField | null): void {
     if (element === fieldEl.value) return;
     detachFieldListeners?.();
@@ -670,7 +721,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     fieldEl.value = element;
     if (element !== null) {
       detachFieldListeners = attachField(element);
-      if (controlledOpen() === true) reopenAtCaret("imperative");
+      if (controlledOpen() === true) syncControlledOpen(true);
     }
   }
 
@@ -681,10 +732,10 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (next !== undefined) actor.send({ type: "MOVE", index: next, navigated: true });
   }
 
-  function reopenAtCaret(reason: TriggerMenuOpenChangeReason): boolean {
+  function reopenAtCaret(reason: TriggerMenuOpenChangeReason, sync = false): boolean {
     const found = matchAtCaret();
     if (found === null) return false;
-    dispatchMatch(found, reason, true);
+    dispatchMatch(found, reason, true, sync);
     return true;
   }
 
@@ -726,12 +777,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (controlledOpen() === true) {
-        options.onUpdateOpen?.(false);
-        options.onOpenChange?.(false, { reason: "escape-key", trigger: null });
-      } else {
-        actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
-      }
+      actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
     }
   }
 
@@ -740,11 +786,10 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (target === null) return;
     const hostEl = fieldEl.value ?? externalAdapter.value?.element;
     if (elements.panel.value?.contains(target) || hostEl?.contains(target)) return;
-    if (controlledOpen() === true) {
-      options.onUpdateOpen?.(false);
-      options.onOpenChange?.(false, { reason: "outside-press", trigger: null });
-    } else {
-      actor.send({ type: "CLOSE", reason: "outside-press" });
+    lastOpenChangeDecision = null;
+    actor.send({ type: "CLOSE", reason: "outside-press" });
+    if (lastOpenChangeDecision === "cancel") {
+      event.preventDefault();
     }
   }
 
@@ -758,7 +803,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       }
       if (adapter !== undefined && typeof document !== "undefined") {
         detachAdapterListeners = attachAdapter(adapter);
-        if (controlledOpen() === true) reopenAtCaret("imperative");
+        if (controlledOpen() === true) syncControlledOpen(true);
       }
     },
     { immediate: true },
@@ -800,16 +845,6 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
 
   watch(isOpen, setOutsideListener);
 
-  let syncingControlledOpen = false;
-
-  watch(machineOpen, (open, wasOpen) => {
-    if (wasOpen !== undefined && open !== wasOpen && !syncingControlledOpen) {
-      const reason = lastReason.value ?? "imperative";
-      options.onUpdateOpen?.(open);
-      options.onOpenChange?.(open, { reason, trigger: open ? trigger.value : null });
-    }
-  });
-
   watch(
     () => [isActive.value, query.value, trigger.value] as const,
     ([active, nextQuery, nextTrigger], prev) => {
@@ -824,15 +859,9 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
 
   watch(
     controlledOpen,
-    (next) => {
-      if (next === undefined) return;
-      syncingControlledOpen = true;
-      try {
-        if (!next && isActive.value) actor.send({ type: "CLOSE", reason: "imperative" });
-        else if (next && !machineOpen.value) reopenAtCaret("imperative");
-      } finally {
-        syncingControlledOpen = false;
-      }
+    (next, previous) => {
+      if (next === undefined && previous === undefined) return;
+      syncControlledOpen(next, previous);
     },
     { immediate: true },
   );
@@ -840,10 +869,18 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   watch(
     () => {
       if (!isActive.value || isAsyncActive.value || match.value === null) return null;
-      return { items: resolveStaticItems(ruleIndex.value, match.value.query), emptyAllowed: hasEmpty() };
+      return {
+        query: match.value.query,
+        items: resolveStaticItems(ruleIndex.value, match.value.query),
+        emptyAllowed: hasEmpty(),
+      };
     },
-    (next) => {
-      if (next !== null) actor.send({ type: "ITEMS_CHANGED", items: next.items });
+    (next, prev) => {
+      if (next === null) return;
+      if (prev !== undefined && prev !== null && next.query !== prev.query && next.emptyAllowed === prev.emptyAllowed) {
+        return;
+      }
+      actor.send({ type: "ITEMS_CHANGED", items: next.items });
     },
   );
 
@@ -928,7 +965,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
         id: elements.panelId,
         role: useOwnListbox ? "listbox" : "presentation",
         tabindex: -1,
-        hidden: isSettling.value ? "" : undefined,
+        hidden: isOpeningSettling.value ? "" : undefined,
         "data-state": isOpen.value ? "open" : "closed",
         "data-trigger": trigger.value ?? undefined,
         "aria-busy": useOwnListbox && isLoading.value ? "true" : undefined,

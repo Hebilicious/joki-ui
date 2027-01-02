@@ -25,7 +25,10 @@ const props = withDefaults(
     readonly showEmpty?: boolean;
     readonly useListWrapper?: boolean;
     readonly issueLoader?: TriggerItemsLoader<DemoItem> | undefined;
+    readonly peopleItems?: readonly DemoItem[] | undefined;
     readonly onSelectHook?: ((item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => void) | undefined;
+    readonly onOpenChangeHook?: ((open: boolean, details: TriggerMenuOpenChangeDetails) => void) | undefined;
+    readonly onUpdateOpenHook?: ((open: boolean) => void) | undefined;
   }>(),
   {
     as: "textarea",
@@ -35,7 +38,10 @@ const props = withDefaults(
     showEmpty: false,
     useListWrapper: false,
     issueLoader: undefined,
+    peopleItems: undefined,
     onSelectHook: undefined,
+    onOpenChangeHook: undefined,
+    onUpdateOpenHook: undefined,
   },
 );
 
@@ -45,13 +51,18 @@ const queryLog = ref("");
 const lastSelect = ref("");
 
 const triggers = computed<readonly TriggerDefinition<DemoItem>[]>(() => [
-  { char: "@", items: PEOPLE },
+  { char: "@", items: props.peopleItems ?? PEOPLE },
   { char: "/", boundary: "start", items: COMMANDS },
   props.issueLoader !== undefined ? { char: "#", items: props.issueLoader } : { char: "#", items: ISSUES },
 ]);
 
 function handleOpenChange(open: boolean, details: TriggerMenuOpenChangeDetails): void {
   openLog.value = `${open}:${details.reason}`;
+  props.onOpenChangeHook?.(open, details);
+}
+
+function handleUpdateOpen(open: boolean): void {
+  props.onUpdateOpenHook?.(open);
 }
 
 function handleQueryChange(query: string, details: TriggerMenuQueryChangeDetails): void {
@@ -69,6 +80,7 @@ function handleSelect(item: DemoItem, details: TriggerMenuSelectDetails<DemoItem
     <JokiTriggerMenu
       :triggers="triggers"
       :open="props.controlledOpen"
+      @update:open="handleUpdateOpen"
       @open-change="handleOpenChange"
       @query-change="handleQueryChange"
       @select="handleSelect"

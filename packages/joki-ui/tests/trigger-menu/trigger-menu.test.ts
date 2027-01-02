@@ -17,6 +17,7 @@ import {
   JokiTriggerMenuItem,
   JokiTriggerMenuList,
   JokiTriggerMenuStatus,
+  type TriggerMenuOpenChangeDetails,
   type TriggerMenuSelectDetails,
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -177,6 +178,178 @@ describe("JokiTriggerMenu opening and filtering", () => {
 
     await view.rerender({ controlledOpen: true });
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+  });
+
+  test("openChange fires before update:open and cancel() prevents open and close transitions", async () => {
+    const events: string[] = [];
+    let cancelOpen = true;
+    let cancelClose = false;
+
+    const view = render(TriggerMenuFixture, {
+      props: {
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          events.push(`openChange:${open}:${details.reason}:${details.trigger}:${details.canceled}`);
+          if (open && cancelOpen) {
+            details.cancel();
+            events.push(`canceled:${details.canceled}`);
+          } else if (!open && cancelClose) {
+            details.cancel();
+            events.push(`canceled:${details.canceled}`);
+          }
+        },
+        onUpdateOpenHook: (open: boolean) => {
+          events.push(`update:open:${open}`);
+        },
+      },
+    });
+
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@");
+    await nextTick();
+    expect(queryListbox()).toBeNull();
+    expect(events).toEqual(["openChange:true:input-change:@:false", "canceled:true"]);
+
+    events.length = 0;
+    cancelOpen = false;
+    await userEvent.keyboard("a");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    expect(events).toEqual(["openChange:true:input-change:@:false", "update:open:true"]);
+
+    events.length = 0;
+    cancelClose = true;
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key:null:false", "canceled:true"]);
+
+    events.length = 0;
+    cancelClose = false;
+    await userEvent.keyboard("l");
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+    expect(events).toEqual([]);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(events).toEqual(["openChange:false:escape-key:null:false", "update:open:false"]);
+
+    events.length = 0;
+    cancelClose = true;
+    await userEvent.clear(field);
+    await userEvent.keyboard("@al");
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+    events.length = 0;
+
+    await userEvent.keyboard("z");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("@alz");
+    expect(events).toEqual(["openChange:false:input-change:null:false", "canceled:true"]);
+
+    events.length = 0;
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+
+    await userEvent.click(screen.getByRole("button", { name: "After" }));
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(document.activeElement).toBe(field);
+    expect(events).toEqual(["openChange:false:outside-press:null:false", "canceled:true"]);
+
+    events.length = 0;
+    await userEvent.keyboard(" ");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("@al ");
+    expect(events).toEqual(["openChange:false:input-change:null:false", "canceled:true"]);
+
+    await view.rerender({
+      peopleItems: [{ value: "alice", label: "Alice Smith" }],
+    });
+    await nextTick();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("@al ");
+  });
+
+  test("unmounting JokiTriggerMenuEmpty while empty proposes close and hides the menu", async () => {
+    const view = render(TriggerMenuFixture, { props: { showEmpty: true } });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@zz");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    expect(options()).toHaveLength(0);
+
+    await view.rerender({ showEmpty: false });
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(openOutput().textContent).toBe("false:input-change");
+  });
+
+  test("controlled open=true keeps menu open on outside click, blur, and Escape until owner updates open (preserving delayed Escape dismiss)", async () => {
+    const events: string[] = [];
+    let cancelNext = false;
+    const view = render(TriggerMenuFixture, {
+      props: {
+        controlledOpen: true,
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          events.push(`openChange:${open}:${details.reason}`);
+          if (cancelNext) details.cancel();
+        },
+        onUpdateOpenHook: (open: boolean) => {
+          events.push(`update:open:${open}`);
+        },
+      },
+    });
+
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@al");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    events.length = 0;
+
+    await userEvent.click(screen.getByRole("button", { name: "After" }));
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toContain("openChange:false:outside-press");
+    expect(events).toContain("update:open:false");
+
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+    events.length = 0;
+
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key", "update:open:false"]);
+
+    events.length = 0;
+    cancelNext = true;
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key"]);
+
+    events.length = 0;
+    cancelNext = false;
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    await nextTick();
+    events.length = 0;
+    await view.rerender({ controlledOpen: false });
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(events).toEqual([]);
+
+    await view.rerender({ controlledOpen: undefined });
+    await userEvent.keyboard("i");
+    await nextTick();
+    expect(queryListbox()).toBeNull();
   });
 });
 
@@ -438,6 +611,67 @@ describe("JokiTriggerMenu async options", () => {
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["design"]));
     expect(screen.getByTestId("async-status").textContent).toBe("idle");
   });
+
+  test("loader rejection without JokiTriggerMenuEmpty stays open without closing when openChange cancels", async () => {
+    const closedEvents: string[] = [];
+    let visibleBeforeCancel = false;
+    const loader = () => Promise.reject(new Error("network"));
+    render(TriggerMenuFixture, {
+      props: {
+        issueLoader: loader,
+        showEmpty: false,
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          if (!open) {
+            const box = queryListbox();
+            visibleBeforeCancel = box !== null && !box.hasAttribute("hidden");
+            closedEvents.push(details.reason);
+            details.cancel();
+          }
+        },
+      },
+    });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("#");
+    await waitFor(() => expect(screen.getByTestId("async-status").textContent).toBe("error"));
+    await waitFor(() => expect(closedEvents).toEqual(["input-change"]));
+    expect(visibleBeforeCancel).toBe(true);
+    expect(queryListbox()).not.toBeNull();
+    expect(listbox().hasAttribute("hidden")).toBe(false);
+  });
+
+  test("canceled close on invalidated async match aborts in-flight load and ignores late resolution", async () => {
+    let captured: { signal: AbortSignal; resolve: (items: readonly DemoItem[]) => void } | undefined;
+    const loader = (_query: string, { signal }: { readonly signal: AbortSignal }) =>
+      new Promise<readonly DemoItem[]>((resolve) => {
+        captured = { signal, resolve };
+      });
+
+    render(TriggerMenuFixture, {
+      props: {
+        issueLoader: loader,
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          if (!open) details.cancel();
+        },
+      },
+    });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("#d");
+    await waitFor(() => expect(captured).toBeDefined());
+
+    await userEvent.keyboard(" ");
+    await nextTick();
+    expect(captured!.signal.aborted).toBe(true);
+    expect(queryListbox()).not.toBeNull();
+
+    captured!.resolve(ISSUES);
+    await nextTick();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("#d ");
+  });
 });
 
 describe("JokiTriggerMenu input variants, SSR, hydration, and WAI-ARIA pattern", () => {
@@ -469,6 +703,44 @@ describe("JokiTriggerMenu input variants, SSR, hydration, and WAI-ARIA pattern",
     await waitFor(() => expect(descField.value).toBe("Draft #DEM-12 "));
     hydrated.unmount();
   });
+
+  test.each([
+    { as: "textarea" as const, controlled: false, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "textarea" as const, controlled: false, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: false, preEdit: "Draft rejected", expected: "Draft" },
+    { as: "input" as const, controlled: false, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "input" as const, controlled: false, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "input" as const, controlled: true, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "input" as const, controlled: true, acceptUpdate: false, preEdit: "Draft rejected", expected: "Draft" },
+  ])(
+    "JokiTriggerMenuInput ($as, controlled=$controlled, accept=$acceptUpdate) adopts pre-hydration edit '$preEdit' -> '$expected'",
+    async ({ as, controlled, acceptUpdate, preEdit, expected }) => {
+      const html = await renderToHtml("./fixtures/SsrTriggerMenuFixture.vue", {
+        as,
+        controlled,
+        acceptUpdate,
+        initialValue: "Draft",
+      });
+      const hydrated = await hydrate(SsrTriggerMenuFixture, {
+        html,
+        props: { as, controlled, acceptUpdate, initialValue: "Draft" },
+        beforeHydrate(container) {
+          const el = container.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea")!;
+          el.value = preEdit;
+        },
+      });
+      const el = hydrated.container.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea")!;
+      await waitFor(() => expect(el.value).toBe(expected));
+      if (acceptUpdate) {
+        expect(screen.getByTestId("ssr-model").textContent).toBe(expected);
+      } else {
+        expect(screen.getByTestId("ssr-model").textContent).toBe("Draft");
+      }
+      hydrated.unmount();
+    },
+  );
 
   test("parts rendered outside JokiTriggerMenu throw a clear error", () => {
     expect(() => render(JokiTriggerMenuInput)).toThrow("<JokiTriggerMenuInput> must be used inside <JokiTriggerMenu>");

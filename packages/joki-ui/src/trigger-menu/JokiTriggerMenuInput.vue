@@ -36,9 +36,10 @@ const controlEl = computed<TextField | null>(() =>
 );
 
 const initialText = props.modelValue ?? props.defaultValue ?? "";
-const isServer = typeof document === "undefined";
 const reconciler = createReconciler();
 let composing = false;
+let currentEl: TextField | null = null;
+let adoptedPreHydration = false;
 
 function reconcileField(): void {
   if (composing || props.modelValue === undefined) return;
@@ -70,11 +71,32 @@ function onCompositionend(event: CompositionEvent): void {
   }
 }
 
+function isPreHydrationDirty(el: TextField): boolean {
+  const normalizedDefault =
+    el instanceof HTMLTextAreaElement ? el.defaultValue.replace(/\r\n?/g, "\n") : el.defaultValue;
+  return el.value !== normalizedDefault;
+}
+
 function syncField(el: TextField | null): void {
+  if (el === currentEl) return;
+  currentEl = el;
   if (el !== null) {
-    if (props.modelValue !== undefined && el.value !== props.modelValue) {
+    const firstMount = !adoptedPreHydration;
+    adoptedPreHydration = true;
+    const isDisabled = props.disabled || Boolean(field?.disabled()) || el.disabled;
+
+    if (firstMount && isPreHydrationDirty(el)) {
+      if (!isDisabled) {
+        if (props.modelValue === undefined || el.value !== props.modelValue) {
+          emit("update:modelValue", el.value);
+        }
+        if (props.modelValue !== undefined) reconciler.schedule(reconcileField);
+      } else if (props.modelValue !== undefined && el.value !== props.modelValue) {
+        el.value = props.modelValue;
+      }
+    } else if (props.modelValue !== undefined && el.value !== props.modelValue) {
       el.value = props.modelValue;
-    } else if (props.modelValue === undefined && initialText !== "" && el.value === "") {
+    } else if (props.modelValue === undefined && initialText !== "" && el.value === "" && el.defaultValue === "") {
       el.defaultValue = initialText;
       el.value = initialText;
     }
@@ -99,6 +121,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  currentEl = null;
   menu.registerField(null);
   field?.register(null);
 });
@@ -113,8 +136,8 @@ const bindings = computed(() => {
     onCompositionstart,
     onCompositionend,
   };
-  if (isServer && props.as === "input" && initialText !== "") {
-    common.value = initialText;
+  if (props.as === "input" && initialText !== "") {
+    common["^value"] = initialText;
   }
   if (field === null) {
     return mergeProps(common, attrs);
