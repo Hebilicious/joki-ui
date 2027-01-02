@@ -459,11 +459,6 @@ export interface JokiComponentResolver {
     readonly type: "component";
     readonly resolve: (name: string) => JokiComponentResolveResult | undefined;
 }
-export interface FormattedComponentName {
-    readonly pascalName: string;
-    readonly kebabName: string;
-}
-export declare function formatComponentName(exportName: string, prefix?: string): FormattedComponentName;
 export declare function JokiResolver(options?: JokiResolverOptions): JokiComponentResolver;
 
 ### ./token (token/index.d.ts)
@@ -515,16 +510,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAccordionItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### accordion/JokiAccordionPanel.vue.d.ts
 
@@ -537,16 +522,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAccordionPanelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### accordion/JokiAccordionTrigger.vue.d.ts
 
@@ -595,16 +570,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAlertDialogCloseInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### alert-dialog/JokiAlertDialogContent.vue.d.ts
 
@@ -619,16 +584,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAlertDialogContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### alert-dialog/JokiAlertDialogDescription.vue.d.ts
 
@@ -641,16 +596,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAlertDialogDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### alert-dialog/JokiAlertDialogTitle.vue.d.ts
 
@@ -663,16 +608,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAlertDialogTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### alert-dialog/JokiAlertDialogTrigger.vue.d.ts
 
@@ -754,16 +689,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAutocompleteClearInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteContent.vue.d.ts
 
@@ -782,16 +707,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAutocompleteContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteEmpty.vue.d.ts
 
@@ -810,16 +725,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAutocompleteEmptyInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteGroup.vue.d.ts
 
@@ -832,16 +737,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAutocompleteGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteGroupLabel.vue.d.ts
 
@@ -854,16 +749,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAutocompleteGroupLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteInput.vue.d.ts
 
@@ -890,16 +775,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAutocompleteItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteList.vue.d.ts
 
@@ -912,16 +787,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiAutocompleteListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteStatus.vue.d.ts
 
@@ -940,16 +805,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAutocompleteStatusInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### autocomplete/JokiAutocompleteTrigger.vue.d.ts
 
@@ -1004,16 +859,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiAvatarFallbackInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### avatar/JokiAvatarImage.vue.d.ts
 
@@ -1021,12 +866,6 @@ export type Props = {};
 export type Emits = {};
 type Slots = {};
 export type { Slots as Slots };
-type JokiAvatarImageInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### button/JokiButton.vue.d.ts
 
@@ -1125,16 +964,6 @@ type Slots = {
     default?(props: CalendarDayState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarDayInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarGrid.vue.d.ts
 
@@ -1149,16 +978,6 @@ type Slots = {
     default?(props: CalendarGridState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarGridInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarHeading.vue.d.ts
 
@@ -1172,16 +991,6 @@ type Slots = {
     default?(props: CalendarHeadingState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarHeadingInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarMonthSelect.vue.d.ts
 
@@ -1194,16 +1003,6 @@ type Slots = {
     default?(props: CalendarSelectState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarMonthSelectInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarNext.vue.d.ts
 
@@ -1217,16 +1016,6 @@ type Slots = {
     default?(props: CalendarStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarNextInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarPrevious.vue.d.ts
 
@@ -1240,16 +1029,6 @@ type Slots = {
     default?(props: CalendarStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarPreviousInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarWeekday.vue.d.ts
 
@@ -1264,16 +1043,6 @@ type Slots = {
     default?(props: CalendarWeekdayState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarWeekdayInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarWeekdays.vue.d.ts
 
@@ -1288,16 +1057,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarWeekdaysInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarWeeks.vue.d.ts
 
@@ -1313,16 +1072,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarWeeksInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### calendar/JokiCalendarYearSelect.vue.d.ts
 
@@ -1335,16 +1084,6 @@ type Slots = {
     default?(props: CalendarSelectState): unknown;
 };
 export type { Slots as Slots };
-type JokiCalendarYearSelectInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarousel.vue.d.ts
 
@@ -1420,16 +1159,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselIndicator.vue.d.ts
 
@@ -1448,16 +1177,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselIndicatorGroup.vue.d.ts
 
@@ -1475,16 +1194,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselIndicatorGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselItem.vue.d.ts
 
@@ -1501,16 +1210,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselNext.vue.d.ts
 
@@ -1527,16 +1226,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselNextInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselPlayToggle.vue.d.ts
 
@@ -1554,16 +1243,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselPlayToggleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselPrevious.vue.d.ts
 
@@ -1580,16 +1259,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselPreviousInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### carousel/JokiCarouselViewport.vue.d.ts
 
@@ -1606,16 +1275,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiCarouselViewportInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### checkbox/JokiCheckbox.vue.d.ts
 
@@ -1725,16 +1384,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiCheckboxIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### collapsible/JokiCollapsible.vue.d.ts
 
@@ -1766,16 +1415,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCollapsiblePanelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### collapsible/JokiCollapsibleTrigger.vue.d.ts
 
@@ -1848,16 +1487,6 @@ type Slots = {
     default?(props: ColorPickerState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerAreaInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerAreaCanvas.vue.d.ts
 
@@ -1869,12 +1498,6 @@ export type Props = {
 export type Emits = {};
 type Slots = {};
 export type { Slots as Slots };
-type JokiColorPickerAreaCanvasInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerAreaThumb.vue.d.ts
 
@@ -1891,16 +1514,6 @@ type Slots = {
     default?(props: ColorPickerState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerAreaThumbInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerChannelInput.vue.d.ts
 
@@ -1911,12 +1524,6 @@ export type Props = {
 export type Emits = {};
 type Slots = {};
 export type { Slots as Slots };
-type JokiColorPickerChannelInputInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerEyeDropper.vue.d.ts
 
@@ -1930,16 +1537,6 @@ type Slots = {
     default?(props: ColorPickerState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerEyeDropperInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerInput.vue.d.ts
 
@@ -1947,12 +1544,6 @@ export type Props = {};
 export type Emits = {};
 type Slots = {};
 export type { Slots as Slots };
-type JokiColorPickerInputInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerSlider.vue.d.ts
 
@@ -1969,16 +1560,6 @@ type Slots = {
     default?(props: ColorPickerSliderState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerSliderInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerSliderThumb.vue.d.ts
 
@@ -1995,16 +1576,6 @@ type Slots = {
     default?(props: ColorPickerSliderState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerSliderThumbInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerSwatch.vue.d.ts
 
@@ -2018,16 +1589,6 @@ type Slots = {
     default?(props: ColorPickerState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerSwatchInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerSwatchItem.vue.d.ts
 
@@ -2042,16 +1603,6 @@ type Slots = {
     default?(props: ColorPickerSwatchItemState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerSwatchItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### color-picker/JokiColorPickerSwatches.vue.d.ts
 
@@ -2065,16 +1616,6 @@ type Slots = {
     default?(props: ColorPickerState): unknown;
 };
 export type { Slots as Slots };
-type JokiColorPickerSwatchesInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiCombobox.vue.d.ts
 
@@ -2128,16 +1669,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiComboboxClearInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxContent.vue.d.ts
 
@@ -2155,16 +1686,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiComboboxContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxEmpty.vue.d.ts
 
@@ -2183,16 +1704,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiComboboxEmptyInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxGroup.vue.d.ts
 
@@ -2205,16 +1716,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiComboboxGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxGroupLabel.vue.d.ts
 
@@ -2227,16 +1728,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiComboboxGroupLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxInput.vue.d.ts
 
@@ -2262,16 +1753,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiComboboxListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxOption.vue.d.ts
 
@@ -2285,16 +1766,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiComboboxOptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxStatus.vue.d.ts
 
@@ -2313,16 +1784,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiComboboxStatusInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### combobox/JokiComboboxTrigger.vue.d.ts
 
@@ -2385,16 +1846,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandEmptyInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandGroup.vue.d.ts
 
@@ -2407,16 +1858,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandGroupLabel.vue.d.ts
 
@@ -2429,16 +1870,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandGroupLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandInput.vue.d.ts
 
@@ -2464,16 +1895,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandList.vue.d.ts
 
@@ -2486,16 +1907,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandPage.vue.d.ts
 
@@ -2507,16 +1918,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiCommandPageInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### command/JokiCommandStatus.vue.d.ts
 
@@ -2533,16 +1934,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiCommandStatusInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-input/JokiDateInput.vue.d.ts
 
@@ -2589,16 +1980,6 @@ type Slots = {
     default?(props: Omit<DateInputSegmentState, "key">): unknown;
 };
 export type { Slots as Slots };
-type JokiDateInputSegmentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-picker/JokiDatePicker.vue.d.ts
 
@@ -2678,16 +2059,6 @@ type Slots = {
     default?(props: DatePickerClearState): unknown;
 };
 export type { Slots as Slots };
-type JokiDatePickerClearInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-picker/JokiDatePickerContent.vue.d.ts
 
@@ -2704,16 +2075,6 @@ type Slots = {
     default?(props: DatePickerContentState): unknown;
 };
 export type { Slots as Slots };
-type JokiDatePickerContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-picker/JokiDatePickerHint.vue.d.ts
 
@@ -2727,16 +2088,6 @@ type Slots = {
     default?(props: DatePickerHintState): unknown;
 };
 export type { Slots as Slots };
-type JokiDatePickerHintInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-picker/JokiDatePickerInput.vue.d.ts
 
@@ -2766,16 +2117,6 @@ type Slots = {
     default?(props: DatePickerPresetState): unknown;
 };
 export type { Slots as Slots };
-type JokiDatePickerPresetInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### date-picker/JokiDatePickerTrigger.vue.d.ts
 
@@ -2826,16 +2167,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDialogCloseInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### dialog/JokiDialogContent.vue.d.ts
 
@@ -2852,16 +2183,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiDialogContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### dialog/JokiDialogDescription.vue.d.ts
 
@@ -2874,16 +2195,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDialogDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### dialog/JokiDialogTitle.vue.d.ts
 
@@ -2896,16 +2207,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDialogTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### dialog/JokiDialogTrigger.vue.d.ts
 
@@ -2959,16 +2260,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDrawerCloseInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### drawer/JokiDrawerContent.vue.d.ts
 
@@ -2983,16 +2274,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiDrawerContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### drawer/JokiDrawerDescription.vue.d.ts
 
@@ -3005,16 +2286,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDrawerDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### drawer/JokiDrawerTitle.vue.d.ts
 
@@ -3027,16 +2298,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiDrawerTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### drawer/JokiDrawerTrigger.vue.d.ts
 
@@ -3081,16 +2342,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFieldInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldControl.vue.d.ts
 
@@ -3103,16 +2354,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiFieldControlInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldDescription.vue.d.ts
 
@@ -3125,16 +2366,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiFieldDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldError.vue.d.ts
 
@@ -3152,16 +2383,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFieldErrorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldLabel.vue.d.ts
 
@@ -3174,16 +2395,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiFieldLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldLegend.vue.d.ts
 
@@ -3196,16 +2407,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiFieldLegendInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### field/JokiFieldSet.vue.d.ts
 
@@ -3221,16 +2422,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFieldSetInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### file-input/JokiFileInput.vue.d.ts
 
@@ -3303,16 +2494,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFileInputDropzoneInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### file-input/JokiFileInputItem.vue.d.ts
 
@@ -3330,16 +2511,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFileInputItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### file-input/JokiFileInputItemRemove.vue.d.ts
 
@@ -3355,16 +2526,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFileInputItemRemoveInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### file-input/JokiFileInputList.vue.d.ts
 
@@ -3382,16 +2543,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiFileInputListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### file-input/JokiFileInputTrigger.vue.d.ts
 
@@ -3453,16 +2604,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiHoverCardContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### hover-card/JokiHoverCardTrigger.vue.d.ts
 
@@ -3525,16 +2666,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiInputClearInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### input/JokiInputGroup.vue.d.ts
 
@@ -3573,16 +2704,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### listbox/JokiListbox.vue.d.ts
 
@@ -3640,16 +2761,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiListboxGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### listbox/JokiListboxGroupLabel.vue.d.ts
 
@@ -3662,16 +2773,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiListboxGroupLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### listbox/JokiListboxOption.vue.d.ts
 
@@ -3694,16 +2795,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiListboxOptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### listbox/JokiListboxOptionIndicator.vue.d.ts
 
@@ -3721,16 +2812,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiListboxOptionIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### menu/JokiMenu.vue.d.ts
 
@@ -3792,16 +2873,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiMenuContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### menu/JokiMenuItem.vue.d.ts
 
@@ -3859,16 +2930,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMenuRadioItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### menu/JokiMenuTrigger.vue.d.ts
 
@@ -3938,16 +2999,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMeterInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### meter/JokiMeterIndicator.vue.d.ts
 
@@ -3963,16 +3014,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMeterIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### meter/JokiMeterLabel.vue.d.ts
 
@@ -3988,16 +3029,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMeterLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### meter/JokiMeterTrack.vue.d.ts
 
@@ -4013,16 +3044,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMeterTrackInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### meter/JokiMeterValue.vue.d.ts
 
@@ -4039,16 +3060,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiMeterValueInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenu.vue.d.ts
 
@@ -4102,16 +3113,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenuIndicator.vue.d.ts
 
@@ -4129,16 +3130,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenuItem.vue.d.ts
 
@@ -4154,16 +3145,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenuLink.vue.d.ts
 
@@ -4180,16 +3161,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuLinkInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenuList.vue.d.ts
 
@@ -4206,16 +3177,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### navigation-menu/JokiNavigationMenuTrigger.vue.d.ts
 
@@ -4256,16 +3217,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNavigationMenuViewportInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### number-input/JokiNumberInput.vue.d.ts
 
@@ -4346,16 +3297,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNumberInputDecrementInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### number-input/JokiNumberInputIncrement.vue.d.ts
 
@@ -4372,16 +3313,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiNumberInputIncrementInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### otp-input/JokiOtpInput.vue.d.ts
 
@@ -4436,16 +3367,6 @@ type Slots = {
     default?(props: OtpInputState): unknown;
 };
 export type { Slots as Slots };
-type JokiOtpInputGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### otp-input/JokiOtpInputSeparator.vue.d.ts
 
@@ -4458,16 +3379,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiOtpInputSeparatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### otp-input/JokiOtpInputSlot.vue.d.ts
 
@@ -4482,16 +3393,6 @@ type Slots = {
     default?(props: OtpInputSlotState): unknown;
 };
 export type { Slots as Slots };
-type JokiOtpInputSlotInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### pagination/JokiPagination.vue.d.ts
 
@@ -4542,16 +3443,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiPaginationEllipsisInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### pagination/JokiPaginationFirst.vue.d.ts
 
@@ -4583,16 +3474,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiPaginationItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### pagination/JokiPaginationLast.vue.d.ts
 
@@ -4645,16 +3526,6 @@ type Slots = {
     default?(props: PaginationState): unknown;
 };
 export type { Slots as Slots };
-type JokiPaginationListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### pagination/JokiPaginationNext.vue.d.ts
 
@@ -4807,16 +3678,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiPopoverContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### popover/JokiPopoverTrigger.vue.d.ts
 
@@ -4864,16 +3725,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiProgressInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### progress/JokiProgressIndicator.vue.d.ts
 
@@ -4891,16 +3742,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiProgressIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### progress/JokiProgressLabel.vue.d.ts
 
@@ -4918,16 +3759,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiProgressLabelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### progress/JokiProgressTrack.vue.d.ts
 
@@ -4945,16 +3776,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiProgressTrackInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### progress/JokiProgressValue.vue.d.ts
 
@@ -4973,16 +3794,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiProgressValueInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### radio/JokiRadio.vue.d.ts
 
@@ -5057,16 +3868,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiRadioIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### rating/JokiRating.vue.d.ts
 
@@ -5138,16 +3939,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiRatingItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### resizable/JokiResizable.vue.d.ts
 
@@ -5267,16 +4058,6 @@ type Slots = {
     default?(props: ScrollAreaState): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### scroll-area/JokiScrollAreaCorner.vue.d.ts
 
@@ -5289,16 +4070,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaCornerInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### scroll-area/JokiScrollAreaScrollToEnd.vue.d.ts
 
@@ -5313,16 +4084,6 @@ type Slots = {
     default?(props: ScrollAreaScrollToEndState): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaScrollToEndInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### scroll-area/JokiScrollAreaScrollbar.vue.d.ts
 
@@ -5338,16 +4099,6 @@ type Slots = {
     default?(props: ScrollAreaScrollbarState): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaScrollbarInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### scroll-area/JokiScrollAreaThumb.vue.d.ts
 
@@ -5363,16 +4114,6 @@ type Slots = {
     default?(props: ScrollAreaThumbState): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaThumbInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### scroll-area/JokiScrollAreaViewport.vue.d.ts
 
@@ -5386,16 +4127,6 @@ type Slots = {
     default?(props: ScrollAreaState): unknown;
 };
 export type { Slots as Slots };
-type JokiScrollAreaViewportInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### segmented-control/JokiSegmentedControl.vue.d.ts
 
@@ -5456,16 +4187,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSegmentedControlIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### segmented-control/JokiSegmentedControlItem.vue.d.ts
 
@@ -5540,16 +4261,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiSelectContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### select/JokiSelectList.vue.d.ts
 
@@ -5562,16 +4273,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiSelectListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### select/JokiSelectOption.vue.d.ts
 
@@ -5585,16 +4286,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiSelectOptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### select/JokiSelectSearch.vue.d.ts
 
@@ -5644,16 +4335,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSeparatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### slider/JokiSlider.vue.d.ts
 
@@ -5722,16 +4403,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSliderControlInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### slider/JokiSliderRange.vue.d.ts
 
@@ -5752,16 +4423,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSliderRangeInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### slider/JokiSliderThumb.vue.d.ts
 
@@ -5812,16 +4473,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSliderTrackInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### slider/JokiSliderValue.vue.d.ts
 
@@ -5843,16 +4494,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSliderValueInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepper.vue.d.ts
 
@@ -5898,16 +4539,6 @@ type Slots = {
     default?(props: StepperStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperIndicator.vue.d.ts
 
@@ -5921,16 +4552,6 @@ type Slots = {
     default?(props: StepperStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperIndicatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperItem.vue.d.ts
 
@@ -5947,16 +4568,6 @@ type Slots = {
     default?(props: StepperStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperList.vue.d.ts
 
@@ -5972,16 +4583,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperNext.vue.d.ts
 
@@ -6020,16 +4621,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperPanelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperPrevious.vue.d.ts
 
@@ -6063,16 +4654,6 @@ type Slots = {
     default?(props: StepperStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperSeparatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperTitle.vue.d.ts
 
@@ -6086,16 +4667,6 @@ type Slots = {
     default?(props: StepperStepState): unknown;
 };
 export type { Slots as Slots };
-type JokiStepperTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### stepper/JokiStepperTrigger.vue.d.ts
 
@@ -6173,16 +4744,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiSwitchThumbInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### tabs/JokiTabs.vue.d.ts
 
@@ -6228,16 +4789,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTabsListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### tabs/JokiTabsPanel.vue.d.ts
 
@@ -6254,16 +4805,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTabsPanelInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### tabs/JokiTabsTab.vue.d.ts
 
@@ -6281,16 +4822,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTabsTabInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### textarea/JokiTextarea.vue.d.ts
 
@@ -6370,16 +4901,6 @@ type Slots = {
     default?(props: Omit<TimeInputSegmentState, "key">): unknown;
 };
 export type { Slots as Slots };
-type JokiTimeInputSegmentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### timeline/JokiTimeline.vue.d.ts
 
@@ -6423,16 +4944,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTimelineConnectorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### timeline/JokiTimelineDescription.vue.d.ts
 
@@ -6449,16 +4960,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTimelineDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### timeline/JokiTimelineItem.vue.d.ts
 
@@ -6500,16 +5001,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTimelineMarkerInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### timeline/JokiTimelineTime.vue.d.ts
 
@@ -6526,16 +5017,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTimelineTimeInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### timeline/JokiTimelineTitle.vue.d.ts
 
@@ -6552,16 +5033,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTimelineTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toast/JokiToast.vue.d.ts
 
@@ -6581,16 +5052,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiToastInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toast/JokiToastAction.vue.d.ts
 
@@ -6608,16 +5069,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiToastActionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toast/JokiToastClose.vue.d.ts
 
@@ -6634,16 +5085,6 @@ type Slots = {
     }): unknown;
 };
 export type { Slots as Slots };
-type JokiToastCloseInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toast/JokiToastDescription.vue.d.ts
 
@@ -6656,16 +5097,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiToastDescriptionInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toast/JokiToastRegion.vue.d.ts
 
@@ -6706,16 +5137,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiToastTitleInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toggle/JokiToggle.vue.d.ts
 
@@ -6847,12 +5268,6 @@ export type Props = {
 export type Emits = {};
 type Slots = {};
 export type { Slots as Slots };
-type JokiTokenInputEditorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### token-input/JokiTokenInputToken.vue.d.ts
 
@@ -6873,16 +5288,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTokenInputTokenInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### token-input/JokiTokenInputTokenRemove.vue.d.ts
 
@@ -6895,16 +5300,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTokenInputTokenRemoveInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toolbar/JokiToolbar.vue.d.ts
 
@@ -6971,16 +5366,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiToolbarGroupInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### toolbar/JokiToolbarInput.vue.d.ts
 
@@ -7041,16 +5426,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiToolbarSeparatorInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### tooltip/JokiTooltip.vue.d.ts
 
@@ -7096,16 +5471,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTooltipContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### tooltip/JokiTooltipTrigger.vue.d.ts
 
@@ -7224,16 +5589,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTriggerMenuContentInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### trigger-menu/JokiTriggerMenuEmpty.vue.d.ts
 
@@ -7248,16 +5603,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTriggerMenuEmptyInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### trigger-menu/JokiTriggerMenuInput.vue.d.ts
 
@@ -7292,16 +5637,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTriggerMenuItemInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### trigger-menu/JokiTriggerMenuList.vue.d.ts
 
@@ -7314,16 +5649,6 @@ type Slots = {
     default?(): unknown;
 };
 export type { Slots as Slots };
-type JokiTriggerMenuListInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ### trigger-menu/JokiTriggerMenuStatus.vue.d.ts
 
@@ -7344,16 +5669,6 @@ type Slots = {
     }) => any;
 };
 export type { Slots as Slots };
-type JokiTriggerMenuStatusInstance = {
-    $props: Props;
-    readonly __vizeRawProps?: Props;
-    $emit: $PublicEmit<Emits>;
-    $slots: $PublicSlots<Slots extends infer S ? {
-        [K in keyof S]: NonNullable<Required<S>[K]> extends NonNullable<import('vue').ComponentPublicInstance['$slots'][string]> ? Required<S>[K] : NonNullable<Required<S>[K]> extends (...args: infer P) => unknown ? (((...args: P & {
-            readonly __vizeSlotCompatibility: never;
-        }) => ReturnType<NonNullable<import('vue').ComponentPublicInstance['$slots'][string]>>) & NonNullable<Required<S>[K]>) | Extract<Required<S>[K], null | undefined> : Required<S>[K];
-    } : never>;
-} & Readonly<Props> & $ComponentPublicBase;
 
 ## Exported Modules
 
@@ -9375,6 +7690,10 @@ export declare const NUMBER_INPUT: InjectionKey<NumberInputContext>;
 ### nuxt/components.d.ts
 
 export declare const JOKI_COMPONENTS: readonly ["JokiAccordion", "JokiAccordionItem", "JokiAccordionPanel", "JokiAccordionTrigger", "JokiAlertDialog", "JokiAlertDialogClose", "JokiAlertDialogContent", "JokiAlertDialogDescription", "JokiAlertDialogTitle", "JokiAlertDialogTrigger", "JokiAutocomplete", "JokiAutocompleteClear", "JokiAutocompleteContent", "JokiAutocompleteEmpty", "JokiAutocompleteGroup", "JokiAutocompleteGroupLabel", "JokiAutocompleteInput", "JokiAutocompleteItem", "JokiAutocompleteList", "JokiAutocompleteStatus", "JokiAutocompleteTrigger", "JokiAvatar", "JokiAvatarFallback", "JokiAvatarImage", "JokiButton", "JokiCalendar", "JokiCalendarDay", "JokiCalendarGrid", "JokiCalendarHeading", "JokiCalendarMonthSelect", "JokiCalendarNext", "JokiCalendarPrevious", "JokiCalendarWeekday", "JokiCalendarWeekdays", "JokiCalendarWeeks", "JokiCalendarYearSelect", "JokiCarousel", "JokiCarouselContent", "JokiCarouselIndicator", "JokiCarouselIndicatorGroup", "JokiCarouselItem", "JokiCarouselNext", "JokiCarouselPlayToggle", "JokiCarouselPrevious", "JokiCarouselViewport", "JokiCheckbox", "JokiCheckboxGroup", "JokiCheckboxIndicator", "JokiCollapsible", "JokiCollapsiblePanel", "JokiCollapsibleTrigger", "JokiColorPicker", "JokiColorPickerArea", "JokiColorPickerAreaCanvas", "JokiColorPickerAreaThumb", "JokiColorPickerChannelInput", "JokiColorPickerEyeDropper", "JokiColorPickerInput", "JokiColorPickerSlider", "JokiColorPickerSliderThumb", "JokiColorPickerSwatch", "JokiColorPickerSwatchItem", "JokiColorPickerSwatches", "JokiCombobox", "JokiComboboxClear", "JokiComboboxContent", "JokiComboboxEmpty", "JokiComboboxGroup", "JokiComboboxGroupLabel", "JokiComboboxInput", "JokiComboboxList", "JokiComboboxOption", "JokiComboboxStatus", "JokiComboboxTrigger", "JokiCommand", "JokiCommandEmpty", "JokiCommandGroup", "JokiCommandGroupLabel", "JokiCommandInput", "JokiCommandItem", "JokiCommandList", "JokiCommandPage", "JokiCommandStatus", "JokiDateInput", "JokiDateInputSegment", "JokiDatePicker", "JokiDatePickerClear", "JokiDatePickerContent", "JokiDatePickerHint", "JokiDatePickerInput", "JokiDatePickerPreset", "JokiDatePickerTrigger", "JokiDialog", "JokiDialogClose", "JokiDialogContent", "JokiDialogDescription", "JokiDialogTitle", "JokiDialogTrigger", "JokiDrawer", "JokiDrawerClose", "JokiDrawerContent", "JokiDrawerDescription", "JokiDrawerTitle", "JokiDrawerTrigger", "JokiField", "JokiFieldControl", "JokiFieldDescription", "JokiFieldError", "JokiFieldLabel", "JokiFieldLegend", "JokiFieldSet", "JokiFileInput", "JokiFileInputDropzone", "JokiFileInputItem", "JokiFileInputItemRemove", "JokiFileInputList", "JokiFileInputTrigger", "JokiHoverCard", "JokiHoverCardContent", "JokiHoverCardTrigger", "JokiInput", "JokiInputClear", "JokiInputGroup", "JokiLabel", "JokiListbox", "JokiListboxGroup", "JokiListboxGroupLabel", "JokiListboxOption", "JokiListboxOptionIndicator", "JokiMenu", "JokiMenuCheckboxItem", "JokiMenuContent", "JokiMenuItem", "JokiMenuRadioGroup", "JokiMenuRadioItem", "JokiMenuTrigger", "JokiMenubar", "JokiMeter", "JokiMeterIndicator", "JokiMeterLabel", "JokiMeterTrack", "JokiMeterValue", "JokiNavigationMenu", "JokiNavigationMenuContent", "JokiNavigationMenuIndicator", "JokiNavigationMenuItem", "JokiNavigationMenuLink", "JokiNavigationMenuList", "JokiNavigationMenuTrigger", "JokiNavigationMenuViewport", "JokiNumberInput", "JokiNumberInputDecrement", "JokiNumberInputIncrement", "JokiNumberInputControl", "JokiOtpInput", "JokiOtpInputGroup", "JokiOtpInputSeparator", "JokiOtpInputSlot", "JokiPagination", "JokiPaginationEllipsis", "JokiPaginationFirst", "JokiPaginationItem", "JokiPaginationLast", "JokiPaginationLink", "JokiPaginationList", "JokiPaginationNext", "JokiPaginationPrevious", "JokiPasswordInput", "JokiPasswordInputControl", "JokiPasswordInputToggle", "JokiPopover", "JokiPopoverContent", "JokiPopoverTrigger", "JokiProgress", "JokiProgressIndicator", "JokiProgressLabel", "JokiProgressTrack", "JokiProgressValue", "JokiRadio", "JokiRadioGroup", "JokiRadioIndicator", "JokiRating", "JokiRatingItem", "JokiResizable", "JokiResizableHandle", "JokiResizablePanel", "JokiScrollArea", "JokiScrollAreaContent", "JokiScrollAreaCorner", "JokiScrollAreaScrollToEnd", "JokiScrollAreaScrollbar", "JokiScrollAreaThumb", "JokiScrollAreaViewport", "JokiSegmentedControl", "JokiSegmentedControlIndicator", "JokiSegmentedControlItem", "JokiSelect", "JokiSelectContent", "JokiSelectList", "JokiSelectOption", "JokiSelectSearch", "JokiSelectTrigger", "JokiSeparator", "JokiSlider", "JokiSliderControl", "JokiSliderRange", "JokiSliderThumb", "JokiSliderTrack", "JokiSliderValue", "JokiStepper", "JokiStepperDescription", "JokiStepperIndicator", "JokiStepperItem", "JokiStepperList", "JokiStepperNext", "JokiStepperPanel", "JokiStepperPrevious", "JokiStepperSeparator", "JokiStepperTitle", "JokiStepperTrigger", "JokiSwitch", "JokiSwitchThumb", "JokiTabs", "JokiTabsList", "JokiTabsPanel", "JokiTabsTab", "JokiTextarea", "JokiTimeInput", "JokiTimeInputSegment", "JokiTimeline", "JokiTimelineConnector", "JokiTimelineDescription", "JokiTimelineItem", "JokiTimelineMarker", "JokiTimelineTime", "JokiTimelineTitle", "JokiToast", "JokiToastAction", "JokiToastClose", "JokiToastDescription", "JokiToastRegion", "JokiToastTitle", "JokiToggle", "JokiToggleGroup", "JokiTokenInput", "JokiTokenInputEditor", "JokiTokenInputToken", "JokiTokenInputTokenRemove", "JokiToolbar", "JokiToolbarButton", "JokiToolbarGroup", "JokiToolbarInput", "JokiToolbarLink", "JokiToolbarSeparator", "JokiTooltip", "JokiTooltipContent", "JokiTooltipTrigger", "JokiTree", "JokiTriggerMenu", "JokiTriggerMenuContent", "JokiTriggerMenuEmpty", "JokiTriggerMenuInput", "JokiTriggerMenuItem", "JokiTriggerMenuList", "JokiTriggerMenuStatus"];
+export declare function formatComponentName(exportName: string, prefix?: string): {
+    readonly pascalName: string;
+    readonly kebabName: string;
+};
 
 ### otp-input/otp-input-context.d.ts
 

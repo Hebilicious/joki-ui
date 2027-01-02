@@ -8,9 +8,6 @@
 
 import { createCallbackLogic, setup, types } from "xstate";
 import { announce } from "../shared/announce.js";
-import type { ButtonState, ButtonType } from "./button-types.js";
-
-export type { ButtonState, ButtonType };
 
 export const DEFAULT_PENDING_ANNOUNCEMENT = "Loading";
 const PENDING_ANNOUNCE_DELAY_MS = 1000;

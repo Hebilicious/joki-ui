@@ -145,7 +145,7 @@ function normalizeEol(text: string): string {
 
 function extractVueComponentSurface(content: string): string {
   const normalized = normalizeEol(content);
-  const internalStart = normalized.search(/^(?:type \$|declare const __vize_component__)/m);
+  const internalStart = normalized.search(/^(?:type \$|type \w+Instance =|declare const __vize_component__)/m);
   const header = internalStart === -1 ? normalized : normalized.slice(0, internalStart);
   return header
     .split("\n")

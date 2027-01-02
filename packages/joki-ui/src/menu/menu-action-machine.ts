@@ -1,7 +1,5 @@
 import { createAsyncLogic, setup, types } from "xstate";
-import type { MenuActionContext, MenuActionHandler, MenuItemState } from "./menu-context.js";
-
-export type { MenuActionContext, MenuActionHandler, MenuItemState };
+import type { MenuActionHandler } from "./menu-context.js";
 
 export interface MenuActionMachineInput {
   readonly onComplete: () => void;

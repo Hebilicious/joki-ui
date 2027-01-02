@@ -49,12 +49,6 @@ minimumReleaseAgeExclude:
   - "@fontsource/space-grotesk@6.0.2"
   - shiki@4.8.3
   - typescript@7.1.2
-  - vue-tsc@3.4.6
-  - "@vue/language-core@3.4.6"
-  - "@volar/typescript@2.5.0-alpha.4"
-  - "@volar/language-core@2.5.0-alpha.4"
-  - "@volar/language-service@2.5.0-alpha.4"
-  - "@volar/source-map@2.5.0-alpha.4"
 
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
