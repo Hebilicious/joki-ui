@@ -1,4 +1,4 @@
-import { attribute, expanded, orientation, state, stepState } from "./style-hooks.ts";
+import { align, attribute, expanded, orientation, resolvedSide, side, state, stepState } from "./style-hooks.ts";
 import type { ComponentDoc } from "./types.ts";
 
 export const navigationCatalog: readonly ComponentDoc[] = [
@@ -35,9 +35,13 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       { name: "openDelay / closeDelay", part: "JokiNavigationMenu", type: "number", default: "50 / 50", description: "Hover open and close delays in milliseconds." },
       { name: "openOnHover / closeOnSelect", part: "JokiNavigationMenu", type: "boolean", default: "true", description: "Hover activation and auto-close on link click." },
       { name: "orientation", part: "JokiNavigationMenu", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Arrow axis and default panel side." },
+      { name: "placement", part: "JokiNavigationMenu", type: "PlacementOptions", default: "auto", description: "Default anchor placement for standalone content and viewport panels." },
     ],
     dataAttrs: [
       expanded,
+      side,
+      resolvedSide,
+      align,
       attribute("data-motion", "Choose the entrance or exit direction when changing panels.", "from-start", "from-end", "to-start", "to-end"),
       "data-current", "data-visible", "data-nested",
     ],

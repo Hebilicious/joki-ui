@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
 import { provideFamily } from "../shared/context.js";
+import type { PlacementOptions } from "../shared/placement.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 import type { NavigationMenuValueChangeDetails } from "./navigation-menu-machine.js";
@@ -15,6 +16,7 @@ const props = withDefaults(
     readonly openOnHover?: boolean;
     readonly closeOnSelect?: boolean;
     readonly orientation?: NavigationMenuOrientation;
+    readonly placement?: PlacementOptions | undefined;
     readonly as?: string | undefined;
   }>(),
   {
@@ -25,6 +27,7 @@ const props = withDefaults(
     openOnHover: true,
     closeOnSelect: true,
     orientation: "horizontal",
+    placement: undefined,
     as: undefined,
   },
 );
@@ -55,6 +58,7 @@ const menu = useJokiNavigationMenu({
   openOnHover: () => props.openOnHover,
   closeOnSelect: () => props.closeOnSelect,
   orientation: () => props.orientation,
+  placement: () => props.placement,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
   onOpenChangeComplete: (open) => emit("openChangeComplete", open),

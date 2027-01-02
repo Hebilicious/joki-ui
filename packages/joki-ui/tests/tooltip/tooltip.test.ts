@@ -330,7 +330,9 @@ describe("JokiTooltip", () => {
     const boldTop = screen.getByRole("button", { name: "Bold" });
     boldTop.focus();
     const flippedTip = await screen.findByRole("tooltip");
-    await waitFor(() => expect(flippedTip.dataset.side).toBe("bottom"));
+    await waitFor(() => expect(flippedTip.dataset.resolvedSide).toBe("bottom"));
+    expect(flippedTip.dataset.side).toBe("top");
+    expect(flippedTip.dataset.align).toBe("center");
     expect(flippedTip.getBoundingClientRect().top).toBeGreaterThanOrEqual(boldTop.getBoundingClientRect().bottom);
     flipped.unmount();
 

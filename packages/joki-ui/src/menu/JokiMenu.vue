@@ -40,7 +40,7 @@ function resolvedPlacement(): PlacementOptions {
   const defaults: PlacementOptions =
     menubar.orientation() === "vertical"
       ? { side: rtl ? "left" : "right", align: "start" }
-      : { side: "bottom", align: rtl ? "end" : "start" };
+      : { side: "bottom", align: "start" };
   return { ...defaults, ...props.placement };
 }
 

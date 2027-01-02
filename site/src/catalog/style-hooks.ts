@@ -15,7 +15,9 @@ export const state = (description: string, ...values: string[]) => attribute("da
 export const expanded = state("Style the trigger and its content as the surface opens or closes.", "open", "closed");
 export const checked = state("Distinguish the selected control or option from the rest.", "checked", "unchecked");
 export const orientation = attribute("data-orientation", "Match the layout to the interaction axis.", "horizontal", "vertical");
-export const side = attribute("data-side", "Choose the edge for an arrow or entrance animation.", "top", "right", "bottom", "left");
+export const side = attribute("data-side", "Requested placement side (use data-resolved-side for the flipped side under script placement).", "top", "right", "bottom", "left");
+export const resolvedSide = attribute("data-resolved-side", "Resolved side after viewport collision flips under script placement.", "top", "right", "bottom", "left");
+export const align = attribute("data-align", "Requested logical alignment along the anchor cross axis.", "start", "center", "end");
 export const status = attribute("data-status", "Distinguish loading and error feedback from the idle list.", "idle", "loading", "error");
 export const segmentState = state("Indicates how much of the input has been entered.", "empty", "partial", "filled");
 export const stepState = state("Mark completed steps, the current step and steps still ahead.", "complete", "current", "upcoming");

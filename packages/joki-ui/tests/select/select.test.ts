@@ -161,10 +161,14 @@ describe("JokiSelect placement", () => {
       const box = panel().getBoundingClientRect();
       expect({
         side: panel().dataset.side,
+        resolvedSide: panel().dataset.resolvedSide,
+        align: panel().dataset.align,
         above: box.bottom <= trigger().getBoundingClientRect().top,
         height: Math.round(box.height),
       }).toEqual({
-        side: "top",
+        side: "bottom",
+        resolvedSide: "top",
+        align: "start",
         above: true,
         height: 286,
       });

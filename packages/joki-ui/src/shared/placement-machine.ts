@@ -1,5 +1,5 @@
 import { setup, types } from "xstate";
-import type { Side } from "./placement.js";
+import type { PlacementAlign, Side } from "./placement.js";
 
 export type PlacementStrategy = "script" | "css";
 
@@ -9,6 +9,7 @@ export interface Attachment {
   readonly panel: HTMLElement;
   readonly declarations: Readonly<Record<string, string>>;
   readonly side: Side;
+  readonly align: PlacementAlign;
 }
 
 export interface PlacementMachineInput {

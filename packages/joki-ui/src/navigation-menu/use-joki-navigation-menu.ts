@@ -52,6 +52,7 @@ export interface JokiNavigationMenuOptions {
   readonly openOnHover: () => boolean;
   readonly closeOnSelect: () => boolean;
   readonly orientation: () => NavigationMenuOrientation;
+  readonly placement?: () => PlacementOptions | undefined;
   readonly onUpdateModelValue: (value: string | null) => void;
   readonly onValueChange: (value: string | null, details: NavigationMenuValueChangeDetails) => void;
   readonly onOpenChangeComplete: (open: boolean) => void;
@@ -680,6 +681,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
       side: defaultSide,
       align: "start",
       offset: 4,
+      ...options.placement?.(),
       ...override,
     };
   }
