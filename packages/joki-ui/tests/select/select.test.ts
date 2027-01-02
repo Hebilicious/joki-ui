@@ -111,7 +111,7 @@ describe("JokiSelect forms, readonly, required, and nullable v-model", () => {
     expect(form.checkValidity()).toBe(true);
 
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("region=mediah"));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("1:region=mediah"));
 
     await view.rerender({ items: REGIONS, initialValue: null, required: true, readonly: true });
     expect(trigger().getAttribute("aria-readonly")).toBe("true");
@@ -120,13 +120,16 @@ describe("JokiSelect forms, readonly, required, and nullable v-model", () => {
     await nextTick();
     expect(screen.queryByRole("listbox")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("region=mediah"));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("2:region=mediah"));
 
     await view.rerender({ items: REGIONS, initialValue: null, required: true, readonly: false });
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(trigger().textContent?.trim()).toBe("Pick one"));
     expect(form.checkValidity()).toBe(false);
     expect([...new FormData(form).entries()]).toEqual([]);
+
+    await view.rerender({ items: REGIONS, initialValue: null, required: false, readonly: false });
+    await waitFor(() => expect(form.checkValidity()).toBe(true));
   });
 
   test("associates with an external form id, serializes object values with itemToString, and resets uncontrolled defaultValue", async () => {
@@ -146,7 +149,7 @@ describe("JokiSelect forms, readonly, required, and nullable v-model", () => {
     await userEvent.click(trigger());
     await userEvent.click(option("North America"));
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("zone=na"));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("1:zone=na"));
     ext.unmount();
 
     render(SelectFormFixture, {

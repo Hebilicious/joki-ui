@@ -40,6 +40,7 @@ const props = withDefaults(
 
 const model = shallowRef<unknown>(props.initialValue ?? null);
 const submitted = shallowRef("");
+const submitCount = shallowRef(0);
 
 const currentLabel = computed(() => {
   const found = props.items.find((item) => Object.is(item.value, model.value));
@@ -49,7 +50,8 @@ const currentLabel = computed(() => {
 function onSubmit(event: SubmitEvent): void {
   event.preventDefault();
   const form = event.currentTarget as HTMLFormElement;
-  submitted.value = [...new FormData(form).entries()].map(([k, v]) => `${k}=${String(v)}`).join("&");
+  submitCount.value += 1;
+  submitted.value = `${submitCount.value}:${[...new FormData(form).entries()].map(([k, v]) => `${k}=${String(v)}`).join("&")}`;
 }
 </script>
 

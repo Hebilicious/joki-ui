@@ -29,7 +29,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "placement", part: "JokiSelect", type: "PlacementOptions", default: "{}", description: "Top-layer anchor placement." },
       { name: "@open-change", part: "JokiSelect", type: "(open: boolean) => void", description: "Emits when popup opens or closes." },
     ],
-    dataAttrs: [expanded, checked, "data-highlighted", "data-disabled"],
+    dataAttrs: [expanded, checked, "data-highlighted", "data-disabled", "data-readonly", "data-required"],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],
     keyboard: [
       { key: "ArrowDown / ArrowUp", action: "Opens popup or moves option highlight." },

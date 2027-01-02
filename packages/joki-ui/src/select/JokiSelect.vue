@@ -64,7 +64,7 @@ const validationInput = useTemplateRef<HTMLInputElement>("validationInput");
 const fieldsetDisabled = shallowRef(false);
 
 const isDisabled = computed(() => props.disabled || (field?.disabled() ?? false) || fieldsetDisabled.value);
-const isRequired = computed(() => props.required || (field?.required() ?? false));
+const isRequired = computed(() => props.required);
 const fieldName = computed(() => props.name ?? field?.name());
 const hasSelection = computed(
   () => selectedValue.value.value !== null && selectedValue.value.value !== undefined,
@@ -120,6 +120,7 @@ const listbox = useJokiListbox({
     if (isDisabled.value || props.readonly) return;
     const option = props.items[index];
     if (option === undefined || option.disabled) return;
+    resetWatcher?.invalidate();
     selectedValue.set(option.value);
     syncValidationInput();
     dispatchNativeChange(
@@ -136,6 +137,20 @@ const listbox = useJokiListbox({
 });
 
 watch([hasSelection, validationInput], syncValidationInput, { flush: "sync" });
+watch(
+  () => props.modelValue,
+  () => {
+    resetWatcher?.invalidate();
+  },
+  { flush: "sync" },
+);
+watch(
+  () => props.required,
+  () => {
+    field?.checkValidity();
+  },
+  { flush: "post" },
+);
 watch(
   () => listbox.isOpen,
   (open) => emit("openChange", open),
