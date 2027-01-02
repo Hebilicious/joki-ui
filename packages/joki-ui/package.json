@@ -1,6 +1,6 @@
 {
   "name": "joki-ui",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "State-machine-driven, headless UI primitives for Vue 3.6 Vapor, with native top-layer popups.",
   "homepage": "https://joki-ui.hebilicious.workers.dev",
   "bugs": {
