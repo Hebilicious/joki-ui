@@ -11,7 +11,7 @@ import {
   type AsyncOptionsPage,
 } from "../combobox/use-async-options.js";
 import { extractEffectCause, extractEffectError, isJokiEffectError, runEffectWithSignal } from "./error.js";
-import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
+import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 
 export type EffectOptionsLoader<Item, E = unknown, R = never> = (
   query: string,
@@ -26,7 +26,7 @@ export interface EffectOptionsConfig<R = never, ER = never> {
   readonly debounce?: Duration.Input | undefined;
   readonly immediate?: boolean | undefined;
   readonly minLength?: number | undefined;
-  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
+  readonly runtime?: JokiRuntimeSource<R, ER> | undefined;
 }
 
 export interface EffectOptionsResult<Item, E = unknown> {
@@ -64,6 +64,18 @@ function toNonNegativeDuration(input: Duration.Input): Duration.Duration {
   return Duration.isGreaterThan(duration, Duration.zero) ? duration : Duration.zero;
 }
 
+export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
+  load: EffectOptionsLoader<Item, E, R>,
+  config: EffectOptionsConfig<R, ER> & {
+    readonly runtime: JokiRuntimeSource<R, ER>;
+  },
+): EffectOptionsResult<Item, E | ER>;
+export function useEffectOptions<Item, E = unknown>(
+  load: EffectOptionsLoader<Item, E, never>,
+  config?: Omit<EffectOptionsConfig<never, never>, "runtime"> & {
+    readonly runtime?: undefined;
+  },
+): EffectOptionsResult<Item, E>;
 export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
   load: EffectOptionsLoader<Item, E, R>,
   config: EffectOptionsConfig<R, ER> = {},

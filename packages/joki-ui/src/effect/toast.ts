@@ -11,7 +11,7 @@ import {
   type ToastOptions,
   type ToastType,
 } from "../toast/toaster.js";
-import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
+import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 
 export type EffectToastSuccessMessage<A> = string | ToastOptions | ((value: A) => string | ToastOptions);
 
@@ -39,12 +39,16 @@ export interface EffectToastMessages<A, E> {
 }
 
 export interface UseEffectToastDefaults<R = never, ER = never> {
-  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
+  readonly runtime?: JokiRuntimeSource<R, ER> | undefined;
   readonly toaster?: Toaster | undefined;
   readonly interruptOnDismiss?: boolean | undefined;
 }
 
-export interface EffectToastOptions<R = never, ER = never> extends ToastOptions, UseEffectToastDefaults<R, ER> {}
+export interface EffectToastOptions<R = never, ER = never> extends ToastOptions {
+  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
+  readonly toaster?: Toaster | undefined;
+  readonly interruptOnDismiss?: boolean | undefined;
+}
 
 interface ActiveToastEntry {
   readonly seq: number;
@@ -405,6 +409,16 @@ export interface EffectToastRunner<R = never, ER = never> {
   ): string;
 }
 
+export function useEffectToast<R, ER>(
+  defaults: UseEffectToastDefaults<R, ER> & {
+    readonly runtime: JokiRuntimeSource<R, ER>;
+  },
+): EffectToastRunner<R, ER>;
+export function useEffectToast(
+  defaults?: Omit<UseEffectToastDefaults<never, never>, "runtime"> & {
+    readonly runtime?: undefined;
+  },
+): EffectToastRunner<never, never>;
 export function useEffectToast<R = never, ER = never>(
   defaults?: UseEffectToastDefaults<R, ER>,
 ): EffectToastRunner<R, ER> {

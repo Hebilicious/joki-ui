@@ -445,6 +445,29 @@ describe("JokiCombobox async options, status, aria-busy, unrendered chosen label
     calls[2]!.defer.resolve({ items: [{ value: "JOKI-2", label: "Issue 2" }], hasMore: false });
     await waitFor(() => expect(calls[2]!.signal.aborted).toBe(false));
   });
+
+  test("useAsyncOptions().error is null when clear and resets to null after recovery", async () => {
+    let shouldFail = true;
+    const load: AsyncOptionsLoader<IssueItem> = async () => {
+      if (shouldFail) throw new Error("boom");
+      return [{ value: "ok", label: "OK" }];
+    };
+
+    render(AsyncIssueCombobox, { props: { load, debounce: 0, minLength: 1 } });
+    const errorOutput = () => screen.getByTestId("async-error").textContent;
+    expect(errorOutput()).toBe("null");
+
+    const input = combobox("Parent issue");
+    await userEvent.type(input, "a");
+    await waitFor(() => expect(errorOutput()).toBe("Error: boom"));
+
+    shouldFail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Reload" }));
+    await waitFor(() => expect(errorOutput()).toBe("null"));
+
+    await userEvent.clear(input);
+    expect(errorOutput()).toBe("null");
+  });
 });
 
 describe("JokiCombobox dynamic items while open", () => {

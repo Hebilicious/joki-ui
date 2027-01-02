@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
 import type { MenuActionContext, MenuActionHandler } from "../menu/menu-action-machine.js";
 import { runEffectWithSignal } from "./error.js";
-import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
+import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 
 export type EffectMenuActionHandler<E = unknown, R = never> = (
   value: string,
@@ -38,9 +38,17 @@ export function effectAction<E, R = never, ER = never>(
   return createActionHandler(runtime, handler);
 }
 
+export function useEffectAction<E, R, ER>(
+  handler: EffectMenuActionHandler<E, R>,
+  options: { readonly runtime: JokiRuntimeSource<R, ER> },
+): MenuActionHandler;
+export function useEffectAction<E>(
+  handler: EffectMenuActionHandler<E, never>,
+  options?: { readonly runtime?: undefined },
+): MenuActionHandler;
 export function useEffectAction<E, R = never, ER = never>(
   handler: EffectMenuActionHandler<E, R>,
-  options?: EffectActionOptions<R, ER>,
+  options?: { readonly runtime?: JokiRuntimeSource<R, ER> | undefined },
 ): MenuActionHandler {
   return createActionHandler(resolveRuntime(options?.runtime), handler);
 }
