@@ -881,6 +881,96 @@ describe("JokiToastRegion, SSR, hydration, and out-of-root errors", () => {
     expect(within(region).getByText("Hydrated toast")).toBeTruthy();
   });
 
+  test("toast.promise transitions loading to error (or dismisses) when the factory throws synchronously", async () => {
+    const { toaster, items } = mountToast();
+
+    const errorId = toaster.promise(
+      () => {
+        throw new Error("boom");
+      },
+      {
+        loading: "Saving...",
+        error: (err) => `Failed: ${err instanceof Error ? err.message : String(err)}`,
+      },
+    );
+    await nextTick();
+
+    const current = toaster.toasts().find((item) => item.id === errorId);
+    expect(current?.type).toBe("error");
+    expect(current?.title).toBe("Failed: boom");
+    expect(Number.isFinite(current?.duration)).toBe(true);
+    expect(items()).toHaveLength(1);
+    expect(items()[0]?.dataset.type).toBe("error");
+
+    const dismissedId = toaster.promise(
+      () => {
+        throw new Error("no handler");
+      },
+      { loading: "Silent..." },
+    );
+    await nextTick();
+    expect(toaster.toasts().some((item) => item.id === dismissedId)).toBe(false);
+
+    let resolveRetry!: (value: string) => void;
+    const retryPromise = new Promise<string>((resolve) => {
+      resolveRetry = resolve;
+    });
+    toaster.promise(
+      () => {
+        throw new Error("first attempt");
+      },
+      {
+        loading: "Attempt 1",
+        error: () => {
+          toaster.promise(
+            retryPromise,
+            { loading: "Attempt 2", success: (value) => `Recovered: ${value}` },
+            { id: "retry-toast" },
+          );
+          return "Stale error";
+        },
+      },
+      { id: "retry-toast" },
+    );
+    await nextTick();
+    expect(toaster.toasts().find((item) => item.id === "retry-toast")?.title).toBe("Attempt 2");
+    expect(toaster.toasts().find((item) => item.id === "retry-toast")?.type).toBe("loading");
+
+    resolveRetry("ok");
+    await waitFor(() => {
+      const retried = toaster.toasts().find((item) => item.id === "retry-toast");
+      expect(retried?.type).toBe("success");
+      expect(retried?.title).toBe("Recovered: ok");
+    });
+  });
+
+  test("module-global toast singleton is a no-op during SSR while per-request createToaster() isolates state", async () => {
+    const firstGlobal = await renderToHtml("./fixtures/ToastSsrLeakFixture.vue", {
+      message: "Secret from request A",
+    });
+    expect(firstGlobal).not.toContain("Secret from request A");
+    expect(firstGlobal).not.toContain("SSR loading");
+    expect(firstGlobal).not.toContain("SSR error");
+    expect(firstGlobal).toContain('data-testid="ssr-factory-invoked">false<');
+
+    const secondGlobal = await renderToHtml("./fixtures/ToastSsrLeakFixture.vue", {
+      message: "",
+    });
+    expect(secondGlobal).not.toContain("Secret from request A");
+
+    const isolated = await renderToHtml("./fixtures/ToastSsrLeakFixture.vue", {
+      message: "Request-local toast",
+      perRequest: true,
+    });
+    expect(isolated).toContain("Request-local toast");
+
+    const nextIsolated = await renderToHtml("./fixtures/ToastSsrLeakFixture.vue", {
+      message: "",
+      perRequest: true,
+    });
+    expect(nextIsolated).not.toContain("Request-local toast");
+  });
+
   test.each([
     ["JokiToast", JokiToast],
     ["JokiToastTitle", JokiToastTitle],

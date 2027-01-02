@@ -141,11 +141,12 @@ export function closeToast(toaster: Toaster, id: string, reason: ToastDismissRea
   return internal.close(id, reason, event);
 }
 
-export function createToaster(options: ToasterOptions = {}): Toaster {
+function buildToaster(options: ToasterOptions, guardGlobalSsr: boolean): Toaster {
   const defaultDuration = options.duration ?? 5000;
   let queue: readonly ToastData[] = [];
   const listeners = new Set<() => void>();
   const activePromises = new Map<string, symbol>();
+  const isBlockedOnServer = () => guardGlobalSsr && typeof document === "undefined";
 
   function notify(): void {
     for (const listener of listeners) listener();
@@ -172,6 +173,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   }
 
   function update(id: string, input: string | ToastOptions, promiseToken?: symbol): boolean {
+    if (isBlockedOnServer()) return false;
     const index = queue.findIndex((item) => item.id === id);
     if (index === -1) return false;
     const existing = queue[index];
@@ -187,6 +189,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   }
 
   function add(opts: ToastOptions, promiseToken?: symbol): string {
+    if (isBlockedOnServer()) return opts.id ?? "";
     if (opts.id !== undefined) {
       const existing = queue.find((item) => item.id === opts.id);
       if (existing) {
@@ -202,6 +205,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   }
 
   function close(id: string, reason: ToastDismissReason, event?: Event): boolean {
+    if (isBlockedOnServer()) return false;
     const target = queue.find((item) => item.id === id);
     if (!target) return false;
     const details = createDismissDetails(reason, event);
@@ -234,20 +238,42 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       messages: ToastPromiseMessages<Value>,
       extra?: ToastOptions,
     ): string {
+      if (isBlockedOnServer()) {
+        if (typeof promise !== "function") {
+          void Promise.resolve(promise).catch(() => {});
+        }
+        return resolveOptions(messages.loading, extra).id ?? "";
+      }
       const token = Symbol("toast-promise");
       const id = add({ ...resolveOptions(messages.loading, extra), type: "loading" }, token);
       const settle = <T>(type: ToastType, message: ToastPromiseMessage<T> | undefined, value: T): void => {
         if (activePromises.get(id) !== token) return;
-        activePromises.delete(id);
         if (message === undefined) {
+          activePromises.delete(id);
           close(id, "imperative");
           return;
         }
-        const resolved = typeof message === "function" ? message(value) : message;
+        let resolved: string | ToastOptions;
+        let stillOwned = false;
+        try {
+          resolved = typeof message === "function" ? message(value) : message;
+          stillOwned = activePromises.get(id) === token;
+        } finally {
+          if (activePromises.get(id) === token) {
+            activePromises.delete(id);
+          }
+        }
+        if (!stillOwned) return;
         update(id, { ...resolveOptions(resolved), type });
       };
-      const running = typeof promise === "function" ? promise() : promise;
-      void running.then(
+      let running: Promise<Value>;
+      try {
+        running = typeof promise === "function" ? promise() : promise;
+      } catch (error: unknown) {
+        settle("error", messages.error, error);
+        return id;
+      }
+      void Promise.resolve(running).then(
         (value) => settle("success", messages.success, value),
         (error: unknown) => settle("error", messages.error, error),
       );
@@ -255,11 +281,13 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
     },
     update: (id: string, message: string | ToastOptions) => update(id, message),
     dismiss(id?: string): void {
+      if (isBlockedOnServer()) return;
       const targets = id === undefined ? [...queue] : queue.filter((item) => item.id === id);
       for (const item of targets) close(item.id, "imperative");
     },
-    toasts: () => queue,
+    toasts: () => (isBlockedOnServer() ? [] : queue),
     subscribe(listener: () => void): () => void {
+      if (isBlockedOnServer()) return () => {};
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -271,4 +299,8 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
   return toaster;
 }
 
-export const toast: Toaster = /* @__PURE__ */ createToaster();
+export function createToaster(options: ToasterOptions = {}): Toaster {
+  return buildToaster(options, false);
+}
+
+export const toast: Toaster = /* @__PURE__ */ buildToaster({}, true);
