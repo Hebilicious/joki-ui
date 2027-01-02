@@ -5,6 +5,7 @@ import type { Channel, ColorChannel, ColorPickerSpace } from "./color-picker-cha
 
 export type ColorPickerOrientation = "horizontal" | "vertical";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type ColorPickerValueChangeReason =
   | "track-press"
   | "drag"
@@ -14,7 +15,8 @@ export type ColorPickerValueChangeReason =
   | "eye-dropper-pick"
   | "reset"
   | "restore"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface ColorPickerValueChangeDetails {
   readonly reason: ColorPickerValueChangeReason;

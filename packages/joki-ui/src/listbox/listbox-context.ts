@@ -6,7 +6,8 @@ export type ListboxOrientation = "vertical" | "horizontal";
 
 export type ListboxActivation = "automatic" | "manual";
 
-export type ListboxValueChangeReason = "item-press" | "list-navigation" | "reset" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type ListboxValueChangeReason = "item-press" | "list-navigation" | "reset" | "imperative" | (string & {});
 
 export interface ListboxValueChangeDetails {
   readonly reason: ListboxValueChangeReason;

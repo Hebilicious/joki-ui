@@ -11,23 +11,29 @@ import type {
   CalendarWeekdayState,
 } from "./calendar-model.js";
 
-export type CalendarValueChangeReason = "item-press" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CalendarValueChangeReason = "item-press" | "imperative" | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type CalendarMonthChangeReason =
   | "previous-press"
   | "next-press"
   | "list-navigation"
   | "item-press"
   | "select-change"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type CalendarFocusedChangeReason =
   | "list-navigation"
   | "item-press"
   | "focus-in"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
-export type CalendarAnchorChangeReason = "item-press" | "escape-key";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type CalendarAnchorChangeReason = "item-press" | "escape-key" | (string & {});
 
 export interface CalendarChangeDetails<Reason extends string = string> {
   readonly reason: Reason;

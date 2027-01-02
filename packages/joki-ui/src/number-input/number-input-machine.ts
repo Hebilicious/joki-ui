@@ -1,5 +1,6 @@
 import { setup, types } from "xstate";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type NumberInputValueChangeReason =
   | "input-change"
   | "input-commit"
@@ -7,7 +8,8 @@ export type NumberInputValueChangeReason =
   | "increment-press"
   | "decrement-press"
   | "wheel"
-  | "reset";
+  | "reset"
+  | (string & {});
 
 export interface NumberInputValueChangeDetails {
   readonly reason: NumberInputValueChangeReason;

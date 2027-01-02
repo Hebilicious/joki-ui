@@ -3,13 +3,15 @@ import type { PaginationRangeItem } from "./pagination-range.js";
 
 export type PaginationStep = "previous" | "next" | "first" | "last";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type PaginationPageChangeReason =
   | "item-press"
   | "previous-press"
   | "next-press"
   | "first-press"
   | "last-press"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export interface PaginationPageChangeDetails {
   readonly reason: PaginationPageChangeReason;

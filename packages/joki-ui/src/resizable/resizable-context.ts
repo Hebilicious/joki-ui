@@ -11,7 +11,8 @@ import type { PanelSizes, ResizableSize } from "./resizable-layout.js";
 
 export type ResizableOrientation = "horizontal" | "vertical";
 
-export type ResizableLayoutChangeReason = "drag" | "step-key" | "collapse" | "resize" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type ResizableLayoutChangeReason = "drag" | "step-key" | "collapse" | "resize" | "imperative" | (string & {});
 
 export interface ResizableLayoutChangeDetails {
   readonly reason: ResizableLayoutChangeReason;

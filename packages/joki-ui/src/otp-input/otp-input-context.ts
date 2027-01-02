@@ -1,6 +1,7 @@
 import { shallowRef, type InjectionKey } from "vue";
 import type { OtpInputDataState, OtpInputSlotData } from "./otp-input-model.js";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type OtpInputValueChangeReason =
   | "input-change"
   | "paste"
@@ -8,7 +9,8 @@ export type OtpInputValueChangeReason =
   | "redo"
   | "reset"
   | "restore"
-  | "imperative";
+  | "imperative"
+  | (string & {});
 
 export type OtpInputMode = "numeric" | "text" | "decimal" | "tel" | "none";
 

@@ -3,6 +3,7 @@ import { mapDismissed, type DismissedMatch, type TextRange, type TriggerMatch } 
 
 export type TriggerMenuAsyncStatus = "idle" | "loading" | "error";
 
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
 export type TriggerMenuOpenChangeReason =
   | "input-change"
   | "caret-move"
@@ -11,9 +12,11 @@ export type TriggerMenuOpenChangeReason =
   | "outside-press"
   | "focus-out"
   | "imperative"
-  | "shortcut";
+  | "shortcut"
+  | (string & {});
 
-export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative";
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative" | (string & {});
 
 export interface TriggerMenuItemData {
   readonly value: string;
