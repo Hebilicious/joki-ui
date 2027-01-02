@@ -136,10 +136,11 @@ describe("JokiPasswordInput visibility toggle, ARIA, and keyboard", () => {
     });
   });
 
-  test("supports autoComplete customization and explicit control id", () => {
+  test("supports lowercase autocomplete customization forwarded to the inner input only", () => {
     render(PasswordInputForm, {
-      props: { autoComplete: "new-password", explicitControlId: "custom-pw-id" },
+      props: { autocomplete: "new-password", explicitControlId: "custom-pw-id" },
     });
+    expect(root().hasAttribute("autocomplete")).toBe(false);
     expect(control().getAttribute("autocomplete")).toBe("new-password");
     expect(control().id).toBe("custom-pw-id");
     expect(toggle().getAttribute("aria-controls")).toBe("custom-pw-id");

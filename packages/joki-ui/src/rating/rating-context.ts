@@ -17,10 +17,14 @@ export interface RatingValueChangeDetails {
   readonly canceled: boolean;
 }
 
+export interface RatingValueLabelDetails {
+  readonly max: number;
+}
+
 export type RatingItemFillState = "empty" | "partial" | "filled";
 
 export interface RatingItemState {
-  readonly index: number;
+  readonly value: number;
   readonly fill: number;
   readonly state: RatingItemFillState;
   readonly checked: boolean;
@@ -44,9 +48,9 @@ export interface RatingFamily {
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly required: () => boolean;
-  readonly itemValues: (index: number) => readonly number[];
-  readonly itemState: (index: number) => RatingItemState;
-  readonly itemAttrs: (index: number) => Record<string, unknown>;
+  readonly itemValues: (value: number) => readonly number[];
+  readonly itemState: (value: number) => RatingItemState;
+  readonly itemAttrs: (value: number) => Record<string, unknown>;
   readonly radioAttrs: (score: number, partIndex: number, parts: number) => Record<string, unknown>;
   readonly inputAttrs: (score: number) => Record<string, unknown>;
   readonly registerRadio: (radio: RegisteredRatingRadio) => void;

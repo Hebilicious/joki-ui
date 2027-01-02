@@ -31,9 +31,9 @@ const score = shallowRef<number | null>(null);
       <JokiFieldLabel>Overall rating</JokiFieldLabel>
       <JokiRating v-model="score" :required="props.required" v-slot="{ items }">
         <JokiRatingItem
-          v-for="index in items"
-          :key="index"
-          :index="index"
+          v-for="star in items"
+          :key="star"
+          :value="star"
           class="rating-item"
           style="display: inline-block; width: 24px; height: 24px"
           v-slot="{ fill }"

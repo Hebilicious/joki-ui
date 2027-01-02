@@ -202,7 +202,7 @@ describe("JokiRating", () => {
       props: {
         initial: 4.2,
         readonly: true,
-        getValueLabel: (value: number, max: number) => `Average rating: ${value} out of ${max}`,
+        getValueLabel: (value: number, { max }: { readonly max: number }) => `Average rating: ${value} out of ${max}`,
       },
     });
     const img = screen.getByRole("img", { name: "Average rating: 4.2 out of 5" });

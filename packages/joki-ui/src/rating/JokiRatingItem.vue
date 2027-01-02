@@ -9,7 +9,7 @@ defineOptions({ inheritAttrs: false });
 
 defineSlots<{
   default?(props: {
-    readonly index: number;
+    readonly value: number;
     readonly fill: number;
     readonly state: RatingItemFillState;
     readonly checked: boolean;
@@ -22,7 +22,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     /** Which star this is, 1-indexed. */
-    readonly index: number;
+    readonly value: number;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { as: "span" },
@@ -31,15 +31,15 @@ const props = withDefaults(
 const attrs = useAttrs();
 const rating = useFamily(RATING, "JokiRatingItem", "JokiRating");
 
-const itemState = computed(() => rating.itemState(props.index));
-const scores = computed(() => rating.itemValues(props.index));
-const bindings = computed(() => mergeProps(rating.itemAttrs(props.index), attrs));
+const itemState = computed(() => rating.itemState(props.value));
+const scores = computed(() => rating.itemValues(props.value));
+const bindings = computed(() => mergeProps(rating.itemAttrs(props.value), attrs));
 </script>
 
 <template>
   <component :is="props.as" v-bind="bindings">
     <slot
-      :index="itemState.index"
+      :value="itemState.value"
       :fill="itemState.fill"
       :state="itemState.state"
       :checked="itemState.checked"

@@ -31,6 +31,8 @@ const scope = useFamily(ROVING_SCOPE, "JokiToolbarInput", "JokiToolbar");
 
 const key = `joki-toolbar-input-${useId()}`;
 const control = useTemplateRef<HTMLElement>("control");
+const initialText = props.modelValue ?? props.defaultValue ?? "";
+const isServer = typeof document === "undefined";
 const reconciler = createReconciler();
 let composing = false;
 
@@ -144,16 +146,21 @@ const inputProps = computed<Record<string, unknown>>(() => {
   };
 
   if (props.modelValue !== undefined) {
-    base.value = props.modelValue;
-  } else if (typeof document === "undefined" && props.defaultValue !== undefined) {
+    if (!isServer || props.as === "input") {
+      base.value = props.modelValue;
+    }
+  } else if (isServer && props.as === "input" && props.defaultValue !== undefined) {
     base.value = props.defaultValue;
   }
   return base;
 });
 
+const mergedProps = computed(() => mergeProps(inputProps.value, omitAttrs(attrs, HANDLED_ATTRS)));
+
 defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(inputProps, omitAttrs(attrs, HANDLED_ATTRS))" />
+  <input v-if="props.as === 'input'" ref="control" v-bind="mergedProps" />
+  <textarea v-else ref="control" v-bind="mergedProps">{{ initialText }}</textarea>
 </template>

@@ -26,10 +26,10 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly length?: number | undefined;
     readonly pattern?: OtpInputPattern | undefined;
-    readonly inputMode?: OtpInputMode | undefined;
+    readonly inputmode?: OtpInputMode | undefined;
     readonly textAlign?: OtpInputTextAlign | undefined;
     readonly mask?: boolean | string | undefined;
-    readonly autoComplete?: string | undefined;
+    readonly autocomplete?: string | undefined;
     readonly disabled?: boolean | undefined;
     readonly readonly?: boolean | undefined;
     readonly required?: boolean | undefined;
@@ -43,10 +43,10 @@ const props = withDefaults(
     defaultValue: undefined,
     length: 6,
     pattern: "digits",
-    inputMode: undefined,
+    inputmode: undefined,
     textAlign: "start",
     mask: false,
-    autoComplete: "one-time-code",
+    autocomplete: "one-time-code",
     disabled: false,
     readonly: false,
     required: false,
@@ -74,10 +74,10 @@ const otp = useJokiOtpInput({
   defaultValue: () => props.defaultValue,
   length: () => props.length,
   pattern: () => props.pattern,
-  inputMode: () => props.inputMode,
+  inputMode: () => props.inputmode,
   textAlign: () => props.textAlign,
   mask: () => props.mask,
-  autoComplete: () => props.autoComplete,
+  autoComplete: () => props.autocomplete,
   disabled: () => props.disabled,
   readonly: () => props.readonly,
   required: () => props.required,

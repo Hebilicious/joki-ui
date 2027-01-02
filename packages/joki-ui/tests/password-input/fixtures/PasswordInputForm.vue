@@ -29,7 +29,7 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly readonly?: boolean;
     readonly required?: boolean;
-    readonly autoComplete?: PasswordInputAutoComplete;
+    readonly autocomplete?: PasswordInputAutoComplete;
     readonly toggleAs?: string;
     readonly explicitControlId?: string | undefined;
   }>(),
@@ -47,7 +47,7 @@ const props = withDefaults(
     disabled: false,
     readonly: false,
     required: false,
-    autoComplete: "current-password",
+    autocomplete: "current-password",
     toggleAs: "button",
     explicitControlId: undefined,
   },
@@ -121,7 +121,7 @@ function onSubmit(event: SubmitEvent): void {
           :default-value="props.defaultValue"
           :visible="props.controlledVisible ? visibleModel : undefined"
           :default-visible="props.defaultVisible"
-          :auto-complete="props.autoComplete"
+          :autocomplete="props.autocomplete"
           :disabled="props.disabled"
           :readonly="props.readonly"
           :required="props.required"

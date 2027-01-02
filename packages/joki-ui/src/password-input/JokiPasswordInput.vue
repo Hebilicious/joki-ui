@@ -26,7 +26,7 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly visible?: boolean | undefined;
     readonly defaultVisible?: boolean | undefined;
-    readonly autoComplete?: PasswordInputAutoComplete | undefined;
+    readonly autocomplete?: PasswordInputAutoComplete | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly required?: boolean | undefined;
@@ -41,7 +41,7 @@ const props = withDefaults(
     defaultValue: undefined,
     visible: undefined,
     defaultVisible: false,
-    autoComplete: "current-password",
+    autocomplete: "current-password",
     name: undefined,
     form: undefined,
     required: false,
@@ -69,7 +69,7 @@ const passwordInput = useJokiPasswordInput({
   defaultValue: () => props.defaultValue,
   visible: () => props.visible,
   defaultVisible: () => props.defaultVisible,
-  autoComplete: () => props.autoComplete,
+  autoComplete: () => props.autocomplete,
   name: () => props.name,
   form: () => props.form,
   required: () => props.required,

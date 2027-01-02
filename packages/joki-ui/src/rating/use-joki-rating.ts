@@ -27,6 +27,7 @@ import {
   type RatingItemState,
   type RatingValueChangeDetails,
   type RatingValueChangeReason,
+  type RatingValueLabelDetails,
   type RegisteredRatingRadio,
 } from "./rating-context.js";
 import { normalizeScore, ratingMachine } from "./rating-machine.js";
@@ -47,7 +48,7 @@ export interface JokiRatingOptions {
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
   readonly loop: () => boolean;
-  readonly getValueLabel: () => ((value: number, max: number) => string) | undefined;
+  readonly getValueLabel: () => ((value: number, details: RatingValueLabelDetails) => string) | undefined;
 }
 
 const defaultLabel = (value: number): string => (value === 1 ? "1 star" : `${value} stars`);
@@ -140,7 +141,8 @@ export function useJokiRating(options: JokiRatingOptions) {
     return scores[0] ?? null;
   });
 
-  const labelOf = (score: number): string => (options.getValueLabel() ?? defaultLabel)(score, maxStars.value);
+  const labelOf = (score: number): string =>
+    (options.getValueLabel() ?? defaultLabel)(score, { max: maxStars.value });
 
   const findRadio = (score: number): RegisteredRatingRadio | undefined =>
     radios.value.find((entry) => entry.score() === score);
@@ -279,18 +281,18 @@ export function useJokiRating(options: JokiRatingOptions) {
     }
   }
 
-  function itemState(index: number): RatingItemState {
+  function itemState(starValue: number): RatingItemState {
     const shown = highlighted.value ?? value.value ?? 0;
-    const fill = Math.min(1, Math.max(0, Number((shown - (index - 1)).toFixed(4))));
+    const fill = Math.min(1, Math.max(0, Number((shown - (starValue - 1)).toFixed(4))));
     const state: RatingItemFillState = fill === 1 ? "filled" : fill > 0 ? "partial" : "empty";
     const current = value.value;
     const preview = highlighted.value;
     return {
-      index,
+      value: starValue,
       fill,
       state,
-      checked: current !== null && Math.ceil(current) === index,
-      highlighted: preview !== null && index <= Math.ceil(preview),
+      checked: current !== null && Math.ceil(current) === starValue,
+      highlighted: preview !== null && starValue <= Math.ceil(preview),
       disabled: groupDisabled.value,
       readonly: isReadonly.value,
     };
