@@ -48,7 +48,7 @@ const tooltip = useJokiTooltip({
   open: open.model,
   trigger: () => triggerElement.value ?? elements.trigger(),
   panel: elements.panel,
-  panelId: elements.panelId,
+  panelId: () => elements.panelId,
   type: () => props.type,
   placement: () => props.placement,
   openDelay: () => props.openDelay,

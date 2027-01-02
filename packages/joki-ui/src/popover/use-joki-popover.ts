@@ -16,14 +16,16 @@ export interface JokiPopoverOptions {
   readonly triggerTogglesOpen?: () => boolean;
   readonly isInside?: (target: Node) => boolean;
   readonly role?: MaybeRefOrGetter<"dialog" | "region" | "menu" | "listbox">;
-  readonly panelId?: string;
+  readonly panelId?: MaybeRefOrGetter<string>;
 }
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 export function useJokiPopover(options: JokiPopoverOptions) {
-  const panelId = options.panelId ?? `joki-popover-${useId()}`;
+  const fallbackPanelId = `joki-popover-${useId()}`;
+  const panelId = () => toValue(options.panelId) ?? fallbackPanelId;
+  const anchorName = `--${panelId().replace(/[^\w-]/g, "-")}-anchor`;
   const role = () => toValue(options.role) ?? "dialog";
   const state = computed(() => (options.open.value ? "open" : "closed"));
 
@@ -32,7 +34,7 @@ export function useJokiPopover(options: JokiPopoverOptions) {
     () => toValue(options.panel),
     () => options.open.value,
     () => toValue(options.placement) ?? {},
-    `--${panelId.replace(/[^\w-]/g, "-")}-anchor`,
+    anchorName,
   );
 
   function dismissFromOutside(event: PointerEvent): void {
@@ -99,17 +101,19 @@ export function useJokiPopover(options: JokiPopoverOptions) {
     // No `aria-haspopup` value describes a region; `aria-expanded` and `aria-controls` still connect them.
     "aria-haspopup": role() === "region" ? undefined : role(),
     "aria-expanded": options.open.value,
-    "aria-controls": panelId,
+    "aria-controls": panelId(),
     "data-state": state.value,
     onClick: () => {
       if (options.triggerTogglesOpen?.() === false) return;
       options.open.value = !options.open.value;
     },
   }));
-  const panel = computed(() => ({ id: panelId, role: role(), tabindex: -1, "data-state": state.value }));
+  const panel = computed(() => ({ id: panelId(), role: role(), tabindex: -1, "data-state": state.value }));
 
   return {
-    panelId,
+    get panelId() {
+      return panelId();
+    },
     openByArrow,
     get trigger() {
       return trigger.value;

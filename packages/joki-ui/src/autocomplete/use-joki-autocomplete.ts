@@ -20,6 +20,7 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
+import { partElements } from "../shared/context.js";
 import {
   submitImplicitly,
   watchFieldsetDisabled,
@@ -136,16 +137,16 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
 ) {
   const id = useId();
   const inputRef = shallowRef<HTMLInputElement | null>(null);
-  const elements: AutocompleteElements = {
-    triggerId: options.field?.id ?? `joki-autocomplete-input-${id}`,
-    panelId: `joki-autocomplete-panel-${id}`,
-    listId: `joki-autocomplete-list-${id}`,
-    trigger: () => inputRef.value,
-    input: inputRef,
-    triggerEl: shallowRef<HTMLElement | null>(null),
-    clear: shallowRef<HTMLElement | null>(null),
-    panel: shallowRef<HTMLElement | null>(null),
-  };
+  const elements: AutocompleteElements = Object.assign(
+    partElements(options.field?.id ?? `joki-autocomplete-input-${id}`, `joki-autocomplete-panel-${id}`),
+    {
+      listId: `joki-autocomplete-list-${id}`,
+      trigger: () => inputRef.value,
+      input: inputRef,
+      triggerEl: shallowRef<HTMLElement | null>(null),
+      clear: shallowRef<HTMLElement | null>(null),
+    },
+  );
 
   const initialControlled = options.modelValue();
   const localValue = shallowRef(initialControlled ?? options.defaultValue() ?? "");

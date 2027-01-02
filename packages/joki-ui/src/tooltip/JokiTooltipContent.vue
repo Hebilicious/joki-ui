@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, provide, useAttrs, useTemplateRef } from "vue";
-import { useFamily } from "../shared/context.js";
+import { computed, mergeProps, provide, useAttrs, useTemplateRef } from "vue";
+import { bindPanel, useFamily } from "../shared/context.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -10,6 +10,7 @@ const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipContent", "JokiTooltip");
 provide(IN_TOOLTIP_CONTENT, true);
 const element = useTemplateRef<HTMLElement>("content");
+bindPanel(tooltip.elements, element, attrs);
 
 const bindings = computed(() => {
   const merged = mergeProps(tooltip.content, attrs);
@@ -17,14 +18,6 @@ const bindings = computed(() => {
     return mergeProps(merged, { hidden: "", style: { display: "none" } });
   }
   return merged;
-});
-
-onMounted(() => {
-  tooltip.elements.panel.value = element.value;
-});
-
-onBeforeUnmount(() => {
-  tooltip.elements.panel.value = null;
 });
 </script>
 

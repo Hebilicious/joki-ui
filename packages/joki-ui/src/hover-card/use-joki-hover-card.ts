@@ -31,7 +31,7 @@ export interface JokiHoverCardOptions {
   readonly openDelay?: MaybeRefOrGetter<number>;
   readonly closeDelay?: MaybeRefOrGetter<number>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
-  readonly panelId?: string;
+  readonly panelId?: MaybeRefOrGetter<string>;
 }
 
 function restoreFocus(element: HTMLElement): void {
@@ -269,7 +269,9 @@ export function useJokiHoverCard(options: JokiHoverCardOptions) {
   }));
 
   return {
-    panelId: popover.panelId,
+    get panelId() {
+      return popover.panelId;
+    },
     get trigger() {
       return trigger.value;
     },

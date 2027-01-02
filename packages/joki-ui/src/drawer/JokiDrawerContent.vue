@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, useTemplateRef } from "vue";
+import { computed, onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
 import { DIALOG } from "../dialog/dialog-context.js";
 import { useJokiDialog } from "../dialog/use-joki-dialog.js";
-import { useFamily } from "../shared/context.js";
+import { adoptPanelId, useFamily } from "../shared/context.js";
 import { usePresence } from "../shared/presence.js";
 import { DRAWER } from "./drawer-context.js";
 import { useJokiDrawer } from "./use-joki-drawer.js";
@@ -17,6 +17,7 @@ const props = withDefaults(
 
 const drawer = useFamily(DRAWER, "JokiDrawerContent", "JokiDrawer");
 const dialogFamily = useFamily(DIALOG, "JokiDrawerContent", "JokiDialog");
+adoptPanelId(dialogFamily.elements, useAttrs());
 const element = useTemplateRef<HTMLDialogElement>("dialog");
 
 const gesture = useJokiDrawer({
