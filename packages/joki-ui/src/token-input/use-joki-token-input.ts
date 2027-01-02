@@ -130,8 +130,8 @@ interface EditCommitOptions {
 }
 
 export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTokenInputReturn {
-  const initialDefault = normalizedOnce(rawValue(options.defaultValue()) ?? []);
   const initialControlled = rawValue(options.modelValue());
+  const initialDefault = normalizedOnce(rawValue(options.defaultValue()) ?? initialControlled ?? []);
   const startValue = initialControlled !== undefined ? normalizedOnce(initialControlled) : initialDefault;
 
   const valueRef = shallowRef<TokenInputValue>(startValue);
@@ -492,9 +492,6 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
 
   function reset(): void {
     actor.send({ type: "RESET" });
-    if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
-      return;
-    }
     commit(initialRef.value, {
       reason: "reset",
       selection: caretAt(0),
@@ -535,9 +532,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
   watch(
     () => rawValue(options.defaultValue()),
     (incoming) => {
-      if (incoming !== undefined) {
-        initialRef.value = normalizedOnce(incoming);
-      }
+      initialRef.value = normalizedOnce(incoming ?? initialControlled ?? []);
     },
   );
 

@@ -147,15 +147,18 @@ export function useJokiNumberInput(options: JokiNumberInputOptions): JokiNumberI
     JSON.stringify([options.format() ?? null, activeLocale.value, settings.value.step, settings.value.smallStep]),
   );
 
+  const initialControlled = options.modelValue();
   const initialValue = shallowRef<number | null>(
-    normalizeInitial(options.modelValue() !== undefined ? options.modelValue() : options.defaultValue()),
+    normalizeInitial(options.defaultValue() !== undefined ? options.defaultValue() : initialControlled),
   );
-  const localValue = shallowRef<number | null>(initialValue.value);
+  const localValue = shallowRef<number | null>(
+    normalizeInitial(initialControlled !== undefined ? initialControlled : options.defaultValue()),
+  );
 
   watch(
     () => options.defaultValue(),
     (next) => {
-      if (next !== undefined) initialValue.value = normalizeInitial(next);
+      initialValue.value = normalizeInitial(next !== undefined ? next : initialControlled);
     },
     { flush: "sync" },
   );

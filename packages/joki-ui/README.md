@@ -288,6 +288,10 @@ Every stateful prop across joki-ui follows one strict ownership contract:
   `default*` prop (`defaultOpen`, `defaultValue`, `defaultExpanded`, `defaultChecked`, `defaultPressed`, etc.).
   Updating a `default*` prop after mount does not overwrite live state (on form controls it updates the form-reset
   baseline).
+- **Form reset:** Value form controls reset to `default*` when defined, else their initial `modelValue` (or empty
+  fallback if both were omitted), and route the reset proposal through their cancelable `valueChange` event before
+  emitting `update:modelValue` (`JokiFileInput` is the exception: when controlled without `defaultValue`, form reset
+  preserves the controlled files).
 - **Pre-hydration adoption:** When SSR markup or a `joki-ui/early` script opens a `<dialog>`, toggles a `<details>`,
   selects a tab, or accepts user typing before hydration, mount proposes that state once. Uncontrolled controls adopt
   it; controlled controls keep it if the parent accepts the update and reconcile back to the prop otherwise.

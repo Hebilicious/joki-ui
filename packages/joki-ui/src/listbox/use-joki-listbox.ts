@@ -147,16 +147,25 @@ export function useJokiListbox(options: UseJokiListboxOptions) {
     disposed = true;
   });
 
+  const initialControlled = options.modelValue();
   const initialKeys = shallowRef<readonly string[]>(
     normalizeValue(
-      options.modelValue() !== undefined ? options.modelValue() : options.defaultValue(),
+      options.defaultValue() !== undefined ? options.defaultValue() : initialControlled,
       options.multiple(),
     ),
   );
-  const internalKeys = shallowRef<readonly string[]>([...initialKeys.value]);
+  const internalKeys = shallowRef<readonly string[]>(
+    normalizeValue(
+      initialControlled !== undefined ? initialControlled : options.defaultValue(),
+      options.multiple(),
+    ),
+  );
 
   watch(options.defaultValue, (next) => {
-    if (next !== undefined) initialKeys.value = normalizeValue(next, options.multiple());
+    initialKeys.value = normalizeValue(
+      next !== undefined ? next : initialControlled,
+      options.multiple(),
+    );
   });
 
   watch(

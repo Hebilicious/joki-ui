@@ -283,15 +283,18 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
 
   const normalize = (raw: unknown): string | null => normalizeValue(raw, storageFormat.value);
 
-  const initialDefault = shallowRef<string | null>(normalize(options.defaultValue() ?? null));
+  const initialControlled = options.modelValue();
+  const initialDefault = shallowRef<string | null>(
+    normalize(options.defaultValue() !== undefined ? options.defaultValue() : (initialControlled ?? null)),
+  );
   const localValue = shallowRef<string | null>(
-    normalize(options.modelValue() !== undefined ? options.modelValue() : (options.defaultValue() ?? null)),
+    normalize(initialControlled !== undefined ? initialControlled : (options.defaultValue() ?? null)),
   );
 
   watch(
     () => [options.defaultValue(), resolvedGranularity.value] as const,
     ([next]) => {
-      if (next !== undefined) initialDefault.value = normalize(next);
+      initialDefault.value = normalize(next !== undefined ? next : (initialControlled ?? null));
     },
     { flush: "sync" },
   );
@@ -830,11 +833,7 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
   }
 
   function handleReset(): void {
-    const controlled = options.modelValue() !== undefined;
-    const hasDefault = options.defaultValue() !== undefined;
-    if (!controlled || hasDefault) {
-      setValue(initialDefault.value, { reason: "reset" });
-    }
+    setValue(initialDefault.value, { reason: "reset" });
     syncAllSegmentInputs();
     syncHiddenDom();
     validateCarrier();

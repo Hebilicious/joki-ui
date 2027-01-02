@@ -85,7 +85,8 @@ function adjustedCaret(next: string, typed: string, selectionEnd: number): numbe
 
 export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState {
   const field = useFieldControl();
-  const initialText = options.modelValue() ?? options.defaultValue() ?? "";
+  const initialControlled = options.modelValue();
+  const initialText = initialControlled ?? options.defaultValue() ?? "";
 
   const uncontrolledValue = shallowRef(initialText);
   const fieldsetDisabled = shallowRef(false);
@@ -183,6 +184,9 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     if (!isControlled()) {
       if (source === "compositionend") editActor.send({ type: "RESET" });
       uncontrolledValue.value = typed;
+      if (typed !== current) {
+        options.onUpdateModelValue(typed);
+      }
       fitFallback?.();
       return;
     }
@@ -277,11 +281,10 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
     // Normalize `defaultValue` newlines to match the HTML textarea `value` getter's CRLF -> LF conversion so
     // `el.value !== normalizedDefault` is true only when the user or browser modified the textarea before hydration.
     if (el.value !== el.defaultValue.replace(/\r\n?/g, "\n")) {
-      if (isControlled()) {
-        options.onUpdateModelValue(el.value);
-      } else {
+      if (!isControlled()) {
         uncontrolledValue.value = el.value;
       }
+      options.onUpdateModelValue(el.value);
     } else if (isControlled()) {
       const controlled = options.modelValue()!;
       if (el.value !== controlled.replace(/\r\n?/g, "\n")) {
@@ -306,11 +309,24 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
       () => el.form,
       () => {
         editActor.send({ type: "RESET" });
-        const target = options.defaultValue() ?? el.value;
-        if (isControlled()) {
-          if (target !== options.modelValue()) {
-            options.onUpdateModelValue(target);
+        const target = options.defaultValue() ?? initialControlled ?? "";
+        const current = isControlled() ? (options.modelValue() ?? "") : uncontrolledValue.value;
+        if (target !== current) {
+          if (options.onBeforeChange !== undefined) {
+            const details = createCancelableDetails();
+            options.onBeforeChange(target, details);
+            if (details.canceled) {
+              writeElementValue(el, current);
+              fitFallback?.();
+              return;
+            }
           }
+          if (!isControlled()) {
+            uncontrolledValue.value = target;
+          }
+          options.onUpdateModelValue(target);
+        }
+        if (isControlled()) {
           void nextTick().then(() => {
             writeElementValue(el, options.modelValue() ?? target);
             fitFallback?.();
@@ -318,7 +334,6 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
           return;
         }
         writeElementValue(el, target);
-        uncontrolledValue.value = target;
         fitFallback?.();
       },
     );

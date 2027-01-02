@@ -104,7 +104,12 @@ export function useJokiRating(options: JokiRatingOptions) {
   });
 
   watch(options.defaultValue, (next) => {
-    if (next !== undefined) initial.value = normalizeScore(next);
+    initial.value =
+      next !== undefined
+        ? normalizeScore(next)
+        : initialControlled !== undefined
+          ? normalizeScore(initialControlled)
+          : null;
   });
 
   watch(
@@ -413,6 +418,7 @@ export function useJokiRating(options: JokiRatingOptions) {
     inputAttrs(score: number) {
       const disabled = groupDisabled.value;
       const isInitial = initial.value === score;
+      const isChecked = typeof document === "undefined" ? value.value === score : isInitial;
       const name = options.name();
       const unnamedRequired = name === undefined && options.required();
       const required = options.required() && (name !== undefined || !hasCheckedRadio.value);
@@ -421,7 +427,7 @@ export function useJokiRating(options: JokiRatingOptions) {
         name,
         value: String(score),
         form: options.form(),
-        checked: isInitial || undefined,
+        checked: isChecked || undefined,
         required: required || undefined,
         disabled: disabled || undefined,
         "aria-hidden": "true" as const,

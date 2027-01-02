@@ -151,9 +151,8 @@ function createDatePickerSut(input: DatePickerModelInput) {
             clearBtn().click();
           },
           RESET_FORM: async () => {
-            const expectedStart = controlled
-              ? startInput().value
-              : input.defaultValue === null
+            const expectedStart =
+              input.defaultValue === null
                 ? ""
                 : Array.isArray(input.defaultValue)
                   ? formatOracleDate(input.defaultValue[0])
@@ -161,25 +160,12 @@ function createDatePickerSut(input: DatePickerModelInput) {
             const expectedEnd =
               input.mode !== "range"
                 ? null
-                : controlled
-                  ? (endInput()?.value ?? "")
-                  : Array.isArray(input.defaultValue)
-                    ? formatOracleDate(input.defaultValue[1])
-                    : "";
-            const expectedClearState = controlled
-              ? clearBtn().getAttribute("data-state")
-              : input.defaultValue === null
-                ? "empty"
-                : "filled";
-            const expectedStartInvalid = controlled
-              ? startInput().getAttribute("aria-invalid")
-              : null;
-            const expectedEndInvalid =
-              input.mode !== "range"
-                ? null
-                : controlled
-                  ? (endInput()?.getAttribute("aria-invalid") ?? null)
-                  : null;
+                : Array.isArray(input.defaultValue)
+                  ? formatOracleDate(input.defaultValue[1])
+                  : "";
+            const expectedClearState = input.defaultValue === null ? "empty" : "filled";
+            const expectedStartInvalid = null;
+            const expectedEndInvalid = null;
             resetBtn().click();
             await waitFor(() => {
               expect(startInput().value).toBe(expectedStart);

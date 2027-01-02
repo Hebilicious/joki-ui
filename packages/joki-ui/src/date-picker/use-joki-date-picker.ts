@@ -160,15 +160,21 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
     return controlled !== undefined ? controlled : localOpen.value;
   });
 
+  const initialControlled = options.modelValue();
+  const initialDefault = options.defaultValue();
   const initialValue = shallowRef<DatePickerValue>(
-    asDatePickerValue(options.mode(), options.defaultValue() ?? null),
+    asDatePickerValue(
+      options.mode(),
+      initialDefault !== undefined ? initialDefault : (initialControlled ?? null),
+    ),
   );
   watch(
     () => options.defaultValue(),
     (next) => {
-      if (next !== undefined) {
-        initialValue.value = asDatePickerValue(options.mode(), next);
-      }
+      initialValue.value = asDatePickerValue(
+        options.mode(),
+        next !== undefined ? next : (initialControlled ?? null),
+      );
     },
     { flush: "sync" },
   );
@@ -550,13 +556,17 @@ export function useJokiDatePicker(options: UseJokiDatePickerOptions): UseJokiDat
   }
 
   function reset(): void {
-    if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
+    const target = initialValue.value;
+    if (valueKey(value.value) === valueKey(target)) {
+      calendar.clearAnchor();
+      clearDrafts();
       syncAllInputs();
       return;
     }
-    calendar.clearAnchor();
-    clearDrafts();
-    calendar.forceValue(initialValue.value, "reset");
+    if (calendar.forceValue(target, "reset")) {
+      calendar.clearAnchor();
+      clearDrafts();
+    }
     syncAllInputs();
   }
 

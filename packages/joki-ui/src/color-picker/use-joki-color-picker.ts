@@ -275,7 +275,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   watch(
     () => options.defaultValue(),
     (next) => {
-      if (next !== undefined) initial.value = next;
+      initial.value = next ?? initValue;
     },
     { flush: "sync" },
   );
@@ -700,10 +700,6 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
   function reset(): void {
     if (stopped) return;
     handleTextRevert();
-    if (options.modelValue() !== undefined && options.defaultValue() === undefined) {
-      reconcileControls();
-      return;
-    }
     const parsed = colorIn(initial.value, space.value);
     if (parsed !== null) {
       setColor(parsed, { reason: "reset" }, false);

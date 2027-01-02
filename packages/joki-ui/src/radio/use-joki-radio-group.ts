@@ -64,14 +64,19 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     disposed = true;
   });
 
-  const initial = shallowRef<string | null>(options.modelValue() ?? options.defaultValue() ?? null);
-  const internalValue = shallowRef<string | null>(initial.value);
+  const initialControlled = options.modelValue();
+  const initial = shallowRef<string | null>(
+    options.defaultValue() !== undefined ? (options.defaultValue() ?? null) : (initialControlled ?? null),
+  );
+  const internalValue = shallowRef<string | null>(
+    initialControlled !== undefined ? initialControlled : (options.defaultValue() ?? null),
+  );
   const formDisabled = shallowRef(false);
 
   let resetWatcher: FormResetWatcher | undefined;
 
   watch(options.defaultValue, (next) => {
-    if (next !== undefined) initial.value = next;
+    initial.value = next !== undefined ? next : (initialControlled ?? null);
   });
 
   watch(
@@ -182,8 +187,18 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
 
   function reset(): void {
     const target = initial.value;
-    if (options.modelValue() === undefined) internalValue.value = target;
-    if (value.value !== target) options.onChange(target);
+    if (value.value !== target) {
+      if (options.onBeforeChange !== undefined) {
+        const details = createCancelableDetails();
+        options.onBeforeChange(target, details);
+        if (details.canceled) {
+          syncInputs();
+          return;
+        }
+      }
+      if (options.modelValue() === undefined) internalValue.value = target;
+      options.onChange(target);
+    }
     syncInputs();
   }
 
@@ -323,6 +338,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
       const radioValue = radio.value();
       const disabled = isItemDisabled(radio);
       const isInitial = initial.value === radioValue;
+      const isChecked = typeof document === "undefined" ? value.value === radioValue : isInitial;
       const name = options.name();
       const unnamedRequired = name === undefined && options.required();
       const required = options.required() && (name !== undefined || !hasCheckedRadio.value);
@@ -331,7 +347,7 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
         name,
         value: radioValue,
         form: options.form(),
-        checked: isInitial || undefined,
+        checked: isChecked || undefined,
         required: required || undefined,
         disabled: disabled || undefined,
         "aria-hidden": "true" as const,
