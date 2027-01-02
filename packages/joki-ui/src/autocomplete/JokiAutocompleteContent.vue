@@ -10,7 +10,7 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly keepMounted?: boolean;
+    readonly keepMounted?: boolean | undefined;
   }>(),
   { as: "div", keepMounted: false },
 );

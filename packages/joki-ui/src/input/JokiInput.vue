@@ -11,9 +11,9 @@ const props = withDefaults(
     readonly modelModifiers?: InputModelModifiers | undefined;
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly id?: string | undefined;
   }>(),

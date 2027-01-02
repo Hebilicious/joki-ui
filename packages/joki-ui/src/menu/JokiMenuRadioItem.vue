@@ -7,8 +7,8 @@ import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly value: string;
-    readonly disabled?: boolean;
-    readonly closeOnSelect?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly closeOnSelect?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

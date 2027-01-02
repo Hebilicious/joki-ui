@@ -14,9 +14,9 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly type?: ScrollAreaType;
-    readonly scrollHideDelay?: number;
-    readonly stickToEnd?: boolean;
+    readonly type?: ScrollAreaType | undefined;
+    readonly scrollHideDelay?: number | undefined;
+    readonly stickToEnd?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

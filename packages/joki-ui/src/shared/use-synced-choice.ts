@@ -6,7 +6,7 @@ import { computed, nextTick, onMounted, onScopeDispose, shallowRef, type Shallow
 
 export interface SyncedChoiceOptions {
   /** Where the choice is remembered: `localStorage` by default, or `null` to share it on the page only. */
-  readonly storage?: Storage | null;
+  readonly storage?: Storage | null | undefined;
 }
 
 interface SharedChoice {

@@ -9,7 +9,7 @@ const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
     readonly name?: string | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     /** Explicit validity override. When omitted, native browser Constraint Validation drives validity. */
     readonly invalid?: boolean | undefined;
   }>(),

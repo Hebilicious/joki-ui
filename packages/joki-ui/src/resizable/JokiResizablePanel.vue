@@ -26,7 +26,7 @@ const props = withDefaults(
     readonly defaultSize?: ResizableSize | undefined;
     readonly minSize?: ResizableSize | undefined;
     readonly maxSize?: ResizableSize | undefined;
-    readonly collapsible?: boolean;
+    readonly collapsible?: boolean | undefined;
     readonly collapsedSize?: ResizableSize | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),

@@ -9,10 +9,10 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly orientation?: TimelineOrientation;
-    readonly loop?: boolean;
-    readonly feed?: boolean;
-    readonly busy?: boolean;
+    readonly orientation?: TimelineOrientation | undefined;
+    readonly loop?: boolean | undefined;
+    readonly feed?: boolean | undefined;
+    readonly busy?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

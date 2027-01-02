@@ -9,9 +9,9 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly orientation?: ToolbarOrientation;
-    readonly loop?: boolean;
-    readonly disabled?: boolean;
+    readonly orientation?: ToolbarOrientation | undefined;
+    readonly loop?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

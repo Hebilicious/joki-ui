@@ -7,10 +7,10 @@ import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: boolean | undefined;
-    readonly defaultChecked?: boolean;
+    readonly defaultChecked?: boolean | undefined;
     readonly value?: string | undefined;
-    readonly disabled?: boolean;
-    readonly closeOnSelect?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly closeOnSelect?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

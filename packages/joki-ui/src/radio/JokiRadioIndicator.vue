@@ -6,7 +6,7 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     /** Keeps the indicator in the DOM while unchecked, with `data-state="unchecked"`. */
-    readonly keepMounted?: boolean;
+    readonly keepMounted?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { keepMounted: false, as: "span" },

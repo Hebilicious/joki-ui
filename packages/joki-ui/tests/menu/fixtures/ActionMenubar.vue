@@ -13,7 +13,7 @@ const props = defineProps<{
   readonly handler?: MenuActionHandler | undefined;
 }>();
 
-function handleFileAction(value: string, context: MenuActionContext): void | PromiseLike<unknown> {
+function handleFileAction(value: string, context: MenuActionContext): unknown {
   return props.handler?.(value, context);
 }
 </script>

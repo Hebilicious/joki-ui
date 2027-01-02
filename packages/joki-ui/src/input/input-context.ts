@@ -18,7 +18,7 @@ export interface InputValueChangeDetails {
 }
 
 export interface InputModelModifiers {
-  readonly trim?: boolean;
+  readonly trim?: boolean | undefined;
 }
 
 export interface InputGroupDataAttrs {

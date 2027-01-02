@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly value: string;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { disabled: false, as: "button" },

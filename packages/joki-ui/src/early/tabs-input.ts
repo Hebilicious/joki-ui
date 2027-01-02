@@ -10,13 +10,13 @@ import { installOncePerDocument } from "./once-per-document.js";
 
 export interface TabsInput {
   /** The selector of the tab lists to answer for. Defaults to `[role="tablist"][data-joki-tabs]`. */
-  readonly list?: string;
+  readonly list?: string | undefined;
   /** Whether the arrows wrap from the last tab to the first; match the tabs' `loop`. Defaults to `true`. */
-  readonly loop?: boolean;
+  readonly loop?: boolean | undefined;
   /** Match the tabs' `activation`: `manual` moves focus with the arrows and selects on Enter, Space or a click. */
-  readonly activation?: "automatic" | "manual";
+  readonly activation?: "automatic" | "manual" | undefined;
   /** Runs each time this script selects a tab, such as to remember the choice. */
-  readonly onSelect?: (list: HTMLElement, value: string) => void;
+  readonly onSelect?: ((list: HTMLElement, value: string) => void) | undefined;
 }
 
 const isTab = (element: Element): element is HTMLElement =>

@@ -16,7 +16,7 @@ const INDICATOR_PROPS = ["left", "right", "top", "bottom", "width", "height"] as
 const props = withDefaults(
   defineProps<{
     /** Whether the indicator follows the hovered item and returns to the checked item on pointer leave. */
-    readonly followHover?: boolean;
+    readonly followHover?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { followHover: false, as: "span" },

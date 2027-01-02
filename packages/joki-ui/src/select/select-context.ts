@@ -7,7 +7,7 @@ type Listbox = ReturnType<typeof useJokiListbox>;
 export interface SelectItemData<Value = unknown> {
   readonly value: Value;
   readonly label: string;
-  readonly disabled?: boolean;
+  readonly disabled?: boolean | undefined;
 }
 
 export interface SelectFamily {

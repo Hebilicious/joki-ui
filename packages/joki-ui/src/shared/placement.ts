@@ -5,14 +5,20 @@ export type PlacementSide = Side;
 export type PlacementAlign = "start" | "center" | "end";
 
 export interface PlacementOptions {
-  readonly side?: Side;
-  readonly align?: PlacementAlign;
-  readonly offset?: number;
-  readonly padding?: number;
-  readonly strategy?: PlacementStrategy;
+  readonly side?: Side | undefined;
+  readonly align?: PlacementAlign | undefined;
+  readonly offset?: number | undefined;
+  readonly padding?: number | undefined;
+  readonly strategy?: PlacementStrategy | undefined;
 }
 
-export type ResolvedPlacementOptions = Required<PlacementOptions>;
+export interface ResolvedPlacementOptions {
+  readonly side: Side;
+  readonly align: PlacementAlign;
+  readonly offset: number;
+  readonly padding: number;
+  readonly strategy: PlacementStrategy;
+}
 
 export function resolvePlacementOptions(options: PlacementOptions = {}): ResolvedPlacementOptions {
   return {

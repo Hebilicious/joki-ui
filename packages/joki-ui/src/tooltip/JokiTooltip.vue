@@ -10,14 +10,14 @@ import { useJokiTooltip, type TooltipType } from "./use-joki-tooltip.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
+    readonly defaultOpen?: boolean | undefined;
     readonly type?: TooltipType | undefined;
     readonly placement?: PlacementOptions | undefined;
     readonly openDelay?: number | undefined;
     readonly closeDelay?: number | undefined;
     readonly focusDelay?: number | undefined;
-    readonly disabled?: boolean;
-    readonly closeOnPress?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly closeOnPress?: boolean | undefined;
     readonly warmGroup?: HoverWarmGroup | null | undefined;
   }>(),
   {

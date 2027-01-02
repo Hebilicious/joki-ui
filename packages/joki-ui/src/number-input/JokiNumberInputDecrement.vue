@@ -8,7 +8,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

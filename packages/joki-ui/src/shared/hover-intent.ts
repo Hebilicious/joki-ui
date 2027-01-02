@@ -297,8 +297,8 @@ export interface HoverWarmGroupMember {
 }
 
 export interface HoverWarmGroupOptions {
-  readonly windowMs?: number;
-  readonly now?: () => number;
+  readonly windowMs?: number | undefined;
+  readonly now?: (() => number) | undefined;
 }
 
 interface WarmGroupContext {

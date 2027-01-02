@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly end?: boolean;
+    readonly end?: boolean | undefined;
   }>(),
   { end: false },
 );

@@ -155,6 +155,8 @@ export type {
   TimeInputGranularity,
 } from "./shared/segmented-date-time/index.js";
 export type { ColorChannel, ColorPickerSpace } from "./color-picker/color-picker-channels.js";
+export type { ColorFormat } from "./color-picker/color-format.js";
+export type { ColorGamut } from "./color-picker/color-gamut.js";
 export { default as JokiCombobox } from "./combobox/JokiCombobox.vue";
 export { default as JokiComboboxClear } from "./combobox/JokiComboboxClear.vue";
 export { default as JokiComboboxContent } from "./combobox/JokiComboboxContent.vue";
@@ -172,12 +174,14 @@ export {
   type AsyncOptionsContext,
   type AsyncOptionsLoader,
   type AsyncOptionsPage,
+  type AsyncOptionsResult,
 } from "./combobox/use-async-options.js";
 export type {
   ComboboxQueryChangeDetails,
   ComboboxQueryChangeReason,
   ComboboxStatus,
   ComboboxItemData,
+  ComboboxValue,
 } from "./combobox/combobox-context.js";
 export { default as JokiCommand } from "./command/JokiCommand.vue";
 export { default as JokiCommandEmpty } from "./command/JokiCommandEmpty.vue";
@@ -265,6 +269,7 @@ export { default as JokiInput } from "./input/JokiInput.vue";
 export { default as JokiInputClear } from "./input/JokiInputClear.vue";
 export { default as JokiInputGroup } from "./input/JokiInputGroup.vue";
 export type {
+  InputModelModifiers,
   InputValueChangeDetails,
   InputValueChangeReason,
 } from "./input/input-context.js";
@@ -276,11 +281,13 @@ export { default as JokiListboxOption } from "./listbox/JokiListboxOption.vue";
 export { default as JokiListboxOptionIndicator } from "./listbox/JokiListboxOptionIndicator.vue";
 export type {
   ListboxActivation,
+  ListboxModelInput,
   ListboxOrientation,
   ListboxValue,
   ListboxValueChangeDetails,
   ListboxValueChangeReason,
 } from "./listbox/listbox-context.js";
+export type { ListboxOption } from "./shared/listbox-core.js";
 export {
   useFieldControl,
   type FieldControlAttrs,
@@ -467,10 +474,12 @@ export { default as JokiSliderTrack } from "./slider/JokiSliderTrack.vue";
 export { default as JokiSliderValue } from "./slider/JokiSliderValue.vue";
 export type {
   SliderOrientation,
+  SliderShape,
   SliderValue,
   SliderValueChangeDetails,
   SliderValueChangeReason,
   SliderValueCommitDetails,
+  SliderValueInput,
   SliderValueLabelDetails,
 } from "./slider/slider-context.js";
 export { default as JokiStepper } from "./stepper/JokiStepper.vue";
@@ -509,7 +518,9 @@ export {
   type TimeInputChangeOptions,
   type TimeInputController,
   type TimeInputPublicApi,
+  type TimeInputSegmentData,
   type TimeInputSegmentState,
+  type TimeInputSegmentType,
   type TimeInputState,
   type TimeInputValueChangeDetails,
   type TimeInputValueChangeReason,
@@ -585,7 +596,7 @@ export { default as JokiTooltipContent } from "./tooltip/JokiTooltipContent.vue"
 export { default as JokiTooltipTrigger } from "./tooltip/JokiTooltipTrigger.vue";
 export type { TooltipType } from "./tooltip/use-joki-tooltip.js";
 export { default as JokiTree } from "./tree/JokiTree.vue";
-export type { TreeItemData } from "./tree/tree-context.js";
+export type { TreeItemData, TreeModelInput, TreeValue } from "./tree/tree-context.js";
 export { default as JokiTriggerMenu } from "./trigger-menu/JokiTriggerMenu.vue";
 export { default as JokiTriggerMenuContent } from "./trigger-menu/JokiTriggerMenuContent.vue";
 export { default as JokiTriggerMenuEmpty } from "./trigger-menu/JokiTriggerMenuEmpty.vue";
@@ -595,6 +606,7 @@ export { default as JokiTriggerMenuList } from "./trigger-menu/JokiTriggerMenuLi
 export { default as JokiTriggerMenuStatus } from "./trigger-menu/JokiTriggerMenuStatus.vue";
 export type {
   AsyncTriggerDefinition,
+  TriggerDefinitionBase,
   TriggerMenuItemData,
   StaticTriggerDefinition,
   TriggerDefinition,
@@ -622,9 +634,10 @@ export {
   createHoverWarmGroup,
   defaultHoverWarmGroup,
   type HoverWarmGroup,
+  type HoverWarmGroupMember,
   type HoverWarmGroupOptions,
 } from "./shared/hover-intent.js";
-export type { PlacementOptions, PlacementSide } from "./shared/placement.js";
+export type { PlacementAlign, PlacementOptions, PlacementSide } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
 export type { PolymorphicAs } from "./shared/polymorphic.js";

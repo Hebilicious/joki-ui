@@ -21,7 +21,7 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly placement?: PlacementOptions | undefined;
-    readonly keepMounted?: boolean;
+    readonly keepMounted?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

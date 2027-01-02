@@ -22,14 +22,14 @@ const props = withDefaults(
     /** Initial chosen value when uncontrolled, and the reset target inside a form. */
     readonly defaultValue?: Item["value"] | null | undefined;
     readonly items: readonly Item[];
-    readonly searchable?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly searchable?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly itemToString?: ((value: Item["value"]) => string) | undefined;
-    readonly placement?: PlacementOptions;
+    readonly placement?: PlacementOptions | undefined;
   }>(),
   {
     modelValue: undefined,

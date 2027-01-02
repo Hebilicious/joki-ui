@@ -30,9 +30,9 @@ const props = withDefaults(
     readonly min?: string | undefined;
     readonly max?: string | undefined;
     readonly locale?: string | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: TimeInputController | undefined;

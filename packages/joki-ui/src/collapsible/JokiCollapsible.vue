@@ -8,8 +8,8 @@ import { useJokiCollapsible } from "./use-joki-collapsible.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly disabled?: boolean;
+    readonly defaultOpen?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
   }>(),
   { open: undefined, defaultOpen: false, disabled: false },
 );

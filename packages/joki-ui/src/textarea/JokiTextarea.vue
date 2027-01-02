@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import type { InputModelModifiers } from "../input/input-context.js";
 import { useJokiTextarea, type TextareaSubmitDetails, type TextareaSubmitOn } from "./use-joki-textarea.js";
 
 defineOptions({ inheritAttrs: false });
@@ -7,16 +8,16 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
-    readonly modelModifiers?: Readonly<Record<string, boolean>> | undefined;
+    readonly modelModifiers?: InputModelModifiers | undefined;
     /** Initial text when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | undefined;
     /** Grows and shrinks with its text up to CSS `max-height`, then scrolls. */
-    readonly autoResize?: boolean;
+    readonly autoResize?: boolean | undefined;
     /** Keyboard shortcut that submits: `"none"`, `"enter"` (`Shift+Enter` adds a newline), or `"mod+enter"`. */
-    readonly submitOn?: TextareaSubmitOn;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly submitOn?: TextareaSubmitOn | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     /** Form field name. Falls back to an enclosing `JokiField`'s `name`. */
     readonly name?: string | undefined;
     readonly form?: string | undefined;

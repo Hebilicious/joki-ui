@@ -8,9 +8,9 @@ import { useJokiDialog } from "./use-joki-dialog.js";
 const props = withDefaults(
   defineProps<{
     /** Whether a JokiDialogTitle is inside, so the server HTML can name the dialog. */
-    readonly hasTitle?: boolean;
+    readonly hasTitle?: boolean | undefined;
     /** Whether a JokiDialogDescription is inside, so the server HTML can describe the dialog. */
-    readonly hasDescription?: boolean;
+    readonly hasDescription?: boolean | undefined;
   }>(),
   { hasTitle: false, hasDescription: false },
 );

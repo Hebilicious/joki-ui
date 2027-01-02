@@ -10,10 +10,10 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly as?: "textarea" | "input";
+    readonly as?: "textarea" | "input" | undefined;
     readonly modelValue?: string | undefined;
     readonly defaultValue?: string | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly name?: string | undefined;
   }>(),
   {

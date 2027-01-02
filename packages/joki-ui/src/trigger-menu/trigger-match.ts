@@ -16,13 +16,13 @@ export interface TriggerRule {
   /** The text that starts a match, such as `"@"`, `"#"`, `"/"`, or `"[["`. */
   readonly char: string;
   /** Where a match may start. Defaults to `"word"`. */
-  readonly boundary?: TriggerBoundary;
+  readonly boundary?: TriggerBoundary | undefined;
   /** Whether the query may contain spaces, or up to how many words. Defaults to `false`. */
-  readonly spaces?: boolean | number;
+  readonly spaces?: boolean | number | undefined;
   /** Characters a query may contain, tested one at a time. Defaults to `/[\p{L}\p{N}\p{M}_\-.]/u`. */
-  readonly pattern?: RegExp;
+  readonly pattern?: RegExp | undefined;
   /** The longest query before the match ends. Defaults to `50`. */
-  readonly maxLength?: number;
+  readonly maxLength?: number | undefined;
 }
 
 export interface TriggerMatch {

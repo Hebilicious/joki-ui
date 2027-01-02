@@ -13,11 +13,11 @@ import { MENU } from "./menu-context.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly placement?: PlacementOptions;
-    readonly anchor?: PlacementAnchor;
-    readonly returnFocus?: HTMLElement | null;
-    readonly disabled?: boolean;
+    readonly defaultOpen?: boolean | undefined;
+    readonly placement?: PlacementOptions | undefined;
+    readonly anchor?: PlacementAnchor | undefined;
+    readonly returnFocus?: HTMLElement | null | undefined;
+    readonly disabled?: boolean | undefined;
     readonly onAction?: MenuActionHandler | undefined;
   }>(),
   { open: undefined, defaultOpen: false, placement: () => ({}), returnFocus: null, disabled: false, onAction: undefined },

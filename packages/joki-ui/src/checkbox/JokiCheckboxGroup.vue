@@ -17,11 +17,11 @@ const props = withDefaults(
     /** Every value a parent checkbox reflects and toggles, enabling accurate SSR before children mount. */
     readonly allValues?: readonly string[] | undefined;
     /** Disables every checkbox in the group and excludes them from form submission. */
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     /** Keeps every checkbox focusable and submitted, while ignoring user toggles. */
-    readonly readonly?: boolean;
+    readonly readonly?: boolean | undefined;
     /** Blocks form submission until at least one enabled checkbox in the group is checked. */
-    readonly required?: boolean;
+    readonly required?: boolean | undefined;
     /** Shared form field name submitted by each checked non-parent checkbox. */
     readonly name?: string | undefined;
     /** The id of a form to associate the group and its checkboxes with when rendered outside that form. */

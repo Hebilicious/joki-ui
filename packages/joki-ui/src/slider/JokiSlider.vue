@@ -29,9 +29,9 @@ const props = withDefaults(
     readonly largeStep?: number | undefined;
     readonly minStepsBetweenThumbs?: number | undefined;
     readonly orientation?: SliderOrientation | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly format?: GaugeFormat | undefined;

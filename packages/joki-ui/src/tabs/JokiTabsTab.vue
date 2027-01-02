@@ -8,7 +8,7 @@ const props = withDefaults(
     /** Pairs the tab with the `JokiTabsPanel` of the same value. */
     readonly value: string;
     /** Arrow keys skip the tab, and it never selects. */
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     /** The element to render; `a` points at its panel with `href`, so the tab works before hydration. */
     readonly as?: PolymorphicAs | undefined;
   }>(),

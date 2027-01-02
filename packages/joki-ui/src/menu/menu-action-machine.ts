@@ -7,7 +7,7 @@ export interface MenuActionContext {
 export type MenuActionHandler = (
   value: string,
   context: MenuActionContext,
-) => void | PromiseLike<unknown>;
+) => unknown;
 
 export interface MenuItemState {
   readonly disabled: boolean;

@@ -11,8 +11,8 @@ defineSlots<{ default?(props: MenuItemState): unknown }>();
 const props = withDefaults(
   defineProps<{
     readonly value?: string | undefined;
-    readonly disabled?: boolean;
-    readonly closeOnSelect?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly closeOnSelect?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { value: undefined, disabled: false, closeOnSelect: true, as: "button" },

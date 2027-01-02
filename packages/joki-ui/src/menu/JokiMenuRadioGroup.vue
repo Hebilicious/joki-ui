@@ -9,7 +9,7 @@ const props = withDefaults(
     readonly modelValue?: string | null | undefined;
     readonly defaultValue?: string | null | undefined;
     readonly name?: string | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

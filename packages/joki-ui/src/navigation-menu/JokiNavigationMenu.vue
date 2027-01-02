@@ -11,12 +11,12 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | null | undefined;
-    readonly defaultValue?: string | null;
-    readonly openDelay?: number;
-    readonly closeDelay?: number;
-    readonly openOnHover?: boolean;
-    readonly closeOnSelect?: boolean;
-    readonly orientation?: NavigationMenuOrientation;
+    readonly defaultValue?: string | null | undefined;
+    readonly openDelay?: number | undefined;
+    readonly closeDelay?: number | undefined;
+    readonly openOnHover?: boolean | undefined;
+    readonly closeOnSelect?: boolean | undefined;
+    readonly orientation?: NavigationMenuOrientation | undefined;
     readonly placement?: PlacementOptions | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),

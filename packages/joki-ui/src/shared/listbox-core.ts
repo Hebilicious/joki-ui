@@ -11,7 +11,7 @@ import { createTypeahead } from "./typeahead.js";
 
 export interface ListboxOption {
   readonly label: string;
-  readonly disabled?: boolean;
+  readonly disabled?: boolean | undefined;
 }
 
 export interface ListboxCoreOptions {

@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Item extends TreeItemData & { readonly children?: readonly Item[] } = TreeItemData, Multiple extends boolean = false">
+<script setup lang="ts" generic="Item extends TreeItemData & { readonly children?: readonly Item[] | undefined } = TreeItemData, Multiple extends boolean = false">
 import { computed, useTemplateRef, watch } from "vue";
 import { useActorRef, useSelector } from "@xstate/vue";
 import { treeMachine } from "./tree-machine.js";

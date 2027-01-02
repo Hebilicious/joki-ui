@@ -23,10 +23,10 @@ const props = withDefaults(
   defineProps<{
     readonly layout?: readonly number[] | undefined;
     readonly defaultLayout?: readonly number[] | undefined;
-    readonly orientation?: ResizableOrientation;
-    readonly disabled?: boolean;
-    readonly step?: number;
-    readonly largeStep?: number;
+    readonly orientation?: ResizableOrientation | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly step?: number | undefined;
+    readonly largeStep?: number | undefined;
     readonly autoSaveId?: string | undefined;
     readonly storage?: ResizableStorage | undefined;
     readonly controller?: ResizableController | undefined;

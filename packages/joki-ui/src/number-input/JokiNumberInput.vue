@@ -27,10 +27,10 @@ const props = withDefaults(
     /** BCP 47 locale tag for formatting and parsing. Defaults to the page's `[lang]` or browser locale after mount. */
     readonly locale?: string | undefined;
     /** Enables stepping with the mouse wheel while the input is focused. */
-    readonly wheel?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly wheel?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     /** Form field name submitted with the unformatted numeric value. */
     readonly name?: string | undefined;
     readonly form?: string | undefined;

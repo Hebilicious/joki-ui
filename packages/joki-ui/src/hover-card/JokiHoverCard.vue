@@ -9,12 +9,12 @@ import { useJokiHoverCard } from "./use-joki-hover-card.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly placement?: PlacementOptions;
-    readonly role?: "region" | "dialog";
+    readonly defaultOpen?: boolean | undefined;
+    readonly placement?: PlacementOptions | undefined;
+    readonly role?: "region" | "dialog" | undefined;
     readonly openDelay?: number | undefined;
     readonly closeDelay?: number | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
   }>(),
   {
     open: undefined,

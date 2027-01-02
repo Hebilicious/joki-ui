@@ -16,14 +16,14 @@ const props = withDefaults(
     readonly modelValue?: Item["value"] | null | undefined;
     readonly defaultValue?: Item["value"] | null | undefined;
     readonly items: readonly Item[];
-    readonly status?: ComboboxStatus;
+    readonly status?: ComboboxStatus | undefined;
     readonly itemToLabel?: ((value: Item["value"]) => string) | undefined;
-    readonly autoHighlight?: boolean;
-    readonly loop?: boolean;
-    readonly disabled?: boolean;
-    readonly required?: boolean;
+    readonly autoHighlight?: boolean | undefined;
+    readonly loop?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
-    readonly placement?: PlacementOptions;
+    readonly placement?: PlacementOptions | undefined;
   }>(),
   {
     modelValue: undefined,

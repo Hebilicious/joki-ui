@@ -19,19 +19,19 @@ const props = withDefaults(
     /** Initial checked state when uncontrolled. A form reset returns to it. */
     readonly defaultChecked?: boolean | "indeterminate" | undefined;
     /** Disables the checkbox like a native control: it cannot be focused or toggled, and is not submitted. */
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     /** Keeps the checkbox focusable and submitted, while ignoring user toggles. */
-    readonly readonly?: boolean;
+    readonly readonly?: boolean | undefined;
     /** Blocks form submission until the checkbox is checked. */
-    readonly required?: boolean;
+    readonly required?: boolean | undefined;
     /** The form field name submitted when checked. Ignored on a `parent` checkbox. */
     readonly name?: string | undefined;
     /** The value submitted when checked, and the key tracked by an enclosing `JokiCheckboxGroup`. */
-    readonly value?: string;
+    readonly value?: string | undefined;
     /** The id of a form to associate with when rendered outside that form. Ignored inside `JokiCheckboxGroup`. */
     readonly form?: string | undefined;
     /** Makes this checkbox the parent of its enclosing `JokiCheckboxGroup`, reflecting and toggling its children. */
-    readonly parent?: boolean;
+    readonly parent?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

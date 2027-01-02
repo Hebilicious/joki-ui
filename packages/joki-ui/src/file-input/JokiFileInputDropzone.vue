@@ -12,7 +12,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly target?: FileInputDropzoneTarget;
+    readonly target?: FileInputDropzoneTarget | undefined;
     readonly pasteTarget?: FileInputPasteTarget | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
