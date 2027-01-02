@@ -37,12 +37,29 @@ overrides:
 export default defineNuxtConfig({
   modules: ["joki-ui/nuxt"],
   jokiUi: {
-    prefix: "", // optional: e.g. "Ui" -> <UiJokiDialog>
+    prefix: "Joki", // replaces leading "Joki": "Ui" -> <UiDialog>, "" -> <Dialog>
   },
 });
 ```
 
 Inline module options (`["joki-ui/nuxt", { prefix: "Ui" }]`) take precedence over `jokiUi`.
+
+## Vite (`joki-ui/resolver`)
+
+For non-Nuxt Vite/Vue apps using `unplugin-vue-components`, import `JokiResolver` from `"joki-ui/resolver"` (it uses the same prefix-replacement rules and also exports `JOKI_COMPONENTS`):
+
+```ts title="vite.config.ts"
+import Components from "unplugin-vue-components/vite";
+import { JokiResolver } from "joki-ui/resolver";
+
+export default {
+  plugins: [
+    Components({
+      resolvers: [JokiResolver({ prefix: "Ui" })], // default: "Joki", "" -> <Dialog>
+    }),
+  ],
+};
+```
 
 ## Behavior
 

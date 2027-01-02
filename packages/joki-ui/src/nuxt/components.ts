@@ -265,3 +265,18 @@ export const JOKI_COMPONENTS = [
   "JokiTriggerMenuList",
   "JokiTriggerMenuStatus",
 ] as const;
+
+export function formatComponentName(
+  exportName: string,
+  prefix = "Joki",
+): { readonly pascalName: string; readonly kebabName: string } {
+  const baseName = exportName.startsWith("Joki") ? exportName.slice(4) : exportName;
+  const words = `${prefix}${baseName}`
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+    .split(/[^A-Za-z0-9]+/)
+    .filter((part) => part.length > 0);
+  const pascalName = words.map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`).join("");
+  const kebabName = words.map((part) => part.toLowerCase()).join("-");
+  return { pascalName, kebabName };
+}

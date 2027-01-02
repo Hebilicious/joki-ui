@@ -61,12 +61,31 @@ overrides:
 ```ts
 export default defineNuxtConfig({
   modules: ["joki-ui/nuxt"],
-  // Optional: prepend a prefix to auto-imported component names (defaults to "").
+  // Optional: replaces the leading `Joki` prefix (defaults to "Joki" -> <JokiPopover>;
+  // "Ui" -> <UiPopover>; "" -> <Popover>).
   // Inline module options (`["joki-ui/nuxt", { prefix: "Ui" }]`) take precedence over `jokiUi`.
   jokiUi: {
-    prefix: "",
+    prefix: "Joki",
   },
 });
+```
+
+### Vite / `unplugin-vue-components` (`joki-ui/resolver`)
+
+Non-Nuxt Vite/Vue apps can auto-import components with the same prefix-replacement behavior using `JokiResolver` from
+`"joki-ui/resolver"`:
+
+```ts
+import Components from "unplugin-vue-components/vite";
+import { JokiResolver } from "joki-ui/resolver";
+
+export default {
+  plugins: [
+    Components({
+      resolvers: [JokiResolver({ prefix: "Ui" })], // default: "Joki" -> <JokiPopover>; "" -> <Popover>
+    }),
+  ],
+};
 ```
 
 - Every exported `Joki*` component is auto-imported in templates without manual imports, at priority `-1` so local

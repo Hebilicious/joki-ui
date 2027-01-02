@@ -1,8 +1,8 @@
 import type { Component, ModuleMeta, Nuxt, NuxtModule } from "@nuxt/schema";
-import { JOKI_COMPONENTS } from "./components.js";
+import { formatComponentName, JOKI_COMPONENTS } from "./components.js";
 
 export interface ModuleOptions {
-  /** Prepended to every auto-imported component name. Empty by default because exports already start with `Joki`. */
+  /** Replaces the leading `Joki` prefix on auto-imported component names. Defaults to `"Joki"`. */
   prefix?: string | undefined;
 }
 
@@ -28,18 +28,12 @@ const COMPONENT_PRIORITY = -1;
 function resolveModuleOptions(inlineOptions?: Partial<ModuleOptions>, nuxt?: Nuxt): { readonly prefix: string } {
   const configOptions = nuxt?.options.jokiUi;
   return {
-    prefix: inlineOptions?.prefix ?? configOptions?.prefix ?? "",
+    prefix: inlineOptions?.prefix ?? configOptions?.prefix ?? "Joki",
   };
 }
 
 function toComponentRegistration(exportName: string, prefix: string): Component {
-  const words = `${prefix}${exportName}`
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
-    .split(/[^A-Za-z0-9]+/)
-    .filter((part) => part.length > 0);
-  const pascalName = words.map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`).join("");
-  const kebabName = words.map((part) => part.toLowerCase()).join("-");
+  const { pascalName, kebabName } = formatComponentName(exportName, prefix);
   return {
     export: exportName,
     filePath: "joki-ui",

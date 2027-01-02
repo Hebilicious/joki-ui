@@ -95,7 +95,10 @@ try {
     ["vue", "xstate", "@xstate/vue"].map((name) => [name, catalogVersion(name)]),
   );
   const devDependencies = Object.fromEntries(
-    ["vite-plus", "@vitejs/plugin-vue", "vize", "tsrs"].map((name) => [name, catalogVersion(name)]),
+    ["vite-plus", "@vitejs/plugin-vue", "vize", "tsrs", "unplugin-vue-components"].map((name) => [
+      name,
+      catalogVersion(name),
+    ]),
   );
   writeFileSync(
     join(project, "package.json"),
@@ -146,15 +149,40 @@ try {
 
   run(join(project, "node_modules/.bin/vize"), ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."], project);
 
+  writeFileSync(
+    join(project, "ResolverApp.vue"),
+    `<template>
+  <UiPopover>
+    <UiPopoverTrigger>Auto-imported</UiPopoverTrigger>
+    <UiPopoverContent aria-label="Auto-imported">Resolved via JokiResolver</UiPopoverContent>
+  </UiPopover>
+</template>
+`,
+  );
+  writeFileSync(
+    join(project, "entry-resolver.ts"),
+    `import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
+import ResolverApp from "./ResolverApp.vue";
+
+export function render(): Promise<string> {
+  return renderToString(createSSRApp(ResolverApp));
+}
+`,
+  );
+
   const build = join(project, "build.ts");
   writeFileSync(
     build,
     `import { writeFileSync } from "node:fs";
 import vue from "@vitejs/plugin-vue";
+import Components from "unplugin-vue-components/vite";
+import { JokiResolver } from "joki-ui/resolver";
 import { build } from "vite-plus";
 const plugins = () => [vue({ features: { vapor: true } })];
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/client" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { ssr: "entry-server.ts", outDir: "dist/server" } });
+await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: [...plugins(), Components({ dts: false, resolvers: [JokiResolver({ prefix: "Ui" })] })], build: { ssr: "entry-resolver.ts", outDir: "dist/resolver-server" } });
 await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", plugins: plugins(), build: { outDir: "dist/popover-only", rolldownOptions: { input: "popover-only.html" } } });
 const early = await build({ configFile: false, root: ".", mode: "production", logLevel: "warn", build: { write: false, rolldownOptions: { input: "early.ts", output: { format: "iife" } } } });
 const [script] = (Array.isArray(early) ? early[0] : early).output;
@@ -162,6 +190,20 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
 `,
   );
   run("node", [build], project);
+
+  const resolverServer: unknown = await import(pathToFileURL(join(project, "dist/resolver-server/entry-resolver.js")).href);
+  if (
+    typeof resolverServer !== "object" ||
+    resolverServer === null ||
+    !("render" in resolverServer) ||
+    typeof resolverServer.render !== "function"
+  ) {
+    throw new Error("The resolver consumer's server build has no render function");
+  }
+  const resolverHtml: unknown = await resolverServer.render();
+  if (typeof resolverHtml !== "string" || !resolverHtml.includes('aria-haspopup="dialog"') || !resolverHtml.includes("Auto-imported")) {
+    throw new Error(`JokiResolver + unplugin-vue-components failed to auto-import UiPopover:\n${String(resolverHtml)}`);
+  }
 
   const server: unknown = await import(pathToFileURL(join(project, "dist/server/entry-server.js")).href);
   if (typeof server !== "object" || server === null || !("render" in server) || typeof server.render !== "function") {
