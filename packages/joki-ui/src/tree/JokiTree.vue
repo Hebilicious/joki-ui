@@ -3,6 +3,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { useActorRef, useSelector } from "@xstate/vue";
 import { treeMachine } from "./tree-machine.js";
 import { provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
@@ -10,13 +11,45 @@ import { TREE, type JokiTreeItemData } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
 
 defineSlots<{ default?(props: { item: JokiTreeItemData; level: number }): unknown }>();
-const props = defineProps<{
-  readonly items: readonly JokiTreeItemData[];
-  readonly multiple?: boolean;
-  readonly current?: string | null;
+const props = withDefaults(
+  defineProps<{
+    readonly items: readonly JokiTreeItemData[];
+    readonly modelValue?: string | readonly string[] | null | undefined;
+    readonly defaultValue?: string | readonly string[] | null | undefined;
+    readonly expanded?: readonly string[] | undefined;
+    readonly defaultExpanded?: readonly string[] | undefined;
+    readonly multiple?: boolean;
+    readonly current?: string | null | undefined;
+  }>(),
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    expanded: undefined,
+    defaultExpanded: undefined,
+    multiple: false,
+    current: undefined,
+  },
+);
+const emit = defineEmits<{
+  "update:modelValue": [value: string | string[] | null];
+  "update:expanded": [value: string[]];
 }>();
-const selection = defineModel<string | string[] | null>({ default: null });
-const expanded = defineModel<string[]>("expanded", { default: () => [] });
+
+const selectionState = useControllable<string | readonly string[] | null>({
+  value: () => props.modelValue,
+  defaultValue: () =>
+    typeof props.defaultValue === "string" || props.defaultValue === null || props.defaultValue === undefined
+      ? (props.defaultValue ?? null)
+      : [...props.defaultValue],
+  onUpdate: (next) => emit("update:modelValue", typeof next === "string" || next === null ? next : [...next]),
+});
+const expandedState = useControllable<readonly string[]>({
+  value: () => props.expanded,
+  defaultValue: () => (props.defaultExpanded !== undefined ? [...props.defaultExpanded] : []),
+  onUpdate: (next) => emit("update:expanded", [...next]),
+});
+const selection = selectionState.model;
+const expandedValues = expandedState.model;
 const root = useTemplateRef<HTMLElement>("root");
 const actor = useActorRef(treeMachine, {
   input: { focus, select, toggle, selectAll, expandSiblings },
@@ -25,7 +58,7 @@ const active = useSelector(actor, (snapshot) => snapshot.context.active);
 const search = createTypeahead();
 const selected = (value: string) =>
   Array.isArray(selection.value) ? selection.value.includes(value) : selection.value === value;
-const isOpen = (value: string) => expanded.value.includes(value);
+const isOpen = (value: string) => expandedValues.value.includes(value);
 
 interface Row {
   item: JokiTreeItemData;
@@ -68,9 +101,9 @@ watch(rows, (next, previous) => {
 });
 
 function toggle(item: JokiTreeItemData) {
-  expanded.value = isOpen(item.value)
-    ? expanded.value.filter((value) => value !== item.value)
-    : [...expanded.value, item.value];
+  expandedValues.value = isOpen(item.value)
+    ? expandedValues.value.filter((value) => value !== item.value)
+    : [...expandedValues.value, item.value];
 }
 function select(item: JokiTreeItemData) {
   const values = Array.isArray(selection.value) ? selection.value : [];
@@ -92,7 +125,7 @@ function expandSiblings() {
   const siblings = rows.value.filter(
     (entry) => entry.parent === parent && entry.item.children?.length && !entry.item.disabled,
   );
-  expanded.value = [...new Set([...expanded.value, ...siblings.map((entry) => entry.item.value)])];
+  expandedValues.value = [...new Set([...expandedValues.value, ...siblings.map((entry) => entry.item.value)])];
 }
 
 function press(item: JokiTreeItemData) {

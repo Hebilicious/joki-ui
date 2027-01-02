@@ -489,12 +489,22 @@ describe("JokiCombobox dynamic items while open", () => {
   });
 
   test("removing the highlighted item clears highlight without dangling aria-activedescendant and lets arrows start over", async () => {
-    const view = render(CountryCombobox, { props: { options: COUNTRIES, modelValue: "fr" } });
+    const chosen = shallowRef<string | null>("fr");
+    const view = render(CountryCombobox, {
+      props: {
+        options: COUNTRIES,
+        modelValue: chosen.value,
+        "onUpdate:modelValue": (next: string | null) => {
+          chosen.value = next;
+          void view.rerender({ options: REPLACED, modelValue: next });
+        },
+      },
+    });
     combobox().focus();
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
     await waitFor(() => expect(activeOptionLabel()).toBe("Australia"));
 
-    await view.rerender({ options: REPLACED, modelValue: "fr" });
+    await view.rerender({ options: REPLACED, modelValue: chosen.value });
     await waitFor(() => expect(optionLabels()).toEqual(REPLACED.map((item) => item.label)));
     expect(combobox().hasAttribute("aria-activedescendant")).toBe(false);
     expect(screen.queryByRole("listbox")).not.toBeNull();
@@ -503,7 +513,8 @@ describe("JokiCombobox dynamic items while open", () => {
     await waitFor(() => expect(activeOptionLabel()).toBe("Spain"));
     await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
-    expect(combobox().value).toBe("Italy");
+    await waitFor(() => expect(combobox().value).toBe("Italy"));
+    expect(chosen.value).toBe("it");
   });
 });
 

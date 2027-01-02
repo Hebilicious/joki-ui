@@ -1,7 +1,9 @@
 import { computed, onBeforeUnmount, onMounted, watch, type Ref, type ShallowRef } from "vue";
+import { createReconciler } from "../shared/controllable.js";
 
 export interface JokiCollapsibleOptions {
   readonly open: Ref<boolean>;
+  readonly isControlled?: () => boolean;
   readonly disabled: () => boolean;
   readonly details: Readonly<ShallowRef<HTMLDetailsElement | null>>;
   readonly panel: Readonly<ShallowRef<HTMLElement | null>>;
@@ -22,8 +24,16 @@ export const PANEL_HEIGHT = "--joki-panel-height";
  */
 export function useJokiCollapsible(options: JokiCollapsibleOptions) {
   const { open, details, panel } = options;
+  const reconciler = createReconciler();
   const state = computed(() => (open.value ? "open" : "closed"));
   const disabledAttribute = () => (options.disabled() ? "" : undefined);
+
+  function reconcileDetails(): void {
+    const element = details.value;
+    if (element !== null && element.open !== open.value) {
+      element.open = open.value;
+    }
+  }
 
   /**
    * Writes the panel's height, where the `<details>` and its content inherit it, from a ResizeObserver entry: the
@@ -50,7 +60,10 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
 
   onMounted(() => {
     const element = details.value;
-    if (element !== null && element.open !== open.value) open.value = element.open;
+    if (element !== null && element.open !== open.value) {
+      open.value = element.open;
+      reconciler.schedule(reconcileDetails);
+    }
   });
 
   // While open, the height follows the panel: the observer reports it once the panel shows, then again when its content
@@ -74,7 +87,10 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
     "data-state": state.value,
     "data-disabled": disabledAttribute(),
     onToggle: (event: Event) => {
-      if (event.target instanceof HTMLDetailsElement) open.value = event.target.open;
+      if (event.target instanceof HTMLDetailsElement && event.target.open !== open.value) {
+        open.value = event.target.open;
+        reconciler.schedule(reconcileDetails);
+      }
     },
   }));
 
@@ -84,9 +100,16 @@ export function useJokiCollapsible(options: JokiCollapsibleOptions) {
     "data-disabled": disabledAttribute(),
     onClick: (event: MouseEvent) => {
       // A click, or Enter or Space, on a disabled summary would still toggle its `<details>`; it stays focusable.
-      if (options.disabled()) event.preventDefault();
+      if (options.disabled()) {
+        event.preventDefault();
+        return;
+      }
       // Before the browser toggles it, so a transition starts towards the panel's current height.
-      else measureBeforeOpening();
+      measureBeforeOpening();
+      if (options.isControlled?.()) {
+        event.preventDefault();
+        open.value = !open.value;
+      }
     },
   }));
 

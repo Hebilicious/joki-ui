@@ -6,20 +6,29 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import { useJokiMenu } from "./use-joki-menu.js";
 import { partElements, provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import type { MenuActionHandler } from "./menu-action-machine.js";
 import { MENU } from "./menu-context.js";
 
-const open = defineModel<boolean>("open", { default: false });
 const props = withDefaults(
   defineProps<{
+    readonly open?: boolean | undefined;
+    readonly defaultOpen?: boolean;
     readonly placement?: PlacementOptions;
     readonly anchor?: PlacementAnchor;
     readonly returnFocus?: HTMLElement | null;
     readonly disabled?: boolean;
     readonly onAction?: MenuActionHandler | undefined;
   }>(),
-  { placement: () => ({}), returnFocus: null, disabled: false, onAction: undefined },
+  { open: undefined, defaultOpen: false, placement: () => ({}), returnFocus: null, disabled: false, onAction: undefined },
 );
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const open = useControllable<boolean>({
+  value: () => props.open,
+  defaultValue: () => props.defaultOpen,
+  onUpdate: (next) => emit("update:open", next),
+});
 
 const menubar = inject(MENUBAR, null);
 const elements = partElements();
@@ -36,7 +45,7 @@ function resolvedPlacement(): PlacementOptions {
 }
 
 const menu = useJokiMenu({
-  open,
+  open: open.model,
   trigger: () => elements.trigger() ?? props.returnFocus,
   panel: elements.panel,
   panelId: elements.panelId,
@@ -48,7 +57,7 @@ const menu = useJokiMenu({
 
 provideFamily(MENU, {
   elements,
-  open,
+  open: open.model,
   action: () => props.onAction,
   hasTrigger: () => hasTrigger.value,
   registerTrigger() {
@@ -70,5 +79,5 @@ provideFamily(MENU, {
 </script>
 
 <template>
-  <slot :open="open" />
+  <slot :open="open.value.value" />
 </template>

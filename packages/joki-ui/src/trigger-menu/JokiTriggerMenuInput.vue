@@ -2,6 +2,7 @@
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
+import { createReconciler } from "../shared/controllable.js";
 import type { TextField } from "./caret.js";
 import { TRIGGER_MENU } from "./trigger-context.js";
 
@@ -36,11 +37,36 @@ const controlEl = computed<TextField | null>(() =>
 
 const initialText = props.modelValue ?? props.defaultValue ?? "";
 const isServer = typeof document === "undefined";
+const reconciler = createReconciler();
+let composing = false;
+
+function reconcileField(): void {
+  if (composing || props.modelValue === undefined) return;
+  const el = controlEl.value;
+  if (el !== null && el.value !== props.modelValue) {
+    el.value = props.modelValue;
+    menu.syncExternalValue(props.modelValue);
+  }
+}
 
 function onInput(event: Event): void {
   const target = event.target;
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
     emit("update:modelValue", target.value);
+    if (props.modelValue !== undefined) reconciler.schedule(reconcileField);
+  }
+}
+
+function onCompositionstart(): void {
+  composing = true;
+}
+
+function onCompositionend(event: CompositionEvent): void {
+  composing = false;
+  const target = event.target;
+  if (props.modelValue !== undefined && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    emit("update:modelValue", target.value);
+    reconciler.schedule(reconcileField);
   }
 }
 
@@ -84,6 +110,8 @@ const bindings = computed(() => {
     name: props.name,
     disabled: props.disabled ? true : undefined,
     onInput,
+    onCompositionstart,
+    onCompositionend,
   };
   if (isServer && props.as === "input" && initialText !== "") {
     common.value = initialText;

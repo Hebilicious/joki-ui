@@ -9,6 +9,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { tabsMachine } from "./tabs-machine.js";
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from "vue";
+import { createReconciler } from "../shared/controllable.js";
 import { idPart } from "../shared/id-part.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 
@@ -23,6 +24,7 @@ export interface JokiTabsOptions {
   readonly id: string;
   /** The value the owner binds, or `undefined` to let the tabs pick the first enabled tab. */
   readonly modelValue: () => string | undefined;
+  readonly defaultValue?: () => string | undefined;
   /** Reports a new selection to the owner. */
   readonly onChange: (value: string) => void;
   readonly orientation: () => TabsOrientation;
@@ -66,14 +68,15 @@ export function useJokiTabs(options: JokiTabsOptions) {
 
   // Hydration must render what the page shows, so the tab chosen before hydration wins over the bound value; the
   // owner hears of it once the tabs have mounted.
+  const isControlled = () => options.modelValue() !== undefined;
+  const reconciler = createReconciler();
   const adopted = selectedInPage(listId);
-  const actor = useActorRef(tabsMachine, { input: { initial: adopted ?? options.modelValue(), change: options.onChange } });
+  const actor = useActorRef(tabsMachine, {
+    input: { initial: adopted ?? options.modelValue() ?? options.defaultValue?.(), change: options.onChange },
+  });
   const chosen = useSelector(actor, (snapshot) => snapshot.context.chosen);
   const focused = useSelector(actor, (snapshot) => snapshot.context.focused);
   const registering = useSelector(actor, (snapshot) => snapshot.matches("registering"));
-  onMounted(() => {
-    if (adopted !== undefined && adopted !== options.modelValue()) options.onChange(adopted);
-  });
 
   // Tabs register in their setup, in document order, so the server and the hydrating client agree on the default.
   const tabs = shallowRef<readonly RegisteredTab[]>([]);
@@ -84,15 +87,41 @@ export function useJokiTabs(options: JokiTabsOptions) {
   // the tab chosen in another keeps its own. The check waits for the render, so a tab added with its value counts.
   watch(
     options.modelValue,
-    (value) => {
-      if (value !== undefined && hasTab(value)) actor.send({ type: "MODEL", value });
+    (value, previous) => {
+      if (value !== undefined) {
+        if (hasTab(value)) actor.send({ type: "MODEL", value });
+      } else if (previous !== undefined) {
+        const seed = options.defaultValue?.();
+        actor.send({ type: "RESET", value: seed !== undefined && hasTab(seed) ? seed : undefined });
+      }
     },
     { flush: "post" },
   );
   const selected = computed(() => chosen.value ?? tabs.value.find((tab) => !tab.disabled())?.value);
 
   onMounted(() => {
+    const listEl = document.getElementById(listId) as (HTMLElement & { __jokiTabsHydrated?: boolean }) | null;
+    if (listEl !== null) listEl.__jokiTabsHydrated = true;
     actor.send({ type: "MOUNT", known: chosen.value !== undefined && hasTab(chosen.value) });
+    if (adopted !== undefined && hasTab(adopted)) {
+      const bound = options.modelValue();
+      if (bound !== undefined) {
+        if (adopted !== bound) {
+          options.onChange(adopted);
+          reconciler.schedule(() => {
+            const current = options.modelValue();
+            if (current !== undefined && current !== adopted) {
+              actor.send({ type: "RESET", value: hasTab(current) ? current : undefined });
+            }
+          });
+        }
+      } else {
+        const initialExpected = options.defaultValue?.() ?? tabs.value.find((tab) => !tab.disabled())?.value;
+        if (adopted !== initialExpected) {
+          options.onChange(adopted);
+        }
+      }
+    }
   });
   const tabStop = computed(() => {
     const value = selected.value;
@@ -111,6 +140,10 @@ export function useJokiTabs(options: JokiTabsOptions) {
 
   function select(value: string): void {
     if (!isEnabled(value) || value === selected.value) return;
+    if (isControlled()) {
+      options.onChange(value);
+      return;
+    }
     actor.send({ type: "SELECT", value });
   }
 

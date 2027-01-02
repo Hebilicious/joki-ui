@@ -8,6 +8,8 @@ const props = withDefaults(
   defineProps<{
     /** The selected tab's value. Without it, the first enabled tab is selected. */
     readonly modelValue?: string | undefined;
+    /** Initial selected tab when uncontrolled. */
+    readonly defaultValue?: string | undefined;
     readonly orientation?: TabsOrientation;
     readonly activation?: TabsActivation;
     /** Whether arrow keys wrap from the last tab to the first. */
@@ -15,13 +17,21 @@ const props = withDefaults(
     /** Hides the other panels with `hidden="until-found"`, so find in page matches their text and selects their tab. */
     readonly hiddenUntilFound?: boolean;
   }>(),
-  { modelValue: undefined, orientation: "horizontal", activation: "automatic", loop: true, hiddenUntilFound: false },
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    orientation: "horizontal",
+    activation: "automatic",
+    loop: true,
+    hiddenUntilFound: false,
+  },
 );
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const tabs = useJokiTabs({
   id: `joki-tabs-${useId()}`,
   modelValue: () => props.modelValue,
+  defaultValue: () => props.defaultValue,
   onChange: (value) => emit("update:modelValue", value),
   orientation: () => props.orientation,
   activation: () => props.activation,

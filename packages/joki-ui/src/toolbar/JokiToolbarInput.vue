@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
+import { createReconciler } from "../shared/controllable.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
@@ -11,12 +12,14 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;
+    readonly defaultValue?: string | undefined;
     readonly disabled?: boolean;
     readonly focusableWhenDisabled?: boolean;
     readonly as?: string;
   }>(),
   {
     modelValue: undefined,
+    defaultValue: undefined,
     disabled: false,
     focusableWhenDisabled: true,
     as: "input",
@@ -28,6 +31,52 @@ const scope = useFamily(ROVING_SCOPE, "JokiToolbarInput", "JokiToolbar");
 
 const key = `joki-toolbar-input-${useId()}`;
 const control = useTemplateRef<HTMLElement>("control");
+const reconciler = createReconciler();
+let composing = false;
+
+function reconcileControl(): void {
+  if (composing || props.modelValue === undefined) return;
+  const el = control.value;
+  if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value !== props.modelValue) {
+    el.value = props.modelValue;
+  }
+}
+
+onMounted(() => {
+  const el = control.value;
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+  if (el.value !== el.defaultValue) {
+    if (!isDisabled.value) {
+      if (props.modelValue === undefined || el.value !== props.modelValue) {
+        emit("update:modelValue", el.value);
+      }
+      if (props.modelValue !== undefined) reconciler.schedule(reconcileControl);
+    } else if (props.modelValue !== undefined && el.value !== props.modelValue) {
+      el.value = props.modelValue;
+    }
+    return;
+  }
+  if (props.modelValue === undefined) {
+    if (props.defaultValue !== undefined && el.value === "" && el.defaultValue === "") {
+      el.defaultValue = props.defaultValue;
+      el.value = props.defaultValue;
+    }
+  } else if (el.value !== props.modelValue) {
+    el.value = props.modelValue;
+  }
+});
+
+watch(
+  () => props.defaultValue,
+  (next) => {
+    const el = control.value;
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+    const liveValue = el.value;
+    el.defaultValue = next ?? "";
+    if (el.value !== liveValue) el.value = liveValue;
+  },
+  { flush: "sync" },
+);
 
 const isDisabled = computed<boolean>(() => scope.disabled() || props.disabled);
 const isFocusable = computed<boolean>(() => !isDisabled.value || props.focusableWhenDisabled);
@@ -40,7 +89,7 @@ scope.register({
   keepsKey: (event) => fieldKeepsKey(event, control.value),
 });
 
-const HANDLED_ATTRS = ["onInput", "onKeydown"] as const;
+const HANDLED_ATTRS = ["onInput", "onKeydown", "onCompositionstart", "onCompositionend"] as const;
 
 const inputProps = computed<Record<string, unknown>>(() => {
   const disabled = isDisabled.value;
@@ -63,8 +112,24 @@ const inputProps = computed<Record<string, unknown>>(() => {
       const target = event.target;
       if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
         emit("update:modelValue", target.value);
+        if (props.modelValue !== undefined) reconciler.schedule(reconcileControl);
       }
       callEventHandler(attrs.onInput, event);
+    },
+    onCompositionstart: (event: CompositionEvent) => {
+      composing = true;
+      callEventHandler(attrs.onCompositionstart, event);
+    },
+    onCompositionend: (event: CompositionEvent) => {
+      composing = false;
+      if (!isDisabled.value && props.modelValue !== undefined) {
+        const target = event.target;
+        if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+          emit("update:modelValue", target.value);
+          reconciler.schedule(reconcileControl);
+        }
+      }
+      callEventHandler(attrs.onCompositionend, event);
     },
     onKeydown: (event: KeyboardEvent) => {
       if (isInputMethodKeydown(event)) return;
@@ -80,6 +145,8 @@ const inputProps = computed<Record<string, unknown>>(() => {
 
   if (props.modelValue !== undefined) {
     base.value = props.modelValue;
+  } else if (typeof document === "undefined" && props.defaultValue !== undefined) {
+    base.value = props.defaultValue;
   }
   return base;
 });

@@ -78,7 +78,16 @@ export function selectTabsOnInput({
     if (event.defaultPrevented || !(event.target instanceof Element)) return undefined;
     const tab = event.target.closest('[role="tab"]');
     const owner = tab?.closest<HTMLElement>('[role="tablist"]');
-    if (tab === null || tab === undefined || !isTab(tab) || owner === null || owner === undefined) return undefined;
+    if (
+      tab === null ||
+      tab === undefined ||
+      !isTab(tab) ||
+      owner === null ||
+      owner === undefined ||
+      (owner as HTMLElement & { __jokiTabsHydrated?: boolean }).__jokiTabsHydrated === true
+    ) {
+      return undefined;
+    }
     return owner.matches(list) ? { tab, list: owner } : undefined;
   }
 

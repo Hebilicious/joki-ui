@@ -20,6 +20,7 @@ import {
   type Ref,
 } from "vue";
 import { announce } from "../shared/announce.js";
+import { createReconciler } from "../shared/controllable.js";
 import {
   createHoverIntent,
   defaultHoverWarmGroup,
@@ -111,6 +112,20 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
 
   let mounted = false;
   let warnedDisabledTrigger = false;
+  const reconciler = createReconciler();
+
+  function requestOpen(next: boolean, openInstant = false): void {
+    if (options.open.value === next) return;
+    if (next) instant.value = openInstant;
+    options.open.value = next;
+    reconciler.schedule(() => {
+      const actual = effectiveOpen.value;
+      if (actual !== next) {
+        hoverIntent.syncOpen(actual);
+        if (!actual) instant.value = false;
+      }
+    });
+  }
 
   const hoverIntent = createHoverIntent({
     preset: "tooltip",
@@ -122,11 +137,10 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
     trigger: () => toValue(options.trigger),
     content: () => toValue(options.panel),
     onOpen(details) {
-      instant.value = details.instant;
-      options.open.value = true;
+      requestOpen(true, details.instant);
     },
     onClose() {
-      options.open.value = false;
+      requestOpen(false);
     },
   });
 
@@ -138,7 +152,7 @@ export function useJokiTooltip(options: JokiTooltipOptions) {
   function dismiss(): void {
     closeIntent();
     if (options.open.value) {
-      options.open.value = false;
+      requestOpen(false);
     }
   }
 

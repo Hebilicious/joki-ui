@@ -4,24 +4,37 @@ import { useFieldControl } from "../field/field-context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
 import { partElements, provideFamily } from "../shared/context.js";
+import { useControllable } from "../shared/controllable.js";
 import { SELECT, type JokiSelectItem } from "./select-context.js";
 
 const props = withDefaults(
   defineProps<{
     /** The chosen value; every choice is reported through `update:modelValue`, even of the value already chosen. */
-    readonly modelValue?: Item["value"];
+    readonly modelValue?: Item["value"] | null | undefined;
+    /** Initial chosen value when uncontrolled. */
+    readonly defaultValue?: Item["value"] | null | undefined;
     readonly options: readonly Item[];
     readonly searchable?: boolean;
     readonly disabled?: boolean;
     readonly placement?: PlacementOptions;
   }>(),
-  { searchable: false, disabled: false, placement: () => ({}) },
+  { modelValue: undefined, defaultValue: undefined, searchable: false, disabled: false, placement: () => ({}) },
 );
 const emit = defineEmits<{ "update:modelValue": [value: Item["value"]]; openChange: [open: boolean] }>();
 
+const selectedValue = useControllable<Item["value"] | null>({
+  value: () => props.modelValue,
+  defaultValue: () => props.defaultValue ?? null,
+  onUpdate: (next) => {
+    if (next !== null) emit("update:modelValue", next);
+  },
+  equals: () => false,
+});
+
 const field = useFieldControl();
 const elements = partElements(field?.id);
-const isChosen = (option: Item | undefined) => option !== undefined && option.value === props.modelValue;
+const isChosen = (option: Item | undefined) =>
+  option !== undefined && selectedValue.value.value !== null && option.value === selectedValue.value.value;
 const listbox = useJokiListbox({
   trigger: elements.trigger,
   panel: elements.panel,
@@ -29,7 +42,7 @@ const listbox = useJokiListbox({
   selected: () => props.options.findIndex(isChosen),
   onCommit: (index) => {
     const option = props.options[index];
-    if (option !== undefined) emit("update:modelValue", option.value);
+    if (option !== undefined) selectedValue.set(option.value);
   },
   searchable: () => props.searchable,
   disabled: () => props.disabled || (field?.disabled() ?? false),
@@ -60,5 +73,5 @@ provideFamily(SELECT, {
 </script>
 
 <template>
-  <slot :open="listbox.isOpen" />
+  <slot :open="listbox.isOpen" :value="selectedValue.value.value" />
 </template>

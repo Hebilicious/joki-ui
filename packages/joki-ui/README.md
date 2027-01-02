@@ -252,11 +252,32 @@ that element, as your component's scoped styles do; the part's content is its de
 Vapor cannot clone the elements a slot renders, so joki-ui has no `asChild`; a part that rendered your element instead
 would have to hand you its bindings to place yourself.
 
+### Controlled and uncontrolled state
+
+Every stateful prop across joki-ui follows one strict ownership contract:
+
+- **Controlled (`prop !== undefined`):** The prop is the sole source of truth, regardless of whether an `update:*`
+  listener is attached. `false`, `0`, `""`, `[]`, and `null` are all controlled values (`null` represents an explicit
+  empty selection on nullable controls). User interaction emits `update:*` as a proposal; if the parent declines to
+  update the prop, local state does not change and any browser-mutated DOM (`<dialog>`, `<details>`, `<input>`) or
+  derived UI (such as `JokiCombobox`'s resting input label) reconciles back to the prop on the next tick.
+- **Uncontrolled (`prop === undefined` or omitted):** The component owns local state, seeded once from its paired
+  `default*` prop (`defaultOpen`, `defaultValue`, `defaultExpanded`, `defaultChecked`, `defaultPressed`, etc.).
+  Updating a `default*` prop after mount does not overwrite live state (on form controls it updates the form-reset
+  baseline).
+- **Pre-hydration adoption:** When SSR markup or a `joki-ui/early` script opens a `<dialog>`, toggles a `<details>`,
+  selects a tab, or accepts user typing before hydration, mount proposes that state once. Uncontrolled controls adopt
+  it; controlled controls keep it if the parent accepts the update and reconcile back to the prop otherwise.
+- **Wrapper components:** In Vue, an optional `boolean` prop defaults to `false` unless explicitly defaulted to
+  `undefined`. Wrappers forwarding `open` or boolean `modelValue` props must declare `withDefaults(..., { open: undefined })`
+  so omitted props stay uncontrolled.
+
 ### `JokiDialog`
 
 | Prop / event   | Type      | Default | Meaning                                                                                       |
 | -------------- | --------- | ------- | --------------------------------------------------------------------------------------------- |
-| `v-model:open` | `boolean` | `false` | Whether the dialog is open                                                                    |
+| `v-model:open` | `boolean` |         | Controlled open state                                                                         |
+| `defaultOpen`  | `boolean` | `false` | Initial open state when uncontrolled                                                          |
 | `dismissible`  | `boolean` | `true`  | Whether Escape and a click on the backdrop close it; the trigger, Close and `open` always can |
 
 | `JokiDialogContent` prop | Type      | Default | Meaning                                                                         |
@@ -612,7 +633,8 @@ and closes by a pointer swipe toward that edge, Escape, or a press on the backdr
 
 | Prop / event   | Type                                       | Default    | Meaning                                                                                         |
 | -------------- | ------------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------- |
-| `v-model:open` | `boolean`                                  | `false`    | Whether the drawer is open                                                                      |
+| `v-model:open` | `boolean`                                  |            | Controlled open state                                                                           |
+| `defaultOpen`  | `boolean`                                  | `false`    | Initial open state when uncontrolled                                                            |
 | `side`         | `"bottom" \| "top" \| "left" \| "right"`   | `"bottom"` | The edge the drawer slides from and swipes toward                                               |
 | `dismissible`  | `boolean`                                  | `true`     | Whether Escape, backdrop click, and swipe close it; the trigger, Close and `open` always can    |
 
@@ -647,7 +669,8 @@ and closes by a pointer swipe toward that edge, Escape, or a press on the backdr
 
 | Prop / event         | Type                   | Default      | Meaning                                                                                      |
 | -------------------- | ---------------------- | ------------ | -------------------------------------------------------------------------------------------- |
-| `v-model:open`       | `boolean`              | `false`      | Whether the panel is open                                                                    |
+| `v-model:open`       | `boolean`              |              | Controlled open state                                                                        |
+| `defaultOpen`        | `boolean`              | `false`      | Initial open state when uncontrolled                                                         |
 | `placement`          | `PlacementOptions`     | `{}`         | Where the panel sits beside the trigger                                                      |
 | `role`               | `"dialog" \| "region"` | `"dialog"`   | `region` for a non-modal part of the page                                                    |
 | `focusOnOpen`        | `() => boolean`        | `() => true` | Whether this opening moves focus into the panel; a hover opening can leave it on the page    |
@@ -659,7 +682,8 @@ An outside press or Escape closes the panel, and focus returns to the trigger.
 
 | Prop / event   | Type                                         | Default  | Meaning                                                                             |
 | -------------- | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `v-model:open` | `boolean`                                    | `false`  | Whether the preview card is open                                                    |
+| `v-model:open` | `boolean`                                    |          | Controlled open state                                                               |
+| `defaultOpen`  | `boolean`                                    | `false`  | Initial open state when uncontrolled                                                |
 | `placement`    | `PlacementOptions`                           | `{}`     | Where the card sits beside the trigger (defaults to `bottom`, `center`)             |
 | `role`         | `"region" \| "dialog"`                       | `"region"` | Landmark role of the preview card                                                 |
 | `openDelay`    | `number`               | `600`      | Milliseconds before resting hover or keyboard focus opens the card  |
@@ -677,7 +701,8 @@ mounted with `data-state="closed"` while any CSS exit transition or animation fi
 
 | Prop / event   | Type                  | Default | Meaning                                                                                          |
 | -------------- | --------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `v-model:open` | `boolean`             | `false` | Whether the menu is open                                                                         |
+| `v-model:open` | `boolean`             |         | Controlled open state                                                                            |
+| `defaultOpen`  | `boolean`             | `false` | Initial open state when uncontrolled                                                             |
 | `placement`    | `PlacementOptions`    | `{}`    | Where the menu sits beside its anchor                                                            |
 | `anchor`       | `PlacementAnchor`     | trigger | What the menu opens beside instead, such as an element or the point a context menu was opened at |
 | `returnFocus`  | `HTMLElement \| null` | `null`  | Where focus returns on close for a menu without a `JokiMenuTrigger`                              |
@@ -1094,7 +1119,8 @@ a pointer that rests on it, and a finger never highlights.
 
 | Prop / event   | Type      | Default | Meaning                                                                |
 | -------------- | --------- | ------- | ---------------------------------------------------------------------- |
-| `v-model:open` | `boolean` | `false` | Whether the panel is open                                              |
+| `v-model:open` | `boolean` |         | Controlled open state                                                  |
+| `defaultOpen`  | `boolean` | `false` | Initial open state when uncontrolled                                   |
 | `disabled`     | `boolean` | `false` | Whether a press on the trigger is ignored; the trigger stays focusable |
 
 `JokiCollapsible` renders the browser's own `<details>`, `JokiCollapsibleTrigger` its `<summary>`, and
@@ -1130,10 +1156,11 @@ or without a transition when it was never measured.
 
 ### `JokiTabs`
 
-| Prop / event       | Type                         | Default        | Meaning                                                                   |
-| ------------------ | ---------------------------- | -------------- | ------------------------------------------------------------------------- |
-| `v-model`          | `string`                     |                | The selected tab's value; without it, the first enabled tab is selected   |
-| `orientation`      | `"horizontal" \| "vertical"` | `"horizontal"` | Which arrow keys move between tabs: Left and Right, or Up and Down        |
+| Prop / event       | Type                         | Default        | Meaning                                                                             |
+| ------------------ | ---------------------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `v-model`          | `string`                     |                | Controlled selected tab value                                                       |
+| `defaultValue`     | `string`                     |                | Initial selected tab when uncontrolled; falls back to the first enabled tab         |
+| `orientation`      | `"horizontal" \| "vertical"` | `"horizontal"` | Which arrow keys move between tabs: Left and Right, or Up and Down                  |
 | `activation`       | `"automatic" \| "manual"`    | `"automatic"`  | `manual` moves focus with the arrows and selects on Enter, Space or click |
 | `loop`             | `boolean`                    | `true`         | Whether the arrows wrap from the last tab to the first                    |
 | `hiddenUntilFound` | `boolean`                    | `false`        | Hides the other panels with `hidden="until-found"`                        |
@@ -1973,7 +2000,8 @@ A short label or description that appears in the browser's top layer when the po
 
 | Prop / event   | Type                       | Default                 | Meaning                                                                                               |
 | -------------- | -------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------- |
-| `v-model:open` | `boolean`                  | `false`                 | Controlled open state; opening on demand politely announces the tooltip text to screen readers        |
+| `v-model:open` | `boolean`                  |                         | Controlled open state; opening on demand politely announces the tooltip text to screen readers        |
+| `defaultOpen`  | `boolean`                  | `false`                 | Initial open state when uncontrolled                                                                  |
 | `type`         | `"label" \| "description"` | auto-detected           | `"label"` wires `aria-labelledby`, `"description"` wires `aria-describedby`; unnamed triggers infer `"label"` on mount |
 | `placement`    | `PlacementOptions`         | `{ side: "top", offset: 4 }` | Where the tooltip opens beside its trigger                                                       |
 | `openDelay`    | `number`                   | `600`                   | Milliseconds the pointer rests on the trigger before opening while the warm group is cold             |
@@ -2236,10 +2264,11 @@ Parts and helpers:
 
 Single- or multi-item expandable sections built on native `<details>` grouping (sharing a generated `name` attribute in single mode so server-rendered panels stay mutually exclusive before hydration). `JokiAccordionTrigger` and `JokiAccordionPanel` re-export `JokiCollapsibleTrigger` and `JokiCollapsiblePanel`.
 
-| Prop          | Part                | Type       | Default | Meaning                                                               |
-| ------------- | ------------------- | ---------- | ------- | --------------------------------------------------------------------- |
-| `v-model`     | `JokiAccordion`     | `string[]` | `[]`    | Controlled list of open item values                                   |
-| `multiple`    | `JokiAccordion`     | `boolean`  | `false` | Allows more than one item to stay open at once                        |
+| Prop           | Part                | Type                | Default | Meaning                                                               |
+| -------------- | ------------------- | ------------------- | ------- | --------------------------------------------------------------------- |
+| `v-model`      | `JokiAccordion`     | `readonly string[]` |         | Controlled list of open item values                                   |
+| `defaultValue` | `JokiAccordion`     | `readonly string[]` | `[]`    | Initial open item values when uncontrolled                            |
+| `multiple`     | `JokiAccordion`     | `boolean`           | `false` | Allows more than one item to stay open at once                        |
 | `collapsible` | `JokiAccordion`     | `boolean`  | `true`  | Allows closing the sole open item in single mode                      |
 | `disabled`    | `JokiAccordion`     | `boolean`  | `false` | Disables every item and sets `data-disabled` on the root `<div>`      |
 | `value`       | `JokiAccordionItem` | `string`   |         | Unique item value tracked in `v-model`                                |
@@ -2260,12 +2289,14 @@ Single- or multi-item expandable sections built on native `<details>` grouping (
 
 Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="group"`) driven by an XState machine with single roving tab stop, RTL-aware branch expansion, typeahead, single or multiple selection, `*` sibling expansion, and ancestor focus fallback when an external expansion change hides the focused node.
 
-| Prop               | Type                       | Default | Meaning                                                              |
-| ------------------ | -------------------------- | ------- | -------------------------------------------------------------------- |
-| `items`            | `readonly JokiTreeItemData[]` |      | Nested nodes (`{ value, label, disabled?, children? }`)              |
-| `v-model`          | `string \| string[] \| null` | `null` | Selected node value (or array of values when `multiple` is true)     |
-| `v-model:expanded` | `string[]`                 | `[]`    | Expanded branch node values                                          |
-| `multiple`         | `boolean`                  | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
+| Prop               | Type                                  | Default | Meaning                                                              |
+| ------------------ | ------------------------------------- | ------- | -------------------------------------------------------------------- |
+| `items`            | `readonly JokiTreeItemData[]`         |         | Nested nodes (`{ value, label, disabled?, children? }`)              |
+| `v-model`          | `string \| readonly string[] \| null` |         | Controlled selected node value (or array when `multiple` is true)    |
+| `defaultValue`     | `string \| readonly string[] \| null` | `null`  | Initial selected value when uncontrolled                             |
+| `v-model:expanded` | `readonly string[]`                   |         | Controlled expanded branch node values                               |
+| `defaultExpanded`  | `readonly string[]`                   | `[]`    | Initial expanded branch values when uncontrolled                     |
+| `multiple`         | `boolean`                             | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
 | `current`          | `string \| null`           |         | Sets `aria-current="page"` on the matching item                      |
 
 Default slot receives `{ item, level }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), and `aria-current="page"` (when matching `current`). Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.

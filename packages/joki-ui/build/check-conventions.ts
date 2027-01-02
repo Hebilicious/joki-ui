@@ -78,6 +78,22 @@ for (const file of srcFiles) {
     for (const hit of findStaticComponentListeners(content, rel)) {
       problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
     }
+
+    if (/\bdefineModel\s*(?:<|\()/.test(content)) {
+      problems.push(`${rel}: use useControllable with explicit props/emits instead of defineModel`);
+    }
+
+    const updateModels = [...content.matchAll(/["']update:([A-Za-z0-9]+)["']\s*:/g)]
+      .map((match) => match[1])
+      .filter((name): name is string => Boolean(name));
+    if (updateModels.length > 0) {
+      const defaultsBlock = /withDefaults\s*\([\s\S]*?,\s*\{([\s\S]*?)\}\s*\)/.exec(content)?.[1] ?? "";
+      for (const propName of new Set(updateModels)) {
+        if (!new RegExp(`\\b${propName}\\s*:\\s*undefined\\b`).test(defaultsBlock)) {
+          problems.push(`${rel}: controllable prop "${propName}" must default to undefined in withDefaults`);
+        }
+      }
+    }
   }
 
   if (file.endsWith(".vue") || file.endsWith(".ts")) {
