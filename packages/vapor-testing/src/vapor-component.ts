@@ -3,7 +3,7 @@ import type { Component } from "vue";
 
 export type Renderable = Component | VaporComponent;
 
-// Vue 3.6.0-rc.21 tracks a thunk rawProps source reactively only when `flags & 8` (DYNAMIC_PROPS) is set.
+// Vue 3.6.0-rc.21 `ComponentFlags.DYNAMIC_PROPS`: tracks dynamic prop keys, including keys absent at mount.
 export const DYNAMIC_PROPS = 8;
 
 /**

@@ -32,8 +32,6 @@ function walk(dir: string): string[] {
   return results;
 }
 
-// Vize compiles static event/model bindings on <component> or child components to `on*: () =>` getters without
-// `[listenerGetters]`, which Vue 3.6.0-rc.20 does not unwrap; `v-bind` emits dynamic sources instead.
 function findStaticComponentListeners(source: string, filename: string): string[] {
   const { descriptor } = parse(source, { filename });
   const root = descriptor.template?.ast;
@@ -74,7 +72,7 @@ for (const file of srcFiles) {
     if (!scriptTag || !/^<script\s+setup\s+lang="ts"(?:\s|>)/.test(scriptTag)) {
       problems.push(`${rel}: SFC must use <script setup lang="ts">`);
     } else if (/\bvapor\b/.test(scriptTag)) {
-      problems.push(`${rel}: omit explicit "vapor" on <script setup> (Vize compiles client as Vapor and server as SSR)`);
+      problems.push(`${rel}: omit explicit "vapor" on <script setup> (@vitejs/plugin-vue compiles client as Vapor and server as SSR)`);
     }
 
     for (const hit of findStaticComponentListeners(content, rel)) {
