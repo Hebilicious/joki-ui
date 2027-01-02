@@ -33,13 +33,6 @@ function tabsOf(list: HTMLElement): HTMLElement[] {
 }
 
 const panelOf = (tab: HTMLElement) => document.getElementById(tab.getAttribute("aria-controls") ?? "");
-const rememberedHidden = new WeakMap<HTMLElement, string>();
-
-function hiddenValueFor(panel: HTMLElement): string {
-  const declared = panel.getAttribute("data-joki-hidden");
-  if (declared !== null) return declared;
-  return rememberedHidden.get(panel) ?? "";
-}
 
 /**
  * Selects the enabled tab whose `data-value` is `value` in a JokiTabs list, as the tabs would: the tab takes
@@ -59,15 +52,8 @@ export function selectTab(list: HTMLElement, value: string): boolean {
     const panel = panelOf(tab);
     if (panel === null) continue;
     panel.dataset.state = selected ? "active" : "inactive";
-    if (selected) {
-      const currentHidden = panel.getAttribute("hidden");
-      if (currentHidden !== null && !panel.hasAttribute("data-joki-hidden")) {
-        rememberedHidden.set(panel, currentHidden);
-      }
-      panel.removeAttribute("hidden");
-    } else if (!panel.hasAttribute("hidden")) {
-      panel.setAttribute("hidden", hiddenValueFor(panel));
-    }
+    if (selected) panel.removeAttribute("hidden");
+    else if (!panel.hasAttribute("hidden")) panel.setAttribute("hidden", panel.getAttribute("data-joki-hidden") ?? "");
   }
   return true;
 }

@@ -67,8 +67,7 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
   const orientation = (): ToggleGroupOrientation =>
     parentScope !== null ? parentScope.orientation() : options.orientation();
   const groupDisabled = computed(() => options.disabled() || formDisabled.value || (parentScope?.disabled() ?? false));
-  const isPressed = (key: string) =>
-    options.multiple() ? controllable.value.value.includes(key) : controllable.value.value[0] === key;
+  const isPressed = (key: string) => value.value.includes(key);
   const isItemDisabled = (entry: RegisteredToggle) => groupDisabled.value || entry.disabled();
 
   const tabStop = computed<string | undefined>(() => {
