@@ -42,12 +42,12 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       "data-current", "data-visible", "data-nested",
     ],
     cssVars: [
-      "--joki-viewport-width",
-      "--joki-viewport-height",
-      "--joki-active-item-left",
-      "--joki-active-item-width",
-      "--joki-active-item-top",
-      "--joki-active-item-height",
+      "--joki-navigation-menu-viewport-width",
+      "--joki-navigation-menu-viewport-height",
+      "--joki-navigation-menu-active-item-left",
+      "--joki-navigation-menu-active-item-width",
+      "--joki-navigation-menu-active-item-top",
+      "--joki-navigation-menu-active-item-height",
     ],
     keyboard: [
       { key: "Arrow keys", action: "Moves between top-level items (non-wrapping, RTL-aware)." },

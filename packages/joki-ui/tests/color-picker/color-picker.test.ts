@@ -97,12 +97,14 @@ describe("JokiColorPicker core", () => {
     expect(sliderThumb("Hue").getAttribute("aria-valuetext")).toBe("217 degrees");
     expect(areaThumb().getAttribute("aria-roledescription")).toBe("2D slider");
     expect(areaThumb().getAttribute("aria-valuetext")).toBe("Saturation 76%, Brightness 96%");
-    expect(areaEl().style.getPropertyValue("--joki-color-area-background")).toContain("linear-gradient");
-    expect(Number(areaThumb().style.getPropertyValue("--joki-color-area-x"))).toBeCloseTo(0.76, 1);
-    expect(Number(areaThumb().style.getPropertyValue("--joki-color-area-y"))).toBeCloseTo(0.96, 1);
-    expect(sliderTrack("hue").style.getPropertyValue("--joki-color-slider-background")).toContain("linear-gradient");
-    expect(sliderTrack("alpha").style.getPropertyValue("--joki-color-slider-background")).toContain("/ 0)");
-    expect(sliderThumb("Hue").style.getPropertyValue("--joki-color-slider-thumb-position")).toContain("%");
+    expect(areaEl().style.getPropertyValue("--joki-color-picker-area-background")).toContain("linear-gradient");
+    expect(areaThumb().style.getPropertyValue("--joki-color-picker-area-x")).toContain("%");
+    expect(Number.parseFloat(areaThumb().style.getPropertyValue("--joki-color-picker-area-x"))).toBeCloseTo(76, 0);
+    expect(areaThumb().style.getPropertyValue("--joki-color-picker-area-y")).toContain("%");
+    expect(Number.parseFloat(areaThumb().style.getPropertyValue("--joki-color-picker-area-y"))).toBeCloseTo(4, 0);
+    expect(sliderTrack("hue").style.getPropertyValue("--joki-color-picker-slider-background")).toContain("linear-gradient");
+    expect(sliderTrack("alpha").style.getPropertyValue("--joki-color-picker-slider-background")).toContain("/ 0)");
+    expect(sliderThumb("Hue").style.getPropertyValue("--joki-color-picker-slider-thumb-position")).toContain("%");
   });
 
   test("pressing the area moves the color, focuses the thumb, and commits on lift; dragging commits once and swallows click", async () => {
@@ -174,7 +176,7 @@ describe("JokiColorPicker core", () => {
     });
     const vTrack = sliderTrack("hue");
     expect(vTrack.getAttribute("data-orientation")).toBe("vertical");
-    expect(vTrack.style.getPropertyValue("--joki-color-slider-background")).toContain("to top");
+    expect(vTrack.style.getPropertyValue("--joki-color-picker-slider-background")).toContain("to top");
     const vBox = vTrack.getBoundingClientRect();
     const vPid = pointerDown(vTrack, vBox.left + vBox.width / 2, vBox.bottom - vBox.height * 0.5);
     await nextTick();
@@ -272,8 +274,8 @@ describe("JokiColorPicker core", () => {
   test("RTL reverses horizontal slider and area x-axis keyboard and pointer directions", async () => {
     render(ColorPickerShowcase, { props: { defaultValue: "hsl(180 50% 50%)", dir: "rtl" } });
     await nextTick();
-    expect(areaEl().style.getPropertyValue("--joki-color-area-background")).toContain("to left");
-    expect(sliderTrack("hue").style.getPropertyValue("--joki-color-slider-background")).toContain("to left");
+    expect(areaEl().style.getPropertyValue("--joki-color-picker-area-background")).toContain("to left");
+    expect(sliderTrack("hue").style.getPropertyValue("--joki-color-picker-slider-background")).toContain("to left");
 
     const hue = sliderThumb("Hue");
     hue.focus();
@@ -501,10 +503,10 @@ describe("JokiColorPicker core", () => {
     expect(root.getAttribute("role")).toBe("group");
     expect(root.getAttribute("style")).toContain("--joki-color-picker-color:");
     expect(content.querySelector(".picker-area")?.getAttribute("style")).toContain(
-      "--joki-color-area-background:linear-gradient",
+      "--joki-color-picker-area-background:linear-gradient",
     );
     expect(content.querySelector(".picker-slider-primary")?.getAttribute("style")).toContain(
-      "--joki-color-slider-background:linear-gradient",
+      "--joki-color-picker-slider-background:linear-gradient",
     );
     const hueThumbEl = content.querySelector(".picker-slider-thumb-primary")!;
     expect(hueThumbEl.getAttribute("aria-valuenow")).toMatch(/^217(\.\d+)?$/);

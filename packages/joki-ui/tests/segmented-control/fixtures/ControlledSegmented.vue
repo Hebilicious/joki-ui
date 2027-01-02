@@ -37,10 +37,10 @@ const model = defineModel<string | null>({ default: null });
 
 .indicator {
   position: absolute;
-  left: var(--joki-indicator-left, 0px);
-  top: var(--joki-indicator-top, 0px);
-  width: var(--joki-indicator-width, 0px);
-  height: var(--joki-indicator-height, 0px);
+  left: var(--joki-segmented-control-indicator-left, 0px);
+  top: var(--joki-segmented-control-indicator-top, 0px);
+  width: var(--joki-segmented-control-indicator-width, 0px);
+  height: var(--joki-segmented-control-indicator-height, 0px);
   pointer-events: none;
 }
 </style>

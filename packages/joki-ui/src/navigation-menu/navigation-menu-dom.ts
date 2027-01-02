@@ -98,8 +98,8 @@ export function createViewportSize(config: {
     const size = content ? sizes.get(content) : undefined;
     if (!viewport || !size) return;
     const frame = frameOf(viewport);
-    viewport.style.setProperty("--joki-viewport-width", `${size.width + frame.width}px`);
-    viewport.style.setProperty("--joki-viewport-height", `${size.height + frame.height}px`);
+    viewport.style.setProperty("--joki-navigation-menu-viewport-width", `${size.width + frame.width}px`);
+    viewport.style.setProperty("--joki-navigation-menu-viewport-height", `${size.height + frame.height}px`);
   }
 
   const resize =
@@ -185,12 +185,12 @@ export function bindIndicatorElement(
       return;
     }
     const box = layoutBox(target, container);
-    element.style.setProperty("--joki-active-item-left", `${box.left}px`);
-    element.style.setProperty("--joki-active-item-right", `${box.right}px`);
-    element.style.setProperty("--joki-active-item-top", `${box.top}px`);
-    element.style.setProperty("--joki-active-item-bottom", `${box.bottom}px`);
-    element.style.setProperty("--joki-active-item-width", `${box.width}px`);
-    element.style.setProperty("--joki-active-item-height", `${box.height}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-left", `${box.left}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-right", `${box.right}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-top", `${box.top}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-bottom", `${box.bottom}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-width", `${box.width}px`);
+    element.style.setProperty("--joki-navigation-menu-active-item-height", `${box.height}px`);
     element.setAttribute("data-visible", "");
   };
 

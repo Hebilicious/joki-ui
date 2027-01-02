@@ -31,9 +31,9 @@ let bound: BoundIndicator | undefined;
 function writeBox(el: HTMLElement, box: IndicatorBox | undefined): void {
   for (const name of INDICATOR_PROPS) {
     if (box !== undefined) {
-      el.style.setProperty(`--joki-indicator-${name}`, `${box[name]}px`);
+      el.style.setProperty(`--joki-segmented-control-indicator-${name}`, `${box[name]}px`);
     } else {
-      el.style.removeProperty(`--joki-indicator-${name}`);
+      el.style.removeProperty(`--joki-segmented-control-indicator-${name}`);
     }
   }
   visible.value = box !== undefined;

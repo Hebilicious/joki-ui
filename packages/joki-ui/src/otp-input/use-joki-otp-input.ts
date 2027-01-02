@@ -148,7 +148,7 @@ function reasonOf(event: Event): OtpInputValueChangeReason {
 function readBadgeSpace(root: HTMLElement): number {
   const raw = root.ownerDocument.defaultView
     ?.getComputedStyle(root)
-    .getPropertyValue("--joki-otp-badge-space")
+    .getPropertyValue("--joki-otp-input-badge-space")
     .trim();
   if (!raw) return DEFAULT_BADGE_SPACE;
   const parsed = Number.parseFloat(raw);
@@ -776,7 +776,7 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
         ...stateAttrs.value,
         style: {
           position: "relative",
-          "--joki-otp-length": String(length.value),
+          "--joki-otp-input-length": String(length.value),
         },
       },
       splitAttrs.value.rootOnly,
@@ -794,10 +794,10 @@ export function useJokiOtpInput(options: JokiOtpInputOptions): JokiOtpInputResul
   const inputStyle = computed<Record<string, string | undefined>>(() => ({
     position: "absolute",
     inset: "0",
-    width: pushBadge.value ? "calc(100% + var(--joki-otp-badge-space, 40px))" : "100%",
+    width: pushBadge.value ? "calc(100% + var(--joki-otp-input-badge-space, 40px))" : "100%",
     height: "100%",
     "clip-path": pushBadge.value
-      ? "inset(0 var(--joki-otp-badge-space, 40px) 0 0)"
+      ? "inset(0 var(--joki-otp-input-badge-space, 40px) 0 0)"
       : undefined,
     margin: "0",
     padding: "0",

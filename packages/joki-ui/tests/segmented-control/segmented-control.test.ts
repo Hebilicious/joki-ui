@@ -26,7 +26,7 @@ function indicatorMisfit(container: Element, name: string): number {
   const root = control();
   const box = indicator(container);
   const el = item(name);
-  const read = (edge: string) => Number.parseFloat(box.style.getPropertyValue(`--joki-indicator-${edge}`));
+  const read = (edge: string) => Number.parseFloat(box.style.getPropertyValue(`--joki-segmented-control-indicator-${edge}`));
   const rootRect = root.getBoundingClientRect();
   const rect = el.getBoundingClientRect();
   const scale = rootRect.width / root.offsetWidth;
@@ -154,7 +154,7 @@ describe("JokiSegmentedControl", () => {
     const view = render(ViewSegmented, { props: { initial: null } });
     const ind = indicator(view.container);
     await waitFor(() => expect(ind.getAttribute("data-state")).toBe("hidden"));
-    expect(ind.style.getPropertyValue("--joki-indicator-width")).toBe("");
+    expect(ind.style.getPropertyValue("--joki-segmented-control-indicator-width")).toBe("");
 
     await userEvent.click(item("Grid"));
     await waitFor(() => expect(coversItem(view.container, "Grid")).toBe(true));
@@ -239,7 +239,7 @@ describe("JokiSegmentedControl on the server", () => {
     expect(ind.getAttribute("role")).toBe("presentation");
     expect(ind.getAttribute("data-state")).toBe("hidden");
     expect(ind.getAttribute("data-activation-direction")).toBe("none");
-    expect(ind.style.getPropertyValue("--joki-indicator-width")).toBe("");
+    expect(ind.style.getPropertyValue("--joki-segmented-control-indicator-width")).toBe("");
 
     const radios = [...page.querySelectorAll<HTMLElement>('[role="radio"]')];
     expect(radios.map((el) => [el.dataset.value, el.getAttribute("aria-checked"), el.getAttribute("tabindex")])).toEqual([

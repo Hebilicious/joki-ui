@@ -22,7 +22,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "disabled", part: "JokiAccordion", type: "boolean", default: "false", description: "Disables all triggers in the accordion." },
     ],
     dataAttrs: [expanded, "data-disabled"],
-    cssVars: ["--joki-panel-height"],
+    cssVars: ["--joki-collapsible-panel-height"],
     keyboard: [{ key: "Enter / Space", action: "Toggles the focused accordion trigger." }],
   },
   {
@@ -30,7 +30,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
     name: "Collapsible",
     category: "layout-display",
     pattern: "Disclosure",
-    summary: "Progressive disclosure built on native <details>/<summary> with pre-hydration toggling, find-in-page opening, and --joki-panel-height measurement.",
+    summary: "Progressive disclosure built on native <details>/<summary> with pre-hydration toggling, find-in-page opening, and --joki-collapsible-panel-height measurement.",
     parts: ["JokiCollapsible", "JokiCollapsibleTrigger", "JokiCollapsiblePanel"],
     anatomy: `<JokiCollapsible v-model:open="open">
   <JokiCollapsibleTrigger>Release notes</JokiCollapsibleTrigger>
@@ -41,7 +41,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       { name: "disabled", part: "JokiCollapsible", type: "boolean", default: "false", description: "Ignores clicks on trigger while keeping it focusable." },
     ],
     dataAttrs: [expanded, "data-disabled"],
-    cssVars: ["--joki-panel-height"],
+    cssVars: ["--joki-collapsible-panel-height"],
     keyboard: [{ key: "Enter / Space", action: "Opens or closes the disclosure panel." }],
   },
   {
@@ -169,7 +169,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
     name: "Segmented Control",
     category: "layout-display",
     pattern: "Radio group",
-    summary: "Radio-group button bar with a smoothly measured moving indicator (--joki-indicator-*) and form integration.",
+    summary: "Radio-group button bar with a smoothly measured moving indicator (--joki-segmented-control-indicator-*) and form integration.",
     parts: ["JokiSegmentedControl", "JokiSegmentedControlItem", "JokiSegmentedControlIndicator"],
     anatomy: `<JokiSegmentedControl v-model="view" aria-label="View">
   <JokiSegmentedControlIndicator />
@@ -187,7 +187,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
       attribute("data-activation-direction", "Direction the indicator travelled between segments.", "none", "up", "down", "left", "right"),
       orientation,
     ],
-    cssVars: ["--joki-indicator-left", "--joki-indicator-top", "--joki-indicator-width", "--joki-indicator-height"],
+    cssVars: ["--joki-segmented-control-indicator-left", "--joki-segmented-control-indicator-top", "--joki-segmented-control-indicator-width", "--joki-segmented-control-indicator-height"],
     keyboard: [{ key: "Arrow keys", action: "Moves focus and switches selected segment (RTL-aware)." }],
   },
   {
