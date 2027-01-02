@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { COMBOBOX } from "./combobox-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ComboboxStatus } from "./combobox-context.js";
 
 defineSlots<{
@@ -23,7 +23,7 @@ const props = withDefaults(
   { as: "div", keepMounted: false },
 );
 const combobox = useFamily(COMBOBOX, "JokiComboboxContent", "JokiCombobox");
-const panel = useTemplateRef<HTMLElement>("panel");
+const [panel, vEl] = usePolymorphicElement();
 bindPanel(combobox.elements, panel, useAttrs());
 
 const presence = usePresence({
@@ -51,7 +51,7 @@ const layer = useFloatingLayer({
 </script>
 
 <template>
-  <component :is="props.as" v-if="rendered" ref="panel" v-bind="layer.bindings()">
+  <component :is="props.as" v-if="rendered" v-el v-bind="layer.bindings()">
     <slot :status="combobox.status()" :count="combobox.count()" />
   </component>
 </template>

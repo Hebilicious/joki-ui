@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId } from "vue";
 import { useFamily } from "../shared/context.js";
 import {
   FILE_INPUT,
   type FileInputDropzoneTarget,
   type FileInputPasteTarget,
 } from "./file-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -34,7 +34,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const fileInput = useFamily(FILE_INPUT, "JokiFileInputDropzone", "JokiFileInput");
-const element = useTemplateRef<HTMLElement>("zone");
+const [element, vEl] = usePolymorphicElement();
 const key = useId();
 
 const state = computed(() => fileInput.dropzoneState(key));
@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="zone" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :dragging="state.dragging"
       :drag-accept="state.dragAccept"

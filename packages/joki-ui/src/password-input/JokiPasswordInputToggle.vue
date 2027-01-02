@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { PASSWORD_INPUT, type PasswordInputState } from "./password-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -19,7 +19,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const family = useFamily(PASSWORD_INPUT, "JokiPasswordInputToggle", "JokiPasswordInput");
-const element = useTemplateRef<HTMLElement>("toggle");
+const [element, vEl] = usePolymorphicElement();
 
 const bindings = computed(() => family.toggleAttrs(props.as, attrs));
 const state = computed(() => family.state());
@@ -30,7 +30,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="toggle" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :visible="state.visible"
       :capsLock="state.capsLock"

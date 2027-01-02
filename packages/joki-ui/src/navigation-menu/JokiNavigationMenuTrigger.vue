@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useActorRef } from "@xstate/vue";
-import { computed, onBeforeUnmount, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, useAttrs, watch } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { triggerPressMachine, type NavigationMenuOpener } from "./navigation-menu-machine.js";
 
@@ -30,7 +30,7 @@ if (item.menuId !== menu.id) {
   throw new Error("<JokiNavigationMenuTrigger> must be used inside <JokiNavigationMenuItem>");
 }
 
-const triggerRef = useTemplateRef<HTMLElement>("trigger");
+const [triggerRef, vEl] = usePolymorphicElement();
 const itemValue = computed(() => item.value());
 const isOpen = computed(() => menu.value.value === itemValue.value);
 const controlsVisible = computed(() => isOpen.value || menu.presentContents.value.has(itemValue.value));
@@ -88,6 +88,7 @@ function onKeydown(event: KeyboardEvent): void {
 const bindings = computed(() =>
   buildActionBindings({
     as: props.as,
+    element: triggerRef.value,
     disabled: props.disabled,
     keyboardActivation: false,
     attrs,
@@ -111,7 +112,7 @@ defineExpose({ focus: () => triggerRef.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="isOpen" :disabled="props.disabled" />
   </component>
 </template>

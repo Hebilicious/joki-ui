@@ -516,7 +516,7 @@ export type { Slots as Slots };
 
 ### accordion/JokiAccordionPanel.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -695,7 +695,7 @@ export type { Slots as Slots };
 
 ### autocomplete/JokiAutocompleteContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { AutocompleteItemData, AutocompleteStatus } from "./autocomplete-context.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -817,7 +817,7 @@ export type Props = {
 };
 declare function __setup(): {
     __vize_exposed: {
-        focus: () => void;
+        focus: () => void | undefined;
     };
 };
 export type Emits = {};
@@ -898,7 +898,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 import type { DateMatchers, ISODate, ISOMonth } from "../shared/date/index.js";
 import { type CalendarAnchorChangeReason, type CalendarChangeDetails, type CalendarController, type CalendarFocusedChangeReason, type CalendarMonthChangeReason, type CalendarValueChangeReason } from "./calendar-context.js";
 import type { CalendarMode, CalendarState, CalendarValue } from "./calendar-model.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 declare function __setup<Mode extends CalendarMode = 'single'>(): {
     __vize_setup_props: {
         readonly mode?: Mode | undefined;
@@ -957,7 +957,7 @@ export type Exposed<Mode extends CalendarMode = 'single'> = Awaited<ReturnType<t
 
 import type { ISODate } from "../shared/date/index.js";
 import type { CalendarDayState } from "./calendar-model.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly value: ISODate;
     readonly as?: PolymorphicAs | undefined;
@@ -1088,7 +1088,7 @@ export type { Slots as Slots };
 
 import { type CarouselController, type CarouselOrientation, type CarouselPageChangeDetails, type CarouselPlayingChangeDetails } from "./carousel-context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly page?: number | undefined;
     readonly defaultPage?: number | undefined;
@@ -1147,7 +1147,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### carousel/JokiCarouselContent.vue.d.ts
 
 import { type CarouselOrientation } from "./carousel-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -1196,7 +1196,7 @@ export type { Slots as Slots };
 
 ### carousel/JokiCarouselItem.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -1262,7 +1262,7 @@ export type { Slots as Slots };
 ### carousel/JokiCarouselViewport.vue.d.ts
 
 import { type CarouselOrientation } from "./carousel-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -1279,7 +1279,7 @@ export type { Slots as Slots };
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { type CheckedState } from "../shared/toggle-control.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Whether the checkbox is checked: `true`, `false`, or `"indeterminate"`. Pass with `v-model` to control it. */
     readonly modelValue?: boolean | "indeterminate" | undefined;
@@ -1324,7 +1324,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### checkbox/JokiCheckboxGroup.vue.d.ts
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled list of checked checkbox values bound through `v-model`. */
     readonly modelValue?: readonly string[] | undefined;
@@ -1366,7 +1366,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### checkbox/JokiCheckboxIndicator.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { CheckedState } from "../shared/toggle-control.js";
 export type Props = {
     /** Keeps the indicator in the DOM while unchecked, with `data-state="unchecked"`. */
@@ -1405,7 +1405,7 @@ export type { Slots as Slots };
 
 ### collapsible/JokiCollapsiblePanel.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -1438,7 +1438,7 @@ import type { ColorFormat } from "./color-format.js";
 import type { ColorGamut } from "./color-gamut.js";
 import type { ColorPickerSpace } from "./color-picker-channels.js";
 import { type ColorPickerChangeOptions, type ColorPickerController, type ColorPickerState, type ColorPickerValueChangeDetails, type ColorPickerValueCommitDetails } from "./color-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | undefined;
     readonly defaultValue?: string | undefined;
@@ -1526,7 +1526,7 @@ export type { Slots as Slots };
 
 ### color-picker/JokiColorPickerEyeDropper.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import { type ColorPickerState } from "./color-picker-context.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -1606,7 +1606,7 @@ export type { Slots as Slots };
 ### color-picker/JokiColorPickerSwatches.vue.d.ts
 
 import { type ColorPickerState } from "./color-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -1671,7 +1671,7 @@ export type { Slots as Slots };
 
 ### combobox/JokiComboboxContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ComboboxStatus } from "./combobox-context.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -1792,7 +1792,7 @@ export type Props = {
 };
 declare function __setup(): {
     __vize_exposed: {
-        focus: () => void;
+        focus: () => void | undefined;
     };
 };
 export type Emits = {};
@@ -1939,7 +1939,7 @@ export type { Slots as Slots };
 import type { DateMatchers } from "../shared/date/index.js";
 import { type DateInputGranularity, type HourCycle } from "../shared/segmented-date-time/index.js";
 import { type DateInputController, type DateInputPublicApi, type DateInputState, type DateInputValueChangeDetails } from "./date-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | null | undefined;
     readonly defaultValue?: string | null | undefined;
@@ -1986,7 +1986,7 @@ import { type CalendarChangeDetails } from "../calendar/calendar-context.js";
 import type { DateMatchers, ISODate, ISOMonth } from "../shared/date/index.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { type DatePickerController, type DatePickerDismissAttemptDetails, type DatePickerMode, type DatePickerMonthChangeReason, type DatePickerOpenChangeReason, type DatePickerPublicApi, type DatePickerState, type DatePickerValue, type DatePickerValueChangeReason } from "./date-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 declare function __setup<Mode extends DatePickerMode = 'single'>(): {
     __vize_setup_props: {
         readonly mode?: Mode | undefined;
@@ -2063,7 +2063,7 @@ export type { Slots as Slots };
 
 import type { PlacementOptions } from "../shared/placement.js";
 import { type DatePickerContentState } from "./date-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly placement?: PlacementOptions | undefined;
     readonly keepMounted?: boolean | undefined;
@@ -2320,7 +2320,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### field/JokiField.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly name?: string | undefined;
@@ -2356,7 +2356,7 @@ export type { Slots as Slots };
 
 ### field/JokiFieldDescription.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -2369,7 +2369,7 @@ export type { Slots as Slots };
 ### field/JokiFieldError.vue.d.ts
 
 import { type ValidityKey } from "./field-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     /** `true` always shows the error, `false` hides it, a ValidityState key matches that error, and omitted shows on any invalid state. */
@@ -2397,7 +2397,7 @@ export type { Slots as Slots };
 
 ### field/JokiFieldLegend.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -2477,7 +2477,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### file-input/JokiFileInputDropzone.vue.d.ts
 
 import { type FileInputDropzoneTarget, type FileInputPasteTarget } from "./file-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly target?: FileInputDropzoneTarget | undefined;
     readonly pasteTarget?: FileInputPasteTarget | undefined;
@@ -2496,7 +2496,7 @@ export type { Slots as Slots };
 
 ### file-input/JokiFileInputItem.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly file: File;
     readonly as?: PolymorphicAs | undefined;
@@ -2592,7 +2592,7 @@ export type { Slots as Slots };
 
 ### hover-card/JokiHoverCardContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -2668,7 +2668,7 @@ export type { Slots as Slots };
 
 ### input/JokiInputGroup.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -2692,7 +2692,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### label/JokiLabel.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Id of the native or custom control this label names and activates. */
     readonly for?: string | undefined;
@@ -2707,7 +2707,7 @@ export type { Slots as Slots };
 ### listbox/JokiListbox.vue.d.ts
 
 import { type ListboxActivation, type ListboxController, type ListboxModelInput, type ListboxOrientation, type ListboxValue, type ListboxValueChangeDetails } from "./listbox-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 declare function __setup<Multiple extends boolean = false>(): {
     __vize_setup_props: {
         readonly modelValue?: ListboxModelInput<Multiple> | undefined;
@@ -2775,7 +2775,7 @@ export type { Slots as Slots };
 
 ### listbox/JokiListboxOption.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Value submitted and stored when this option is selected. */
     readonly value: string;
@@ -2862,7 +2862,7 @@ export type { Slots as Slots };
 
 ### menu/JokiMenuContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly keepMounted?: boolean | undefined;
@@ -2955,7 +2955,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### menubar/JokiMenubar.vue.d.ts
 
 import { type MenubarOrientation } from "./menubar-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly orientation?: MenubarOrientation | undefined;
@@ -2980,7 +2980,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 import type { GaugeFormat } from "../shared/gauge.js";
 import { type MeterLabelDetails } from "./use-joki-meter.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly value: number;
@@ -3065,7 +3065,7 @@ export type { Slots as Slots };
 import type { PlacementOptions } from "../shared/placement.js";
 import { type NavigationMenuValueChangeDetails } from "./navigation-menu-context.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | null | undefined;
     readonly defaultValue?: string | null | undefined;
@@ -3095,7 +3095,7 @@ export type { Slots as Slots };
 ### navigation-menu/JokiNavigationMenuContent.vue.d.ts
 
 import type { PlacementOptions } from "../shared/placement.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuMotion, NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -3115,7 +3115,7 @@ export type { Slots as Slots };
 
 ### navigation-menu/JokiNavigationMenuIndicator.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -3147,7 +3147,7 @@ export type { Slots as Slots };
 
 ### navigation-menu/JokiNavigationMenuLink.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly current?: boolean | undefined;
@@ -3163,7 +3163,7 @@ export type { Slots as Slots };
 
 ### navigation-menu/JokiNavigationMenuList.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -3202,7 +3202,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### navigation-menu/JokiNavigationMenuViewport.vue.d.ts
 
 import type { PlacementOptions } from "../shared/placement.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -3220,7 +3220,7 @@ export type { Slots as Slots };
 ### number-input/JokiNumberInput.vue.d.ts
 
 import { type NumberInputValueChangeDetails, type NumberInputValueCommitDetails } from "./number-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled numeric value bound through `v-model`, or `null` when empty. */
     readonly modelValue?: number | null | undefined;
@@ -3283,7 +3283,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### number-input/JokiNumberInputDecrement.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
@@ -3299,7 +3299,7 @@ export type { Slots as Slots };
 
 ### number-input/JokiNumberInputIncrement.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
@@ -3317,7 +3317,7 @@ export type { Slots as Slots };
 
 import { type OtpInputCompleteDetails, type OtpInputController, type OtpInputMode, type OtpInputState, type OtpInputTextAlign, type OtpInputValueChangeDetails } from "./otp-input-context.js";
 import type { OtpInputPattern } from "./otp-input-model.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | undefined;
     readonly defaultValue?: string | undefined;
@@ -3382,7 +3382,7 @@ export type { Slots as Slots };
 ### otp-input/JokiOtpInputSlot.vue.d.ts
 
 import { type OtpInputSlotState } from "./otp-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly index: number;
     readonly as?: PolymorphicAs | undefined;
@@ -3446,7 +3446,7 @@ export type { Slots as Slots };
 ### pagination/JokiPaginationFirst.vue.d.ts
 
 import type { PaginationStepState } from "./pagination-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -3477,7 +3477,7 @@ export type { Slots as Slots };
 ### pagination/JokiPaginationLast.vue.d.ts
 
 import type { PaginationStepState } from "./pagination-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -3496,7 +3496,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### pagination/JokiPaginationLink.vue.d.ts
 
 import { type PaginationLinkState } from "./pagination-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly page: number;
     readonly as?: PolymorphicAs | undefined;
@@ -3529,7 +3529,7 @@ export type { Slots as Slots };
 ### pagination/JokiPaginationNext.vue.d.ts
 
 import type { PaginationStepState } from "./pagination-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -3548,7 +3548,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### pagination/JokiPaginationPrevious.vue.d.ts
 
 import type { PaginationStepState } from "./pagination-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -3568,7 +3568,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 import type { InputModelModifiers, InputValueChangeDetails } from "../input/input-context.js";
 import { type PasswordInputAutoComplete, type PasswordInputController, type PasswordInputState, type PasswordInputVisibleChangeDetails } from "./password-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | undefined;
     readonly modelModifiers?: InputModelModifiers | undefined;
@@ -3626,7 +3626,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### password-input/JokiPasswordInputToggle.vue.d.ts
 
 import { type PasswordInputState } from "./password-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -3667,7 +3667,7 @@ export type { Slots as Slots };
 
 ### popover/JokiPopoverContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly keepMounted?: boolean | undefined;
@@ -3701,7 +3701,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### progress/JokiProgress.vue.d.ts
 
 import type { GaugeFormat, GaugeLabelDetails } from "../shared/gauge.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ProgressState } from "./use-joki-progress.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -3796,7 +3796,7 @@ export type { Slots as Slots };
 
 ### radio/JokiRadio.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly value: string;
     readonly disabled?: boolean | undefined;
@@ -3820,7 +3820,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### radio/JokiRadioGroup.vue.d.ts
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled value bound through `v-model`, or `null` when nothing is checked. */
     readonly modelValue?: string | null | undefined;
@@ -3871,7 +3871,7 @@ export type { Slots as Slots };
 ### rating/JokiRating.vue.d.ts
 
 import { type RatingValueChangeDetails, type RatingValueLabelDetails } from "./rating-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled score bound through `v-model`, or `null` before a rating is picked. */
     readonly modelValue?: number | null | undefined;
@@ -3943,7 +3943,7 @@ export type { Slots as Slots };
 
 import { type ResizableController, type ResizableLayoutChangeDetails, type ResizableLayoutCommitDetails, type ResizableOrientation, type ResizableState } from "./resizable-context.js";
 import type { ResizableStorage } from "./resizable-storage.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly layout?: readonly number[] | undefined;
     readonly defaultLayout?: readonly number[] | undefined;
@@ -3981,7 +3981,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### resizable/JokiResizableHandle.vue.d.ts
 
 import { type ResizableHandleState } from "./resizable-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
@@ -3998,7 +3998,7 @@ export type { Slots as Slots };
 
 import { type ResizablePanelState } from "./resizable-context.js";
 import { type ResizableSize } from "./resizable-layout.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly id?: string | undefined;
     readonly defaultSize?: ResizableSize | undefined;
@@ -4021,7 +4021,7 @@ export type { Slots as Slots };
 
 import { type ScrollAreaController, type ScrollAreaState } from "./scroll-area-context.js";
 import { type ScrollAreaType } from "./scroll-area-geometry.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly type?: ScrollAreaType | undefined;
     readonly scrollHideDelay?: number | undefined;
@@ -4088,7 +4088,7 @@ export type { Slots as Slots };
 
 import { type ScrollAreaScrollbarState } from "./scroll-area-context.js";
 import { type ScrollAreaOrientation } from "./scroll-area-geometry.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly orientation?: ScrollAreaOrientation | undefined;
     readonly as?: PolymorphicAs | undefined;
@@ -4103,7 +4103,7 @@ export type { Slots as Slots };
 
 import { type ScrollAreaThumbState } from "./scroll-area-context.js";
 import { type ScrollAreaOrientation } from "./scroll-area-geometry.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly orientation?: ScrollAreaOrientation | undefined;
     readonly as?: PolymorphicAs | undefined;
@@ -4117,7 +4117,7 @@ export type { Slots as Slots };
 ### scroll-area/JokiScrollAreaViewport.vue.d.ts
 
 import { type ScrollAreaState } from "./scroll-area-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -4131,7 +4131,7 @@ export type { Slots as Slots };
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled value bound through `v-model`, or `null` when nothing is checked. */
     readonly modelValue?: string | null | undefined;
@@ -4169,7 +4169,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### segmented-control/JokiSegmentedControlIndicator.vue.d.ts
 
 import { type SegmentedControlDirection } from "./indicator-layout.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
 export type Props = {
     /** Whether the indicator follows the hovered item and returns to the checked item on pointer leave. */
@@ -4189,7 +4189,7 @@ export type { Slots as Slots };
 
 ### segmented-control/JokiSegmentedControlItem.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly value: string;
     readonly disabled?: boolean | undefined;
@@ -4250,7 +4250,7 @@ export type Exposed<Item extends SelectItemData = any> = Awaited<ReturnType<type
 
 ### select/JokiSelectContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly keepMounted?: boolean | undefined;
@@ -4339,7 +4339,7 @@ export type { Slots as Slots };
 
 import type { GaugeFormat } from "../shared/gauge.js";
 import { type SliderOrientation, type SliderShape, type SliderValueChangeDetails, type SliderValueCommitDetails, type SliderValueInput, type SliderValueLabelDetails } from "./slider-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 declare function __setup<Value extends SliderValueInput = number>(): {
     __vize_setup_props: {
         readonly modelValue?: Value | undefined;
@@ -4455,7 +4455,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### slider/JokiSliderTrack.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { SliderOrientation, SliderValue } from "./slider-values.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
@@ -4585,7 +4585,7 @@ export type { Slots as Slots };
 
 ### stepper/JokiStepperNext.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -4623,7 +4623,7 @@ export type { Slots as Slots };
 
 ### stepper/JokiStepperPrevious.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -4670,7 +4670,7 @@ export type { Slots as Slots };
 ### stepper/JokiStepperTrigger.vue.d.ts
 
 import { type StepperStepState } from "./stepper-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -4689,7 +4689,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 ### switch/JokiSwitch.vue.d.ts
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Whether the switch is on. Pass with `v-model` to control it. */
     readonly modelValue?: boolean | undefined;
@@ -4862,7 +4862,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 import { type HourCycle, type TimeInputGranularity } from "../shared/segmented-date-time/index.js";
 import { type TimeInputController, type TimeInputPublicApi, type TimeInputState, type TimeInputValueChangeDetails } from "./time-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly modelValue?: string | null | undefined;
     readonly defaultValue?: string | null | undefined;
@@ -4904,7 +4904,7 @@ export type { Slots as Slots };
 ### timeline/JokiTimeline.vue.d.ts
 
 import { type TimelineOrientation } from "./timeline-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly orientation?: TimelineOrientation | undefined;
     readonly loop?: boolean | undefined;
@@ -4963,7 +4963,7 @@ export type { Slots as Slots };
 ### timeline/JokiTimelineItem.vue.d.ts
 
 import { type TimelineStatus } from "./timeline-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { TimelineOrientation } from "./timeline-context.js";
 export type Props = {
     readonly value?: string | undefined;
@@ -5036,7 +5036,7 @@ export type { Slots as Slots };
 ### toast/JokiToast.vue.d.ts
 
 import type { ToastData } from "./toaster.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -5087,7 +5087,7 @@ export type { Slots as Slots };
 
 ### toast/JokiToastDescription.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -5100,7 +5100,7 @@ export type { Slots as Slots };
 ### toast/JokiToastRegion.vue.d.ts
 
 import type { ToastAlign, ToastData, ToastItem, ToastSide, Toaster } from "./toaster.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly toaster?: Toaster | undefined;
     readonly side?: ToastSide | undefined;
@@ -5127,7 +5127,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### toast/JokiToastTitle.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -5174,7 +5174,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { type ToggleGroupOrientation } from "./toggle-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled set of pressed toggle values bound through `v-model` (`string[]` in both single and multiple modes). */
     readonly modelValue?: readonly string[] | undefined;
@@ -5258,7 +5258,7 @@ export type Exposed = TokenInputPublicApi;
 
 ### token-input/JokiTokenInputEditor.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     /** Text exposed through `aria-placeholder` when empty. */
@@ -5303,7 +5303,7 @@ export type { Slots as Slots };
 ### toolbar/JokiToolbar.vue.d.ts
 
 import { type ToolbarOrientation } from "./use-joki-toolbar.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly orientation?: ToolbarOrientation | undefined;
     readonly loop?: boolean | undefined;
@@ -5389,7 +5389,7 @@ export type Exposed = Awaited<ReturnType<typeof __setup>>["__vize_exposed"];
 
 ### toolbar/JokiToolbarLink.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ToolbarOrientation } from "./use-joki-toolbar.js";
 export type Props = {
     readonly disabled?: boolean | undefined;
@@ -5458,7 +5458,7 @@ export type { Slots as Slots };
 
 ### tooltip/JokiTooltipContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
 };
@@ -5578,7 +5578,7 @@ export type { Slots as Slots };
 
 ### trigger-menu/JokiTriggerMenuContent.vue.d.ts
 
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { type PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     readonly as?: PolymorphicAs | undefined;
     readonly keepMounted?: boolean | undefined;
@@ -6384,7 +6384,7 @@ export interface JokiColorPickerContext {
     readonly channelInputValue: (channel: ColorChannel | undefined) => string;
     readonly channelInputAttrs: (channel: ColorChannel | undefined) => Record<string, unknown>;
     readonly swatchAttrs: () => Record<string, unknown>;
-    readonly eyeDropperAttrs: (as: PolymorphicAs, source: symbol, callSiteAttrs?: Record<string, unknown>) => Record<string, unknown>;
+    readonly eyeDropperAttrs: (as: PolymorphicAs, source: symbol, callSiteAttrs?: Record<string, unknown>, element?: HTMLElement | null) => Record<string, unknown>;
     readonly detectEyeDropper: (el: HTMLElement | null) => void;
     readonly cancelEyeDropper: (source: symbol) => void;
     readonly swatchesAttrs: () => Record<string, unknown>;
@@ -8889,13 +8889,17 @@ export declare function placePanel(anchor: Rect, panel: Size, viewport: Size, op
 
 ### shared/polymorphic.d.ts
 
-import { type Component } from "vue";
+import { type Component, type ShallowRef } from "vue";
 export type PolymorphicAs = string | Component;
 export declare function isTag(as: PolymorphicAs, tag: string): boolean;
 export declare function resolveElement(target: unknown): HTMLElement | null;
-export declare function focusElement(target: unknown): void;
+export declare function focusElement(target: unknown, fallback?: HTMLElement | null): void;
+export type ElementDirective = (el: Element) => () => void;
+export declare function usePolymorphicElement(): readonly [Readonly<ShallowRef<HTMLElement | null>>, ElementDirective];
+export declare function isLinkComponent(as: PolymorphicAs, attrs?: Record<string, unknown>, extra?: Record<string, unknown>, element?: HTMLElement | null): boolean;
 export interface ActionBindingsOptions {
     readonly as: PolymorphicAs;
+    readonly element?: HTMLElement | null | undefined;
     readonly disabled?: boolean | undefined;
     readonly focusableWhenDisabled?: boolean | undefined;
     readonly tabindex?: number | undefined;

@@ -10,7 +10,7 @@ import { computed, mergeProps, onBeforeUnmount, shallowRef, watch, type Computed
 import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { isLinkComponent, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   attachPaginationController,
   PAGINATION,
@@ -73,9 +73,14 @@ export function buildPaginationControlBindings(options: {
   readonly element: Readonly<ShallowRef<HTMLElement | null>>;
   readonly onPress: (event: MouseEvent, el: HTMLElement | null) => void;
 }): Record<string, unknown> {
-  const isButton = isTag(options.tag, "button");
-  const isAnchor = isTag(options.tag, "a");
-  const isLinkMode = options.hasHref;
+  const isButton =
+    isTag(options.tag, "button") ||
+    (typeof options.tag !== "string" &&
+      typeof HTMLButtonElement !== "undefined" &&
+      options.element.value instanceof HTMLButtonElement);
+  const isNativeLink = isLinkComponent(options.tag, options.attrs, undefined, options.element.value);
+  const isAnchor = isTag(options.tag, "a") || isNativeLink;
+  const isLinkMode = options.hasHref || isNativeLink;
   const isCustomElement = !isButton && !isAnchor;
 
   const role = isLinkMode
@@ -97,8 +102,8 @@ export function buildPaginationControlBindings(options: {
       : undefined;
 
   const base: Record<string, unknown> = {
-    type: isButton ? "button" : undefined,
-    href: isLinkMode && !options.disabled ? options.href : undefined,
+    type: isTag(options.tag, "button") ? "button" : undefined,
+    ...(options.hasHref ? { href: !options.disabled ? options.href : undefined } : {}),
     role,
     tabindex,
     "aria-current": options.current ? "page" : undefined,

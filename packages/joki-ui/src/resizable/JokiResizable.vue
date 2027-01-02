@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   RESIZABLE,
@@ -11,7 +11,7 @@ import {
 } from "./resizable-context.js";
 import type { ResizableStorage } from "./resizable-storage.js";
 import { useJokiResizable } from "./use-joki-resizable.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -54,7 +54,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const resizable = useJokiResizable({
   layout: () => props.layout,
@@ -114,7 +114,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :orientation="resizable.orientation()"
       :disabled="resizable.disabled()"

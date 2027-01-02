@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { mergeProps, useAttrs, useId } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { LISTBOX, LISTBOX_OPTION, type RegisteredListboxOption } from "./listbox-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -32,7 +32,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const optionEl = useTemplateRef<HTMLElement>("optionEl");
+const [optionEl, vEl] = usePolymorphicElement();
 const listbox = useFamily(LISTBOX, "JokiListboxOption", "JokiListbox");
 
 const entry: RegisteredListboxOption = {
@@ -52,7 +52,7 @@ provideFamily(LISTBOX_OPTION, { selected, disabled });
 </script>
 
 <template>
-  <component :is="props.as" ref="optionEl" v-bind="mergeProps(listbox.optionAttrs(entry), attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(listbox.optionAttrs(entry), attrs)">
     <slot :selected="selected()" :highlighted="highlighted()" :disabled="disabled()" />
   </component>
 </template>

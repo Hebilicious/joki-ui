@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { usePresence } from "../shared/presence.js";
 import { CHECKBOX } from "./checkbox-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { CheckedState } from "../shared/toggle-control.js";
 
 defineSlots<{
@@ -25,7 +24,7 @@ const props = withDefaults(
 );
 
 const checkbox = useFamily(CHECKBOX, "JokiCheckboxIndicator", "JokiCheckbox");
-const indicator = useTemplateRef<HTMLElement>("indicator");
+const [indicator, vEl] = usePolymorphicElement();
 const presence = usePresence({
   open: () => checkbox.checked.value !== false,
   element: indicator,
@@ -38,7 +37,7 @@ const presence = usePresence({
   <component
     :is="props.as"
     v-if="props.keepMounted || presence.present.value"
-    ref="indicator"
+    v-el
     aria-hidden="true"
     v-bind="checkbox.dataAttrs.value"
   >

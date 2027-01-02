@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 
 defineSlots<{
@@ -15,7 +15,7 @@ defineSlots<{
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "ul" });
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuList", "JokiNavigationMenu");
 
-const listRef = useTemplateRef<HTMLElement>("list");
+const [listRef, vEl] = usePolymorphicElement();
 watch(
   listRef,
   (el) => {
@@ -35,7 +35,7 @@ const listeners = {
 <template>
   <component
     :is="props.as"
-    ref="list"
+    v-el
     :data-orientation="menu.orientation.value"
     :data-state="menu.open.value ? 'open' : 'closed'"
     v-bind="listeners"

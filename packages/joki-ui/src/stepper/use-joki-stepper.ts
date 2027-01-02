@@ -78,6 +78,7 @@ export function buildStepperButtonBindings(options: {
 }): Record<string, unknown> {
   return buildActionBindings({
     as: options.tag,
+    element: options.element.value,
     disabled: options.disabled,
     focusableWhenDisabled: true,
     attrs: options.attrs,

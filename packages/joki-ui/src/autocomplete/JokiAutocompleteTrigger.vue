@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, focusElement, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
+import { buildActionBindings, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
 
 defineSlots<{
@@ -15,42 +15,34 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
 const autocomplete = useFamily(AUTOCOMPLETE, "JokiAutocompleteTrigger", "JokiAutocomplete");
-const element = useTemplateRef<unknown>("trigger");
-const fallbackId = `joki-autocomplete-trigger-${useId()}`;
-const resolvedId = computed(() => (typeof attrs.id === "string" && attrs.id.length > 0 ? attrs.id : fallbackId));
-
-function resolveTriggerEl(): HTMLElement | null {
-  return (
-    resolveElement(element.value) ??
-    (typeof document !== "undefined" ? document.getElementById(resolvedId.value) : null)
-  );
-}
+const [element, vEl] = usePolymorphicElement();
 
 const bindings = computed(() => {
   const { onClick, ...rest } = autocomplete.triggerBindings();
   return buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: autocomplete.disabled(),
     tabindex: -1,
     attrs,
-    extra: { id: resolvedId.value, ...rest },
+    extra: rest,
     onPress: onClick,
   });
 });
 
 onMounted(() => {
-  autocomplete.elements.triggerEl.value = resolveTriggerEl();
+  autocomplete.elements.triggerEl.value = element.value;
 });
 
 onBeforeUnmount(() => {
   autocomplete.elements.triggerEl.value = null;
 });
 
-defineExpose({ focus: () => focusElement(resolveTriggerEl() ?? element.value) });
+defineExpose({ focus: () => element.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="autocomplete.isOpen()" />
   </component>
 </template>

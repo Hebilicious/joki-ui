@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { SLIDER } from "./slider-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { SliderOrientation, SliderValue } from "./slider-values.js";
 
 defineSlots<{
@@ -20,7 +20,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
-const track = useTemplateRef<HTMLElement>("track");
+const [track, vEl] = usePolymorphicElement();
 const slider = useFamily(SLIDER, "JokiSliderTrack", "JokiSlider");
 
 const bindings = computed(() => mergeProps(slider.track(), attrs));
@@ -34,7 +34,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="track" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="slider.value()"
       :disabled="slider.disabled()"

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import { TOKEN_INPUT } from "./token-input-context.js";
 import { renderStaticHtml } from "./token-input-view.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -23,7 +23,7 @@ const props = withDefaults(
 const attrs = useAttrs();
 const tokenInput = useFamily(TOKEN_INPUT, "JokiTokenInputEditor", "JokiTokenInput");
 const field = useFieldControl();
-const editorRef = useTemplateRef<HTMLElement>("editor");
+const [editorRef, vEl] = usePolymorphicElement();
 
 const initialHtml = renderStaticHtml(tokenInput.getValue(), tokenInput.describe);
 
@@ -91,5 +91,5 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="editor" v-bind="bindings" />
+  <component :is="props.as" v-el v-bind="bindings" />
 </template>

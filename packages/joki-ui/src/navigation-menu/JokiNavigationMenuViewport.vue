@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 
 defineSlots<{
@@ -25,7 +25,7 @@ const props = withDefaults(
 );
 
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuViewport", "JokiNavigationMenu");
-const viewportRef = useTemplateRef<HTMLElement>("viewport");
+const [viewportRef, vEl] = usePolymorphicElement();
 
 const presence = usePresence({
   open: menu.open,
@@ -85,7 +85,7 @@ const listeners = {
 <template>
   <component
     :is="props.as"
-    ref="viewport"
+    v-el
     :id="menu.viewportId()"
     :data-joki-navigation-menu="menu.id"
     data-joki-panel=""

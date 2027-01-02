@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs, watch } from "vue";
 import { useFieldControl } from "./field-context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -11,7 +11,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "input" });
 const attrs = useAttrs();
-const element = useTemplateRef<HTMLElement>("control");
+const [element, vEl] = usePolymorphicElement();
 const field = useFieldControl();
 
 const asString = (value: unknown): string | undefined =>
@@ -54,8 +54,8 @@ if (field !== null) {
 </script>
 
 <template>
-  <input v-if="isTag(props.as, 'input')" ref="control" v-bind="bindings" />
-  <component :is="props.as" v-else ref="control" v-bind="bindings">
+  <input v-if="isTag(props.as, 'input')" v-el v-bind="bindings" />
+  <component :is="props.as" v-else v-el v-bind="bindings">
     <slot />
   </component>
 </template>

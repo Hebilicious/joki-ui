@@ -7,12 +7,11 @@ import {
   shallowRef,
   useAttrs,
   useId,
-  useTemplateRef,
 } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { TIMELINE, TIMELINE_ITEM, type TimelineStatus } from "./timeline-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { TimelineOrientation } from "./timeline-context.js";
 
 defineSlots<{
@@ -39,7 +38,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const timeline = useFamily(TIMELINE, "JokiTimelineItem", "JokiTimeline");
-const element = useTemplateRef<HTMLElement>("element");
+const [element, vEl] = usePolymorphicElement();
 
 const id = useId();
 const key = `joki-timeline-item-${id}`;
@@ -129,7 +128,7 @@ defineExpose({ focus: () => element.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="element" v-bind="mergeProps(itemAttrs, omitAttrs(attrs, HANDLED_ATTRS))">
+  <component :is="props.as" v-el v-bind="mergeProps(itemAttrs, omitAttrs(attrs, HANDLED_ATTRS))">
     <slot :status="props.status" :orientation="timeline.orientation()" />
   </component>
 </template>

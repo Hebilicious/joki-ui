@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { TIMELINE, type TimelineOrientation } from "./timeline-context.js";
 import { useJokiTimeline } from "./use-joki-timeline.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -33,7 +33,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const timeline = useJokiTimeline({
   root,
@@ -49,7 +49,7 @@ defineExpose({ focus: (value?: string) => timeline.focus(value) });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="mergeProps(timeline.root, attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(timeline.root, attrs)">
     <slot :orientation="timeline.orientation()" :feed="props.feed" :busy="props.busy" />
   </component>
 </template>

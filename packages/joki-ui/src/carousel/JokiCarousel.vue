@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   CAROUSEL,
@@ -10,7 +10,7 @@ import {
 } from "./carousel-context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
 import { useJokiCarousel } from "./use-joki-carousel.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -72,7 +72,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const carousel = useJokiCarousel({
   id: `joki-carousel-${useId()}`,
@@ -143,7 +143,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :page="carousel.getPage()"
       :page-count="carousel.getPageCount()"

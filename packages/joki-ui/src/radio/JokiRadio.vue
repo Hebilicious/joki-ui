@@ -3,7 +3,7 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { RADIO_GROUP, RADIO_ITEM } from "./radio-context.js";
 import { useJokiRadioItem } from "./use-joki-radio-group.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -25,7 +25,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const group = useFamily(RADIO_GROUP, "JokiRadio", "JokiRadioGroup");
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const input = useTemplateRef<HTMLInputElement>("input");
 
 const { item, isChecked, isDisabled } = useJokiRadioItem(group, {
@@ -46,7 +46,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(group.radio(item), attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(group.radio(item), attrs)">
     <slot :checked="isChecked()" :disabled="isDisabled()" />
   </component>
   <input ref="input" v-bind="group.input(item)" />

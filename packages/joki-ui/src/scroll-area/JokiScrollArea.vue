@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import {
   SCROLL_AREA,
@@ -8,7 +8,7 @@ import {
 } from "./scroll-area-context.js";
 import { DEFAULT_HIDE_DELAY_MS, type ScrollAreaType } from "./scroll-area-geometry.js";
 import { useJokiScrollArea } from "./use-joki-scroll-area.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -34,7 +34,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const scrollArea = useJokiScrollArea({
   type: () => props.type,
@@ -78,7 +78,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :overflow-x="scrollArea.overflowX()"
       :overflow-y="scrollArea.overflowY()"

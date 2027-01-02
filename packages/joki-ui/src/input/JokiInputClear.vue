@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { buildActionBindings, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { INPUT_GROUP } from "./input-context.js";
 
 defineSlots<{
@@ -12,6 +12,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
+const [element, vEl] = usePolymorphicElement();
 const group = useFamily(INPUT_GROUP, "JokiInputClear", "JokiInputGroup");
 
 const unregister = group.registerClear();
@@ -20,6 +21,7 @@ onBeforeUnmount(unregister);
 const bindings = computed(() =>
   buildActionBindings({
     as: props.as,
+    element: element.value,
     attrs,
     extra: { ...group.dataAttrs() },
     onPress: (event) => {
@@ -30,7 +32,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" v-if="group.canClear()" v-bind="bindings">
+  <component :is="props.as" v-el v-if="group.canClear()" v-bind="bindings">
     <slot />
   </component>
 </template>

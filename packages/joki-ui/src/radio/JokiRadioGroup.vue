@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { useAttrs, useTemplateRef } from "vue";
+import { useAttrs } from "vue";
 import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { RADIO_GROUP } from "./radio-context.js";
 import { useJokiRadioGroup } from "./use-joki-radio-group.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -48,7 +48,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const field = useFieldControl();
 
 const group = useJokiRadioGroup({
@@ -72,7 +72,7 @@ defineExpose({ focus: () => group.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot :value="group.value()" />
   </component>
 </template>

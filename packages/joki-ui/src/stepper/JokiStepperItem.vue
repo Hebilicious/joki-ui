@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { STEPPER, STEPPER_ITEM, type StepperStepState } from "./stepper-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -26,7 +26,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const stepper = useFamily(STEPPER, "JokiStepperItem", "JokiStepper");
-const element = useTemplateRef<HTMLElement>("element");
+const [element, vEl] = usePolymorphicElement();
 
 stepper.registerItem({
   value: props.value,
@@ -63,7 +63,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="element" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :status="status()" :disabled="disabled()" :orientation="orientation()" />
   </component>
 </template>

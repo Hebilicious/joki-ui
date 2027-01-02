@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs, useId } from "vue";
 import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ToolbarOrientation } from "./use-joki-toolbar.js";
 
 defineSlots<{
@@ -32,7 +32,7 @@ const attrs = useAttrs();
 const scope = useFamily(ROVING_SCOPE, "JokiToolbarLink", "JokiToolbar");
 
 const key = `joki-toolbar-link-${useId()}`;
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 
 const isDisabled = computed<boolean>(() => scope.disabled() || props.disabled);
 const isFocusable = computed<boolean>(() => !isDisabled.value || props.focusableWhenDisabled);
@@ -83,7 +83,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(linkProps, omitAttrs(attrs, HANDLED_ATTRS))">
+  <component :is="props.as" v-el v-bind="mergeProps(linkProps, omitAttrs(attrs, HANDLED_ATTRS))">
     <slot :disabled="isDisabled" :orientation="scope.orientation()" />
   </component>
 </template>

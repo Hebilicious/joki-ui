@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useAttrs, useId, useTemplateRef } from "vue";
+import { useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { GaugeFormat } from "../shared/gauge.js";
 import { METER } from "./meter-context.js";
 import { useJokiMeter, type MeterLabelDetails } from "./use-joki-meter.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -34,7 +34,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const meter = useJokiMeter({
   id: `joki-meter-${useId()}`,
   root,
@@ -58,7 +58,7 @@ provideFamily(METER, meter);
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="meter.root" :style="meter.rootStyle">
+  <component :is="props.as" v-el v-bind="meter.root" :style="meter.rootStyle">
     <slot :value="meter.value" :percent="meter.percent" />
   </component>
 </template>

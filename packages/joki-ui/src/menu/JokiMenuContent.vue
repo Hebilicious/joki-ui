@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { MENU } from "./menu-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -22,7 +22,7 @@ const props = withDefaults(
 );
 const attrs = useAttrs();
 const menu = useFamily(MENU, "JokiMenuContent", "JokiMenu");
-const panel = useTemplateRef<HTMLElement>("panel");
+const [panel, vEl] = usePolymorphicElement();
 bindPanel(menu.elements, panel, attrs);
 
 const presence = usePresence({
@@ -61,7 +61,7 @@ function panelBindings() {
 </script>
 
 <template>
-  <component :is="props.as" v-if="rendered" ref="panel" v-bind="panelBindings()">
+  <component :is="props.as" v-if="rendered" v-el v-bind="panelBindings()">
     <slot />
   </component>
 </template>

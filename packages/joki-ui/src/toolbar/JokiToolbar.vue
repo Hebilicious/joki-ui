@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { useJokiToolbar, type ToolbarOrientation } from "./use-joki-toolbar.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -29,7 +29,7 @@ const props = withDefaults(
   },
 );
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const toolbar = useJokiToolbar({
   root,
@@ -44,7 +44,7 @@ defineExpose({ focus: () => toolbar.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="mergeProps(toolbar.root, attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(toolbar.root, attrs)">
     <slot :orientation="toolbar.orientation()" :disabled="toolbar.disabled()" />
   </component>
 </template>

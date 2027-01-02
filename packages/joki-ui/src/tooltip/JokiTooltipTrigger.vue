@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, onUpdated, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, onUpdated, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { mergeIdTokens, TOOLTIP } from "./tooltip-context.js";
 
 defineSlots<{
@@ -15,7 +15,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });
 const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipTrigger", "JokiTooltip");
-const element = useTemplateRef<HTMLElement>("trigger");
+const [element, vEl] = usePolymorphicElement();
 
 const bindings = computed(() => {
   const base = {
@@ -48,7 +48,7 @@ defineExpose({ focus: () => (element.value ?? tooltip.elements.trigger())?.focus
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="tooltip.open.value" />
   </component>
 </template>

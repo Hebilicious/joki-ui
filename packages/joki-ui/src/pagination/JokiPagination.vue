@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   PAGINATION,
   type PaginationController,
@@ -48,7 +47,7 @@ const emit = defineEmits<{
   pageChange: [page: number, details: PaginationPageChangeDetails];
 }>();
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const pagination = useJokiPagination({
   root,
@@ -84,7 +83,7 @@ defineExpose({
 <template>
   <component
     :is="props.as"
-    ref="root"
+    v-el
     :role="isTag(props.as, 'nav') ? undefined : 'navigation'"
     :data-disabled="pagination.disabled.value ? '' : undefined"
   >

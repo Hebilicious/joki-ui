@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { buildActionBindings, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
 import { useToastButton } from "./use-joki-toast.js";
 
@@ -23,6 +23,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
+const [element, vEl] = usePolymorphicElement();
 const region = useFamily(TOAST_REGION, "JokiToastAction", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToastAction", "JokiToastRegion");
 const button = useToastButton(region, () => scope.toast().id);
@@ -33,6 +34,7 @@ const tag = computed<PolymorphicAs>(() => props.as ?? (href.value ? "a" : "butto
 const bindings = computed(() =>
   buildActionBindings({
     as: tag.value,
+    element: element.value,
     disabled: button.pending.value,
     focusableWhenDisabled: true,
     attrs,
@@ -54,7 +56,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="tag" v-bind="bindings">
+  <component :is="tag" v-el v-bind="bindings">
     <slot :pending="button.pending.value" :error="button.error.value">{{ scope.toast().action?.label }}</slot>
   </component>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, mergeProps, useAttrs, useId } from "vue";
 import { useFamily } from "../shared/context.js";
-import { type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import {
   COLOR_PICKER,
   COLOR_PICKER_SWATCHES,
@@ -27,7 +27,7 @@ const props = withDefaults(
 const attrs = useAttrs();
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerSwatchItem", "JokiColorPicker");
 const swatches = inject(COLOR_PICKER_SWATCHES, null);
-const el = useTemplateRef<HTMLElement>("item");
+const [el, vEl] = usePolymorphicElement();
 
 const entry: RegisteredSwatchItem = {
   key: useId(),
@@ -63,7 +63,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="item" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :selected="itemState.selected"
       :disabled="itemState.disabled"

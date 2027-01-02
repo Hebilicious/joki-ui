@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, useAttrs, useId } from "vue";
 import { bindFieldPartId, FIELD } from "./field-context.js";
 import { pressesInside, unfocusableControl } from "./field-dom.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 const attrs = useAttrs();
 const field = inject(FIELD, null);
 const fallbackId = `joki-field-label-${useId()}`;
-const element = useTemplateRef<HTMLElement>("label");
+const [element, vEl] = usePolymorphicElement();
 
 const id = computed(() => {
   if (typeof attrs.id === "string" && attrs.id.length > 0) return attrs.id;
@@ -42,7 +42,7 @@ if (field !== null) {
 </script>
 
 <template>
-  <component :is="props.as" ref="label" :id="id" :for="htmlFor" v-bind="bindings">
+  <component :is="props.as" v-el :id="id" :for="htmlFor" v-bind="bindings">
     <slot />
   </component>
 </template>

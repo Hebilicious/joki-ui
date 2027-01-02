@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useAttrs, useTemplateRef } from "vue";
+import { useAttrs } from "vue";
 import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { HOVER_CARD } from "./hover-card-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -14,7 +14,7 @@ defineSlots<{
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const hoverCard = useFamily(HOVER_CARD, "JokiHoverCardContent", "JokiHoverCard");
-const panel = useTemplateRef<HTMLElement>("panel");
+const [panel, vEl] = usePolymorphicElement();
 bindPanel(hoverCard.elements, panel, useAttrs());
 const presence = usePresence({
   open: () => hoverCard.open.value,
@@ -35,7 +35,7 @@ const layer = useFloatingLayer({
 </script>
 
 <template>
-  <component :is="props.as" v-if="presence.present.value" ref="panel" v-bind="layer.bindings()">
+  <component :is="props.as" v-if="presence.present.value" v-el v-bind="layer.bindings()">
     <slot :open="hoverCard.open.value" />
   </component>
 </template>

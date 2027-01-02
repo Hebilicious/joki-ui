@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useAttrs, useTemplateRef } from "vue";
+import { useAttrs } from "vue";
 import type { PaginationStepState } from "./pagination-context.js";
 import { usePaginationStep } from "./use-joki-pagination.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -15,14 +15,14 @@ const props = defineProps<{
 }>();
 
 const attrs = useAttrs();
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const step = usePaginationStep("first", "JokiPaginationFirst", () => props.as, attrs, control);
 
 defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="step.tag.value" ref="control" v-bind="step.bindings.value">
+  <component :is="step.tag.value" v-el v-bind="step.bindings.value">
     <slot :page="step.state.value.page" :disabled="step.state.value.disabled" />
   </component>
 </template>

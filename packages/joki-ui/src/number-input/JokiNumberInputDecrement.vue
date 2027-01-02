@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NUMBER_INPUT } from "./number-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -26,7 +26,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const numberInput = useFamily(NUMBER_INPUT, "JokiNumberInputDecrement", "JokiNumberInput");
-const element = useTemplateRef<HTMLElement>("button");
+const [element, vEl] = usePolymorphicElement();
 const stepper = numberInput.useStepperButton({
   direction: -1,
   element,
@@ -38,7 +38,7 @@ const bindings = computed(() => mergeProps(stepper.attrs.value, attrs));
 </script>
 
 <template>
-  <component :is="props.as" ref="button" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :disabled="stepper.disabled.value" :at-bound="stepper.atBound.value" />
   </component>
 </template>

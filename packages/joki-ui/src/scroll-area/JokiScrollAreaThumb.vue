@@ -6,7 +6,6 @@ import {
   onBeforeUnmount,
   onMounted,
   useAttrs,
-  useTemplateRef,
   watch,
 } from "vue";
 import { useFamily } from "../shared/context.js";
@@ -20,7 +19,7 @@ import {
   normalizeOrientation,
   type ScrollAreaOrientation,
 } from "./scroll-area-geometry.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,7 +39,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const scrollArea = useFamily(SCROLL_AREA, "JokiScrollAreaThumb", "JokiScrollArea");
 const scrollbar = inject(SCROLL_AREA_SCROLLBAR, null);
 
@@ -101,7 +100,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :orientation="orientation" :dragging="dragging" />
   </component>
 </template>

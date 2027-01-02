@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { SELECT } from "./select-context.js";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 const attrs = useAttrs();
 const select = useFamily(SELECT, "JokiSelectTrigger", "JokiSelect");
 const field = useFieldControl();
-const element = useTemplateRef<HTMLElement>("trigger");
+const [element, vEl] = usePolymorphicElement();
 
 const asString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
@@ -26,6 +26,7 @@ const bindings = computed(() => {
   const { onClick, onKeydown, ...restTrigger } = select.trigger;
   const base = buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: restTrigger["aria-disabled"] === "true",
     focusableWhenDisabled: true,
     keyboardActivation: false,
@@ -65,7 +66,7 @@ defineExpose({ focus: () => (element.value ?? select.elements.trigger())?.focus(
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="select.isOpen()" />
   </component>
 </template>

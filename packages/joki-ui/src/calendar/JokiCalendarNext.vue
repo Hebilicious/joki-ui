@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { buildActionBindings, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { CALENDAR } from "./calendar-context.js";
 import type { CalendarStepState } from "./calendar-model.js";
 
@@ -19,6 +19,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
+const [element, vEl] = usePolymorphicElement();
 const calendar = useFamily(CALENDAR, "JokiCalendarNext", "JokiCalendar");
 
 const step = computed(() => calendar.stepState(1));
@@ -26,6 +27,7 @@ const bindings = computed(() => {
   const current = step.value;
   return buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: current.disabled,
     focusableWhenDisabled: true,
     attrs,
@@ -39,7 +41,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :month="step.month" :disabled="step.disabled">›</slot>
   </component>
 </template>

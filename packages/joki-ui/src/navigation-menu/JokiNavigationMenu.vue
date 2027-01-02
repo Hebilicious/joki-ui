@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, useId, useTemplateRef, watch } from "vue";
+import { computed, inject, onBeforeUnmount, useId, watch } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import {
@@ -9,7 +9,7 @@ import {
 } from "./navigation-menu-context.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 import { useJokiNavigationMenu } from "./use-joki-navigation-menu.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -80,7 +80,7 @@ const menu = useJokiNavigationMenu({
 
 provideFamily(NAVIGATION_MENU, menu);
 
-const rootRef = useTemplateRef<HTMLElement>("root");
+const [rootRef, vEl] = usePolymorphicElement();
 watch(
   rootRef,
   (el) => {
@@ -102,7 +102,7 @@ const listeners = {
 <template>
   <component
     :is="tag"
-    ref="root"
+    v-el
     :data-joki-navigation-menu="menu.id"
     :data-orientation="menu.orientation.value"
     :data-state="menu.open.value ? 'open' : 'closed'"

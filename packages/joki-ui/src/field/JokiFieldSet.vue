@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useAttrs, useTemplateRef } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, shallowRef, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -24,7 +24,7 @@ const props = withDefaults(
 const attrs = useAttrs();
 const parentSet = inject(FIELD_SET, null);
 const inParentLegend = inject(IN_FIELD_LEGEND, false);
-const element = useTemplateRef<HTMLElement>("fieldset");
+const [element, vEl] = usePolymorphicElement();
 const domDisabled = shallowRef(false);
 const legends = shallowRef<readonly string[]>([]);
 const descriptions = shallowRef<readonly string[]>([]);
@@ -90,7 +90,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="fieldset" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :disabled="isDisabled" />
   </component>
 </template>

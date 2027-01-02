@@ -8,7 +8,7 @@ import {
   type NumberInputValueCommitDetails,
 } from "./number-input-context.js";
 import { useJokiNumberInput } from "./use-joki-number-input.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -76,7 +76,7 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 const field = useFieldControl();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
 
 const numberInput = useJokiNumberInput({
@@ -113,7 +113,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot
       :value="numberInput.value.value"
       :disabled="numberInput.disabled.value"

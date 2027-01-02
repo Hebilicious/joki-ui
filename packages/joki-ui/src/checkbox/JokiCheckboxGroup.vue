@@ -5,7 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
 import { useJokiCheckboxGroup } from "./use-joki-checkbox-group.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -56,7 +56,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const groupInput = useTemplateRef<HTMLInputElement>("groupInput");
 const nearestField = inject(FIELD, null);
 const field = useFieldControl();
@@ -115,7 +115,7 @@ defineExpose({ focus: () => group.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot
       :value="group.context.value.value"
       :disabled="group.context.disabled.value"

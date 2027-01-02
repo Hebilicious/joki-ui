@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { RATING, type RatingValueChangeDetails, type RatingValueLabelDetails } from "./rating-context.js";
 import { useJokiRating } from "./use-joki-rating.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -65,7 +65,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const field = useFieldControl();
 
 const asString = (value: unknown): string | undefined =>
@@ -134,7 +134,7 @@ defineExpose({ focus: () => rating.family.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootBindings">
+  <component :is="props.as" v-el v-bind="rootBindings">
     <slot
       :value="rating.family.value()"
       :highlighted="rating.family.highlighted()"

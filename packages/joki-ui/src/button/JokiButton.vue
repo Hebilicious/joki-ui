@@ -13,7 +13,7 @@ import { computed, inject, mergeProps, onBeforeUnmount, onMounted, onUpdated, sh
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
-import { focusElement, isTag, resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
+import { focusElement, isLinkComponent, isTag, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { IN_TOOLTIP_CONTENT, mergeIdTokens, TOOLTIP } from "../tooltip/tooltip-context.js";
 import {
   buttonMachine,
@@ -47,7 +47,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const controlRef = useTemplateRef<unknown>("control");
-const control = computed<HTMLElement | null>(() => resolveElement(controlRef.value));
+const [control, vEl] = usePolymorphicElement();
 const formDisabled = shallowRef(false);
 
 const inTooltipContent = inject(IN_TOOLTIP_CONTENT, false);
@@ -67,7 +67,14 @@ const unavailable = computed<boolean>(() => disabled.value || pending.value);
 
 const elementKind = computed<"button" | "link" | "other">(() => {
   if (isTag(props.as, "button")) return "button";
-  if (isTag(props.as, "a") && attrs.href !== undefined && attrs.href !== null && attrs.href !== false) return "link";
+  if (isLinkComponent(props.as, attrs, undefined, control.value)) return "link";
+  if (
+    typeof props.as !== "string" &&
+    typeof HTMLButtonElement !== "undefined" &&
+    control.value instanceof HTMLButtonElement
+  ) {
+    return "button";
+  }
   return "other";
 });
 
@@ -222,11 +229,11 @@ onBeforeUnmount(() => {
   }
 });
 
-defineExpose({ focus: () => focusElement(controlRef.value) });
+defineExpose({ focus: () => focusElement(controlRef.value, control.value) });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="bindings">
+  <component :is="props.as" ref="control" v-el v-bind="bindings">
     <slot :disabled="disabled" :pending="pending" :error="error" />
   </component>
 </template>

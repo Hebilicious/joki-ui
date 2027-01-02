@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from "vue";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { buildActionBindings, usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -18,6 +18,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
+const [element, vEl] = usePolymorphicElement();
 const carousel = useCarouselPart(() => props.controller, "JokiCarouselNext");
 
 const stepDisabled = computed(() => {
@@ -29,6 +30,7 @@ const bindings = computed(() => {
   const current = carousel.value;
   return buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: stepDisabled.value,
     focusableWhenDisabled: true,
     attrs,
@@ -45,7 +47,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :disabled="stepDisabled" />
   </component>
 </template>

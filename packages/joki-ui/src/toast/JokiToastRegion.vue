@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import JokiToast from "./JokiToast.vue";
 import JokiToastAction from "./JokiToastAction.vue";
@@ -10,7 +10,7 @@ import ToastScope from "./ToastScope.vue";
 import { TOAST_REGION } from "./toast-context.js";
 import type { ToastAlign, ToastData, ToastItem, ToastSide, Toaster } from "./toaster.js";
 import { useJokiToast } from "./use-joki-toast.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -40,7 +40,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const region = useTemplateRef<HTMLElement>("region");
+const [region, vEl] = usePolymorphicElement();
 
 const VISUALLY_HIDDEN = {
   position: "fixed",
@@ -102,7 +102,7 @@ defineExpose({ focus: toastRegion.focus });
 </script>
 
 <template>
-  <component :is="props.as" ref="region" v-bind="regionAttrs">
+  <component :is="props.as" v-el v-bind="regionAttrs">
     <div role="status" aria-live="polite" aria-atomic="true" :style="VISUALLY_HIDDEN">
       {{ toastRegion.politeAnnouncement.value }}
     </div>

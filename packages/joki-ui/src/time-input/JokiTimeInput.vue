@@ -14,7 +14,7 @@ import {
   type TimeInputValueChangeDetails,
 } from "./time-input-context.js";
 import JokiTimeInputSegment from "./JokiTimeInputSegment.vue";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
 
 const segmented = useSegmentedInput({
@@ -99,7 +99,7 @@ defineExpose<TimeInputPublicApi>({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="segmented.rootBindings.value">
+  <component :is="props.as" v-el v-bind="segmented.rootBindings.value">
     <slot
       :value="segmented.state.value.value"
       :segments="segmented.state.value.segments"

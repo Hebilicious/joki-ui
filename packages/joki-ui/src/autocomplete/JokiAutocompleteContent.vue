@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { bindPanel, bindPresence, useFamily } from "../shared/context.js";
 import { useFloatingLayer } from "../shared/floating-layer.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { AutocompleteItemData, AutocompleteStatus } from "./autocomplete-context.js";
 
 defineSlots<{
@@ -24,7 +24,7 @@ const props = withDefaults(
   { as: "div", keepMounted: false },
 );
 const autocomplete = useFamily(AUTOCOMPLETE, "JokiAutocompleteContent", "JokiAutocomplete");
-const panel = useTemplateRef<HTMLElement>("panel");
+const [panel, vEl] = usePolymorphicElement();
 bindPanel(autocomplete.elements, panel, useAttrs());
 
 const presence = usePresence({
@@ -52,7 +52,7 @@ const layer = useFloatingLayer({
 </script>
 
 <template>
-  <component :is="props.as" v-if="rendered" ref="panel" v-bind="layer.bindings()">
+  <component :is="props.as" v-if="rendered" v-el v-bind="layer.bindings()">
     <slot :items="autocomplete.visibleItems()" :status="autocomplete.status()" :count="autocomplete.count()" />
   </component>
 </template>

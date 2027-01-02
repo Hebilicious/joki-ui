@@ -109,7 +109,12 @@ export interface JokiColorPickerContext {
   readonly channelInputValue: (channel: ColorChannel | undefined) => string;
   readonly channelInputAttrs: (channel: ColorChannel | undefined) => Record<string, unknown>;
   readonly swatchAttrs: () => Record<string, unknown>;
-  readonly eyeDropperAttrs: (as: PolymorphicAs, source: symbol, callSiteAttrs?: Record<string, unknown>) => Record<string, unknown>;
+  readonly eyeDropperAttrs: (
+    as: PolymorphicAs,
+    source: symbol,
+    callSiteAttrs?: Record<string, unknown>,
+    element?: HTMLElement | null,
+  ) => Record<string, unknown>;
   readonly detectEyeDropper: (el: HTMLElement | null) => void;
   readonly cancelEyeDropper: (source: symbol) => void;
   readonly swatchesAttrs: () => Record<string, unknown>;

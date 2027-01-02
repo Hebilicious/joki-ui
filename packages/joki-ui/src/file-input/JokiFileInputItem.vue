@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { FILE_INPUT, FILE_INPUT_ITEM } from "./file-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -24,7 +24,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const fileInput = useFamily(FILE_INPUT, "JokiFileInputItem", "JokiFileInput");
-const element = useTemplateRef<HTMLElement>("item");
+const [element, vEl] = usePolymorphicElement();
 
 provideFamily(FILE_INPUT_ITEM, {
   file: () => props.file,
@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="item" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :file="props.file" :index="index" :disabled="fileInput.disabled()" />
   </component>
 </template>

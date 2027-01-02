@@ -6,12 +6,11 @@ import {
   onMounted,
   useAttrs,
   useId,
-  useTemplateRef,
   watch,
 } from "vue";
 import { useFamily } from "../shared/context.js";
 import { RESIZABLE, type ResizableHandleState } from "./resizable-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -35,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const handleEl = useTemplateRef<HTMLElement>("handle");
+const [handleEl, vEl] = usePolymorphicElement();
 const resizable = useFamily(RESIZABLE, "JokiResizableHandle", "JokiResizable");
 const key = useId();
 
@@ -105,7 +104,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="handle" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :orientation="resizable.orientation()"
       :disabled="disabled"

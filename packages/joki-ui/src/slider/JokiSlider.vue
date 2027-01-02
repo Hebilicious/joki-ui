@@ -13,7 +13,7 @@ import {
   type SliderValueLabelDetails,
 } from "./slider-context.js";
 import { useJokiSlider } from "./use-joki-slider.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -78,7 +78,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
 const field = useFieldControl();
 
@@ -153,7 +153,7 @@ defineExpose({ focus: (index = 0) => slider.focus(index) });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootBindings">
+  <component :is="props.as" v-el v-bind="rootBindings">
     <slot
       :value="(slider.context.value() as SliderShape<Value>)"
       :disabled="slider.context.disabled()"

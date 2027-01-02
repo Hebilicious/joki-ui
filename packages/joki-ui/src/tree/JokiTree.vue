@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Item extends TreeItemData & { readonly children?: readonly Item[] | undefined } = TreeItemData, Multiple extends boolean = false">
-import { computed, useTemplateRef, watch } from "vue";
+import { computed, watch } from "vue";
 import { useActorRef, useSelector } from "@xstate/vue";
 import { treeMachine } from "./tree-machine.js";
 import { provideFamily } from "../shared/context.js";
@@ -9,7 +9,7 @@ import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js"
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
-import { resolveElement, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{ default?(props: { item: Item; level: number; selected: boolean; expanded: boolean }): unknown }>();
 const props = withDefaults(
@@ -60,7 +60,7 @@ const expandedState = useControllable<readonly string[]>({
 });
 const selection = selectionState.model;
 const expandedValues = expandedState.model;
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const actor = useActorRef(treeMachine, {
   input: { focus, select, toggle, selectAll, expandSiblings },
 });
@@ -94,7 +94,7 @@ const stop = computed(
 );
 
 function focus(index: number) {
-  resolveElement(root.value)?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
+  root.value?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
 }
 
 // When an external expansion change hides the focused row, keep focus on its closest visible ancestor.
@@ -162,7 +162,7 @@ provideFamily(TREE, {
 });
 
 function leave(event: FocusEvent) {
-  if (!(event.relatedTarget instanceof Node && resolveElement(root.value)?.contains(event.relatedTarget)))
+  if (!(event.relatedTarget instanceof Node && root.value?.contains(event.relatedTarget)))
     actor.send({ type: "BLUR" });
 }
 
@@ -186,7 +186,7 @@ function keydown(event: KeyboardEvent) {
     const target = moveIndex(index, step, list.length, false);
     move(target);
   } else if (key === "ArrowLeft" || key === "ArrowRight") {
-    const forward = key === (isRightToLeft(resolveElement(root.value)) ? "ArrowLeft" : "ArrowRight");
+    const forward = key === (isRightToLeft(root.value) ? "ArrowLeft" : "ArrowRight");
     if (forward && !item.children?.length) return;
     actor.send({
       type: "BRANCH",
@@ -219,7 +219,7 @@ const rootBindings = computed(() => ({
 
 defineExpose({
   focus: () => {
-    const el = resolveElement(root.value);
+    const el = root.value;
     if (el === null) return;
     const target =
       el.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ??
@@ -229,7 +229,7 @@ defineExpose({
 });
 </script>
 <template>
-  <component :is="props.as" ref="root" v-bind="rootBindings">
+  <component :is="props.as" v-el v-bind="rootBindings">
     <TreeItems :items="props.items" :level="1">
       <template #default="row"><slot v-bind="row">{{ row.item.label }}</slot></template>
     </TreeItems>

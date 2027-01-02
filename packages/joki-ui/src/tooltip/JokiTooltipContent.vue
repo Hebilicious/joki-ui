@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, provide, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, provide, useAttrs } from "vue";
 import { bindPanel, useFamily } from "../shared/context.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 const attrs = useAttrs();
 const tooltip = useFamily(TOOLTIP, "JokiTooltipContent", "JokiTooltip");
 provide(IN_TOOLTIP_CONTENT, true);
-const element = useTemplateRef<HTMLElement>("content");
+const [element, vEl] = usePolymorphicElement();
 bindPanel(tooltip.elements, element, attrs);
 
 const bindings = computed(() => {
@@ -30,7 +30,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="content" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="tooltip.open.value" :instant="tooltip.instant.value" />
   </component>
 </template>

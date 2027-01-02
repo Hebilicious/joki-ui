@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
 import { useFamily } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { usePresence } from "../shared/presence.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
 import type { ToastData } from "./toaster.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(props: {
@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 
 const region = useFamily(TOAST_REGION, "JokiToast", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToast", "JokiToastRegion");
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const presence = usePresence({
   open: () => !scope.item().leaving,
@@ -58,7 +58,7 @@ const listeners = { onKeydown, onPointerdown };
 <template>
   <component
     :is="props.as"
-    ref="root"
+    v-el
     :tabindex="scope.item().leaving ? undefined : 0"
     :inert="scope.item().leaving || undefined"
     :aria-labelledby="scope.hasTitle.value ? scope.titleId : undefined"

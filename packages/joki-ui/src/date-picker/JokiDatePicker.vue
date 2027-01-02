@@ -21,7 +21,7 @@ import JokiDatePickerContent from "./JokiDatePickerContent.vue";
 import JokiDatePickerInput from "./JokiDatePickerInput.vue";
 import JokiDatePickerTrigger from "./JokiDatePickerTrigger.vue";
 import { useJokiDatePicker } from "./use-joki-date-picker.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -121,7 +121,7 @@ const emit = defineEmits<{
 
 const attrs = useAttrs();
 const field = useFieldControl();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const startHiddenInput = useTemplateRef<HTMLInputElement>("startHidden");
 const endHiddenInput = useTemplateRef<HTMLInputElement>("endHidden");
 
@@ -198,7 +198,7 @@ defineExpose<DatePickerPublicApi>({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="state.value"
       :mode="state.mode"

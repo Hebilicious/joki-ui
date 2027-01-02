@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { FILE_INPUT } from "./file-input-context.js";
 
 defineSlots<{
@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 const attrs = useAttrs();
 const fileInput = useFamily(FILE_INPUT, "JokiFileInputTrigger", "JokiFileInput");
 const field = useFieldControl();
-const element = useTemplateRef<HTMLElement>("trigger");
+const [element, vEl] = usePolymorphicElement();
 
 const asString = (value: unknown): string | undefined =>
   typeof value === "string" && value.length > 0 ? value : undefined;
@@ -29,6 +29,7 @@ const bindings = computed(() => {
   const isDisabled = fileInput.disabled();
   const base = buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: isDisabled,
     attrs,
     extra: {
@@ -74,7 +75,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="fileInput.value()"
       :disabled="fileInput.disabled()"

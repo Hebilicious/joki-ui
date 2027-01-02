@@ -1,4 +1,9 @@
-import { mergeProps, type Component } from "vue";
+import {
+  mergeProps,
+  shallowRef,
+  type Component,
+  type ShallowRef,
+} from "vue";
 import { callEventHandler, omitAttrs } from "./event-attrs.js";
 import { isInputMethodKeydown } from "./input-method.js";
 
@@ -8,39 +13,94 @@ export function isTag(as: PolymorphicAs, tag: string): boolean {
   return typeof as === "string" && as.toLowerCase() === tag;
 }
 
+function isHtmlElement(value: unknown): value is HTMLElement {
+  return typeof HTMLElement !== "undefined" && value instanceof HTMLElement;
+}
+
+function isHtmlButton(value: unknown): value is HTMLButtonElement {
+  return typeof HTMLButtonElement !== "undefined" && value instanceof HTMLButtonElement;
+}
+
+function isHtmlAnchorWithHref(value: unknown): value is HTMLAnchorElement {
+  return typeof HTMLAnchorElement !== "undefined" && value instanceof HTMLAnchorElement && value.hasAttribute("href");
+}
+
 export function resolveElement(target: unknown): HTMLElement | null {
-  if (target instanceof HTMLElement) return target;
+  if (isHtmlElement(target)) return target;
   if (target !== null && typeof target === "object" && "$el" in target) {
     const el = (target as { readonly $el?: unknown }).$el;
-    if (el instanceof HTMLElement) return el;
+    if (isHtmlElement(el)) return el;
   }
   return null;
 }
 
-export function focusElement(target: unknown): void {
-  const el = resolveElement(target);
-  if (el !== null) {
-    el.focus();
+export function focusElement(target: unknown, fallback?: HTMLElement | null): void {
+  if (
+    !isHtmlElement(target) &&
+    target !== null &&
+    typeof target === "object" &&
+    "focus" in target &&
+    typeof target.focus === "function"
+  ) {
+    (target.focus as () => void)();
     return;
   }
-  if (target !== null && typeof target === "object" && "focus" in target && typeof target.focus === "function") {
-    (target.focus as () => void)();
+  const el = resolveElement(target) ?? fallback ?? null;
+  if (el !== null) {
+    el.focus();
   }
+}
+
+export type ElementDirective = (el: Element) => () => void;
+
+export function usePolymorphicElement(): readonly [Readonly<ShallowRef<HTMLElement | null>>, ElementDirective] {
+  const element = shallowRef<HTMLElement | null>(null);
+  const vElement: ElementDirective = (el) => {
+    const resolved = isHtmlElement(el) ? el : null;
+    element.value = resolved;
+    return () => {
+      if (element.value === resolved) element.value = null;
+    };
+  };
+  return [element, vElement] as const;
 }
 
 const ACTION_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
 
 function isNativeInteractive(target: EventTarget | null): boolean {
-  if (target instanceof HTMLButtonElement) return true;
-  return target instanceof HTMLAnchorElement && target.hasAttribute("href");
+  return isHtmlButton(target) || isHtmlAnchorWithHref(target);
 }
 
-function hasHrefValue(value: unknown): boolean {
+function hasLinkTarget(value: unknown): boolean {
   return value !== undefined && value !== null && value !== false;
+}
+
+export function isLinkComponent(
+  as: PolymorphicAs,
+  attrs?: Record<string, unknown>,
+  extra?: Record<string, unknown>,
+  element?: HTMLElement | null,
+): boolean {
+  if (isTag(as, "a")) {
+    return hasLinkTarget(extra?.href) || hasLinkTarget(attrs?.href);
+  }
+  if (typeof as !== "string") {
+    if (
+      hasLinkTarget(extra?.href) ||
+      hasLinkTarget(attrs?.href) ||
+      hasLinkTarget(extra?.to) ||
+      hasLinkTarget(attrs?.to)
+    ) {
+      return true;
+    }
+    return isHtmlAnchorWithHref(element);
+  }
+  return false;
 }
 
 export interface ActionBindingsOptions {
   readonly as: PolymorphicAs;
+  readonly element?: HTMLElement | null | undefined;
   readonly disabled?: boolean | undefined;
   readonly focusableWhenDisabled?: boolean | undefined;
   readonly tabindex?: number | undefined;
@@ -52,9 +112,9 @@ export interface ActionBindingsOptions {
 }
 
 export function buildActionBindings(options: ActionBindingsOptions): Record<string, unknown> {
-  const isButton = isTag(options.as, "button");
-  const isLink =
-    isTag(options.as, "a") && (hasHrefValue(options.extra?.href) || hasHrefValue(options.attrs?.href));
+  const isButton =
+    isTag(options.as, "button") || (typeof options.as !== "string" && isHtmlButton(options.element));
+  const isLink = isLinkComponent(options.as, options.attrs, options.extra, options.element);
   const disabled = options.disabled === true;
   const focusable = options.focusableWhenDisabled === true;
   const unfocusable = disabled && !focusable;
@@ -83,7 +143,7 @@ export function buildActionBindings(options: ActionBindingsOptions): Record<stri
   const extraAriaDisabled = options.extra?.["aria-disabled"];
   const base: Record<string, unknown> = {
     ...options.extra,
-    type: isButton ? "button" : undefined,
+    type: isTag(options.as, "button") ? "button" : undefined,
     role,
     tabindex,
     disabled: nativeDisabled ? true : undefined,
@@ -122,7 +182,7 @@ export function buildActionBindings(options: ActionBindingsOptions): Record<stri
       ) {
         if (event.key === "Enter") {
           event.preventDefault();
-          if (!event.repeat && event.currentTarget instanceof HTMLElement) {
+          if (!event.repeat && isHtmlElement(event.currentTarget)) {
             event.currentTarget.click();
           }
           return;
@@ -147,10 +207,10 @@ export function buildActionBindings(options: ActionBindingsOptions): Record<stri
       if (
         keyboardActivation &&
         !isButton &&
-        !(event.currentTarget instanceof HTMLButtonElement) &&
+        !isNativeInteractive(event.currentTarget) &&
         event.target === event.currentTarget &&
         event.key === " " &&
-        event.currentTarget instanceof HTMLElement
+        isHtmlElement(event.currentTarget)
       ) {
         event.currentTarget.click();
       }

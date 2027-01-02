@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
 import { bindIndicatorElement } from "./navigation-menu-dom.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 
 defineSlots<{
@@ -22,7 +22,7 @@ const props = withDefaults(
 );
 
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuIndicator", "JokiNavigationMenu");
-const indicatorRef = useTemplateRef<HTMLElement>("indicator");
+const [indicatorRef, vEl] = usePolymorphicElement();
 
 let stopTracker: (() => void) | undefined;
 let unregister: (() => void) | undefined;
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 <template>
   <component
     :is="props.as"
-    ref="indicator"
+    v-el
     aria-hidden="true"
     data-state="hidden"
     :data-orientation="menu.orientation.value"
