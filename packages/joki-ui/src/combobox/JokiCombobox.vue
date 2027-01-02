@@ -48,6 +48,7 @@ const emit = defineEmits<{
 
 const field = useFieldControl();
 const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
+const validationInput = useTemplateRef<HTMLInputElement>("validationInput");
 
 const combobox = useJokiCombobox<Item>({
   modelValue: () => props.modelValue,
@@ -63,6 +64,7 @@ const combobox = useJokiCombobox<Item>({
   placement: () => props.placement,
   field,
   hiddenInput,
+  validationInput,
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onQueryChange: (query, details) => emit("queryChange", query, details),
   onOpenChange: (open) => emit("openChange", open),
@@ -93,5 +95,6 @@ defineExpose({
 
 <template>
   <slot :open="combobox.isOpen()" :status="combobox.status()" :count="combobox.count()" />
-  <input v-if="combobox.hasFormInput()" ref="hiddenInput" v-bind="combobox.hiddenInputAttrs()" />
+  <input v-if="combobox.hasSubmissionInput()" ref="hiddenInput" v-bind="combobox.hiddenInputAttrs()" />
+  <input v-if="combobox.hasValidationInput()" ref="validationInput" v-bind="combobox.validationInputAttrs()" />
 </template>
