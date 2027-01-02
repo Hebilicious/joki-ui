@@ -141,33 +141,19 @@ function normalizeEol(text: string): string {
 
 function extractVueComponentSurface(content: string): string {
   const normalized = normalizeEol(content);
-  const parts: string[] = [];
-
-  const importLines = normalized
+  const internalStart = normalized.search(/^(?:type \$|declare const __vize_component__)/m);
+  const header = internalStart === -1 ? normalized : normalized.slice(0, internalStart);
+  return header
     .split("\n")
-    .filter((line) => line.startsWith("import ") && !line.includes("__vize_helpers"));
-  if (importLines.length > 0) parts.push(importLines.join("\n"));
-
-  const blockPatterns = [
-    /^export type Props = [\s\S]*?^};/m,
-    /^export type Props = [^\n]+;/m,
-    /^declare function __setup[\s\S]*?^};/m,
-    /^export type Emits = [\s\S]*?^};/m,
-    /^export type Emits = [^\n]+;/m,
-    /^type Slots = [\s\S]*?^};/m,
-    /^type Slots = [^\n]+;/m,
-    /^export type Exposed = [^\n]+;/m,
-  ];
-  for (const pattern of blockPatterns) {
-    const match = pattern.exec(normalized);
-    if (match?.[0]) parts.push(match[0]);
-  }
-  return parts.join("\n");
+    .filter((line) => !line.includes("__vize_helpers"))
+    .join("\n")
+    .trim();
 }
 
 export function buildApiSnapshot(typesDir: string, pkgJsonPath: string): string {
   const exportsMap = readPublishedExports(pkgJsonPath);
   const entrypoints = entrypointDtsFiles(exportsMap);
+  const entrypointSet = new Set(entrypoints.map((entry) => entry.rel));
   const sections: string[] = [];
 
   sections.push("# joki-ui Public API Snapshot\n");
@@ -175,20 +161,31 @@ export function buildApiSnapshot(typesDir: string, pkgJsonPath: string): string 
   sections.push(JSON.stringify(exportsMap, null, 2));
 
   sections.push("\n## Entrypoints");
+  const visited = new Set<string>();
   const vueFiles = new Set<string>();
   const tsFiles = new Set<string>();
+
+  const collectReachable = (rel: string): void => {
+    if (visited.has(rel) || rel === "__vize_helpers.d.ts" || rel.endsWith("/__vize_helpers.d.ts")) return;
+    const full = join(typesDir, rel);
+    if (!existsSync(full)) return;
+    visited.add(rel);
+    if (!entrypointSet.has(rel)) {
+      if (rel.endsWith(".vue.d.ts")) vueFiles.add(rel);
+      else tsFiles.add(rel);
+    }
+    const content = readFileSync(full, "utf8");
+    for (const match of content.matchAll(/(?:from|import\()\s*["'](\.[^"']+)["']/g)) {
+      const target = resolveDtsTarget(typesDir, rel, match[1]!);
+      if (target !== null) collectReachable(target);
+    }
+  };
 
   for (const { subpath, rel } of entrypoints) {
     const content = normalizeEol(readFileSync(join(typesDir, rel), "utf8"));
     sections.push(`\n### ${subpath} (${rel})\n`);
     sections.push(content);
-
-    for (const match of content.matchAll(/from\s+["'](\.[^"']+)["']/g)) {
-      const target = resolveDtsTarget(typesDir, rel, match[1]!);
-      if (target === null) continue;
-      if (target.endsWith(".vue.d.ts")) vueFiles.add(target);
-      else tsFiles.add(target);
-    }
+    collectReachable(rel);
   }
 
   sections.push("\n## Components");

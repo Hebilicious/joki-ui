@@ -18,12 +18,37 @@ const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const workspace = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** A version from the workspace catalog (pnpm-workspace.yaml), which every package's `catalog:` points at. */
-function catalogVersion(name: string): string {
+function catalogVersion(name: string, catalogName?: string): string {
   const yaml = readFileSync(join(workspace, "pnpm-workspace.yaml"), "utf8");
   const quoted = name.replace(/[/.]/g, (char) => `\\${char}`);
+  if (catalogName !== undefined) {
+    const sectionMatch = new RegExp(`^  ${catalogName}:\\n((?:    [^\\n]+\\n?)+)`, "m").exec(yaml);
+    const entryMatch = sectionMatch?.[1]
+      ? new RegExp(`^    "?${quoted}"?: "?([^"\\n]+)"?$`, "m").exec(sectionMatch[1])
+      : null;
+    if (!entryMatch?.[1]) throw new Error(`${name} is not in workspace catalog "${catalogName}"`);
+    return entryMatch[1];
+  }
   const match = new RegExp(`^  "?${quoted}"?: "?([^"\\n]+)"?$`, "m").exec(yaml);
   if (!match?.[1]) throw new Error(`${name} is not in the workspace catalog`);
   return match[1];
+}
+
+function writeConsumerWorkspace(dir: string): void {
+  const vueTscVersion = catalogVersion("vue-tsc");
+  writeFileSync(
+    join(dir, "pnpm-workspace.yaml"),
+    [
+      "minimumReleaseAgeExclude:",
+      `  - vue-tsc@${vueTscVersion}`,
+      `  - "@vue/language-core@${vueTscVersion}"`,
+      '  - "@volar/typescript@2.5.0-alpha.4"',
+      '  - "@volar/language-core@2.5.0-alpha.4"',
+      '  - "@volar/language-service@2.5.0-alpha.4"',
+      '  - "@volar/source-map@2.5.0-alpha.4"',
+      "",
+    ].join("\n"),
+  );
 }
 
 function run(command: string, args: readonly string[], cwd: string): string {
@@ -101,22 +126,9 @@ try {
         (name) => [name, catalogVersion(name)],
       ),
     ),
-    // vue-tsc@3.4.6 loads typescript/lib/tsc, which TypeScript 7 (native-only) removed.
-    typescript: "6.0.3",
+    typescript: catalogVersion("typescript", "vueTsc"),
   };
-  writeFileSync(
-    join(project, "pnpm-workspace.yaml"),
-    [
-      "minimumReleaseAgeExclude:",
-      `  - vue-tsc@${catalogVersion("vue-tsc")}`,
-      `  - "@vue/language-core@${catalogVersion("vue-tsc")}"`,
-      '  - "@volar/typescript@2.5.0-alpha.4"',
-      '  - "@volar/language-core@2.5.0-alpha.4"',
-      '  - "@volar/language-service@2.5.0-alpha.4"',
-      '  - "@volar/source-map@2.5.0-alpha.4"',
-      "",
-    ].join("\n"),
-  );
+  writeConsumerWorkspace(project);
   writeFileSync(
     join(project, "package.json"),
     JSON.stringify(
@@ -336,19 +348,7 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
   const effectDeps = Object.fromEntries(
     ["vue", "xstate", "@xstate/vue", "effect"].map((name) => [name, catalogVersion(name)]),
   );
-  writeFileSync(
-    join(effectProject, "pnpm-workspace.yaml"),
-    [
-      "minimumReleaseAgeExclude:",
-      `  - vue-tsc@${catalogVersion("vue-tsc")}`,
-      `  - "@vue/language-core@${catalogVersion("vue-tsc")}"`,
-      '  - "@volar/typescript@2.5.0-alpha.4"',
-      '  - "@volar/language-core@2.5.0-alpha.4"',
-      '  - "@volar/language-service@2.5.0-alpha.4"',
-      '  - "@volar/source-map@2.5.0-alpha.4"',
-      "",
-    ].join("\n"),
-  );
+  writeConsumerWorkspace(effectProject);
   writeFileSync(
     join(effectProject, "package.json"),
     JSON.stringify(
