@@ -11,11 +11,11 @@ import {
   JokiTriggerMenuList,
   fromText,
   toText,
-  type JokiTriggerMenuItemData,
+  type TriggerMenuItemData,
   type TokenDeletion,
   type TokenInputController,
   type TokenInputCopyMode,
-  type TokenInputSubmitShortcut,
+  type TokenInputSubmitOn,
   type TokenInputValue,
   type TokenInputValueChangeDetails,
   type TokenInsert,
@@ -29,7 +29,7 @@ const props = withDefaults(
     readonly controlled?: boolean;
     readonly cloneControlledUpdates?: boolean;
     readonly rejectControlledUpdates?: boolean;
-    readonly submitShortcut?: TokenInputSubmitShortcut;
+    readonly submitOn?: TokenInputSubmitOn;
     readonly tokenDeletion?: TokenDeletion;
     readonly copy?: TokenInputCopyMode;
     readonly disabled?: boolean;
@@ -48,7 +48,7 @@ const props = withDefaults(
     controlled: false,
     cloneControlledUpdates: false,
     rejectControlledUpdates: false,
-    submitShortcut: "enter",
+    submitOn: "enter",
     tokenDeletion: "whole",
     copy: "codec",
     disabled: false,
@@ -63,7 +63,7 @@ const props = withDefaults(
   },
 );
 
-const FILES: readonly JokiTriggerMenuItemData[] = [
+const FILES: readonly TriggerMenuItemData[] = [
   { value: "src/a.ts", label: "a.ts" },
   { value: "src/b.ts", label: "b.ts" },
   { value: "src/c.ts", label: "c.ts" },
@@ -120,7 +120,7 @@ function handleSelect(): void | PromiseLike<void | Partial<TokenInsert>> {
       <JokiTokenInput
         :model-value="props.controlled ? controlledValue : undefined"
         :default-value="props.controlled ? undefined : initial"
-        :submit-shortcut="props.submitShortcut"
+        :submit-on="props.submitOn"
         :token-deletion="props.tokenDeletion"
         :copy="props.copy"
         :disabled="props.disabled"

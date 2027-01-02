@@ -32,7 +32,7 @@ import {
 } from "./navigation-menu-keyboard.js";
 import {
   navigationMenuMachine,
-  type NavigationMenuChangeDetails,
+  type NavigationMenuValueChangeDetails,
   type NavigationMenuOpener,
   type NavigationMenuValueChangeReason,
 } from "./navigation-menu-machine.js";
@@ -47,13 +47,13 @@ export interface JokiNavigationMenuOptions {
   readonly id: string;
   readonly modelValue: () => string | null | undefined;
   readonly defaultValue: () => string | null;
-  readonly delay: () => number;
+  readonly openDelay: () => number;
   readonly closeDelay: () => number;
   readonly openOnHover: () => boolean;
   readonly closeOnSelect: () => boolean;
   readonly orientation: () => NavigationMenuOrientation;
   readonly onUpdateModelValue: (value: string | null) => void;
-  readonly onValueChange: (value: string | null, details: NavigationMenuChangeDetails) => void;
+  readonly onValueChange: (value: string | null, details: NavigationMenuValueChangeDetails) => void;
   readonly onOpenChangeComplete: (open: boolean) => void;
   readonly parent?: JokiNavigationMenuParent | undefined;
 }
@@ -198,7 +198,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   ): boolean {
     if (nextValue === value.value) return false;
     let canceled = false;
-    const details: NavigationMenuChangeDetails = {
+    const details: NavigationMenuValueChangeDetails = {
       reason,
       event,
       cancel() {
@@ -285,7 +285,7 @@ export function useJokiNavigationMenu(options: JokiNavigationMenuOptions) {
   }
 
   const hoverIntent = createHoverIntent({
-    openDelay: () => options.delay(),
+    openDelay: () => options.openDelay(),
     closeDelay: () => options.closeDelay(),
     trigger: () => triggerOf(value.value ?? pendingHoverKey),
     content: () => surfaceElement(),

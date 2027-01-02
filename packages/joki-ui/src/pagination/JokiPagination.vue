@@ -11,7 +11,6 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly page?: number | undefined;
-    readonly modelValue?: number | undefined;
     readonly defaultPage?: number;
     readonly pageCount?: number | undefined;
     readonly total?: number | undefined;
@@ -24,7 +23,6 @@ const props = withDefaults(
   }>(),
   {
     page: undefined,
-    modelValue: undefined,
     defaultPage: 1,
     pageCount: undefined,
     total: undefined,
@@ -39,7 +37,6 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:page": [page: number];
-  "update:modelValue": [page: number];
   pageChange: [page: number, details: PaginationPageChangeDetails];
 }>();
 
@@ -48,7 +45,6 @@ const root = useTemplateRef<HTMLElement>("root");
 const pagination = useJokiPagination({
   root,
   page: () => props.page,
-  modelValue: () => props.modelValue,
   defaultPage: () => props.defaultPage,
   pageCount: () => props.pageCount,
   total: () => props.total,
@@ -59,7 +55,6 @@ const pagination = useJokiPagination({
   disabled: () => props.disabled,
   onUpdatePage: (nextPage) => {
     emit("update:page", nextPage);
-    emit("update:modelValue", nextPage);
   },
   onPageChange: (nextPage, details) => emit("pageChange", nextPage, details),
 });

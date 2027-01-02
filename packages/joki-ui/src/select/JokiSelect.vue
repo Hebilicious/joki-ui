@@ -1,11 +1,11 @@
-<script setup lang="ts" generic="Item extends JokiSelectItem">
+<script setup lang="ts" generic="Item extends SelectItemData">
 import { watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
 import { partElements, provideFamily } from "../shared/context.js";
 import { useControllable } from "../shared/controllable.js";
-import { SELECT, type JokiSelectItem } from "./select-context.js";
+import { SELECT, type SelectItemData } from "./select-context.js";
 
 const props = withDefaults(
   defineProps<{
@@ -13,7 +13,7 @@ const props = withDefaults(
     readonly modelValue?: Item["value"] | null | undefined;
     /** Initial chosen value when uncontrolled. */
     readonly defaultValue?: Item["value"] | null | undefined;
-    readonly options: readonly Item[];
+    readonly items: readonly Item[];
     readonly searchable?: boolean;
     readonly disabled?: boolean;
     readonly placement?: PlacementOptions;
@@ -38,10 +38,10 @@ const isChosen = (option: Item | undefined) =>
 const listbox = useJokiListbox({
   trigger: elements.trigger,
   panel: elements.panel,
-  options: () => props.options,
-  selected: () => props.options.findIndex(isChosen),
+  options: () => props.items,
+  selected: () => props.items.findIndex(isChosen),
   onCommit: (index) => {
-    const option = props.options[index];
+    const option = props.items[index];
     if (option !== undefined) selectedValue.set(option.value);
   },
   searchable: () => props.searchable,
@@ -68,7 +68,7 @@ provideFamily(SELECT, {
   get search() {
     return listbox.search;
   },
-  option: (index) => listbox.option(index, isChosen(props.options[index])),
+  option: (index) => listbox.option(index, isChosen(props.items[index])),
 });
 </script>
 

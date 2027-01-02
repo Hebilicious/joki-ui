@@ -39,11 +39,11 @@ import type {
   ComboboxQueryChangeDetails,
   ComboboxQueryChangeReason,
   ComboboxStatus,
-  JokiComboboxItem,
+  ComboboxItemData,
 } from "./combobox-context.js";
 import { comboboxMachine, type HighlightSource, type RestorableChoice } from "./combobox-machine.js";
 
-export interface JokiComboboxOptions<Item extends JokiComboboxItem = JokiComboboxItem> {
+export interface JokiComboboxOptions<Item extends ComboboxItemData = ComboboxItemData> {
   readonly modelValue: () => Item["value"] | null | undefined;
   readonly defaultValue?: () => Item["value"] | null | undefined;
   readonly options: () => readonly Item[];
@@ -82,7 +82,7 @@ function placeCaretAtEnd(input: HTMLInputElement | null): void {
   input.setSelectionRange(end, end);
 }
 
-export function useJokiCombobox<Item extends JokiComboboxItem>(options: JokiComboboxOptions<Item>) {
+export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComboboxOptions<Item>) {
   const id = useId();
   const inputRef = shallowRef<HTMLInputElement | null>(null);
   const elements: ComboboxElements = {

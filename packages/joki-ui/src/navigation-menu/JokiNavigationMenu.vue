@@ -3,14 +3,14 @@ import { computed, inject, onBeforeUnmount, useId, useTemplateRef, watch } from 
 import { provideFamily } from "../shared/context.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
-import type { NavigationMenuChangeDetails } from "./navigation-menu-machine.js";
+import type { NavigationMenuValueChangeDetails } from "./navigation-menu-machine.js";
 import { useJokiNavigationMenu } from "./use-joki-navigation-menu.js";
 
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | null | undefined;
     readonly defaultValue?: string | null;
-    readonly delay?: number;
+    readonly openDelay?: number;
     readonly closeDelay?: number;
     readonly openOnHover?: boolean;
     readonly closeOnSelect?: boolean;
@@ -20,7 +20,7 @@ const props = withDefaults(
   {
     modelValue: undefined,
     defaultValue: null,
-    delay: 50,
+    openDelay: 50,
     closeDelay: 50,
     openOnHover: true,
     closeOnSelect: true,
@@ -31,7 +31,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [value: string | null];
-  valueChange: [value: string | null, details: NavigationMenuChangeDetails];
+  valueChange: [value: string | null, details: NavigationMenuValueChangeDetails];
   openChangeComplete: [open: boolean];
 }>();
 
@@ -50,7 +50,7 @@ const menu = useJokiNavigationMenu({
   id: `joki-nav-${useId()}`,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  delay: () => props.delay,
+  openDelay: () => props.openDelay,
   closeDelay: () => props.closeDelay,
   openOnHover: () => props.openOnHover,
   closeOnSelect: () => props.closeOnSelect,

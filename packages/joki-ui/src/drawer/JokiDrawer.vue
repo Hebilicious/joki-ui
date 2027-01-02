@@ -2,13 +2,13 @@
 import JokiDialog from "../dialog/JokiDialog.vue";
 import { provideFamily } from "../shared/context.js";
 import { useControllable } from "../shared/controllable.js";
-import { DRAWER, type JokiDrawerSide } from "./drawer-context.js";
+import { DRAWER, type DrawerSide } from "./drawer-context.js";
 
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
     readonly defaultOpen?: boolean;
-    readonly side?: JokiDrawerSide;
+    readonly side?: DrawerSide;
     readonly dismissible?: boolean;
   }>(),
   { open: undefined, defaultOpen: false, side: "bottom", dismissible: true },

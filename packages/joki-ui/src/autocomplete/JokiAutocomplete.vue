@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Item extends JokiAutocompleteItemData">
+<script setup lang="ts" generic="Item extends AutocompleteItemData">
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
@@ -9,7 +9,7 @@ import {
   type AutocompleteStatus,
   type AutocompleteSubmitDetails,
   type AutocompleteValueChangeDetails,
-  type JokiAutocompleteItemData,
+  type AutocompleteItemData,
 } from "./autocomplete-context.js";
 import { useJokiAutocomplete } from "./use-joki-autocomplete.js";
 

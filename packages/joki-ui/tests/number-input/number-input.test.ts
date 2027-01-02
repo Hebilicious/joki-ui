@@ -5,7 +5,7 @@ import { nextTick } from "vue";
 
 import JokiNumberInputDecrement from "../../src/number-input/JokiNumberInputDecrement.vue";
 import JokiNumberInputIncrement from "../../src/number-input/JokiNumberInputIncrement.vue";
-import JokiNumberInputInput from "../../src/number-input/JokiNumberInputInput.vue";
+import JokiNumberInputControl from "../../src/number-input/JokiNumberInputControl.vue";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import NumberInputForm from "./fixtures/NumberInputForm.vue";
 import NumberInputInField from "./fixtures/NumberInputInField.vue";
@@ -376,7 +376,7 @@ describe("JokiNumberInput", () => {
   });
 
   test("throws helpful out-of-root errors for child parts", () => {
-    expect(() => render(JokiNumberInputInput)).toThrow("<JokiNumberInputInput> must be used inside <JokiNumberInput>");
+    expect(() => render(JokiNumberInputControl)).toThrow("<JokiNumberInputControl> must be used inside <JokiNumberInput>");
     expect(() => render(JokiNumberInputIncrement)).toThrow(
       "<JokiNumberInputIncrement> must be used inside <JokiNumberInput>",
     );

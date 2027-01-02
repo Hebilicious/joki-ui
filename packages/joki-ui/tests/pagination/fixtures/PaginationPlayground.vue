@@ -24,7 +24,6 @@ const props = withDefaults(
     readonly disabled?: boolean;
     readonly links?: boolean;
     readonly controlled?: boolean;
-    readonly controlledModel?: boolean;
     readonly freezeControlled?: boolean;
     readonly cancelPage?: number | undefined;
     readonly asNav?: string;
@@ -43,7 +42,6 @@ const props = withDefaults(
     disabled: false,
     links: false,
     controlled: false,
-    controlledModel: false,
     freezeControlled: false,
     cancelPage: undefined,
     asNav: "nav",
@@ -109,7 +107,6 @@ function stepNextImperatively() {
       aria-label="Results pages"
       :as="props.asNav"
       :page="props.controlled ? controlledPage : undefined"
-      :model-value="props.controlledModel ? controlledPage : undefined"
       :default-page="props.defaultPage"
       :page-count="effectivePageCount"
       :total="props.total"
@@ -119,7 +116,6 @@ function stepNextImperatively() {
       :get-href="getHref"
       :disabled="props.disabled"
       @update:page="onUpdatePage"
-      @update:model-value="onUpdatePage"
       @page-change="onPageChange"
     >
       <JokiPaginationList v-slot="{ items, page, pageCount, pageSize }">

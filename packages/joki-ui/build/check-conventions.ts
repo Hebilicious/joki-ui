@@ -20,6 +20,10 @@ const FORBIDDEN_DATA_ATTRS = new Set([
   "data-selected",
 ]);
 
+const RUN_TOGETHER_DATA_ATTRS = new Set(["data-capslock"]);
+const MULTI_AXIS_SECOND_MODELS = new Set(["month", "open", "visible", "expanded"]);
+const SINGLE_DELAY_ALLOWLIST = new Set(["src/avatar/JokiAvatarFallback.vue"]);
+
 const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt"]);
 
 function walk(dir: string): string[] {
@@ -86,13 +90,28 @@ for (const file of srcFiles) {
     const updateModels = [...content.matchAll(/["']update:([A-Za-z0-9]+)["']\s*:/g)]
       .map((match) => match[1])
       .filter((name): name is string => Boolean(name));
-    if (updateModels.length > 0) {
+    const uniqueUpdateModels = new Set(updateModels);
+    if (uniqueUpdateModels.size > 0) {
       const defaultsBlock = /withDefaults\s*\([\s\S]*?,\s*\{([\s\S]*?)\}\s*\)/.exec(content)?.[1] ?? "";
-      for (const propName of new Set(updateModels)) {
+      for (const propName of uniqueUpdateModels) {
         if (!new RegExp(`\\b${propName}\\s*:\\s*undefined\\b`).test(defaultsBlock)) {
           problems.push(`${rel}: controllable prop "${propName}" must default to undefined in withDefaults`);
         }
       }
+      if (uniqueUpdateModels.has("modelValue")) {
+        for (const axis of uniqueUpdateModels) {
+          if (axis !== "modelValue" && !MULTI_AXIS_SECOND_MODELS.has(axis)) {
+            problems.push(`${rel}: avoid dual modelValue + named alias model "update:${axis}" (use only the named v-model)`);
+          }
+        }
+      }
+      if (uniqueUpdateModels.has("modelValue") && /\bdefault(?:Layout|Page)\b/.test(content)) {
+        problems.push(`${rel}: pair defaultLayout/defaultPage with a named v-model instead of modelValue`);
+      }
+    }
+
+    if (/\breadonly\s+delay\??\s*:/.test(content) && !SINGLE_DELAY_ALLOWLIST.has(rel.replaceAll("\\", "/"))) {
+      problems.push(`${rel}: use "openDelay"/"closeDelay" instead of bare "delay"`);
     }
   }
 
@@ -105,6 +124,17 @@ for (const file of srcFiles) {
       const attr = match[1];
       if (attr && FORBIDDEN_DATA_ATTRS.has(attr)) {
         problems.push(`${rel}: use data-state instead of "${attr}"`);
+      }
+      if (attr && RUN_TOGETHER_DATA_ATTRS.has(attr)) {
+        problems.push(`${rel}: use kebab-case data-* attribute instead of "${attr}"`);
+      }
+    }
+
+    for (const match of content.matchAll(/export\s+interface\s+([A-Za-z0-9]+Details)\b[^{]*\{([\s\S]*?)\n\}/g)) {
+      const iface = match[1];
+      const body = match[2] ?? "";
+      if (/\b(?:preventDefault|defaultPrevented)\b/.test(body)) {
+        problems.push(`${rel}: ${iface} must use cancel()/canceled instead of preventDefault/defaultPrevented`);
       }
     }
   }
@@ -124,6 +154,16 @@ const indexContent = readFileSync(indexPath, "utf8");
 
 if (/\bexport\s+default\b/.test(indexContent)) {
   problems.push("src/index.ts: use named exports only (no `export default`)");
+}
+
+for (const match of indexContent.matchAll(/export\s+type\s*\{([\s\S]*?)\}/g)) {
+  const block = match[1] ?? "";
+  for (const nameMatch of block.matchAll(/\b(Joki[A-Za-z0-9]+)\b/g)) {
+    problems.push(`src/index.ts: non-component type export "${nameMatch[1]}" must not carry the "Joki" prefix`);
+  }
+}
+for (const match of indexContent.matchAll(/\btype\s+(Joki[A-Za-z0-9]+)\b/g)) {
+  problems.push(`src/index.ts: non-component type export "${match[1]}" must not carry the "Joki" prefix`);
 }
 
 const exportedComponents = new Set<string>();
@@ -168,6 +208,27 @@ for (const name of exportedComponents) {
 for (const name of nuxtComponents) {
   if (!exportedComponents.has(name)) {
     problems.push(`src/nuxt/components.ts: unknown component ${name} (not exported by src/index.ts)`);
+  }
+}
+
+const nuxtPagePath = join(packageDir, "consumer/nuxt/pages/index.vue");
+if (!existsSync(nuxtPagePath)) {
+  problems.push("consumer/nuxt/pages/index.vue: missing Nuxt consumer page for exported component sync check");
+} else {
+  const nuxtPageContent = readFileSync(nuxtPagePath, "utf8");
+  const nuxtPageComponents = new Set<string>();
+  for (const match of nuxtPageContent.matchAll(/<(Joki[A-Za-z0-9]+)\b/g)) {
+    if (match[1]) nuxtPageComponents.add(match[1]);
+  }
+  for (const name of exportedComponents) {
+    if (!nuxtPageComponents.has(name)) {
+      problems.push(`consumer/nuxt/pages/index.vue: missing render check for exported component ${name}`);
+    }
+  }
+  for (const name of nuxtPageComponents) {
+    if (!exportedComponents.has(name)) {
+      problems.push(`consumer/nuxt/pages/index.vue: unknown component ${name} (not exported by src/index.ts)`);
+    }
   }
 }
 

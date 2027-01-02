@@ -2,7 +2,7 @@ import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, nextTick, shallowRef, useId, watch } from "vue";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { activeAfterOptionsChange, useListboxCore } from "../shared/listbox-core.js";
-import type { CommandInputConnection, JokiCommandItemData } from "./command-context.js";
+import type { CommandInputConnection, CommandItemData } from "./command-context.js";
 import {
   commandPagesMachine,
   samePages,
@@ -20,7 +20,7 @@ import {
    under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). */
 
 export interface JokiCommandOptions {
-  readonly items: () => readonly JokiCommandItemData[];
+  readonly items: () => readonly CommandItemData[];
   readonly loop: () => boolean;
   readonly pages: () => readonly string[] | undefined;
   readonly defaultPages: () => readonly string[];

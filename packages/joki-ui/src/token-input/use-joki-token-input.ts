@@ -28,7 +28,7 @@ import {
   type TokenInputFamily,
   type TokenInputInsertOptions,
   type TokenInputSubmitDetails,
-  type TokenInputSubmitShortcut,
+  type TokenInputSubmitOn,
   type TokenInputTokenState,
   type TokenInputValueChangeDetails,
   type TokenInputValueChangeReason,
@@ -95,7 +95,7 @@ export interface UseJokiTokenInputOptions {
   readonly id: string;
   readonly modelValue: () => TokenInputValue | undefined;
   readonly defaultValue: () => TokenInputValue | undefined;
-  readonly submitShortcut: () => TokenInputSubmitShortcut;
+  readonly submitOn: () => TokenInputSubmitOn;
   readonly tokenDeletion: () => TokenDeletion;
   readonly copy: () => TokenInputCopyMode;
   readonly codec: () => TokenCodec | undefined;
@@ -577,7 +577,7 @@ export function useJokiTokenInput(options: UseJokiTokenInputOptions): UseJokiTok
     describe,
     tokenDeletion: () => options.tokenDeletion(),
     copyMode: () => options.copy(),
-    submitShortcut: () => options.submitShortcut(),
+    submitOn: () => options.submitOn(),
     composing: isComposing,
     armedTokenId,
     draggedRange,

@@ -8,11 +8,11 @@ defineSlots<{ default?(props: { readonly pending: boolean; readonly error: unkno
 const props = withDefaults(
   defineProps<{
     readonly as?: string;
-    readonly action?: ((event?: Event) => unknown) | undefined;
+    readonly onAction?: ((event?: Event) => unknown) | undefined;
   }>(),
   {
     as: "button",
-    action: undefined,
+    onAction: undefined,
   },
 );
 
@@ -22,7 +22,7 @@ const button = useToastButton(region, () => scope.toast().id);
 
 function onClick(event: MouseEvent): void {
   if (!scope.toast().dismissible) return;
-  button.run(props.action, {
+  button.run(props.onAction, {
     dismiss: true,
     reason: "close-press",
     event,

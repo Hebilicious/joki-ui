@@ -271,7 +271,7 @@ describe("JokiTriggerMenu with TextEditorAdapter", () => {
         triggers: TRIGGERS,
         onSelect: (item: DemoItem, details: TriggerMenuSelectDetails<DemoItem>) => {
           selectCount += 1;
-          details.preventDefault();
+          details.cancel();
           if (selectCount === 1) {
             void Promise.resolve().then(() => {
               details.insert({ type: "async", value: item.value, label: `Async ${item.label}` });

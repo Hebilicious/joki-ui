@@ -72,7 +72,7 @@ function onQueryChange(next: string, details: ComboboxQueryChangeDetails): void 
   <div>
     <JokiCombobox
       v-model="model"
-      :options="visible"
+      :items="visible"
       :status="status"
       :item-to-label="itemToLabel"
       :auto-highlight="autoHighlight"

@@ -15,7 +15,7 @@ import {
   JokiMenuContent,
   JokiMenuItem,
   JokiMenuTrigger,
-  type JokiComboboxItem,
+  type ComboboxItemData,
 } from "joki-ui";
 import {
   extractEffectError,
@@ -31,11 +31,11 @@ provideJokiLayer(Layer.empty);
 
 const registry = AtomRegistry.make();
 const staticAtom = Atom.make(
-  AsyncResult.success<readonly JokiComboboxItem<string>[], string>([{ value: "alpha", label: "Alpha" }]),
+  AsyncResult.success<readonly ComboboxItemData<string>[], string>([{ value: "alpha", label: "Alpha" }]),
 );
 const atomOptions = useAtomOptions(() => staticAtom, { registry });
 
-const asyncOptions = useEffectOptions<JokiComboboxItem<string>, string>((query) =>
+const asyncOptions = useEffectOptions<ComboboxItemData<string>, string>((query) =>
   Effect.succeed([{ value: query || "init", label: query || "Init" }]),
 );
 const onAction = useEffectAction((_value) => Effect.void);
@@ -61,7 +61,7 @@ function isStringError(value: unknown): value is string {
         </JokiMenuItem>
       </JokiMenuContent>
     </JokiMenu>
-    <JokiCombobox v-model="chosen" :options="atomOptions.items" :status="asyncOptions.status">
+    <JokiCombobox v-model="chosen" :items="atomOptions.items" :status="asyncOptions.status">
       <JokiComboboxInput aria-label="Atom items" />
       <JokiComboboxContent>
         <JokiComboboxList aria-label="Atom items">

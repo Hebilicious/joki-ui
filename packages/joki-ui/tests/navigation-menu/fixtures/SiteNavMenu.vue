@@ -8,7 +8,7 @@ import {
   JokiNavigationMenuList,
   JokiNavigationMenuTrigger,
   JokiNavigationMenuViewport,
-  type NavigationMenuChangeDetails,
+  type NavigationMenuValueChangeDetails,
   type NavigationMenuOrientation,
 } from "../../../src/index.js";
 
@@ -18,7 +18,7 @@ const props = withDefaults(
     readonly defaultValue?: string | null;
     readonly orientation?: NavigationMenuOrientation;
     readonly openOnHover?: boolean;
-    readonly delay?: number;
+    readonly openDelay?: number;
     readonly closeDelay?: number;
     readonly closeOnSelect?: boolean;
     readonly linkCloseOnSelect?: boolean | undefined;
@@ -39,7 +39,7 @@ const props = withDefaults(
     defaultValue: null,
     orientation: "horizontal",
     openOnHover: true,
-    delay: 50,
+    openDelay: 50,
     closeDelay: 50,
     closeOnSelect: true,
     linkCloseOnSelect: undefined,
@@ -64,14 +64,14 @@ const emit = defineEmits<{
   nestedChange: [value: string | null, reason: string];
 }>();
 
-function onValueChange(value: string | null, details: NavigationMenuChangeDetails): void {
+function onValueChange(value: string | null, details: NavigationMenuValueChangeDetails): void {
   if (props.cancelValue !== undefined && value === props.cancelValue) {
     details.cancel();
   }
   emit("valueChange", value, details.reason);
 }
 
-function onNestedChange(value: string | null, details: NavigationMenuChangeDetails): void {
+function onNestedChange(value: string | null, details: NavigationMenuValueChangeDetails): void {
   emit("nestedChange", value, details.reason);
 }
 </script>
@@ -86,7 +86,7 @@ function onNestedChange(value: string | null, details: NavigationMenuChangeDetai
       :default-value="props.defaultValue"
       :orientation="props.orientation"
       :open-on-hover="props.openOnHover"
-      :delay="props.delay"
+      :open-delay="props.openDelay"
       :close-delay="props.closeDelay"
       :close-on-select="props.closeOnSelect"
       @update:model-value="(val) => emit('update:modelValue', val)"
@@ -116,7 +116,7 @@ function onNestedChange(value: string | null, details: NavigationMenuChangeDetai
             <JokiNavigationMenu
               v-if="props.nested"
               class="nested-nav"
-              :delay="0"
+              :open-delay="0"
               :close-delay="0"
               @value-change="onNestedChange"
             >

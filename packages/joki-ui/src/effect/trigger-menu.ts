@@ -1,14 +1,14 @@
 import * as Effect from "effect/Effect";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
 import type {
-  JokiTriggerMenuItemData,
+  TriggerMenuItemData,
   TriggerItemsLoader,
 } from "../trigger-menu/trigger-menu-machine.js";
 import { runEffectWithSignal } from "./error.js";
 import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 
 export type EffectTriggerItemsLoader<
-  Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData,
+  Item extends TriggerMenuItemData = TriggerMenuItemData,
   E = unknown,
   R = never,
 > = (query: string, context: { readonly signal: AbortSignal }) => Effect.Effect<readonly Item[], E, R>;
@@ -17,7 +17,7 @@ export interface EffectTriggerLoaderOptions<R = never, ER = never> {
   readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
 }
 
-function createTriggerLoader<Item extends JokiTriggerMenuItemData, E, R, ER>(
+function createTriggerLoader<Item extends TriggerMenuItemData, E, R, ER>(
   runtime: ManagedRuntime.ManagedRuntime<R, ER>,
   load: EffectTriggerItemsLoader<Item, E, R>,
 ): TriggerItemsLoader<Item> {
@@ -29,14 +29,14 @@ function createTriggerLoader<Item extends JokiTriggerMenuItemData, E, R, ER>(
     );
 }
 
-export function effectTriggerLoader<Item extends JokiTriggerMenuItemData, E>(
+export function effectTriggerLoader<Item extends TriggerMenuItemData, E>(
   load: EffectTriggerItemsLoader<Item, E, never>,
 ): TriggerItemsLoader<Item>;
-export function effectTriggerLoader<Item extends JokiTriggerMenuItemData, E, R, ER>(
+export function effectTriggerLoader<Item extends TriggerMenuItemData, E, R, ER>(
   load: EffectTriggerItemsLoader<Item, E, R>,
   options: { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> },
 ): TriggerItemsLoader<Item>;
-export function effectTriggerLoader<Item extends JokiTriggerMenuItemData, E, R = never, ER = never>(
+export function effectTriggerLoader<Item extends TriggerMenuItemData, E, R = never, ER = never>(
   load: EffectTriggerItemsLoader<Item, E, R>,
   options?: EffectTriggerLoaderOptions<R, ER>,
 ): TriggerItemsLoader<Item> {
@@ -44,15 +44,15 @@ export function effectTriggerLoader<Item extends JokiTriggerMenuItemData, E, R =
   return createTriggerLoader(runtime, load);
 }
 
-export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown, R = never, ER = never>(
+export function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown, R = never, ER = never>(
   load: EffectTriggerItemsLoader<Item, E, R>,
   options: { readonly runtime: JokiRuntimeSource<R, ER> },
 ): TriggerItemsLoader<Item>;
-export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown>(
+export function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown>(
   load: EffectTriggerItemsLoader<Item, E, never>,
   options?: { readonly runtime?: undefined },
 ): TriggerItemsLoader<Item>;
-export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown, R = never, ER = never>(
+export function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown, R = never, ER = never>(
   load: EffectTriggerItemsLoader<Item, E, R>,
   options?: { readonly runtime?: JokiRuntimeSource<R, ER> | undefined },
 ): TriggerItemsLoader<Item> {

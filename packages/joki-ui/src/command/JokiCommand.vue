@@ -1,6 +1,6 @@
-<script setup lang="ts" generic="Item extends JokiCommandItemData">
+<script setup lang="ts" generic="Item extends CommandItemData">
 import { provideFamily } from "../shared/context.js";
-import { COMMAND, type JokiCommandItemData } from "./command-context.js";
+import { COMMAND, type CommandItemData } from "./command-context.js";
 import type { CommandPagesChangeDetails } from "./command-pages-machine.js";
 import { useJokiCommand } from "./use-joki-command.js";
 

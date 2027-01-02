@@ -9,7 +9,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { onBeforeUnmount, shallowRef, watch, type Ref, type ShallowRef } from "vue";
 import { prefersReducedMotion } from "../shared/presence.js";
-import type { JokiDrawerSide } from "./drawer-context.js";
+import type { DrawerSide } from "./drawer-context.js";
 import {
   axisPoint,
   createVelocityTracker,
@@ -28,7 +28,7 @@ import { drawerGestureMachine, type SettleMotion } from "./drawer-machine.js";
 export interface JokiDrawerOptions {
   readonly open: Ref<boolean>;
   readonly dialog: Readonly<ShallowRef<HTMLDialogElement | null>>;
-  readonly side: () => JokiDrawerSide;
+  readonly side: () => DrawerSide;
   readonly dismissible: () => boolean;
 }
 
@@ -49,7 +49,7 @@ function isIgnoredTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(IGNORED_TARGETS) !== null;
 }
 
-function canYieldToScroll(target: EventTarget | null, dialog: HTMLDialogElement | null, side: JokiDrawerSide, dy: number): boolean {
+function canYieldToScroll(target: EventTarget | null, dialog: HTMLDialogElement | null, side: DrawerSide, dy: number): boolean {
   if (dialog === null) return false;
   const scroll = scrollEdgesAt(target, dialog, side);
   return scroll !== null && (dy > 0 ? !scroll.atStart : !scroll.atEnd);
@@ -69,7 +69,7 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
     dialog.value?.style.setProperty("--joki-drawer-progress", value);
   }
 
-  function writeTranslate(side: JokiDrawerSide, size: number, extent: number): void {
+  function writeTranslate(side: DrawerSide, size: number, extent: number): void {
     const element = dialog.value;
     if (element === null) return;
     element.style.translate = translateValue(side, size - extent);
@@ -96,7 +96,7 @@ export function useJokiDrawer(options: JokiDrawerOptions) {
 
   function animateSpring(
     element: HTMLDialogElement,
-    side: JokiDrawerSide,
+    side: DrawerSide,
     size: number,
     motion: SettleMotion,
     onFinish: () => void,

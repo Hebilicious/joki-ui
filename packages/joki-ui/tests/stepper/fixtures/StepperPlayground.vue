@@ -12,7 +12,7 @@ import {
   JokiStepperSeparator,
   JokiStepperTitle,
   JokiStepperTrigger,
-  type StepperChangeDetails,
+  type StepperValueChangeDetails,
   type StepperOrientation,
   type StepperPublicApi,
 } from "../../../src/index.js";
@@ -90,7 +90,7 @@ function handleUpdateModelValue(next: string | null) {
   }
 }
 
-function handleValueChange(next: string | null, details: StepperChangeDetails) {
+function handleValueChange(next: string | null, details: StepperValueChangeDetails) {
   if (
     (props.cancelStep !== undefined && next === props.cancelStep) ||
     (props.cancelRemoved && details.reason === "item-removed")

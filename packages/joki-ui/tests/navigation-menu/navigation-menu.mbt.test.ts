@@ -33,7 +33,7 @@ function createNavMenuSut() {
       const view = render(
         withProps(SiteNavMenu, () => ({
           modelValue: model.value,
-          delay: 0,
+          openDelay: 0,
           closeDelay: 0,
           disabledTrigger: true,
           "onUpdate:modelValue": (next: string | null) => {

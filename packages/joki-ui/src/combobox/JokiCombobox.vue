@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="Item extends JokiComboboxItem">
+<script setup lang="ts" generic="Item extends ComboboxItemData">
 import { useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
@@ -7,7 +7,7 @@ import {
   COMBOBOX,
   type ComboboxQueryChangeDetails,
   type ComboboxStatus,
-  type JokiComboboxItem,
+  type ComboboxItemData,
 } from "./combobox-context.js";
 import { useJokiCombobox } from "./use-joki-combobox.js";
 
@@ -15,7 +15,7 @@ const props = withDefaults(
   defineProps<{
     readonly modelValue?: Item["value"] | null | undefined;
     readonly defaultValue?: Item["value"] | null | undefined;
-    readonly options: readonly Item[];
+    readonly items: readonly Item[];
     readonly status?: ComboboxStatus;
     readonly itemToLabel?: ((value: Item["value"]) => string) | undefined;
     readonly autoHighlight?: boolean;
@@ -52,7 +52,7 @@ const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
 const combobox = useJokiCombobox<Item>({
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  options: () => props.options,
+  options: () => props.items,
   status: () => props.status,
   itemToLabel: () => props.itemToLabel,
   autoHighlight: () => props.autoHighlight,

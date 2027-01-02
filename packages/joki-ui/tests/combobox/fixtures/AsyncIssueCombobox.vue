@@ -6,10 +6,10 @@ import JokiComboboxInput from "../../../src/combobox/JokiComboboxInput.vue";
 import JokiComboboxList from "../../../src/combobox/JokiComboboxList.vue";
 import JokiComboboxOption from "../../../src/combobox/JokiComboboxOption.vue";
 import JokiComboboxStatus from "../../../src/combobox/JokiComboboxStatus.vue";
-import type { ComboboxQueryChangeDetails, JokiComboboxItem } from "../../../src/combobox/combobox-context.js";
+import type { ComboboxQueryChangeDetails, ComboboxItemData } from "../../../src/combobox/combobox-context.js";
 import { useAsyncOptions, type AsyncOptionsLoader } from "../../../src/combobox/use-async-options.js";
 
-export interface IssueItem extends JokiComboboxItem<string> {
+export interface IssueItem extends ComboboxItemData<string> {
   readonly value: string;
   readonly label: string;
   readonly disabled?: boolean;
@@ -47,7 +47,7 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
 <template>
   <JokiCombobox
     v-model="model"
-    :options="asyncOptions.items"
+    :items="asyncOptions.items"
     :status="asyncOptions.status"
     @query-change="handleQueryChange"
     @load-more="asyncOptions.loadMore()"

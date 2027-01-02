@@ -115,7 +115,7 @@ defineExpose({ focus: toastRegion.focus });
             <JokiToastTitle v-if="item.toast.title !== undefined" />
             <JokiToastDescription v-if="item.toast.description !== undefined" />
             <JokiToastAction v-if="item.toast.action !== undefined" />
-            <JokiToastClose v-if="item.toast.cancel !== undefined" :action="item.toast.cancel.onCancel">
+            <JokiToastClose v-if="item.toast.cancel !== undefined" v-bind="{ onAction: item.toast.cancel.onCancel }">
               {{ item.toast.cancel.label }}
             </JokiToastClose>
           </JokiToast>

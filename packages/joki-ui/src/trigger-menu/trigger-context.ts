@@ -4,16 +4,16 @@ import type { TokenInsert } from "../shared/text-editor.js";
 import type { TextField } from "./caret.js";
 import type { TriggerFilter, TriggerMatch, TriggerRule } from "./trigger-match.js";
 import type {
-  JokiTriggerMenuItemData,
+  TriggerMenuItemData,
   TriggerItemsLoader,
   TriggerMenuAsyncStatus,
   TriggerMenuOpenChangeReason,
   TriggerMenuQueryChangeReason,
 } from "./trigger-menu-machine.js";
 
-export type { JokiTriggerMenuItemData };
+export type { TriggerMenuItemData };
 
-export interface TriggerDefinitionBase<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
+export interface TriggerDefinitionBase<Item extends TriggerMenuItemData = TriggerMenuItemData>
   extends TriggerRule {
   /** Token kind inserted when attached to a token-capable editor. Defaults to `"mention"`. */
   readonly type?: string | undefined;
@@ -21,20 +21,20 @@ export interface TriggerDefinitionBase<Item extends JokiTriggerMenuItemData = Jo
   readonly insert?: ((item: Item, details: { readonly match: TriggerMatch }) => string | TokenInsert) | undefined;
 }
 
-export interface StaticTriggerDefinition<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
+export interface StaticTriggerDefinition<Item extends TriggerMenuItemData = TriggerMenuItemData>
   extends TriggerDefinitionBase<Item> {
   readonly items: readonly Item[];
   /** How typing filters `items`. Defaults to `"contains"`. */
   readonly filter?: TriggerFilter<Item>;
 }
 
-export interface AsyncTriggerDefinition<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData>
+export interface AsyncTriggerDefinition<Item extends TriggerMenuItemData = TriggerMenuItemData>
   extends TriggerDefinitionBase<Item> {
   readonly items: TriggerItemsLoader<Item>;
   readonly filter?: never;
 }
 
-export type TriggerDefinition<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> =
+export type TriggerDefinition<Item extends TriggerMenuItemData = TriggerMenuItemData> =
   | StaticTriggerDefinition<Item>
   | AsyncTriggerDefinition<Item>;
 
@@ -48,7 +48,7 @@ export interface TriggerMenuQueryChangeDetails {
   readonly trigger: string;
 }
 
-export interface TriggerMenuSelectDetails<Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData> {
+export interface TriggerMenuSelectDetails<Item extends TriggerMenuItemData = TriggerMenuItemData> {
   readonly trigger: string;
   readonly match: TriggerMatch;
   readonly item: Item;
@@ -56,8 +56,8 @@ export interface TriggerMenuSelectDetails<Item extends JokiTriggerMenuItemData =
   /** Replaces the matched range with custom text or a token instead of the default insertion. */
   readonly insert: (content: string | TokenInsert) => void;
   /** Skips the default insertion. */
-  readonly preventDefault: () => void;
-  readonly defaultPrevented: boolean;
+  readonly cancel: () => void;
+  readonly canceled: boolean;
 }
 
 export interface TriggerMenuFamily {

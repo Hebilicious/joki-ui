@@ -440,8 +440,8 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     const view = render(
       withProps(ResizableEditor, () => ({
         nested: false,
-        modelValue: acceptedLayout.value,
-        "onUpdate:modelValue": (next: number[]) => {
+        layout: acceptedLayout.value,
+        "onUpdate:layout": (next: number[]) => {
           acceptedLayout.value = next;
         },
         onLayoutCommit: (layout: number[], details: ResizableLayoutCommitDetails) => {
@@ -468,7 +468,7 @@ describe("JokiResizable: controlled, cancelable, and disabled", () => {
     render(
       withProps(ResizableEditor, () => ({
         nested: false,
-        modelValue: ignoredModel.value,
+        layout: ignoredModel.value,
         onLayoutChange: (layout: number[]) => ignoredChanges.push(layout),
         onLayoutCommit: (layout: number[]) => ignoredCommits.push(layout),
       })),

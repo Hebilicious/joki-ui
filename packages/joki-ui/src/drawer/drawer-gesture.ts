@@ -7,7 +7,7 @@
    licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { createVelocityTracker, rubberBand, settleTime, solveSpring } from "../shared/motion.js";
-import type { JokiDrawerSide } from "./drawer-context.js";
+import type { DrawerSide } from "./drawer-context.js";
 
 export { createVelocityTracker, settleTime, solveSpring };
 
@@ -23,15 +23,15 @@ export const DRAWER_PHYSICS = {
   mouseSlop: 4,
 } as const;
 
-function isVertical(side: JokiDrawerSide): boolean {
+function isVertical(side: DrawerSide): boolean {
   return side === "bottom" || side === "top";
 }
 
-function towardEdge(side: JokiDrawerSide): 1 | -1 {
+function towardEdge(side: DrawerSide): 1 | -1 {
   return side === "bottom" || side === "right" ? 1 : -1;
 }
 
-export function axisPoint(side: JokiDrawerSide, clientX: number, clientY: number): { readonly x: number; readonly y: number } {
+export function axisPoint(side: DrawerSide, clientX: number, clientY: number): { readonly x: number; readonly y: number } {
   const vertical = isVertical(side);
   return {
     x: vertical ? clientX : clientY,
@@ -39,16 +39,16 @@ export function axisPoint(side: JokiDrawerSide, clientX: number, clientY: number
   };
 }
 
-export function translateValue(side: JokiDrawerSide, offset: number): string {
+export function translateValue(side: DrawerSide, offset: number): string {
   const value = `${Math.round(offset * towardEdge(side) * 100) / 100}px`;
   return isVertical(side) ? `0 ${value}` : `${value} 0`;
 }
 
-export function sizeAlong(element: HTMLElement, side: JokiDrawerSide): number {
+export function sizeAlong(element: HTMLElement, side: DrawerSide): number {
   return isVertical(side) ? element.offsetHeight : element.offsetWidth;
 }
 
-export function currentExtent(element: HTMLElement, side: JokiDrawerSide, size: number): number {
+export function currentExtent(element: HTMLElement, side: DrawerSide, size: number): number {
   const translate = element.ownerDocument.defaultView?.getComputedStyle(element).translate;
   if (!translate || translate === "none") return size;
   const parts = translate.trim().split(/\s+/);
@@ -71,7 +71,7 @@ function isRtl(element: Element): boolean {
 export function scrollEdgesAt(
   target: EventTarget | null,
   sheet: HTMLElement,
-  side: JokiDrawerSide,
+  side: DrawerSide,
 ): { readonly atStart: boolean; readonly atEnd: boolean } | null {
   const view = sheet.ownerDocument.defaultView;
   if (!view || !(target instanceof Element) || !sheet.contains(target)) return null;
@@ -149,7 +149,7 @@ export function shouldDismiss(extent: number, size: number, extentVelocity: numb
 }
 
 export function sampleTranslate(
-  side: JokiDrawerSide,
+  side: DrawerSide,
   size: number,
   to: number,
   solver: ReturnType<typeof solveSpring>,

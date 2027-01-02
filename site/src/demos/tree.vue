@@ -1,8 +1,8 @@
 <script setup lang="ts" vapor>
 import { ref } from "vue";
-import { JokiTree, type JokiTreeItemData } from "joki-ui";
+import { JokiTree, type TreeItemData } from "joki-ui";
 
-const items: readonly JokiTreeItemData[] = [
+const items: readonly TreeItemData[] = [
   {
     value: "src",
     label: "src",

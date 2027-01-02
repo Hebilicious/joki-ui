@@ -1,10 +1,10 @@
-<script setup lang="ts" generic="Item extends JokiTriggerMenuItemData">
+<script setup lang="ts" generic="Item extends TriggerMenuItemData">
 import { provideFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import type { TextEditorAdapter, TokenInsert } from "../shared/text-editor.js";
 import {
   TRIGGER_MENU,
-  type JokiTriggerMenuItemData,
+  type TriggerMenuItemData,
   type TriggerDefinition,
   type TriggerMenuOpenChangeDetails,
   type TriggerMenuQueryChangeDetails,

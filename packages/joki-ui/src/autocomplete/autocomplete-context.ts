@@ -3,14 +3,14 @@ import type { PartElements } from "../shared/context.js";
 import type { ListboxOption } from "../shared/listbox-core.js";
 import type { useJokiAutocomplete } from "./use-joki-autocomplete.js";
 
-export interface JokiAutocompleteItemData extends ListboxOption {
+export interface AutocompleteItemData extends ListboxOption {
   readonly value: string;
   readonly keywords?: readonly string[];
 }
 
 export type AutocompleteStatus = "idle" | "loading" | "error";
 
-export type AutocompleteFilter<Item extends JokiAutocompleteItemData = JokiAutocompleteItemData> =
+export type AutocompleteFilter<Item extends AutocompleteItemData = AutocompleteItemData> =
   | "contains"
   | "startsWith"
   | ((item: Item, query: string) => boolean)
@@ -63,7 +63,7 @@ export interface AutocompleteFamily {
   readonly status: () => AutocompleteStatus;
   readonly count: () => number;
   readonly query: () => string;
-  readonly visibleItems: () => readonly JokiAutocompleteItemData[];
+  readonly visibleItems: () => readonly AutocompleteItemData[];
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
   readonly hasClearableContent: () => boolean;

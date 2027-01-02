@@ -25,7 +25,7 @@ const chosen = computed(() => all.find((item) => item.value === selected.value))
 </script>
 
 <template>
-  <JokiSelect v-model="selected" :options="visible" searchable @open-change="query = ''">
+  <JokiSelect v-model="selected" :items="visible" searchable @open-change="query = ''">
     <JokiSelectTrigger class="jk-btn" style="min-width: 220px; justify-content: space-between" aria-label="Framework">
       <span>{{ chosen?.label }}</span>
       <span aria-hidden="true">▾</span>

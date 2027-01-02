@@ -7,7 +7,7 @@ import { NUMBER_INPUT } from "./number-input-context.js";
 defineOptions({ inheritAttrs: false });
 
 const attrs = useAttrs();
-const numberInput = useFamily(NUMBER_INPUT, "JokiNumberInputInput", "JokiNumberInput");
+const numberInput = useFamily(NUMBER_INPUT, "JokiNumberInputControl", "JokiNumberInput");
 const field = useFieldControl();
 const element = useTemplateRef<HTMLInputElement>("input");
 

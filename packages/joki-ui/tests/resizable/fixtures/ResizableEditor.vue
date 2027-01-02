@@ -13,7 +13,7 @@ import {
 
 const props = withDefaults(
   defineProps<{
-    readonly modelValue?: readonly number[] | undefined;
+    readonly layout?: readonly number[] | undefined;
     readonly defaultLayout?: readonly number[] | undefined;
     readonly orientation?: ResizableOrientation;
     readonly disabled?: boolean;
@@ -31,7 +31,7 @@ const props = withDefaults(
     readonly width?: string;
   }>(),
   {
-    modelValue: undefined,
+    layout: undefined,
     defaultLayout: undefined,
     orientation: "horizontal",
     disabled: false,
@@ -51,7 +51,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  "update:modelValue": [layout: number[]];
+  "update:layout": [layout: number[]];
   layoutChange: [layout: number[], details: ResizableLayoutChangeDetails];
   layoutCommit: [layout: number[], details: ResizableLayoutCommitDetails];
   draggingChange: [dragging: boolean];
@@ -73,7 +73,7 @@ function handleLayoutChange(layout: number[], details: ResizableLayoutChangeDeta
       <JokiResizable
         class="editor-group"
         :style="{ width: props.width, height: '300px' }"
-        :model-value="props.modelValue"
+        :layout="props.layout"
         :default-layout="props.defaultLayout"
         :orientation="props.orientation"
         :disabled="props.disabled"
@@ -82,7 +82,7 @@ function handleLayoutChange(layout: number[], details: ResizableLayoutChangeDeta
         :auto-save-id="props.autoSaveId"
         :storage="props.storage"
         :controller="props.controller"
-        @update:model-value="emit('update:modelValue', $event)"
+        @update:layout="emit('update:layout', $event)"
         @layout-change="handleLayoutChange"
         @layout-commit="(layout, details) => emit('layoutCommit', layout, details)"
         @dragging-change="emit('draggingChange', $event)"

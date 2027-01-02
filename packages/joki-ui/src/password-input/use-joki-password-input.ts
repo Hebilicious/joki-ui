@@ -124,7 +124,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
 
   const dataAttrs = computed(() => ({
     "data-state": visible.value ? ("visible" as const) : ("hidden" as const),
-    "data-capslock": capsLock.value ? ("" as const) : undefined,
+    "data-caps-lock": capsLock.value ? ("" as const) : undefined,
     "data-filled": input.filled.value ? ("" as const) : undefined,
     "data-disabled": input.disabled.value ? ("" as const) : undefined,
     "data-readonly": input.readonly.value ? ("" as const) : undefined,
@@ -315,7 +315,7 @@ export function useJokiPasswordInput(options: JokiPasswordInputOptions): JokiPas
       autocorrect: "off",
       spellcheck: "false",
       "data-state": visible.value ? "visible" : "hidden",
-      "data-capslock": capsLock.value ? "" : undefined,
+      "data-caps-lock": capsLock.value ? "" : undefined,
       onKeydown: handleCapsLock,
       onKeyup: handleCapsLock,
       onMousedown: handleCapsLock,

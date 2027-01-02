@@ -14,7 +14,7 @@ export type NavigationMenuValueChangeReason =
 
 export type NavigationMenuOpener = "hover" | "pointer" | "keyboard" | "touch" | "imperative";
 
-export interface NavigationMenuChangeDetails {
+export interface NavigationMenuValueChangeDetails {
   readonly reason: NavigationMenuValueChangeReason;
   readonly event?: Event | undefined;
   readonly cancel: () => void;

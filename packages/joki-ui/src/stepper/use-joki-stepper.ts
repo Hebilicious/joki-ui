@@ -24,7 +24,7 @@ import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
 import type {
   RegisteredStepperItem,
-  StepperChangeDetails,
+  StepperValueChangeDetails,
   StepperChangeOptions,
   StepperFamily,
   StepperOrientation,
@@ -41,7 +41,7 @@ export interface UseJokiStepperOptions {
   readonly linear: () => boolean;
   readonly loop: () => boolean;
   readonly onUpdateModelValue: (value: string | null) => void;
-  readonly onValueChange: (value: string | null, details: StepperChangeDetails) => void;
+  readonly onValueChange: (value: string | null, details: StepperValueChangeDetails) => void;
 }
 
 const BUTTON_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
@@ -274,7 +274,7 @@ export function useJokiStepper(options: UseJokiStepperOptions) {
     event?: Event,
   ): boolean {
     let canceled = false;
-    const details: StepperChangeDetails = {
+    const details: StepperValueChangeDetails = {
       reason,
       event,
       cancel() {

@@ -5,7 +5,7 @@ import type { useJokiCombobox } from "./use-joki-combobox.js";
 
 export type ComboboxValue = string | number;
 
-export interface JokiComboboxItem<Value extends ComboboxValue = ComboboxValue> extends ListboxOption {
+export interface ComboboxItemData<Value extends ComboboxValue = ComboboxValue> extends ListboxOption {
   readonly value: Value;
 }
 

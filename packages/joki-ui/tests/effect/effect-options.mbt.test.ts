@@ -8,14 +8,14 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { nextTick } from "vue";
-import type { AsyncOptionsContext, AsyncOptionsPage, JokiComboboxItem } from "../../src/index.js";
+import type { AsyncOptionsContext, AsyncOptionsPage, ComboboxItemData } from "../../src/index.js";
 import { effectOptionsModel } from "./effect-options.model.js";
 import EffectOptionsFixture, { type SearchError } from "./fixtures/EffectOptionsFixture.vue";
 
 interface PendingRun {
   readonly query: string;
   readonly page: number;
-  readonly deferred: Deferred.Deferred<AsyncOptionsPage<JokiComboboxItem<string>>, SearchError>;
+  readonly deferred: Deferred.Deferred<AsyncOptionsPage<ComboboxItemData<string>>, SearchError>;
 }
 
 interface OptionsObservation {
@@ -42,7 +42,7 @@ function createEffectOptionsSut() {
               const run: PendingRun = {
                 query,
                 page,
-                deferred: Deferred.makeUnsafe<AsyncOptionsPage<JokiComboboxItem<string>>, SearchError>(),
+                deferred: Deferred.makeUnsafe<AsyncOptionsPage<ComboboxItemData<string>>, SearchError>(),
               };
               activeRun = run;
               return Deferred.await(run.deferred).pipe(
@@ -103,7 +103,7 @@ function createEffectOptionsSut() {
             Deferred.doneUnsafe(
               run.deferred,
               Effect.runSyncExit(
-                Effect.succeed<AsyncOptionsPage<JokiComboboxItem<string>>>({
+                Effect.succeed<AsyncOptionsPage<ComboboxItemData<string>>>({
                   items: [{ value: label, label }],
                   hasMore: run.page === 0,
                 }),

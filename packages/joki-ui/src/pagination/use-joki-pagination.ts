@@ -23,7 +23,6 @@ import { clampPage, pageCountOf, paginationRange, type PaginationRangeItem } fro
 export interface UseJokiPaginationOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly page: () => number | undefined;
-  readonly modelValue: () => number | undefined;
   readonly defaultPage: () => number;
   readonly pageCount: () => number | undefined;
   readonly total: () => number | undefined;
@@ -235,10 +234,7 @@ export function useJokiPagination(options: UseJokiPaginationOptions): {
     clearFocusFrame();
   });
 
-  const controlledPage = computed<number | undefined>(() => {
-    const explicit = options.page();
-    return explicit !== undefined ? explicit : options.modelValue();
-  });
+  const controlledPage = computed<number | undefined>(() => options.page());
 
   watch(controlledPage, (next) => {
     if (held.value !== null && next !== held.value.page) {

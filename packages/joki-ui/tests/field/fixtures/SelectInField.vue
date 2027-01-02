@@ -42,7 +42,7 @@ const chosen = computed(() => REGIONS.find((option) => option.value === model.va
     <JokiFieldLegend>Location</JokiFieldLegend>
     <JokiField :invalid="props.invalid" :disabled="props.disabled">
       <JokiFieldLabel>Region</JokiFieldLabel>
-      <JokiSelect v-model="model" :options="visible" :searchable="props.searchable" @open-change="query = ''">
+      <JokiSelect v-model="model" :items="visible" :searchable="props.searchable" @open-change="query = ''">
         <JokiSelectTrigger aria-describedby="select-extra">{{ chosen?.label }}</JokiSelectTrigger>
         <JokiSelectContent>
           <JokiSelectSearch v-if="props.searchable" v-model="query" aria-label="Search region" />

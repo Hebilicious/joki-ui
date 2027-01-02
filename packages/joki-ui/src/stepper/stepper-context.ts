@@ -9,7 +9,7 @@ export type StepperValueChangeReason =
   | "item-removed"
   | "imperative";
 
-export interface StepperChangeDetails {
+export interface StepperValueChangeDetails {
   readonly reason: StepperValueChangeReason;
   readonly event?: Event | undefined;
   readonly cancel: () => void;

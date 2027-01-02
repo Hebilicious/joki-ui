@@ -3,10 +3,10 @@ import { onMounted, shallowRef } from "vue";
 import {
   createToaster,
   fromText,
-  type JokiAutocompleteItemData,
-  type JokiCommandItemData,
-  type JokiSelectItem,
-  type JokiTreeItemData,
+  type AutocompleteItemData,
+  type CommandItemData,
+  type SelectItemData,
+  type TreeItemData,
   type TriggerDefinition,
 } from "joki-ui";
 
@@ -15,19 +15,19 @@ onMounted(() => {
   hydrated.value = true;
 });
 
-const autocompleteItems: readonly JokiAutocompleteItemData[] = [
+const autocompleteItems: readonly AutocompleteItemData[] = [
   { value: "apple", label: "Apple" },
   { value: "banana", label: "Banana" },
 ];
-const selectOptions: readonly JokiSelectItem<string>[] = [
+const selectOptions: readonly SelectItemData<string>[] = [
   { value: "0.2", label: "0.2 (next)" },
   { value: "0.1", label: "0.1" },
 ];
-const commandItems: readonly JokiCommandItemData[] = [
+const commandItems: readonly CommandItemData[] = [
   { value: "open", label: "Open file" },
   { value: "save", label: "Save file" },
 ];
-const treeItems: readonly JokiTreeItemData[] = [
+const treeItems: readonly TreeItemData[] = [
   { value: "src", label: "Source", children: [{ value: "index", label: "index.ts" }] },
   { value: "readme", label: "README.md" },
 ];
@@ -181,7 +181,7 @@ showcaseToaster({
       </JokiColorPickerSwatches>
     </JokiColorPicker>
 
-    <JokiCombobox v-model="comboboxValue" :options="selectOptions">
+    <JokiCombobox v-model="comboboxValue" :items="selectOptions">
       <JokiComboboxInput aria-label="Version search" />
       <JokiComboboxTrigger aria-label="Toggle versions" />
       <JokiComboboxClear>Clear</JokiComboboxClear>
@@ -328,7 +328,7 @@ showcaseToaster({
 
     <JokiNumberInput v-model="numberValue">
       <JokiNumberInputDecrement>-</JokiNumberInputDecrement>
-      <JokiNumberInputInput aria-label="Quantity" />
+      <JokiNumberInputControl aria-label="Quantity" />
       <JokiNumberInputIncrement>+</JokiNumberInputIncrement>
     </JokiNumberInput>
 
@@ -411,7 +411,7 @@ showcaseToaster({
       <JokiSegmentedControlItem value="week">Week</JokiSegmentedControlItem>
     </JokiSegmentedControl>
 
-    <JokiSelect v-model="selectedVersion" :options="selectOptions">
+    <JokiSelect v-model="selectedVersion" :items="selectOptions">
       <JokiSelectTrigger aria-label="Version">{{ selectedVersion }}</JokiSelectTrigger>
       <JokiSelectContent>
         <JokiSelectSearch aria-label="Filter versions" />

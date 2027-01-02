@@ -27,7 +27,7 @@ export type {
   AutocompleteSubmitDetails,
   AutocompleteValueChangeDetails,
   AutocompleteValueChangeReason,
-  JokiAutocompleteItemData,
+  AutocompleteItemData,
 } from "./autocomplete/autocomplete-context.js";
 export { default as JokiAvatar } from "./avatar/JokiAvatar.vue";
 export { default as JokiAvatarFallback } from "./avatar/JokiAvatarFallback.vue";
@@ -191,7 +191,7 @@ export type {
   ComboboxQueryChangeDetails,
   ComboboxQueryChangeReason,
   ComboboxStatus,
-  JokiComboboxItem,
+  ComboboxItemData,
 } from "./combobox/combobox-context.js";
 export { default as JokiCommand } from "./command/JokiCommand.vue";
 export { default as JokiCommandEmpty } from "./command/JokiCommandEmpty.vue";
@@ -202,7 +202,7 @@ export { default as JokiCommandItem } from "./command/JokiCommandItem.vue";
 export { default as JokiCommandList } from "./command/JokiCommandList.vue";
 export { default as JokiCommandPage } from "./command/JokiCommandPage.vue";
 export { default as JokiCommandStatus } from "./command/JokiCommandStatus.vue";
-export type { JokiCommandItemData } from "./command/command-context.js";
+export type { CommandItemData } from "./command/command-context.js";
 export type {
   CommandPagesChangeDetails,
   CommandPagesChangeReason,
@@ -244,7 +244,7 @@ export { default as JokiDrawerContent } from "./drawer/JokiDrawerContent.vue";
 export { default as JokiDrawerDescription } from "./drawer/JokiDrawerDescription.vue";
 export { default as JokiDrawerTitle } from "./drawer/JokiDrawerTitle.vue";
 export { default as JokiDrawerTrigger } from "./drawer/JokiDrawerTrigger.vue";
-export type { JokiDrawerSide } from "./drawer/drawer-context.js";
+export type { DrawerSide } from "./drawer/drawer-context.js";
 export { default as JokiField } from "./field/JokiField.vue";
 export { default as JokiFieldControl } from "./field/JokiFieldControl.vue";
 export { default as JokiFieldDescription } from "./field/JokiFieldDescription.vue";
@@ -337,16 +337,16 @@ export type {
   NavigationMenuOrientation,
 } from "./navigation-menu/navigation-menu-keyboard.js";
 export type {
-  NavigationMenuChangeDetails,
+  NavigationMenuValueChangeDetails,
   NavigationMenuValueChangeReason,
 } from "./navigation-menu/navigation-menu-machine.js";
 export { default as JokiNumberInput } from "./number-input/JokiNumberInput.vue";
 export { default as JokiNumberInputDecrement } from "./number-input/JokiNumberInputDecrement.vue";
 export { default as JokiNumberInputIncrement } from "./number-input/JokiNumberInputIncrement.vue";
-export { default as JokiNumberInputInput } from "./number-input/JokiNumberInputInput.vue";
+export { default as JokiNumberInputControl } from "./number-input/JokiNumberInputControl.vue";
 export type {
-  NumberInputChangeDetails,
-  NumberInputCommitDetails,
+  NumberInputValueChangeDetails,
+  NumberInputValueCommitDetails,
   NumberInputValueChangeReason,
 } from "./number-input/number-input-machine.js";
 export { default as JokiOtpInput } from "./otp-input/JokiOtpInput.vue";
@@ -499,7 +499,7 @@ export { default as JokiStepperSeparator } from "./stepper/JokiStepperSeparator.
 export { default as JokiStepperTitle } from "./stepper/JokiStepperTitle.vue";
 export { default as JokiStepperTrigger } from "./stepper/JokiStepperTrigger.vue";
 export type {
-  StepperChangeDetails,
+  StepperValueChangeDetails,
   StepperChangeOptions,
   StepperOrientation,
   StepperPublicApi,
@@ -553,7 +553,7 @@ export {
   type TokenInputInsertOptions,
   type TokenInputPublicApi,
   type TokenInputSubmitDetails,
-  type TokenInputSubmitShortcut,
+  type TokenInputSubmitOn,
   type TokenInputTokenState,
   type TokenInputValueChangeDetails,
   type TokenInputValueChangeReason,
@@ -603,7 +603,7 @@ export { default as JokiTooltipContent } from "./tooltip/JokiTooltipContent.vue"
 export { default as JokiTooltipTrigger } from "./tooltip/JokiTooltipTrigger.vue";
 export type { TooltipType } from "./tooltip/use-joki-tooltip.js";
 export { default as JokiTree } from "./tree/JokiTree.vue";
-export type { JokiTreeItemData } from "./tree/tree-context.js";
+export type { TreeItemData } from "./tree/tree-context.js";
 export { default as JokiTriggerMenu } from "./trigger-menu/JokiTriggerMenu.vue";
 export { default as JokiTriggerMenuContent } from "./trigger-menu/JokiTriggerMenuContent.vue";
 export { default as JokiTriggerMenuEmpty } from "./trigger-menu/JokiTriggerMenuEmpty.vue";
@@ -613,7 +613,7 @@ export { default as JokiTriggerMenuList } from "./trigger-menu/JokiTriggerMenuLi
 export { default as JokiTriggerMenuStatus } from "./trigger-menu/JokiTriggerMenuStatus.vue";
 export type {
   AsyncTriggerDefinition,
-  JokiTriggerMenuItemData,
+  TriggerMenuItemData,
   StaticTriggerDefinition,
   TriggerDefinition,
   TriggerMenuOpenChangeDetails,
@@ -632,7 +632,7 @@ export type {
   TriggerMenuOpenChangeReason,
   TriggerMenuQueryChangeReason,
 } from "./trigger-menu/trigger-menu-machine.js";
-export type { JokiSelectItem } from "./select/select-context.js";
+export type { SelectItemData } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
 export type { GaugeFormat, GaugeLabelDetails, GaugeOptions } from "./shared/gauge.js";

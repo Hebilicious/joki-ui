@@ -9,14 +9,14 @@ export type NumberInputValueChangeReason =
   | "wheel"
   | "reset";
 
-export interface NumberInputChangeDetails {
+export interface NumberInputValueChangeDetails {
   readonly reason: NumberInputValueChangeReason;
   readonly event?: Event | undefined;
   readonly cancel: () => void;
   readonly canceled: boolean;
 }
 
-export interface NumberInputCommitDetails {
+export interface NumberInputValueCommitDetails {
   readonly reason: NumberInputValueChangeReason;
   readonly event?: Event | undefined;
 }

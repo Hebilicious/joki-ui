@@ -52,7 +52,7 @@ import { resizableMachine } from "./resizable-machine.js";
 import { loadLayout, saveLayout, type ResizableStorage } from "./resizable-storage.js";
 
 export interface UseJokiResizableOptions {
-  readonly modelValue: () => readonly number[] | undefined;
+  readonly layout: () => readonly number[] | undefined;
   readonly defaultLayout: () => readonly number[] | undefined;
   readonly orientation: () => ResizableOrientation;
   readonly disabled: () => boolean;
@@ -61,7 +61,7 @@ export interface UseJokiResizableOptions {
   readonly autoSaveId: () => string | undefined;
   readonly storage: () => ResizableStorage | undefined;
   readonly controller: () => ResizableController | undefined;
-  readonly onUpdateModelValue: (layout: number[]) => void;
+  readonly onUpdateLayout: (layout: number[]) => void;
   readonly onLayoutChange: (layout: number[], details: ResizableLayoutChangeDetails) => void;
   readonly onLayoutCommit: (layout: number[], details: ResizableLayoutCommitDetails) => void;
   readonly onDraggingChange: (dragging: boolean) => void;
@@ -522,12 +522,12 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
     options.onLayoutChange(nextCopy, details);
     if (canceled) return false;
     rememberCollapsed(previous, nextCopy);
-    if (options.modelValue() === undefined) {
+    if (options.layout() === undefined) {
       applyLayout(nextCopy, true);
     } else {
       commitActor.send({ type: "REQUEST", layout: nextCopy });
     }
-    options.onUpdateModelValue(nextCopy);
+    options.onUpdateLayout(nextCopy);
     return true;
   }
 
@@ -546,7 +546,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   }
 
   function complete(start: readonly number[], reason: ResizableLayoutChangeReason, event?: Event): void {
-    if (options.modelValue() === undefined) {
+    if (options.layout() === undefined) {
       finish(start, layoutRef.value, reason, event);
       return;
     }
@@ -567,7 +567,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   }
 
   function resolveStartLayout(ids: readonly string[], constraints: readonly PanelConstraints[]): number[] {
-    const controlled = options.modelValue();
+    const controlled = options.layout();
     if (controlled !== undefined && controlled.length === ids.length) {
       return controlled.slice();
     }
@@ -785,7 +785,7 @@ export function useJokiResizable(options: UseJokiResizableOptions): ResizableFam
   });
 
   watch(
-    () => options.modelValue(),
+    () => options.layout(),
     (controlled) => {
       if (controlled === undefined || controlled.length !== idsRef.value.length) return;
       const next = controlled.slice();
