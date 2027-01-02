@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { Color } from "./color-convert.js";
 import type { ColorGamut } from "./color-gamut.js";
 import type { Channel, ColorChannel, ColorPickerSpace } from "./color-picker-channels.js";
@@ -133,20 +133,20 @@ export const COLOR_PICKER_AREA: InjectionKey<JokiColorPickerAreaContext> = Symbo
 export const COLOR_PICKER_SLIDER: InjectionKey<JokiColorPickerSliderContext> = Symbol("joki-color-picker-slider");
 export const COLOR_PICKER_SWATCHES: InjectionKey<JokiColorPickerSwatchesContext> = Symbol("joki-color-picker-swatches");
 
-const CONTROLLER_API = Symbol("joki-color-picker-controller-api");
+export type ColorPickerController = ColorPickerPublicApi;
 
-export interface ColorPickerController extends ColorPickerPublicApi {
-  readonly [CONTROLLER_API]: { value: ColorPickerPublicApi | null };
-}
+const colorPickerControllers = new WeakMap<ColorPickerController, ShallowRef<ColorPickerPublicApi | null>>();
 
 export function attachColorPickerController(
   controller: ColorPickerController,
   api: ColorPickerPublicApi,
 ): () => void {
-  controller[CONTROLLER_API].value = api;
+  const slot = colorPickerControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
   return () => {
-    if (controller[CONTROLLER_API].value === api) {
-      controller[CONTROLLER_API].value = null;
+    if (slot.value === api) {
+      slot.value = null;
     }
   };
 }
@@ -161,10 +161,11 @@ export function definedAttrs(attrs: Record<string, unknown>): Record<string, unk
 
 export function createColorPickerController(): ColorPickerController {
   const api = shallowRef<ColorPickerPublicApi | null>(null);
-  return {
-    [CONTROLLER_API]: api,
+  const controller: ColorPickerController = markRaw({
     getValue: () => api.value?.getValue() ?? "",
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     focus: () => api.value?.focus(),
-  };
+  });
+  colorPickerControllers.set(controller, api);
+  return controller;
 }

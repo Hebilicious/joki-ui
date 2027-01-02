@@ -18,10 +18,10 @@ export type TimeInputValueChangeDetails = SegmentedValueChangeDetails;
 export type TimeInputState = SegmentedInputState;
 export type TimeInputSegmentState = SegmentedSegmentState;
 export type TimeInputPublicApi = SegmentedInputPublicApi;
-export type TimeInputController = SegmentedInputController;
+export type TimeInputController = SegmentedInputController<"TimeInputController">;
 
 export const TIME_INPUT: InjectionKey<SegmentedInputFamily> = Symbol("joki-time-input");
 
 export function createTimeInputController(): TimeInputController {
-  return createSegmentedInputController();
+  return createSegmentedInputController("TimeInputController");
 }

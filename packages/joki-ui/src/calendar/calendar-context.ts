@@ -1,4 +1,4 @@
-import { shallowRef, type ComputedRef, type InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type ComputedRef, type InjectionKey, type ShallowRef } from "vue";
 import type { ISODate, ISOMonth } from "../shared/date/index.js";
 import type {
   CalendarDayState,
@@ -98,34 +98,37 @@ export const CALENDAR: InjectionKey<CalendarFamily> = Symbol("joki-calendar");
 
 export const CALENDAR_GRID: InjectionKey<CalendarGridContext> = Symbol("joki-calendar-grid");
 
-const CONTROLLER_API = Symbol("joki-calendar-controller-api");
-
-export interface CalendarController extends CalendarPublicApi {
-  readonly [CONTROLLER_API]: { value: CalendarPublicApi | null };
+export interface CalendarController extends Omit<CalendarPublicApi, "getMonth"> {
+  readonly getMonth: () => ISOMonth | null;
 }
+
+const calendarControllers = new WeakMap<CalendarController, ShallowRef<CalendarPublicApi | null>>();
 
 export function attachCalendarController(
   controller: CalendarController,
   api: CalendarPublicApi,
 ): () => void {
-  controller[CONTROLLER_API].value = api;
+  const slot = calendarControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
   return () => {
-    if (controller[CONTROLLER_API].value === api) {
-      controller[CONTROLLER_API].value = null;
+    if (slot.value === api) {
+      slot.value = null;
     }
   };
 }
 
 export function createCalendarController(): CalendarController {
   const api = shallowRef<CalendarPublicApi | null>(null);
-  return {
-    [CONTROLLER_API]: api,
+  const controller: CalendarController = markRaw({
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
-    getMonth: () => api.value?.getMonth() ?? "1970-01",
+    getMonth: () => api.value?.getMonth() ?? null,
     setMonth: (month, options) => api.value?.setMonth(month, options) ?? false,
     previous: (options) => api.value?.previous(options) ?? false,
     next: (options) => api.value?.next(options) ?? false,
     focus: (date) => api.value?.focus(date),
-  };
+  });
+  calendarControllers.set(controller, api);
+  return controller;
 }

@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { OtpInputDataState, OtpInputSlotData } from "./otp-input-model.js";
 
 /** Extensible interaction reason union; new members may be added in minor 1.x releases. */
@@ -80,33 +80,34 @@ export interface OtpInputFamily {
 
 export const OTP_INPUT: InjectionKey<OtpInputFamily> = Symbol("joki-otp-input");
 
-const CONTROLLER_API = Symbol("joki-otp-input-controller-api");
+export type OtpInputController = OtpInputPublicApi;
 
-export interface OtpInputController extends OtpInputPublicApi {
-  readonly [CONTROLLER_API]: { value: OtpInputPublicApi | null };
-}
+const otpInputControllers = new WeakMap<OtpInputController, ShallowRef<OtpInputPublicApi | null>>();
 
 export function attachOtpInputController(
   controller: OtpInputController,
   api: OtpInputPublicApi,
 ): () => void {
-  controller[CONTROLLER_API].value = api;
+  const slot = otpInputControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
   return () => {
-    if (controller[CONTROLLER_API].value === api) {
-      controller[CONTROLLER_API].value = null;
+    if (slot.value === api) {
+      slot.value = null;
     }
   };
 }
 
 export function createOtpInputController(): OtpInputController {
   const api = shallowRef<OtpInputPublicApi | null>(null);
-  return {
-    [CONTROLLER_API]: api,
+  const controller: OtpInputController = markRaw({
     getValue: () => api.value?.getValue() ?? "",
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     clear: (options) => api.value?.clear(options) ?? false,
     focus: () => api.value?.focus(),
-  };
+  });
+  otpInputControllers.set(controller, api);
+  return controller;
 }
 
 export function createOtpValueChangeDetails(

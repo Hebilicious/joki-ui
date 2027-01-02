@@ -6,7 +6,7 @@
 // Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is
 // its own, written for Vue Vapor.
 
-import { shallowRef, type InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { PanelSizes, ResizableSize } from "./resizable-layout.js";
 
 export type ResizableOrientation = "horizontal" | "vertical";
@@ -110,33 +110,34 @@ export interface ResizableFamily extends ResizablePublicApi {
 
 export const RESIZABLE: InjectionKey<ResizableFamily> = Symbol("joki-resizable");
 
-const CONTROLLER_FAMILY = Symbol("joki-resizable-controller-family");
+export type ResizableController = ResizablePublicApi;
 
-export interface ResizableController extends ResizablePublicApi {
-  readonly [CONTROLLER_FAMILY]: { value: ResizableFamily | null };
-}
+const resizableControllers = new WeakMap<ResizableController, ShallowRef<ResizableFamily | null>>();
 
 export function attachResizableController(
   controller: ResizableController,
   family: ResizableFamily,
 ): () => void {
-  controller[CONTROLLER_FAMILY].value = family;
+  const slot = resizableControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = family;
   return () => {
-    if (controller[CONTROLLER_FAMILY].value === family) {
-      controller[CONTROLLER_FAMILY].value = null;
+    if (slot.value === family) {
+      slot.value = null;
     }
   };
 }
 
 export function createResizableController(): ResizableController {
   const family = shallowRef<ResizableFamily | null>(null);
-  return {
-    [CONTROLLER_FAMILY]: family,
+  const controller: ResizableController = markRaw({
     getLayout: () => family.value?.getLayout() ?? [],
     setLayout: (layout, options) => family.value?.setLayout(layout, options) ?? false,
     collapse: (panel, options) => family.value?.collapse(panel, options) ?? false,
     expand: (panel, options) => family.value?.expand(panel, options) ?? false,
     resize: (panel, size, options) => family.value?.resize(panel, size, options) ?? false,
     isCollapsed: (panel) => family.value?.isCollapsed(panel) ?? false,
-  };
+  });
+  resizableControllers.set(controller, family);
+  return controller;
 }

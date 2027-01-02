@@ -8,11 +8,13 @@
 
 import {
   computed,
+  markRaw,
   mergeProps,
   onBeforeUnmount,
   onMounted,
   onScopeDispose,
   shallowRef,
+  toRaw,
   watch,
   type ComputedRef,
   type ShallowRef,
@@ -106,21 +108,28 @@ export interface SegmentedInputPublicApi {
   readonly focus: (segment?: EditableSegmentType | string) => void;
 }
 
-const CONTROLLER_API = Symbol("joki-segmented-input-controller-api");
+export type SegmentedInputController<Brand extends string = string> = SegmentedInputPublicApi & {
+  readonly __brand: Brand;
+};
 
-export interface SegmentedInputController extends SegmentedInputPublicApi {
-  readonly [CONTROLLER_API]: { value: SegmentedInputPublicApi | null };
-}
+const segmentedInputControllers = new WeakMap<
+  SegmentedInputController,
+  ShallowRef<SegmentedInputPublicApi | null>
+>();
 
-export function createSegmentedInputController(): SegmentedInputController {
+export function createSegmentedInputController<Brand extends string>(
+  brand: Brand,
+): SegmentedInputController<Brand> {
   const api = shallowRef<SegmentedInputPublicApi | null>(null);
-  return {
-    [CONTROLLER_API]: api,
+  const controller: SegmentedInputController<Brand> = markRaw({
+    __brand: brand,
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     clear: (options) => api.value?.clear(options) ?? false,
     focus: (segment) => api.value?.focus(segment),
-  };
+  });
+  segmentedInputControllers.set(controller, api);
+  return controller;
 }
 
 export interface SegmentedInputFamily {
@@ -911,10 +920,12 @@ export function useSegmentedInput(options: UseSegmentedInputOptions): UseSegment
         clear,
         focus: focusSegment,
       };
-      controller[CONTROLLER_API].value = api;
+      const slot = segmentedInputControllers.get(toRaw(controller));
+      if (slot === undefined) return;
+      slot.value = api;
       onCleanup(() => {
-        if (controller[CONTROLLER_API].value === api) {
-          controller[CONTROLLER_API].value = null;
+        if (slot.value === api) {
+          slot.value = null;
         }
       });
     },
