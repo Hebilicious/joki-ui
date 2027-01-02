@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, shallowRef, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
 import { bindIndicatorElement } from "./navigation-menu-dom.js";
@@ -14,6 +14,7 @@ const props = withDefaults(
 
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuIndicator", "JokiNavigationMenu");
 const indicatorRef = useTemplateRef<HTMLElement>("indicator");
+const visible = shallowRef(false);
 
 let stopTracker: (() => void) | undefined;
 let unregister: (() => void) | undefined;
@@ -25,7 +26,10 @@ watch(
     unregister?.();
     stopTracker = undefined;
     unregister = undefined;
-    if (el === null) return;
+    if (el === null) {
+      visible.value = false;
+      return;
+    }
     const tracker = bindIndicatorElement(el, {
       target: () =>
         menu.triggerOf(menu.value.value) ??
@@ -36,6 +40,9 @@ watch(
       items: () => menu.topLevelItems(),
       root: () => menu.rootEl.value,
       followHover: () => props.followHover,
+      onVisible: (next) => {
+        visible.value = next;
+      },
     });
     stopTracker = tracker.dispose;
     unregister = menu.registerIndicator(tracker.update);
@@ -54,9 +61,9 @@ onBeforeUnmount(() => {
     :is="props.as"
     ref="indicator"
     aria-hidden="true"
-    :data-state="menu.open.value ? 'open' : 'closed'"
+    :data-state="visible ? 'visible' : 'hidden'"
     :data-orientation="menu.orientation.value"
   >
-    <slot :open="menu.open.value" :orientation="menu.orientation.value" />
+    <slot :open="menu.open.value" :visible="visible" :orientation="menu.orientation.value" />
   </component>
 </template>

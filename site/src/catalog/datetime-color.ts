@@ -31,7 +31,7 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
       { name: "locale / weekStartsOn", part: "JokiCalendar", type: "string / 0..6", default: "page lang", description: "Intl formatting locale and week start day." },
     ],
     dataAttrs: [
-      state("Marks dates in the current selection.", "selected", "unselected"),
+      state("Marks dates in the current selection.", "checked", "unchecked"),
       "data-today",
       "data-outside",
       "data-disabled",
@@ -106,7 +106,7 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
     dataAttrs: [
       expanded,
       state("Indicates whether the input has a value.", "empty", "filled"),
-      state("Marks selected dates and presets.", "selected", "unselected"),
+      state("Marks selected dates and presets.", "checked", "unchecked"),
       side, resolvedSide, align, "data-invalid",
     ],
     cssVars: ["--joki-anchor-width", "--joki-available-height", "--joki-transform-origin"],

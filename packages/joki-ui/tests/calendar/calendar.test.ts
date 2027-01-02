@@ -74,7 +74,7 @@ describe("JokiCalendar core behavior", () => {
     expect(dayCell(view.container, "2026-10-16").textContent?.trim()).toBe("16");
     expect(dayCell(view.container, TODAY).getAttribute("aria-current")).toBe("date");
     expect(dayCell(view.container, TODAY).getAttribute("data-today")).toBe("");
-    expect(dayCell(view.container, TODAY).getAttribute("data-state")).toBe("unselected");
+    expect(dayCell(view.container, TODAY).getAttribute("data-state")).toBe("unchecked");
   });
 
   test("the selected date holds the tab stop, else today", async () => {
@@ -191,7 +191,7 @@ describe("JokiCalendar core behavior", () => {
     await userEvent.click(dayCell(view.container, "2026-10-20"));
     expect(statusText(view.container)).toBe("value:2026-10-20:item-press");
     expect(selectedValues(view.container)).toEqual(["2026-10-20"]);
-    expect(dayCell(view.container, "2026-10-20").getAttribute("data-state")).toBe("selected");
+    expect(dayCell(view.container, "2026-10-20").getAttribute("data-state")).toBe("checked");
     expect(document.activeElement).toBe(dayCell(view.container, "2026-10-20"));
   });
 

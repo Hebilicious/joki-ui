@@ -10,7 +10,7 @@ import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
 import { TREE, type TreeItemData, type TreeModelInput, type TreeValue } from "./tree-context.js";
 import TreeItems from "./TreeItems.vue";
 
-defineSlots<{ default?(props: { item: Item; level: number }): unknown }>();
+defineSlots<{ default?(props: { item: Item; level: number; selected: boolean; expanded: boolean }): unknown }>();
 const props = withDefaults(
   defineProps<{
     readonly items: readonly Item[];
@@ -20,6 +20,7 @@ const props = withDefaults(
     readonly defaultExpanded?: readonly string[] | undefined;
     readonly multiple?: Multiple | undefined;
     readonly current?: string | null | undefined;
+    readonly as?: string;
   }>(),
   {
     modelValue: undefined,
@@ -27,6 +28,7 @@ const props = withDefaults(
     expanded: undefined,
     defaultExpanded: undefined,
     current: undefined,
+    as: "div",
   },
 );
 const emit = defineEmits<{
@@ -201,17 +203,18 @@ function keydown(event: KeyboardEvent) {
   } else return;
   event.preventDefault();
 }
+
+const rootBindings = computed(() => ({
+  role: "tree",
+  "aria-multiselectable": isMultiple.value || undefined,
+  onKeydown: keydown,
+  onFocusout: leave,
+}));
 </script>
 <template>
-  <div
-    ref="root"
-    role="tree"
-    :aria-multiselectable="isMultiple || undefined"
-    @keydown="keydown"
-    @focusout="leave"
-  >
+  <component :is="props.as" ref="root" v-bind="rootBindings">
     <TreeItems :items="props.items" :level="1">
       <template #default="row"><slot v-bind="row">{{ row.item.label }}</slot></template>
     </TreeItems>
-  </div>
+  </component>
 </template>

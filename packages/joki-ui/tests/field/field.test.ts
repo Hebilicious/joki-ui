@@ -9,6 +9,7 @@ import FieldSetFixture from "./fixtures/FieldSetFixture.vue";
 import NativeInputsField from "./fixtures/NativeInputsField.vue";
 import SelectInField from "./fixtures/SelectInField.vue";
 import SsrFieldFixture from "./fixtures/SsrFieldFixture.vue";
+import ControlsInField from "./fixtures/ControlsInField.vue";
 
 function describedText(el: Element): string {
   const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
@@ -327,5 +328,52 @@ describe("JokiField SSR and hydration", () => {
     await userEvent.click(hydratedRegion);
     await userEvent.click(await screen.findByRole("option", { name: "Calpheon" }));
     await waitFor(() => expect(hydratedRegion.textContent?.trim()).toBe("Calpheon"));
+  });
+
+  test("Switch, RadioGroup, and SegmentedControl emit SSR field attributes without invalid disabled on radiogroup and propagate disabled/required", async () => {
+    const html = await renderToHtml("./fixtures/ControlsInField.vue", { disabled: true, invalid: true });
+    const doc = new DOMParser().parseFromString(html, "text/html");
+
+    const sw = doc.querySelector<HTMLElement>('[role="switch"]')!;
+    expect(sw.id).toBeTruthy();
+    expect(sw.getAttribute("aria-invalid")).toBe("true");
+    expect(sw.hasAttribute("data-disabled")).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('input[type="checkbox"][name="alerts"]')).not.toBeNull();
+
+    const groups = [...doc.querySelectorAll<HTMLElement>('[role="radiogroup"]')];
+    expect(groups).toHaveLength(2);
+    for (const group of groups) {
+      expect(group.id).toBeTruthy();
+      expect(group.hasAttribute("disabled")).toBe(false);
+      expect(group.getAttribute("aria-disabled")).toBe("true");
+      expect(group.getAttribute("aria-invalid")).toBe("true");
+      expect(group.hasAttribute("data-disabled")).toBe(true);
+    }
+
+    const view = render(ControlsInField, { props: { disabled: false, required: true } });
+    const swControl = await screen.findByRole("switch", { name: "Email alerts" });
+    const radioGroup = await screen.findByRole("radiogroup", { name: "Billing plan" });
+    const segGroup = await screen.findByRole("radiogroup", { name: "Layout view" });
+
+    await waitFor(() => {
+      expect(describedText(swControl)).toBe("Toggle alert emails.");
+      expect(describedText(radioGroup)).toBe("Pick a plan.");
+      expect(describedText(segGroup)).toBe("Pick a layout.");
+      expect(screen.getByTestId("switch-field").hasAttribute("data-required")).toBe(true);
+      expect(screen.getByTestId("radio-field").hasAttribute("data-required")).toBe(true);
+      expect(screen.getByTestId("segmented-field").hasAttribute("data-required")).toBe(true);
+    });
+
+    await view.rerender({ disabled: true, required: false });
+    await waitFor(() => {
+      expect(swControl.hasAttribute("data-disabled")).toBe(true);
+      expect(radioGroup.getAttribute("aria-disabled")).toBe("true");
+      expect(radioGroup.hasAttribute("disabled")).toBe(false);
+      expect(segGroup.getAttribute("aria-disabled")).toBe("true");
+      expect(segGroup.hasAttribute("disabled")).toBe(false);
+      expect(screen.getByTestId("switch-field").hasAttribute("data-required")).toBe(false);
+      expect(screen.getByTestId("radio-field").hasAttribute("data-required")).toBe(false);
+      expect(screen.getByTestId("segmented-field").hasAttribute("data-required")).toBe(false);
+    });
   });
 });

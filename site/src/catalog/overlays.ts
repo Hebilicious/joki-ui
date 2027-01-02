@@ -80,7 +80,7 @@ export const overlaysCatalog: readonly ComponentDoc[] = [
       { name: "side", part: "JokiDrawer", type: '"bottom" | "top" | "left" | "right"', default: '"bottom"', description: "Edge the drawer opens from and swipes toward." },
       { name: "dismissible", part: "JokiDrawer", type: "boolean", default: "true", description: "Allows Escape, backdrop click, and swipe dismissal." },
     ],
-    dataAttrs: [expanded, side, "data-dragging", "data-drawer-no-drag"],
+    dataAttrs: [expanded, side, "data-dragging", "data-no-drag"],
     cssVars: ["--joki-drawer-progress"],
     keyboard: [
       { key: "Escape", action: "Closes the drawer when dismissible." },

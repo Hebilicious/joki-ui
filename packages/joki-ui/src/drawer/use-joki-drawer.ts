@@ -33,7 +33,7 @@ export interface JokiDrawerOptions {
 }
 
 const IGNORED_TARGETS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-drawer-no-drag]';
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-no-drag]';
 
 function onBackdrop(dialog: HTMLDialogElement, event: PointerEvent): boolean {
   if (event.target !== dialog) return false;

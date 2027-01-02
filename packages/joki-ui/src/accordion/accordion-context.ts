@@ -9,3 +9,4 @@ interface Accordion {
 }
 
 export const ACCORDION: InjectionKey<Accordion> = Symbol("joki-accordion");
+export const ACCORDION_ITEM: InjectionKey<true> = Symbol("joki-accordion-item");

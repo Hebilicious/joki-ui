@@ -268,6 +268,9 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "current", part: "JokiTree", type: "string | null", description: "Marks the matching item with aria-current." },
     ],
     dataAttrs: [
+      checked,
+      "data-disabled",
+      "data-current",
       attribute("aria-expanded", "Indicates whether a branch shows its children.", "true", "false"),
       attribute("aria-selected", "Marks selected tree items.", "true", "false"),
       attribute("aria-disabled", "Marks a disabled tree item.", "true"),

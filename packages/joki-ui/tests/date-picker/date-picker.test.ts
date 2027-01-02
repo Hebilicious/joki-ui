@@ -247,7 +247,7 @@ describe("JokiDatePicker core behavior", () => {
     const presetBtn = within(dialogEl(view.container)!).getByRole("button", {
       name: "Christmas 2026",
     });
-    expect(presetBtn.getAttribute("data-state")).toBe("unselected");
+    expect(presetBtn.getAttribute("data-state")).toBe("unchecked");
     expect(presetBtn.getAttribute("aria-pressed")).toBe("false");
 
     await userEvent.click(presetBtn);
@@ -262,7 +262,7 @@ describe("JokiDatePicker core behavior", () => {
       const reopenedPreset = within(dialogEl(view.container)!).getByRole("button", {
         name: "Christmas 2026",
       });
-      expect(reopenedPreset.getAttribute("data-state")).toBe("selected");
+      expect(reopenedPreset.getAttribute("data-state")).toBe("checked");
       expect(reopenedPreset.getAttribute("aria-pressed")).toBe("true");
     });
   });

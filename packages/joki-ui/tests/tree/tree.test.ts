@@ -3,6 +3,7 @@ import { userEvent } from "vite-plus/test/browser";
 import { test, expect } from "vite-plus/test";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import Files from "./fixtures/Files.vue";
+import TreeHooksFixture from "./fixtures/TreeHooksFixture.vue";
 const item = (name: string) => screen.getByRole("treeitem", { name });
 const keys = async (text: string, name: string) => {
   await userEvent.keyboard(text);
@@ -92,4 +93,20 @@ test("collapse while outside updates the tab stop without taking focus", async (
   await userEvent.click(button);
   expect(document.activeElement).toBe(button);
   expect(item("Source").tabIndex).toBe(0);
+});
+
+test("emits data-state, data-disabled, data-current, selected/expanded slot props, and supports as", async () => {
+  const view = render(TreeHooksFixture);
+  expect(screen.getByRole("tree").tagName).toBe("SECTION");
+  expect(item("Readme").dataset.state).toBe("checked");
+  expect(item("Readme").hasAttribute("data-current")).toBe(true);
+  expect(item("Source").dataset.state).toBe("unchecked");
+  expect(item("Locked").hasAttribute("data-disabled")).toBe(true);
+  expect(view.container.querySelector('[data-slot-state="src:false:true"]')).not.toBeNull();
+  expect(view.container.querySelector('[data-slot-state="readme:true:false"]')).not.toBeNull();
+
+  await userEvent.click(screen.getByText("Source"));
+  expect(item("Source").dataset.state).toBe("checked");
+  expect(item("Readme").dataset.state).toBe("unchecked");
+  expect(view.container.querySelector('[data-slot-state="src:true:false"]')).not.toBeNull();
 });

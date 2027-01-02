@@ -433,7 +433,8 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     const indicator = document.querySelector<HTMLElement>(".nav-indicator")!;
 
     await waitFor(() => {
-      expect(indicator.hasAttribute("data-visible")).toBe(true);
+      expect(indicator.dataset.state).toBe("visible");
+      expect(indicator.hasAttribute("data-visible")).toBe(false);
       expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${pricing.offsetWidth}px`);
     });
 
@@ -450,7 +451,7 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
 
     await userEvent.click(products);
     await waitFor(() => {
-      expect(indicator.dataset.state).toBe("open");
+      expect(indicator.dataset.state).toBe("visible");
       expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${products.offsetWidth}px`);
     });
   });

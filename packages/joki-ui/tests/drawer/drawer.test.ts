@@ -609,7 +609,7 @@ describe("JokiDrawer, swipe gestures and sides", () => {
     expect(element.open).toBe(true);
   });
 
-  test("pointer drag on an input or [data-drawer-no-drag] does not drag the drawer", async () => {
+  test("pointer drag on an input or [data-no-drag] does not drag the drawer", async () => {
     renderSheet({ side: "bottom" });
     const element = await openWithTrigger();
 
