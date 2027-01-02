@@ -154,24 +154,6 @@ function canCommit(context: TriggerMenuMachineContext): boolean {
   return item !== undefined && !item.disabled && context.match !== null;
 }
 
-function invalidatedOpenContext(
-  context: TriggerMenuMachineContext,
-  reason: TriggerMenuOpenChangeReason,
-  pendingRemember: DismissedMatch | null = null,
-): TriggerMenuMachineContext {
-  return {
-    ...context,
-    match: null,
-    ruleIndex: -1,
-    activeIndex: -1,
-    navigated: false,
-    items: [],
-    isAsync: false,
-    pendingRemember,
-    lastReason: reason,
-  };
-}
-
 function closeActive(
   context: TriggerMenuMachineContext,
   event: Extract<TriggerMenuMachineEvent, { type: "CLOSE" }>,
@@ -179,26 +161,18 @@ function closeActive(
 ) {
   if (wasOpen) {
     const decision = decideOpenChange(context, false, event.reason, null);
-    if (decision === "cancel") {
+    if (decision !== "allow") {
       if (event.invalidate) {
         return {
           target: "#jokiTriggerMenu.active.open",
-          context: invalidatedOpenContext(context, event.reason),
+          context: closedContext(context, event.reason),
         };
       }
-      return {};
-    }
-    if (decision === "defer") {
+      if (decision === "cancel") return {};
       const remembered =
         event.remember && context.match !== null
           ? { trigger: context.match.trigger, start: context.match.start, end: context.match.end }
           : null;
-      if (event.invalidate) {
-        return {
-          target: "#jokiTriggerMenu.active.open",
-          context: invalidatedOpenContext(context, event.reason, remembered),
-        };
-      }
       return {
         context: {
           ...context,
