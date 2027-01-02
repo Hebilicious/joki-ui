@@ -47,5 +47,5 @@ Inline module options (`["joki-ui/nuxt", { prefix: "Ui" }]`) take precedence ove
 ## Behavior
 
 - **All 265 `Joki*` components** are auto-imported at priority `-1`, so local `components/` override them cleanly without duplicate-component warnings.
-- **Helpers and controllers** (`toast`, `createToaster`, `createCalendarController`, `useFieldControl`, `useSyncedChoice`, `fromText`) are imported explicitly from `"joki-ui"`.
+- **Helpers and controllers** (`toast`, `createToaster`, `createCalendarController`, `useFieldControl`, `useSyncedChoice`) are imported explicitly from `"joki-ui"` (and token/color utilities from `"joki-ui/token"` and `"joki-ui/color"`).
 - **Vapor SSR & hydration**: enables `vue.vapor = true` so Nuxt installs `vaporInteropPlugin` for both standard SFCs and `<script setup lang="ts" vapor>` pages.

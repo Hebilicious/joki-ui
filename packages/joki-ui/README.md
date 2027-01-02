@@ -72,8 +72,8 @@ export default defineNuxtConfig({
 - Every exported `Joki*` component is auto-imported in templates without manual imports, at priority `-1` so local
   `components/` override them without duplicate-component warnings.
 - Non-component exports such as controllers, composables, and helpers (`toast`, `createToaster`,
-  `createCalendarController`, `useFieldControl`, `fromText`) are not auto-imported; import them explicitly from
-  `"joki-ui"`.
+  `createCalendarController`, `useFieldControl`) are not auto-imported; import them explicitly from
+  `"joki-ui"` (and color/token helpers from `"joki-ui/color"` and `"joki-ui/token"`).
 - The module enables `vue.vapor = true` so Nuxt installs Vue's `vaporInteropPlugin` for SSR and client hydration in
   both regular and `<script setup lang="ts" vapor>` pages.
 - The module injects no CSS or stylesheets and carries no runtime dependencies.
@@ -1351,7 +1351,7 @@ attachments list, and a hidden native `<input type="file">` for form submission,
 ```
 
 - Exposes `getValue()`, `setValue(files)`, `addFiles(files)`, `removeFile(file)`, `clear()`, `open()`, `focus()`, and `isDragging()` on `JokiFileInput`, and `focus()` on `JokiFileInputTrigger`.
-- Helper export: `relativePath(file)`.
+- Helper export: `fileRelativePath(file)`.
 
 ### `JokiInput`
 
@@ -2238,7 +2238,7 @@ Parts and helpers:
 - `JokiTokenInputEditor`: renders a `role="textbox"` `aria-multiline="true"` `contenteditable` element (`as` defaults to `"div"`) with `placeholder` (`aria-placeholder`), `data-joki-token-editor`, `data-state="empty" | "filled"`, `data-disabled`, `data-readonly`, and `data-required`.
 - `JokiTokenInputToken`: chip wrapper inside `#token` (`as` defaults to `"span"`) with `data-state="selected" | "unselected"`, `data-token-type`, `data-pending`, `data-unresolved`, `data-disabled`, and `data-readonly`.
 - `JokiTokenInputTokenRemove`: pointer-only remove control inside `#token` (`as` defaults to `"span"`, `aria-hidden="true"`) that removes its token while keeping focus and the caret in the editor.
-- Helpers: `createTokenInputController()`, `defaultCodec`, `toText(value, codec?)`, `fromText(text, codec?)`, and `toLabel(value)`. `defaultCodec` escapes special characters in `label`, `type`, and `value` so any non-empty `token.type` round-trips losslessly (empty `token.type` throws a `RangeError`); only `type`, `value`, and `label` survive serialization (`id`, `status`, and `data` are omitted, and `fromText` assigns fresh ids).
+- Helpers: `createTokenInputController()` from `"joki-ui"`, and `defaultCodec`, `toText(value, codec?)`, `fromText(text, codec?)`, and `toLabel(value)` from `"joki-ui/token"`. `defaultCodec` escapes special characters in `label`, `type`, and `value` so any non-empty `token.type` round-trips losslessly (empty `token.type` throws a `RangeError`); only `type`, `value`, and `label` survive serialization (`id`, `status`, and `data` are omitted, and `fromText` assigns fresh ids).
 
 ```vue
 <JokiTokenInput v-model="prompt" name="prompt" @submit="send">
@@ -2406,8 +2406,8 @@ Style the elements you render. The library sets these attributes for state selec
 - a tab and a tab panel: `data-state`, `active` or `inactive`, and `data-orientation`, which the tab list carries
   too; a disabled tab has `data-disabled` with `aria-disabled`.
 
-`promoteToTopLayer` and `leaveTopLayer` move any other element in and out of the top layer, for a surface that must
-stack above an open panel.
+Every popup opens in the browser's native top layer (`<dialog>` or `popover="manual"`), so ancestor `overflow`,
+`z-index`, and `transform` rules cannot clip it.
 
 ## Tests
 

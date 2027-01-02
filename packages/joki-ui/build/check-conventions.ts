@@ -24,7 +24,7 @@ const RUN_TOGETHER_DATA_ATTRS = new Set(["data-capslock"]);
 const MULTI_AXIS_SECOND_MODELS = new Set(["month", "open", "visible", "expanded"]);
 const SINGLE_DELAY_ALLOWLIST = new Set(["src/avatar/JokiAvatarFallback.vue"]);
 
-const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt"]);
+const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt", "color", "token"]);
 
 function walk(dir: string): string[] {
   const results: string[] = [];

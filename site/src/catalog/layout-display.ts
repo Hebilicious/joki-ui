@@ -97,7 +97,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
     pattern: "Window splitter",
     summary: "WAI-ARIA split-pane layout with keyboard stepping, collapsible panels, RTL support, Escape drag cancellation, and autoSaveId persistence.",
     parts: ["JokiResizable", "JokiResizablePanel", "JokiResizableHandle"],
-    helpers: ["createResizableController", "resizableStorageKey"],
+    helpers: ["createResizableController"],
     anatomy: `<JokiResizable orientation="horizontal">
   <JokiResizablePanel id="nav" :default-size="35" :min-size="20" collapsible>Sidebar</JokiResizablePanel>
   <JokiResizableHandle aria-label="Resize sidebar" />

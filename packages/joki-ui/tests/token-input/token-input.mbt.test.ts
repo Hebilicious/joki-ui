@@ -5,7 +5,8 @@ import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 import { nextTick } from "vue";
 import type { SnapshotFrom } from "xstate";
-import { createTokenInputController, toLabel, toText, type TokenDeletion } from "../../src/index.js";
+import { createTokenInputController, type TokenDeletion } from "../../src/index.js";
+import { toLabel, toText } from "../../src/token/index.js";
 import { tokensOf, valueLength } from "../../src/token-input/token-input-model.js";
 import TokenInputMbtFixture from "./fixtures/TokenInputMbtFixture.vue";
 import {

@@ -14,7 +14,7 @@ import {
   type ColorFormat,
   type ColorGamut,
   type ColorSpace,
-} from "../../src/index.js";
+} from "../../src/color/index.js";
 import {
   areaGradient,
   channelGradient,

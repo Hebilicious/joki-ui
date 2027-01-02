@@ -35,11 +35,18 @@ for (const target of ["client", "server"] as const) {
           target === "client"
             ? {
                 index: "src/index.ts",
+                "color/index": "src/color/index.ts",
                 "early/index": "src/early/index.ts",
                 "effect/index": "src/effect/index.ts",
                 "nuxt/index": "src/nuxt/index.ts",
+                "token/index": "src/token/index.ts",
               }
-            : { index: "src/index.ts", "effect/index": "src/effect/index.ts" },
+            : {
+                index: "src/index.ts",
+                "color/index": "src/color/index.ts",
+                "effect/index": "src/effect/index.ts",
+                "token/index": "src/token/index.ts",
+              },
         formats: ["es"],
       },
       rolldownOptions: {

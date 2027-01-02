@@ -2,13 +2,13 @@
 import { onMounted, shallowRef } from "vue";
 import {
   createToaster,
-  fromText,
   type AutocompleteItemData,
   type CommandItemData,
   type SelectItemData,
   type TreeItemData,
   type TriggerDefinition,
 } from "joki-ui";
+import { fromText } from "joki-ui/token";
 
 const hydrated = shallowRef(false);
 onMounted(() => {

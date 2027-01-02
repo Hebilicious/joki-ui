@@ -7,13 +7,12 @@ import {
   JokiTokenInputToken,
   JokiTokenInputTokenRemove,
   createTokenInputController,
-  toText,
-  type Token,
   type TokenInputController,
   type TokenInputValue,
   type TokenInputValueChangeDetails,
   type TokenInsert,
 } from "../../src/index.js";
+import { toText, type Token } from "../../src/token/index.js";
 import { tokensOf } from "../../src/token-input/token-input-model.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ExternalTriggerMenuFixture from "./fixtures/ExternalTriggerMenuFixture.vue";

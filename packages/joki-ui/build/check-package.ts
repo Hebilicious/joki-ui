@@ -123,6 +123,27 @@ try {
     }
   }
 
+  run(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      'import { parseColor, formatColor } from "joki-ui/color"; import { fromText, toText } from "joki-ui/token"; const parsed = parseColor("#3b82f6"); if (!parsed || formatColor(parsed, "hex") !== "#3b82f6") throw new Error("joki-ui/color failed"); if (toText(fromText("hi [@Ada](user:ada)")) !== "hi [@Ada](user:ada)") throw new Error("joki-ui/token failed");',
+    ],
+    project,
+  );
+
+  const hoverIntentDts = readFileSync(join(project, "node_modules/joki-ui/dist/types/shared/hover-intent.d.ts"), "utf8");
+  const warmGroupMatch = /export interface HoverWarmGroup\s*\{([\s\S]*?)\}/.exec(hoverIntentDts);
+  if (!warmGroupMatch) {
+    throw new Error("HoverWarmGroup interface missing from emitted hover-intent.d.ts");
+  }
+  for (const forbidden of ["isWarm", "resolveDelay", "activate", "deactivate", "remove", "reset"]) {
+    if (warmGroupMatch[1]!.includes(forbidden)) {
+      throw new Error(`HoverWarmGroup in hover-intent.d.ts leaks internal method "${forbidden}"`);
+    }
+  }
+
   run(join(project, "node_modules/.bin/vize"), ["check", "--tsrs-path", "node_modules/.bin/tsrs", "--tsconfig", "tsconfig.json", "."], project);
 
   const build = join(project, "build.ts");

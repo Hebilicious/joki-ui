@@ -9,7 +9,7 @@ import {
   JokiFileInputItemRemove,
   JokiFileInputList,
   JokiFileInputTrigger,
-  relativePath,
+  fileRelativePath,
 } from "../../src/index.js";
 import FileInputPlayground from "./fixtures/FileInputPlayground.vue";
 import FileInputSsr from "./fixtures/FileInputSsr.vue";
@@ -377,8 +377,8 @@ function dispatchFolderDrop(
     ]);
 
     await waitFor(() => expect(lastAction().textContent).toBe("attachments:drop:photo.png|"));
-    expect(relativePath(nestedFile)).toBe("trip/photo.png");
-    expect(relativePath(makeFile(PNG))).toBe("a.png");
+    expect(fileRelativePath(nestedFile)).toBe("trip/photo.png");
+    expect(fileRelativePath(makeFile(PNG))).toBe("a.png");
   });
 
   test("async folder drop settling after a form reset is ignored", async () => {
