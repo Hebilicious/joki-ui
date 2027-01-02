@@ -2,7 +2,7 @@ import { hydrate, renderToHtml, screen, waitFor, within, withModel } from "@joki
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
-import { openDialogOnInput, selectTabsOnInput } from "../../src/early/index.ts";
+import { openDialogOnInput, selectTab, selectTabsOnInput } from "../../src/early/index.ts";
 import ProfileDialog from "../dialog/fixtures/ProfileDialog.vue";
 import InstallTabs from "../tabs/fixtures/InstallTabs.vue";
 
@@ -19,7 +19,7 @@ describe("openDialogOnInput", () => {
         shortcut: (event) => event.ctrlKey && event.key === "k",
         onOpen,
       });
-    install((dialog) => {
+    const cleanup = install((dialog) => {
       opened.push(dialog);
       dialog.querySelector("input")?.focus();
     });
@@ -29,41 +29,87 @@ describe("openDialogOnInput", () => {
     });
 
     const html = await renderToHtml("../dialog/fixtures/ProfileDialog.vue", { open: false });
-    await hydrate(withModel(ProfileDialog, { open: false }, "open"), {
-      html,
-      async beforeHydrate(container) {
-        await userEvent.click(within(container).getByRole("button", { name: "Edit profile" }));
-        await userEvent.keyboard("vapor");
-      },
+    try {
+      await hydrate(withModel(ProfileDialog, { open: false }, "open"), {
+        html,
+        async beforeHydrate(container) {
+          await userEvent.click(within(container).getByRole("button", { name: "Edit profile" }));
+          await userEvent.keyboard("vapor");
+        },
+      });
+      const openState = () => screen.getByTestId("open-state").textContent;
+      const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Profile settings" });
+      const field = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Display name" });
+      expect(opened).toEqual([dialog]);
+      await waitFor(() => expect(openState()).toBe("open"));
+      expect(document.activeElement).toBe(field);
+      expect(field.value).toBe("vapor");
+
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(openState()).toBe("closed"));
+      // After hydration the script opens the dialog without JokiDialog, and v-model:open follows, so Escape closes it.
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await waitFor(() => expect(openState()).toBe("open"));
+      expect(dialog.open).toBe(true);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(openState()).toBe("closed"));
+      expect(dialog.open).toBe(false);
+
+      // The hydrated trigger opens the dialog before the click reaches the script's listener on the document, which then
+      // finds it open and leaves it to JokiDialog; Escape returns focus to the trigger.
+      const trigger = screen.getByRole("button", { name: "Edit profile" });
+      await userEvent.click(trigger);
+      await waitFor(() => expect(openState()).toBe("open"));
+      expect(document.activeElement).toBe(field);
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(openState()).toBe("closed"));
+      expect(document.activeElement).toBe(trigger);
+      expect(opened).toHaveLength(2); // The click before hydration and the shortcut.
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("cleanup disposer removes click and shortcut listeners and allows reinstalling", async () => {
+    const html = await renderToHtml("../dialog/fixtures/ProfileDialog.vue", { open: false });
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    document.body.append(page);
+
+    const opened: string[] = [];
+    const cleanup = openDialogOnInput({
+      control: 'button[aria-haspopup="dialog"]',
+      dialog: "dialog",
+      shortcut: (event) => event.ctrlKey && event.key === "k",
+      onOpen: () => opened.push("first"),
     });
-    const openState = () => screen.getByTestId("open-state").textContent;
-    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Profile settings" });
-    const field = within(dialog).getByRole<HTMLInputElement>("textbox", { name: "Display name" });
-    expect(opened).toEqual([dialog]);
-    await waitFor(() => expect(openState()).toBe("open"));
-    expect(document.activeElement).toBe(field);
-    expect(field.value).toBe("vapor");
 
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(openState()).toBe("closed"));
-    // After hydration the script opens the dialog without JokiDialog, and v-model:open follows, so Escape closes it.
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await waitFor(() => expect(openState()).toBe("open"));
-    expect(dialog.open).toBe(true);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(openState()).toBe("closed"));
-    expect(dialog.open).toBe(false);
+    try {
+      const dialog = page.querySelector<HTMLDialogElement>("dialog")!;
+      cleanup();
+      await userEvent.click(within(page).getByRole("button", { name: "Edit profile" }));
+      await userEvent.keyboard("{Control>}k{/Control}");
+      expect(dialog.open).toBe(false);
+      expect(opened).toEqual([]);
 
-    // The hydrated trigger opens the dialog before the click reaches the script's listener on the document, which then
-    // finds it open and leaves it to JokiDialog; Escape returns focus to the trigger.
-    const trigger = screen.getByRole("button", { name: "Edit profile" });
-    await userEvent.click(trigger);
-    await waitFor(() => expect(openState()).toBe("open"));
-    expect(document.activeElement).toBe(field);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(openState()).toBe("closed"));
-    expect(document.activeElement).toBe(trigger);
-    expect(opened).toHaveLength(2); // The click before hydration and the shortcut.
+      const reinstallCleanup = openDialogOnInput({
+        control: 'button[aria-haspopup="dialog"]',
+        dialog: "dialog",
+        shortcut: (event) => event.ctrlKey && event.key === "k",
+        onOpen: () => opened.push("second"),
+      });
+      try {
+        await userEvent.keyboard("{Control>}k{/Control}");
+        expect(dialog.open).toBe(true);
+        expect(opened).toEqual(["second"]);
+        dialog.close();
+      } finally {
+        reinstallCleanup();
+      }
+    } finally {
+      cleanup();
+      page.remove();
+    }
   });
 });
 
@@ -79,6 +125,7 @@ describe("selectTabsOnInput", () => {
     { name: "automatic", as: "button", hiddenUntilFound: false, activation: "automatic" },
     { name: "linked", as: "a", hiddenUntilFound: true, activation: "automatic" },
     { name: "manual", as: "button", hiddenUntilFound: false, activation: "manual" },
+    { name: "manual-div", as: "div", hiddenUntilFound: false, activation: "manual" },
   ] as const)(
     "$name: the arrows and a click select tabs before hydration as JokiTabs renders them, and JokiTabs adopts the last one",
     async ({ name, activation, ...props }) => {
@@ -152,6 +199,42 @@ describe("selectTabsOnInput", () => {
       expect(chosen).toEqual(["pnpm"]);
     } finally {
       cleanup();
+      page.remove();
+    }
+  });
+
+  test("selectTab preserves each panel's own hiddenUntilFound policy across switches", async () => {
+    const panelHiddenUntilFound = { npm: false, pnpm: false, yarn: true, bun: false };
+    const html = await renderToHtml("../tabs/fixtures/InstallTabs.vue", {
+      hiddenUntilFound: false,
+      panelHiddenUntilFound,
+    });
+    const expectedYarn = document.createElement("div");
+    expectedYarn.innerHTML = await renderToHtml("../tabs/fixtures/InstallTabs.vue", {
+      initial: "yarn",
+      hiddenUntilFound: false,
+      panelHiddenUntilFound,
+    });
+
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    document.body.append(page);
+    try {
+      const list = within(page).getByRole<HTMLElement>("tablist");
+      const npmPanel = document.getElementById(within(list).getByRole("tab", { name: "npm" }).getAttribute("aria-controls")!)!;
+      const yarnPanel = document.getElementById(within(list).getByRole("tab", { name: "yarn" }).getAttribute("aria-controls")!)!;
+      expect(npmPanel.getAttribute("hidden")).toBeNull();
+      expect(yarnPanel.getAttribute("hidden")).toBe("until-found");
+
+      expect(selectTab(list, "yarn")).toBe(true);
+      expect(npmPanel.getAttribute("hidden")).toBe("");
+      expect(yarnPanel.getAttribute("hidden")).toBeNull();
+      expect(tabsAndPanels(page)).toEqual(tabsAndPanels(expectedYarn));
+
+      expect(selectTab(list, "npm")).toBe(true);
+      expect(npmPanel.getAttribute("hidden")).toBeNull();
+      expect(yarnPanel.getAttribute("hidden")).toBe("until-found");
+    } finally {
       page.remove();
     }
   });

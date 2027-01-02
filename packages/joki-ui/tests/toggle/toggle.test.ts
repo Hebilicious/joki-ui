@@ -1,7 +1,9 @@
-import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import { hydrate, render, renderToHtml, screen, waitFor, within, withProps } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
+import { nextTick, shallowRef } from "vue";
 
+import { JokiToggle } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import TogglePlayground from "./fixtures/TogglePlayground.vue";
 
@@ -91,6 +93,26 @@ describe("JokiToggle (standalone)", () => {
     expect(bookmark.getAttribute("aria-pressed")).toBe("false");
   });
 
+  test("controlled-to-uncontrolled release resets standalone JokiToggle to defaultPressed", async () => {
+    const pressed = shallowRef<boolean | undefined>(true);
+    render(
+      withProps(JokiToggle, () => ({
+        pressed: pressed.value,
+        defaultPressed: false,
+        "aria-label": "Pin",
+      })),
+    );
+    const pin = button("Pin");
+    expect(pin.getAttribute("aria-pressed")).toBe("true");
+
+    pressed.value = undefined;
+    await nextTick();
+    expect(pin.getAttribute("aria-pressed")).toBe("false");
+
+    await userEvent.click(pin);
+    expect(pin.getAttribute("aria-pressed")).toBe("true");
+  });
+
   test("passes the toggle button pattern check in both directions", async () => {
     await checkPatternInBothDirections("toggle", async (container) => {
       render(TogglePlayground, { container, props: { mode: "standalone" } });
@@ -135,6 +157,35 @@ describe("JokiToggleGroup", () => {
     expect(button("Right").getAttribute("aria-pressed")).toBe("false");
     expect(button("Left").getAttribute("aria-pressed")).toBe("true");
     expect(view.emitted("groupChange")).toEqual([[["right"]]]);
+  });
+
+  test("single mode clamps multiple values to the first item and controlled-to-uncontrolled release resets to defaultValue", async () => {
+    const clamped = render(TogglePlayground, { props: { mode: "group", multiple: false, initialGroup: ["left", "right"] } });
+    expect(button("Left").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Center").getAttribute("aria-pressed")).toBe("false");
+    expect(button("Right").getAttribute("aria-pressed")).toBe("false");
+    clamped.unmount();
+
+    const controlled = shallowRef(true);
+    render(
+      withProps(TogglePlayground, () => ({
+        mode: "group" as const,
+        groupControlled: controlled.value,
+        initialGroup: ["right"],
+        defaultGroup: ["center"],
+      })),
+    );
+    expect(button("Right").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Center").getAttribute("aria-pressed")).toBe("false");
+
+    controlled.value = false;
+    await nextTick();
+    expect(button("Center").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Right").getAttribute("aria-pressed")).toBe("false");
+
+    await userEvent.click(button("Left"));
+    expect(button("Left").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Center").getAttribute("aria-pressed")).toBe("false");
   });
 
   test("multiple mode presses several toggles in document order and ignores deselectable=false", async () => {

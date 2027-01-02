@@ -13,6 +13,8 @@ const props = withDefaults(
     readonly focusableWhenDisabled?: boolean;
     readonly as?: string;
     readonly initialGroup?: readonly string[] | undefined;
+    readonly defaultGroup?: readonly string[] | undefined;
+    readonly groupControlled?: boolean;
     readonly groupCancel?: boolean;
     readonly multiple?: boolean;
     readonly deselectable?: boolean;
@@ -33,6 +35,8 @@ const props = withDefaults(
     focusableWhenDisabled: false,
     as: "button",
     initialGroup: () => ["left"],
+    defaultGroup: undefined,
+    groupControlled: true,
     groupCancel: false,
     multiple: false,
     deselectable: true,
@@ -82,7 +86,8 @@ function onGroupUpdate(next: string[]): void {
 
       <JokiToggleGroup
         v-if="props.mode === 'group' || props.mode === 'both'"
-        :model-value="groupValue"
+        :model-value="props.groupControlled ? groupValue : undefined"
+        :default-value="props.defaultGroup"
         :multiple="props.multiple"
         :deselectable="props.deselectable"
         :disabled="props.groupDisabled"
