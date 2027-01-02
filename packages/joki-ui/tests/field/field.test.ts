@@ -335,10 +335,12 @@ describe("JokiField SSR and hydration", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
 
     const swLabel = [...doc.querySelectorAll("label")].find((el) => el.textContent === "Email alerts")!;
+    const swDesc = [...doc.querySelectorAll("p")].find((el) => el.textContent === "Toggle alert emails.")!;
     const sw = doc.querySelector<HTMLElement>('[role="switch"]')!;
     expect(sw.id).toBeTruthy();
     expect(swLabel.getAttribute("for")).toBe(sw.id);
     expect(sw.getAttribute("aria-labelledby")).toBe(swLabel.id);
+    expect(sw.getAttribute("aria-describedby")).toBe(swDesc.id);
     expect(sw.getAttribute("aria-invalid")).toBe("true");
     expect(sw.hasAttribute("data-disabled")).toBe(true);
     expect(doc.querySelector<HTMLInputElement>('input[type="checkbox"][name="alerts"]')).not.toBeNull();
@@ -382,5 +384,9 @@ describe("JokiField SSR and hydration", () => {
       expect(screen.getByTestId("radio-field").hasAttribute("data-required")).toBe(false);
       expect(screen.getByTestId("segmented-field").hasAttribute("data-required")).toBe(false);
     });
+
+    const descEl = screen.getByText("Toggle alert emails.");
+    descEl.removeAttribute("id");
+    await waitFor(() => expect(swControl.hasAttribute("aria-describedby")).toBe(false));
   });
 });

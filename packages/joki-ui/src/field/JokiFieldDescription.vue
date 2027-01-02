@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
-import { FIELD_DESCRIBED } from "./field-context.js";
-import { registerElementId } from "./field-dom.js";
+import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { bindFieldPartId, FIELD_DESCRIBED } from "./field-context.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "p" });
 const attrs = useAttrs();
@@ -16,29 +15,7 @@ const id = computed(() => {
 const dataAttrs = computed(() => described?.dataAttrs() ?? {});
 
 if (described !== null) {
-  let unregister: (() => void) | undefined;
-  let registeredId: string | undefined;
-  const syncId = (next: string | undefined) => {
-    if (next === registeredId) return;
-    unregister?.();
-    unregister = next ? described.registerDescription(next) : undefined;
-    registeredId = next;
-  };
-  syncId(id.value);
-  watch(id, syncId);
-  let stopObserver: (() => void) | undefined;
-  onMounted(() => {
-    if (element.value !== null) {
-      stopObserver = registerElementId(element.value, (domId) => {
-        syncId(domId);
-        return () => {};
-      });
-    }
-  });
-  onBeforeUnmount(() => {
-    stopObserver?.();
-    unregister?.();
-  });
+  bindFieldPartId(id, element, (registeredId) => described.registerDescription(registeredId));
 }
 </script>
 

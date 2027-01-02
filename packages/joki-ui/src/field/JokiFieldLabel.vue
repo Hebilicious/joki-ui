@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
-import { FIELD } from "./field-context.js";
-import { pressesInside, registerElementId, unfocusableControl } from "./field-dom.js";
+import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { bindFieldPartId, FIELD } from "./field-context.js";
+import { pressesInside, unfocusableControl } from "./field-dom.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "label" });
 const attrs = useAttrs();
@@ -32,29 +32,7 @@ function onClick(event: MouseEvent): void {
 }
 
 if (field !== null) {
-  let unregister: (() => void) | undefined;
-  let registeredId: string | undefined;
-  const syncId = (next: string | undefined) => {
-    if (next === registeredId) return;
-    unregister?.();
-    unregister = next ? field.registerId("labels", next) : undefined;
-    registeredId = next;
-  };
-  syncId(id.value);
-  watch(id, syncId);
-  let stopObserver: (() => void) | undefined;
-  onMounted(() => {
-    if (element.value !== null) {
-      stopObserver = registerElementId(element.value, (domId) => {
-        syncId(domId);
-        return () => {};
-      });
-    }
-  });
-  onBeforeUnmount(() => {
-    stopObserver?.();
-    unregister?.();
-  });
+  bindFieldPartId(id, element, (registeredId) => field.registerId("labels", registeredId));
 }
 </script>
 

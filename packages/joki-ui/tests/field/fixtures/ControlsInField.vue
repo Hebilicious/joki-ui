@@ -28,8 +28,8 @@ const viewMode = shallowRef<string | null>(null);
   <form @submit.prevent>
     <JokiField name="alerts" :disabled="props.disabled" :invalid="props.invalid" data-testid="switch-field">
       <JokiFieldLabel>Email alerts</JokiFieldLabel>
-      <JokiSwitch v-model="enabled" :required="props.required" />
       <JokiFieldDescription>Toggle alert emails.</JokiFieldDescription>
+      <JokiSwitch v-model="enabled" :required="props.required" />
       <JokiFieldError>Alerts required.</JokiFieldError>
     </JokiField>
 

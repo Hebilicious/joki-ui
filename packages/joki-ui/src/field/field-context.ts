@@ -1,4 +1,17 @@
-import { computed, inject, mergeProps, onBeforeUnmount, onMounted, watch, type ComputedRef, type InjectionKey, type ShallowRef, type WatchSource } from "vue";
+import {
+  computed,
+  inject,
+  mergeProps,
+  onBeforeUnmount,
+  onMounted,
+  watch,
+  type ComputedRef,
+  type InjectionKey,
+  type Ref,
+  type ShallowRef,
+  type WatchSource,
+} from "vue";
+import { registerElementId } from "./field-dom.js";
 
 export type ValidityKey =
   | "valueMissing"
@@ -165,5 +178,40 @@ export function bindFieldControl(
     const merged = mergeProps(restField, controlAttrs, attrs);
     if (restField["aria-describedby"] !== undefined) merged["aria-describedby"] = restField["aria-describedby"];
     return merged;
+  });
+}
+
+export function bindFieldPartId(
+  id: Readonly<Ref<string | undefined>>,
+  element: Readonly<ShallowRef<HTMLElement | null>>,
+  register: (id: string) => () => void,
+): void {
+  let unregister: (() => void) | undefined;
+  let registeredId: string | undefined;
+
+  const sync = (next: string | undefined) => {
+    if (next === registeredId) return;
+    unregister?.();
+    unregister = next ? register(next) : undefined;
+    registeredId = next;
+  };
+
+  sync(id.value);
+  watch(id, sync);
+
+  let stopObserver: (() => void) | undefined;
+  onMounted(() => {
+    if (element.value === null) return;
+    stopObserver = registerElementId(element.value, (domId) => {
+      sync(domId);
+      return () => {
+        if (registeredId === domId) sync(undefined);
+      };
+    });
+  });
+
+  onBeforeUnmount(() => {
+    stopObserver?.();
+    unregister?.();
   });
 }
