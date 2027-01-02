@@ -1,7 +1,10 @@
 import { hydrate, render, renderToHtml, screen, waitFor, within } from "@joki-ui/vapor-testing";
+import * as fc from "fast-check";
 import { userEvent } from "vite-plus/test/browser";
 import { describe, expect, test } from "vite-plus/test";
 
+import { selectTab } from "../../src/early/index.ts";
+import { idPart } from "../../src/shared/id-part.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import InstallTabs from "./fixtures/InstallTabs.vue";
 
@@ -142,5 +145,47 @@ describe("JokiTabs on the server", () => {
     expect(within(container).getByRole("tab", { selected: true }).textContent?.trim()).toBe("yarn");
     expect(within(container).getByRole("tabpanel").textContent).toBe("yarn add joki-ui");
     await waitFor(() => expect(container.querySelector("output")?.textContent).toBe("yarn"));
+  });
+
+  test("idPart is injective across arbitrary distinct strings and prevents tab/stepper/early panel ID collisions", async () => {
+    expect(idPart(":a")).not.toBe(idPart("Ϊ"));
+    expect(idPart(":")).not.toBe(idPart("_3a_"));
+
+    fc.assert(
+      fc.property(fc.string(), fc.string(), (a, b) => {
+        const encodedA = idPart(a);
+        const encodedB = idPart(b);
+        expect(encodedA).toMatch(/^[A-Za-z0-9_-]*$/);
+        if (a !== b) {
+          expect(encodedA).not.toBe(encodedB);
+        }
+      }),
+      { numRuns: 1000, seed: 154 },
+    );
+
+    const html = await renderToHtml("./fixtures/SpecialValueTabs.vue");
+    const page = document.createElement("div");
+    page.innerHTML = html;
+    document.body.append(page);
+    try {
+      const list = within(page).getByRole<HTMLElement>("tablist", { name: "Special tabs" });
+      const tabs = within(list).getAllByRole("tab");
+      const tabPanelIds = tabs.map((element) => element.getAttribute("aria-controls"));
+      expect(new Set(tabPanelIds).size).toBe(3);
+
+      expect(selectTab(list, "Ϊ")).toBe(true);
+      expect(within(page).getByRole("tabpanel").textContent).toBe("Panel Ϊ");
+      expect(selectTab(list, "_3a_")).toBe(true);
+      expect(within(page).getByRole("tabpanel").textContent).toBe("Panel _3a_");
+
+      const stepButtons = [
+        ...within(page)
+          .getByRole("list", { name: "Special steps" })
+          .querySelectorAll<HTMLElement>("button"),
+      ];
+      expect(new Set(stepButtons.map((button) => button.id)).size).toBe(3);
+    } finally {
+      page.remove();
+    }
   });
 });
