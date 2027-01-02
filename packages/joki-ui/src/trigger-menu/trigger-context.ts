@@ -1,5 +1,6 @@
 import type { InjectionKey } from "vue";
 import type { PartElements } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import type { TokenInsert } from "../shared/text-editor.js";
 import type { TextField } from "./caret.js";
 import type { TriggerFilter, TriggerMatch, TriggerRule } from "./trigger-match.js";
@@ -59,7 +60,7 @@ export type TriggerDefinition<Item extends TriggerMenuItemData = TriggerMenuItem
   | StaticTriggerDefinition<Item>
   | AsyncTriggerDefinition<Item>;
 
-export interface TriggerMenuOpenChangeDetails {
+export interface TriggerMenuOpenChangeDetails extends CancelableChangeDetails {
   readonly reason: TriggerMenuOpenChangeReason;
   readonly trigger: string | null;
 }

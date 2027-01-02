@@ -17,6 +17,7 @@ import {
   JokiTriggerMenuItem,
   JokiTriggerMenuList,
   JokiTriggerMenuStatus,
+  type TriggerMenuOpenChangeDetails,
   type TriggerMenuSelectDetails,
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
@@ -177,6 +178,107 @@ describe("JokiTriggerMenu opening and filtering", () => {
 
     await view.rerender({ controlledOpen: true });
     await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+  });
+
+  test("openChange fires before update:open and cancel() prevents open and close transitions", async () => {
+    const events: string[] = [];
+    let cancelOpen = true;
+    let cancelClose = false;
+
+    render(TriggerMenuFixture, {
+      props: {
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          events.push(`openChange:${open}:${details.reason}:${details.trigger}:${details.canceled}`);
+          if (open && cancelOpen) {
+            details.cancel();
+            events.push(`canceled:${details.canceled}`);
+          } else if (!open && cancelClose) {
+            details.cancel();
+            events.push(`canceled:${details.canceled}`);
+          }
+        },
+        onUpdateOpenHook: (open: boolean) => {
+          events.push(`update:open:${open}`);
+        },
+      },
+    });
+
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@");
+    await nextTick();
+    expect(queryListbox()).toBeNull();
+    expect(events).toEqual(["openChange:true:input-change:@:false", "canceled:true"]);
+
+    events.length = 0;
+    cancelOpen = false;
+    await userEvent.keyboard("a");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    expect(events).toEqual(["openChange:true:input-change:@:false", "update:open:true"]);
+
+    events.length = 0;
+    cancelClose = true;
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key:null:false", "canceled:true"]);
+
+    events.length = 0;
+    cancelClose = false;
+    await userEvent.keyboard("l");
+    await waitFor(() => expect(options().map((el) => el.textContent?.trim())).toEqual(["Alice Smith"]));
+    expect(events).toEqual([]);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(events).toEqual(["openChange:false:escape-key:null:false", "update:open:false"]);
+  });
+
+  test("controlled open=true keeps menu open on blur, outside click, and Escape until owner updates open", async () => {
+    const events: string[] = [];
+    let cancelNext = false;
+    const view = render(TriggerMenuFixture, {
+      props: {
+        controlledOpen: true,
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          events.push(`openChange:${open}:${details.reason}`);
+          if (cancelNext) details.cancel();
+        },
+        onUpdateOpenHook: (open: boolean) => {
+          events.push(`update:open:${open}`);
+        },
+      },
+    });
+
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("@al");
+    await waitFor(() => expect(queryListbox()).not.toBeNull());
+    events.length = 0;
+
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key", "update:open:false"]);
+
+    events.length = 0;
+    cancelNext = true;
+    await userEvent.keyboard("{Escape}");
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:escape-key"]);
+
+    events.length = 0;
+    cancelNext = false;
+    field.blur();
+    await nextTick();
+    expect(queryListbox()).not.toBeNull();
+    expect(events).toEqual(["openChange:false:focus-out", "update:open:false"]);
+
+    events.length = 0;
+    await view.rerender({ controlledOpen: false });
+    await waitFor(() => expect(queryListbox()).toBeNull());
+    expect(events).toEqual([]);
   });
 });
 
@@ -469,6 +571,44 @@ describe("JokiTriggerMenu input variants, SSR, hydration, and WAI-ARIA pattern",
     await waitFor(() => expect(descField.value).toBe("Draft #DEM-12 "));
     hydrated.unmount();
   });
+
+  test.each([
+    { as: "textarea" as const, controlled: false, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "textarea" as const, controlled: false, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "textarea" as const, controlled: true, acceptUpdate: false, preEdit: "Draft rejected", expected: "Draft" },
+    { as: "input" as const, controlled: false, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "input" as const, controlled: false, acceptUpdate: true, preEdit: "", expected: "" },
+    { as: "input" as const, controlled: true, acceptUpdate: true, preEdit: "Draft typed", expected: "Draft typed" },
+    { as: "input" as const, controlled: true, acceptUpdate: false, preEdit: "Draft rejected", expected: "Draft" },
+  ])(
+    "JokiTriggerMenuInput ($as, controlled=$controlled, accept=$acceptUpdate) adopts pre-hydration edit '$preEdit' -> '$expected'",
+    async ({ as, controlled, acceptUpdate, preEdit, expected }) => {
+      const html = await renderToHtml("./fixtures/SsrTriggerMenuFixture.vue", {
+        as,
+        controlled,
+        acceptUpdate,
+        initialValue: "Draft",
+      });
+      const hydrated = await hydrate(SsrTriggerMenuFixture, {
+        html,
+        props: { as, controlled, acceptUpdate, initialValue: "Draft" },
+        beforeHydrate(container) {
+          const el = container.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea")!;
+          el.value = preEdit;
+        },
+      });
+      const el = hydrated.container.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea")!;
+      await waitFor(() => expect(el.value).toBe(expected));
+      if (acceptUpdate) {
+        expect(screen.getByTestId("ssr-model").textContent).toBe(expected);
+      } else {
+        expect(screen.getByTestId("ssr-model").textContent).toBe("Draft");
+      }
+      hydrated.unmount();
+    },
+  );
 
   test("parts rendered outside JokiTriggerMenu throw a clear error", () => {
     expect(() => render(JokiTriggerMenuInput)).toThrow("<JokiTriggerMenuInput> must be used inside <JokiTriggerMenu>");

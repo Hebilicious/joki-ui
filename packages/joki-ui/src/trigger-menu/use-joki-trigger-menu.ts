@@ -12,6 +12,7 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 import { partElements, type PartElements } from "../shared/context.js";
+import { createReconciler } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { rovingTarget } from "../shared/roving-focus.js";
@@ -188,6 +189,42 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   let lastRect = typeof DOMRect === "undefined" ? null : new DOMRect(0, 0, 0, 0);
   let detachFieldListeners: (() => void) | null = null;
   let detachAdapterListeners: (() => void) | null = null;
+  let syncingControlledOpen = false;
+  let pendingClose: { readonly reason: TriggerMenuOpenChangeReason; readonly remember: boolean } | null = null;
+  const closeReconciler = createReconciler();
+
+  function proposeOpenChange(
+    nextOpen: boolean,
+    reason: TriggerMenuOpenChangeReason,
+    nextTrigger: string | null,
+  ): boolean {
+    if (syncingControlledOpen) return true;
+    let canceled = false;
+    const details: TriggerMenuOpenChangeDetails = {
+      reason,
+      trigger: nextOpen ? nextTrigger : null,
+      cancel() {
+        canceled = true;
+      },
+      get canceled() {
+        return canceled;
+      },
+    };
+    options.onOpenChange?.(nextOpen, details);
+    if (canceled) return false;
+    options.onUpdateOpen?.(nextOpen);
+    const owned = controlledOpen();
+    if (owned !== undefined) {
+      if (!nextOpen) {
+        pendingClose = { reason, remember: reason === "escape-key" };
+        closeReconciler.schedule(() => {
+          pendingClose = null;
+        });
+      }
+      return owned === nextOpen;
+    }
+    return true;
+  }
 
   const listed = computed(() => listCount.value > 0);
   const activeListId = computed(() => (listed.value ? listId : elements.panelId));
@@ -308,6 +345,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
           : null;
       },
       onCommit: handleCommit,
+      canOpenChange: proposeOpenChange,
     },
   });
 
@@ -663,6 +701,23 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     };
   }
 
+  function syncControlledOpen(next: boolean | undefined, previous?: boolean | undefined): void {
+    syncingControlledOpen = true;
+    try {
+      if (next === false || (next === undefined && previous !== undefined)) {
+        const reason = pendingClose?.reason ?? "imperative";
+        const remember = pendingClose?.remember ?? false;
+        pendingClose = null;
+        closeReconciler.cancel();
+        if (isActive.value) actor.send({ type: "CLOSE", reason, remember });
+      } else if (next === true && !machineOpen.value) {
+        reopenAtCaret("imperative");
+      }
+    } finally {
+      syncingControlledOpen = false;
+    }
+  }
+
   function registerField(element: TextField | null): void {
     if (element === fieldEl.value) return;
     detachFieldListeners?.();
@@ -670,7 +725,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     fieldEl.value = element;
     if (element !== null) {
       detachFieldListeners = attachField(element);
-      if (controlledOpen() === true) reopenAtCaret("imperative");
+      if (controlledOpen() === true) syncControlledOpen(true);
     }
   }
 
@@ -726,12 +781,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      if (controlledOpen() === true) {
-        options.onUpdateOpen?.(false);
-        options.onOpenChange?.(false, { reason: "escape-key", trigger: null });
-      } else {
-        actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
-      }
+      actor.send({ type: "CLOSE", reason: "escape-key", remember: true });
     }
   }
 
@@ -740,12 +790,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (target === null) return;
     const hostEl = fieldEl.value ?? externalAdapter.value?.element;
     if (elements.panel.value?.contains(target) || hostEl?.contains(target)) return;
-    if (controlledOpen() === true) {
-      options.onUpdateOpen?.(false);
-      options.onOpenChange?.(false, { reason: "outside-press", trigger: null });
-    } else {
-      actor.send({ type: "CLOSE", reason: "outside-press" });
-    }
+    actor.send({ type: "CLOSE", reason: "outside-press" });
   }
 
   watch(
@@ -758,7 +803,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       }
       if (adapter !== undefined && typeof document !== "undefined") {
         detachAdapterListeners = attachAdapter(adapter);
-        if (controlledOpen() === true) reopenAtCaret("imperative");
+        if (controlledOpen() === true) syncControlledOpen(true);
       }
     },
     { immediate: true },
@@ -800,16 +845,6 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
 
   watch(isOpen, setOutsideListener);
 
-  let syncingControlledOpen = false;
-
-  watch(machineOpen, (open, wasOpen) => {
-    if (wasOpen !== undefined && open !== wasOpen && !syncingControlledOpen) {
-      const reason = lastReason.value ?? "imperative";
-      options.onUpdateOpen?.(open);
-      options.onOpenChange?.(open, { reason, trigger: open ? trigger.value : null });
-    }
-  });
-
   watch(
     () => [isActive.value, query.value, trigger.value] as const,
     ([active, nextQuery, nextTrigger], prev) => {
@@ -824,15 +859,9 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
 
   watch(
     controlledOpen,
-    (next) => {
-      if (next === undefined) return;
-      syncingControlledOpen = true;
-      try {
-        if (!next && isActive.value) actor.send({ type: "CLOSE", reason: "imperative" });
-        else if (next && !machineOpen.value) reopenAtCaret("imperative");
-      } finally {
-        syncingControlledOpen = false;
-      }
+    (next, previous) => {
+      if (next === undefined && previous === undefined) return;
+      syncControlledOpen(next, previous);
     },
     { immediate: true },
   );
