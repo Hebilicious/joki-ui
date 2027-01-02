@@ -747,6 +747,39 @@ describe("JokiTokenInput slot toggling, controller, JokiField, WAI-ARIA, and err
     expect(hosts().map((el) => el.textContent?.replace(/\s+/g, " ").trim())).toEqual(["routes.ts × file"]);
   });
 
+  test("controller.editor.subscribe syncs on attach without reading editor.element, stops receiving events from a detached editor, and resumes on re-attach", async () => {
+    const controller = createTokenInputController();
+    const inserted: string[] = [];
+    const unsubscribe = controller.editor.subscribe((change) => {
+      if (change.type === "input") inserted.push(change.inserted);
+    });
+
+    const first = render(TokenInputFixture, { props: { controller } });
+    await nextTick();
+    editor().focus();
+    await userEvent.keyboard("a");
+    await waitFor(() => expect(inserted).toEqual(["a"]));
+
+    await first.rerender({ controller: undefined });
+    await nextTick();
+    await userEvent.keyboard("x");
+    await nextTick();
+    expect(inserted).toEqual(["a"]);
+    first.unmount();
+
+    const second = render(TokenInputFixture, { props: { controller } });
+    await nextTick();
+    editor().focus();
+    await userEvent.keyboard("b");
+    await waitFor(() => expect(inserted).toEqual(["a", "b"]));
+
+    unsubscribe();
+    await userEvent.keyboard("c");
+    await nextTick();
+    expect(inserted).toEqual(["a", "b"]);
+    second.unmount();
+  });
+
   test("external JokiTriggerMenu binds via createTokenInputController().editor", async () => {
     const controller = createTokenInputController();
     render(ExternalTriggerMenuFixture, { props: { controller } });
