@@ -9,6 +9,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { tabsMachine } from "./tabs-machine.js";
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from "vue";
+import { idPart } from "../shared/id-part.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
 
 /** Which arrow keys move between tabs: Left and Right, or Up and Down. */
@@ -46,11 +47,6 @@ export interface JokiTabsPanelOptions {
 interface RegisteredTab {
   readonly value: string;
   readonly disabled: () => boolean;
-}
-
-/** A value as it can appear in an id: every character but letters, digits and `-` is written as `_` and its code. */
-function idPart(value: string): string {
-  return value.replace(/[^A-Za-z0-9-]/g, (character) => `_${character.codePointAt(0)!.toString(16)}`);
 }
 
 /**

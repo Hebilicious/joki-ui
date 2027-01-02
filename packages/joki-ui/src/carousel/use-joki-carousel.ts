@@ -9,6 +9,7 @@
 
 import { useActorRef, useSelector } from "@xstate/vue";
 import { onMounted, onScopeDispose, shallowRef, watch } from "vue";
+import { idPart } from "../shared/id-part.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { acquireModality, isKeyboardModality, TABBABLE_SELECTOR } from "../shared/modality.js";
 import { prefersReducedMotion } from "../shared/presence.js";
@@ -88,10 +89,6 @@ const USER_REASONS = new Set<CarouselPageChangeReason>([
 
 const KEEPS_ARROWS_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [role="spinbutton"], [role="listbox"], [role="grid"], [role="tablist"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="tree"], [role="toolbar"]';
-
-function idPart(value: string): string {
-  return value.replace(/[^A-Za-z0-9-]/g, (ch) => `_${ch.codePointAt(0)!.toString(16)}`);
-}
 
 function sortByDocumentOrder<T extends { readonly el: HTMLElement }>(entries: T[]): T[] {
   return entries.sort((a, b) => {

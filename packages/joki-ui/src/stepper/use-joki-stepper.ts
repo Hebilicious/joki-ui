@@ -19,6 +19,7 @@ import {
   type ShallowRef,
 } from "vue";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
+import { idPart } from "../shared/id-part.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft, rovingStep, rovingTarget } from "../shared/roving-focus.js";
 import type {
@@ -44,10 +45,6 @@ export interface UseJokiStepperOptions {
 }
 
 const BUTTON_HANDLED_ATTRS = ["onClick", "onKeydown", "onKeyup"] as const;
-
-function idPart(value: string): string {
-  return value.replace(/[^A-Za-z0-9-]/g, (character) => `_${character.codePointAt(0)!.toString(16)}`);
-}
 
 function compareByDocumentOrder(a: RegisteredStepperItem, b: RegisteredStepperItem): number {
   const elA = a.element.value;
