@@ -14,6 +14,16 @@ import {
 } from "./autocomplete-context.js";
 import { useJokiAutocomplete } from "./use-joki-autocomplete.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      items: readonly Item[];
+      status: AutocompleteStatus;
+      count: number;
+      query: string;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | undefined;

@@ -13,6 +13,13 @@ import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP } from "./toggle-context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      pressed: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

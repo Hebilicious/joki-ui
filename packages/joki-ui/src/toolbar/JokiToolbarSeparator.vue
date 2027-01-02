@@ -5,6 +5,12 @@ import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import type { ToolbarOrientation } from "./use-joki-toolbar.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      orientation: ToolbarOrientation;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });

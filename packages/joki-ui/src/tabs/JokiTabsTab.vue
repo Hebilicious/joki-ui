@@ -3,6 +3,10 @@ import { useFamily } from "../shared/context.js";
 import { TABS } from "./tabs-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** Pairs the tab with the `JokiTabsPanel` of the same value. */

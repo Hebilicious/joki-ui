@@ -3,6 +3,14 @@ import { useFamily } from "../shared/context.js";
 import { METER } from "./meter-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: number;
+      percent: number;
+      text: string;
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "span" });
 const meter = useFamily(METER, "JokiMeterValue", "JokiMeter");
 </script>

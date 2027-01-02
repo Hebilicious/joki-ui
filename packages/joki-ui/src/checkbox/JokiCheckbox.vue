@@ -11,6 +11,15 @@ import { useToggleControl, type CheckedState } from "../shared/toggle-control.js
 import { CHECKBOX, CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: CheckedState;
+      indeterminate: boolean;
+      disabled: boolean;
+      readonly: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

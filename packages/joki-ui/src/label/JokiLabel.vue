@@ -3,6 +3,10 @@ import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useT
 import { activateControl, bindLabel, ownControl, pressesInside } from "./label-dom.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

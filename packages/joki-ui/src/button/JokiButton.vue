@@ -19,9 +19,8 @@ import {
   buttonMachine,
   DEFAULT_PENDING_ANNOUNCEMENT,
   isPromiseLike,
-  type ButtonState,
-  type ButtonType,
 } from "./button-machine.js";
+import type { ButtonState, ButtonType } from "./button-types.js";
 
 defineOptions({ inheritAttrs: false });
 

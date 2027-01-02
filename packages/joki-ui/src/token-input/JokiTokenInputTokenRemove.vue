@@ -4,6 +4,10 @@ import { useFamily } from "../shared/context.js";
 import { TOKEN_INPUT, TOKEN_INPUT_TOKEN } from "./token-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "span" });

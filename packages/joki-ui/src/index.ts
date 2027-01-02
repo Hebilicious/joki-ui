@@ -36,9 +36,9 @@ export type {
   AvatarLoadingStatus,
   AvatarLoadingStatusChangeDetails,
   AvatarLoadingStatusChangeReason,
-} from "./avatar/avatar-machine.js";
+} from "./avatar/avatar-context.js";
 export { default as JokiButton } from "./button/JokiButton.vue";
-export type { ButtonState, ButtonType } from "./button/button-machine.js";
+export type { ButtonState, ButtonType } from "./button/button-types.js";
 export { default as JokiCalendar } from "./calendar/JokiCalendar.vue";
 export { default as JokiCalendarDay } from "./calendar/JokiCalendarDay.vue";
 export { default as JokiCalendarGrid } from "./calendar/JokiCalendarGrid.vue";
@@ -92,18 +92,16 @@ export { default as JokiCarouselViewport } from "./carousel/JokiCarouselViewport
 export {
   createCarouselController,
   type CarouselController,
+  type CarouselOrientation,
+  type CarouselPageChangeDetails,
+  type CarouselPageChangeReason,
   type CarouselPageOptions,
+  type CarouselPlayingChangeDetails,
+  type CarouselPlayingChangeReason,
   type CarouselPlayingOptions,
   type CarouselPublicApi,
 } from "./carousel/carousel-context.js";
 export type { CarouselAlign, CarouselSlidesPerPage } from "./carousel/carousel-layout.js";
-export type {
-  CarouselOrientation,
-  CarouselPageChangeDetails,
-  CarouselPageChangeReason,
-  CarouselPlayingChangeDetails,
-  CarouselPlayingChangeReason,
-} from "./carousel/carousel-machine.js";
 export { default as JokiCheckbox } from "./checkbox/JokiCheckbox.vue";
 export { default as JokiCheckboxGroup } from "./checkbox/JokiCheckboxGroup.vue";
 export { default as JokiCheckboxIndicator } from "./checkbox/JokiCheckboxIndicator.vue";
@@ -192,11 +190,11 @@ export { default as JokiCommandItem } from "./command/JokiCommandItem.vue";
 export { default as JokiCommandList } from "./command/JokiCommandList.vue";
 export { default as JokiCommandPage } from "./command/JokiCommandPage.vue";
 export { default as JokiCommandStatus } from "./command/JokiCommandStatus.vue";
-export type { CommandItemData } from "./command/command-context.js";
 export type {
+  CommandItemData,
   CommandPagesChangeDetails,
   CommandPagesChangeReason,
-} from "./command/command-pages-machine.js";
+} from "./command/command-context.js";
 export { default as JokiDatePicker } from "./date-picker/JokiDatePicker.vue";
 export { default as JokiDatePickerClear } from "./date-picker/JokiDatePickerClear.vue";
 export { default as JokiDatePickerContent } from "./date-picker/JokiDatePickerContent.vue";
@@ -314,7 +312,7 @@ export type {
   MenuActionContext,
   MenuActionHandler,
   MenuItemState,
-} from "./menu/menu-action-machine.js";
+} from "./menu/menu-context.js";
 export { default as JokiMenubar } from "./menubar/JokiMenubar.vue";
 export type { MenubarOrientation } from "./menubar/menubar-context.js";
 export { default as JokiMeter } from "./meter/JokiMeter.vue";
@@ -338,7 +336,7 @@ export type {
 export type {
   NavigationMenuValueChangeDetails,
   NavigationMenuValueChangeReason,
-} from "./navigation-menu/navigation-menu-machine.js";
+} from "./navigation-menu/navigation-menu-context.js";
 export { default as JokiNumberInput } from "./number-input/JokiNumberInput.vue";
 export { default as JokiNumberInputDecrement } from "./number-input/JokiNumberInputDecrement.vue";
 export { default as JokiNumberInputIncrement } from "./number-input/JokiNumberInputIncrement.vue";
@@ -347,7 +345,7 @@ export type {
   NumberInputValueChangeDetails,
   NumberInputValueCommitDetails,
   NumberInputValueChangeReason,
-} from "./number-input/number-input-machine.js";
+} from "./number-input/number-input-context.js";
 export { default as JokiOtpInput } from "./otp-input/JokiOtpInput.vue";
 export { default as JokiOtpInputGroup } from "./otp-input/JokiOtpInputGroup.vue";
 export { default as JokiOtpInputSeparator } from "./otp-input/JokiOtpInputSeparator.vue";
@@ -403,11 +401,9 @@ export {
   type PasswordInputController,
   type PasswordInputPublicApi,
   type PasswordInputState,
+  type PasswordInputVisibleChangeDetails,
+  type PasswordInputVisibleChangeReason,
 } from "./password-input/password-input-context.js";
-export type {
-  PasswordInputVisibleChangeDetails,
-  PasswordInputVisibleChangeReason,
-} from "./password-input/password-input-machine.js";
 export { default as JokiPopover } from "./popover/JokiPopover.vue";
 export { default as JokiPopoverContent } from "./popover/JokiPopoverContent.vue";
 export { default as JokiPopoverTrigger } from "./popover/JokiPopoverTrigger.vue";
@@ -624,11 +620,15 @@ export { default as JokiTriggerMenuStatus } from "./trigger-menu/JokiTriggerMenu
 export type {
   AsyncTriggerDefinition,
   TriggerDefinitionBase,
+  TriggerItemsLoader,
+  TriggerMenuAsyncStatus,
   TriggerMenuItemData,
   StaticTriggerDefinition,
   TriggerDefinition,
   TriggerMenuOpenChangeDetails,
+  TriggerMenuOpenChangeReason,
   TriggerMenuQueryChangeDetails,
+  TriggerMenuQueryChangeReason,
   TriggerMenuSelectDetails,
 } from "./trigger-menu/trigger-context.js";
 export type {
@@ -637,12 +637,6 @@ export type {
   TriggerMatch,
   TriggerRule,
 } from "./trigger-menu/trigger-match.js";
-export type {
-  TriggerItemsLoader,
-  TriggerMenuAsyncStatus,
-  TriggerMenuOpenChangeReason,
-  TriggerMenuQueryChangeReason,
-} from "./trigger-menu/trigger-menu-machine.js";
 export type { SelectItemData } from "./select/select-context.js";
 export type { ProgressState } from "./progress/use-joki-progress.js";
 export type { TabsActivation, TabsOrientation } from "./tabs/use-joki-tabs.js";
@@ -654,8 +648,7 @@ export {
   type HoverWarmGroupMember,
   type HoverWarmGroupOptions,
 } from "./shared/hover-intent.js";
-export type { PlacementAlign, PlacementOptions, PlacementSide } from "./shared/placement.js";
-export type { PlacementStrategy } from "./shared/placement-machine.js";
+export type { PlacementAlign, PlacementOptions, PlacementSide, PlacementStrategy } from "./shared/placement.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
 export type { CancelableChangeDetails } from "./shared/controllable.js";
 export type { PolymorphicAs } from "./shared/polymorphic.js";

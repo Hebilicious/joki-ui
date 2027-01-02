@@ -3,6 +3,18 @@ import { computed } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TRIGGER_MENU } from "./trigger-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { TriggerMenuAsyncStatus } from "./trigger-context.js";
+
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      loading: boolean;
+      status: TriggerMenuAsyncStatus;
+      count: number;
+      query: string;
+      trigger: string | null;
+  }) => any;
+}>();
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const menu = useFamily(TRIGGER_MENU, "JokiTriggerMenuStatus", "JokiTriggerMenu");

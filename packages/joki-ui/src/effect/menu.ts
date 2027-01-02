@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import type * as ManagedRuntime from "effect/ManagedRuntime";
-import type { MenuActionContext, MenuActionHandler } from "../menu/menu-action-machine.js";
+import type { MenuActionContext, MenuActionHandler } from "../menu/menu-context.js";
 import { runEffectWithSignal } from "./error.js";
 import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 

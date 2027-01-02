@@ -4,6 +4,16 @@ import { useFamily } from "../shared/context.js";
 import { usePresence } from "../shared/presence.js";
 import { CHECKBOX } from "./checkbox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { CheckedState } from "../shared/toggle-control.js";
+
+defineSlots<{
+  default?: (props: {
+      checked: CheckedState;
+      indeterminate: boolean;
+      disabled: boolean;
+      readonly: boolean;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

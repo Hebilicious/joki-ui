@@ -1,11 +1,6 @@
 import type { TriggerMenuItemData } from "../../../src/index.js";
 
-export interface DemoItem extends TriggerMenuItemData {
-  readonly value: string;
-  readonly label: string;
-  readonly keywords?: readonly string[];
-  readonly disabled?: boolean;
-}
+export type DemoItem = TriggerMenuItemData;
 
 export const PEOPLE: readonly DemoItem[] = [
   { value: "alice", label: "Alice Smith", keywords: ["eng"] },

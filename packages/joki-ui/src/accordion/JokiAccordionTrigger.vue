@@ -3,6 +3,12 @@ import { useTemplateRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ACCORDION_ITEM } from "./accordion-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const item = useFamily(ACCORDION_ITEM, "JokiAccordionTrigger", "JokiAccordionItem");
 const trigger = useTemplateRef<HTMLElement>("trigger");
 

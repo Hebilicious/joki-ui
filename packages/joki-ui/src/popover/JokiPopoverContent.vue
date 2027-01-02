@@ -7,6 +7,10 @@ import { leaveTopLayer } from "../shared/top-layer.js";
 import { POPOVER } from "./popover-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;

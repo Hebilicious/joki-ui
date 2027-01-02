@@ -6,6 +6,14 @@ import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { COMBOBOX } from "./combobox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { ComboboxStatus } from "./combobox-context.js";
+
+defineSlots<{
+  default?: (props: {
+      status: ComboboxStatus;
+      count: number;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

@@ -4,6 +4,10 @@ import { bindFieldPartId, FIELD } from "./field-context.js";
 import { pressesInside, unfocusableControl } from "./field-dom.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "label" });
 const attrs = useAttrs();
 const field = inject(FIELD, null);

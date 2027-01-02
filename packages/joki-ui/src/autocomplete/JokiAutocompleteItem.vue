@@ -3,6 +3,10 @@ import { useFamily } from "../shared/context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { AUTOCOMPLETE } from "./autocomplete-context.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly index: number;

@@ -1,9 +1,17 @@
 import type { InjectionKey } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
-import type { SliderValueChangeReason } from "./slider-machine.js";
 import type { SliderOrientation, SliderShape, SliderValue, SliderValueInput } from "./slider-values.js";
 
-export type { SliderOrientation, SliderShape, SliderValue, SliderValueChangeReason, SliderValueInput };
+export type { SliderOrientation, SliderShape, SliderValue, SliderValueInput };
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type SliderValueChangeReason =
+  | "track-press"
+  | "drag"
+  | "step-key"
+  | "accessibility-adjust"
+  | "reset"
+  | (string & {});
 
 export interface SliderValueChangeDetails {
   readonly reason: SliderValueChangeReason;

@@ -1,7 +1,7 @@
 import { setup, types } from "xstate";
-import type { PlacementAlign, Side } from "./placement.js";
+import type { PlacementAlign, PlacementStrategy, Side } from "./placement.js";
 
-export type PlacementStrategy = "script" | "css";
+export type { PlacementStrategy };
 
 export interface Attachment {
   readonly anchor: HTMLElement | SVGElement;

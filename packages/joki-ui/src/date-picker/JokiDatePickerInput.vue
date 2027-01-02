@@ -3,8 +3,7 @@ import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplate
 import { useFieldControl } from "../field/field-context.js";
 import { useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
-import { DATE_PICKER } from "./date-picker-context.js";
-import type { DatePickerSlotIndex } from "./date-picker-draft-machine.js";
+import { DATE_PICKER, type DatePickerSlotIndex } from "./date-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
 

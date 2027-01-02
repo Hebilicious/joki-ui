@@ -3,6 +3,14 @@ import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { ToolbarOrientation } from "./use-joki-toolbar.js";
+
+defineSlots<{
+  default?: (props: {
+      disabled: boolean;
+      orientation: ToolbarOrientation;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

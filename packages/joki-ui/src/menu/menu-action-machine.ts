@@ -1,19 +1,7 @@
 import { createAsyncLogic, setup, types } from "xstate";
+import type { MenuActionContext, MenuActionHandler, MenuItemState } from "./menu-context.js";
 
-export interface MenuActionContext {
-  readonly signal: AbortSignal;
-}
-
-export type MenuActionHandler = (
-  value: string,
-  context: MenuActionContext,
-) => unknown;
-
-export interface MenuItemState {
-  readonly disabled: boolean;
-  readonly pending: boolean;
-  readonly error: unknown;
-}
+export type { MenuActionContext, MenuActionHandler, MenuItemState };
 
 export interface MenuActionMachineInput {
   readonly onComplete: () => void;

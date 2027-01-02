@@ -5,6 +5,13 @@ import { RADIO_GROUP, RADIO_ITEM } from "./radio-context.js";
 import { useJokiRadioItem } from "./use-joki-radio-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

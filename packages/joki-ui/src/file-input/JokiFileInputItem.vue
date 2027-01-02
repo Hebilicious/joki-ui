@@ -4,6 +4,14 @@ import { provideFamily, useFamily } from "../shared/context.js";
 import { FILE_INPUT, FILE_INPUT_ITEM } from "./file-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      file: File;
+      index: number;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

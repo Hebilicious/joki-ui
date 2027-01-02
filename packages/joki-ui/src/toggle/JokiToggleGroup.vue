@@ -7,6 +7,14 @@ import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
 import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: readonly string[];
+      disabled: boolean;
+      orientation: ToggleGroupOrientation;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

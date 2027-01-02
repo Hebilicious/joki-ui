@@ -4,6 +4,14 @@ import { provideFamily, useFamily } from "../shared/context.js";
 import { LISTBOX, LISTBOX_OPTION, type RegisteredListboxOption } from "./listbox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      selected: boolean;
+      highlighted: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

@@ -3,6 +3,10 @@ import { useFamily } from "../shared/context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { COMBOBOX } from "./combobox-context.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly index: number;

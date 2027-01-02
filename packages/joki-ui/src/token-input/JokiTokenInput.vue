@@ -10,6 +10,7 @@ import {
   type TokenDeletion,
   type TokenInputController,
   type TokenInputCopyMode,
+  type TokenInputPublicApi,
   type TokenInputSubmitDetails,
   type TokenInputSubmitOn,
   type TokenInputTokenState,
@@ -124,7 +125,7 @@ watch(
 provideFamily(TOKEN_INPUT, tokenInput.family);
 provideFamily(TEXT_EDITOR, () => tokenInput.family.editor);
 
-defineExpose({
+defineExpose<TokenInputPublicApi>({
   getValue: tokenInput.family.getValue,
   setValue: tokenInput.family.setValue,
   getText: tokenInput.family.getText,

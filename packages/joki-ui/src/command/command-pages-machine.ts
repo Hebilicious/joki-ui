@@ -1,14 +1,7 @@
 import { setup, types } from "xstate";
+import type { CommandPagesChangeDetails, CommandPagesChangeReason } from "./command-context.js";
 
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type CommandPagesChangeReason = "item-press" | "back" | "escape-key" | (string & {});
-
-export interface CommandPagesChangeDetails {
-  readonly reason: CommandPagesChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
+export type { CommandPagesChangeDetails, CommandPagesChangeReason };
 
 export interface PendingPageSync {
   readonly nextPages: readonly string[];

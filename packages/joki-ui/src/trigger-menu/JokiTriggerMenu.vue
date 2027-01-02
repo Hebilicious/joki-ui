@@ -11,6 +11,21 @@ import {
   type TriggerMenuSelectDetails,
 } from "./trigger-context.js";
 import { useJokiTriggerMenu } from "./use-joki-trigger-menu.js";
+import type { TriggerMenuAsyncStatus } from "./trigger-context.js";
+import type { TriggerMatch } from "./trigger-match.js";
+
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      trigger: string | null;
+      query: string;
+      items: readonly Item[];
+      loading: boolean;
+      status: TriggerMenuAsyncStatus;
+      match: TriggerMatch | null;
+      count: number;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

@@ -4,6 +4,12 @@ import { provideFamily } from "../shared/context.js";
 import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { DRAWER, type DrawerSide } from "./drawer-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;

@@ -4,6 +4,15 @@ import { useFamily } from "../shared/context.js";
 import { FILE_INPUT } from "./file-input-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: readonly File[];
+      disabled: boolean;
+      required: boolean;
+      dragging: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });

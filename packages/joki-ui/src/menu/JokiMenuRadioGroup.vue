@@ -4,6 +4,13 @@ import { provideFamily, useFamily } from "../shared/context.js";
 import { MENU, MENU_RADIO_GROUP } from "./menu-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: string | null;
+      disabled: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | null | undefined;

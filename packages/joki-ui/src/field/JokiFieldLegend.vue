@@ -5,6 +5,10 @@ import { FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
 import { registerElementId } from "./field-dom.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "legend" });
 const attrs = useAttrs();
 const fieldSet = useFamily(FIELD_SET, "JokiFieldLegend", "JokiFieldSet");

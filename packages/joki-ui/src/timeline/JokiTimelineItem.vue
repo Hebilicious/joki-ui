@@ -13,6 +13,14 @@ import { provideFamily, useFamily } from "../shared/context.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { TIMELINE, TIMELINE_ITEM, type TimelineStatus } from "./timeline-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { TimelineOrientation } from "./timeline-context.js";
+
+defineSlots<{
+  default?: (props: {
+      status: TimelineStatus | undefined;
+      orientation: TimelineOrientation;
+  }) => any;
+}>();
 
 defineOptions({ inheritAttrs: false });
 

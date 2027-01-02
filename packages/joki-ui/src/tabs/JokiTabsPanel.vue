@@ -3,6 +3,10 @@ import { useFamily } from "../shared/context.js";
 import { TABS } from "./tabs-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** The value of the tab this panel belongs to. */

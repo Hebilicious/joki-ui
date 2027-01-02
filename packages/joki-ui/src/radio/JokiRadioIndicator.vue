@@ -3,6 +3,12 @@ import { useFamily } from "../shared/context.js";
 import { RADIO_ITEM } from "./radio-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      checked: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     /** Keeps the indicator in the DOM while unchecked, with `data-state="unchecked"`. */

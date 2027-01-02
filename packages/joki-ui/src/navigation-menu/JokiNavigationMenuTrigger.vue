@@ -6,6 +6,13 @@ import { buildActionBindings, isTag, type PolymorphicAs } from "../shared/polymo
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { triggerPressMachine, type NavigationMenuOpener } from "./navigation-menu-machine.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

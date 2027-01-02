@@ -2,12 +2,15 @@ import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, nextTick, shallowRef, useId, watch } from "vue";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { activeAfterOptionsChange, useListboxCore } from "../shared/listbox-core.js";
-import type { CommandInputConnection, CommandItemData } from "./command-context.js";
+import type {
+  CommandInputConnection,
+  CommandItemData,
+  CommandPagesChangeDetails,
+  CommandPagesChangeReason,
+} from "./command-context.js";
 import {
   commandPagesMachine,
   samePages,
-  type CommandPagesChangeDetails,
-  type CommandPagesChangeReason,
   type PendingPageSync,
 } from "./command-pages-machine.js";
 

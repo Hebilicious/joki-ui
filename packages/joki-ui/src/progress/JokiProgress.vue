@@ -5,6 +5,15 @@ import type { GaugeFormat, GaugeLabelDetails } from "../shared/gauge.js";
 import { PROGRESS } from "./progress-context.js";
 import { useJokiProgress } from "./use-joki-progress.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { ProgressState } from "./use-joki-progress.js";
+
+defineSlots<{
+  default?: (props: {
+      value: number | null;
+      percent: number | null;
+      state: ProgressState;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

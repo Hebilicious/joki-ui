@@ -7,6 +7,15 @@ import { CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
 import { useJokiCheckboxGroup } from "./use-joki-checkbox-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: readonly string[];
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

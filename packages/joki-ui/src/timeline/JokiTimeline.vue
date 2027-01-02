@@ -5,6 +5,14 @@ import { TIMELINE, type TimelineOrientation } from "./timeline-context.js";
 import { useJokiTimeline } from "./use-joki-timeline.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      orientation: TimelineOrientation;
+      feed: boolean;
+      busy: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

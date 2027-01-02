@@ -5,6 +5,12 @@ import { MENUBAR, type MenubarOrientation } from "./menubar-context.js";
 import { useJokiMenubar } from "./use-joki-menubar.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

@@ -13,6 +13,15 @@ import type { FileRejection, FileValidator } from "./file-rules.js";
 import { useJokiFileInput } from "./use-joki-file-input.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: readonly File[];
+      disabled: boolean;
+      required: boolean;
+      dragging: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

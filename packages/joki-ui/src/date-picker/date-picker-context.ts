@@ -11,7 +11,8 @@ import type {
 import type { PartElements } from "../shared/context.js";
 import { formatDate, type ISODate, type ISOMonth } from "../shared/date/index.js";
 import type { PlacementOptions } from "../shared/placement.js";
-import type { DatePickerSlotIndex } from "./date-picker-draft-machine.js";
+
+export type DatePickerSlotIndex = 0 | 1;
 
 export type DatePickerMode = "single" | "range";
 

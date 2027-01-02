@@ -4,6 +4,13 @@ import { useFamily } from "../shared/context.js";
 import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { FILE_INPUT, FILE_INPUT_ITEM } from "./file-input-context.js";
 
+defineSlots<{
+  default?: (props: {
+      file: File;
+      disabled: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "button" });

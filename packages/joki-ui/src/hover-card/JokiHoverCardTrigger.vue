@@ -3,6 +3,12 @@ import { useFamily } from "../shared/context.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { HOVER_CARD } from "./hover-card-context.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "a" });
 const hoverCard = useFamily(HOVER_CARD, "JokiHoverCardTrigger", "JokiHoverCard");
 

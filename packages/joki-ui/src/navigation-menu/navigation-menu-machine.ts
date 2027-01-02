@@ -1,27 +1,16 @@
 import { nextTick } from "vue";
 import { createCallbackLogic, setup, types } from "xstate";
+import type {
+  NavigationMenuOpener,
+  NavigationMenuValueChangeDetails,
+  NavigationMenuValueChangeReason,
+} from "./navigation-menu-context.js";
 
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type NavigationMenuValueChangeReason =
-  | "trigger-hover"
-  | "trigger-press"
-  | "escape-key"
-  | "outside-press"
-  | "focus-out"
-  | "link-press"
-  | "find-in-page"
-  | "parent-close"
-  | "imperative"
-  | (string & {});
-
-export type NavigationMenuOpener = "hover" | "pointer" | "keyboard" | "touch" | "imperative";
-
-export interface NavigationMenuValueChangeDetails {
-  readonly reason: NavigationMenuValueChangeReason;
-  readonly event?: Event | undefined;
-  readonly cancel: () => void;
-  readonly canceled: boolean;
-}
+export type {
+  NavigationMenuOpener,
+  NavigationMenuValueChangeDetails,
+  NavigationMenuValueChangeReason,
+};
 
 export interface NavigationMenuMachineInput {
   readonly initialValue: string | null;

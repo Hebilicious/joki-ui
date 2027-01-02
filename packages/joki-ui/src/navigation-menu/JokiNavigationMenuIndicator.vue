@@ -4,6 +4,14 @@ import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
 import { bindIndicatorElement } from "./navigation-menu-dom.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
+
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      orientation: NavigationMenuOrientation;
+  }) => any;
+}>();
 
 const props = withDefaults(
   defineProps<{

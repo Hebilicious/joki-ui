@@ -1,5 +1,4 @@
-import type { PlacementStrategy } from "./placement-machine.js";
-
+export type PlacementStrategy = "script" | "css";
 export type Side = "top" | "bottom" | "left" | "right";
 export type PlacementSide = Side;
 export type PlacementAlign = "start" | "center" | "end";

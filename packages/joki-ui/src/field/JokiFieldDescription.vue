@@ -3,6 +3,10 @@ import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
 import { bindFieldPartId, FIELD_DESCRIBED } from "./field-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "p" });
 const attrs = useAttrs();
 const described = inject(FIELD_DESCRIBED, null);

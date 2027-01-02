@@ -5,6 +5,15 @@ import { INPUT_GROUP } from "./input-context.js";
 import { useJokiInputGroup } from "./use-joki-input-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      filled: boolean;
+      disabled: boolean;
+      readonly: boolean;
+      clear: (event?: Event) => void;
+  }) => any;
+}>();
+
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const root = useTemplateRef<HTMLElement>("root");
 

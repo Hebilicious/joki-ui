@@ -12,6 +12,14 @@ import {
 } from "./combobox-context.js";
 import { useJokiCombobox } from "./use-joki-combobox.js";
 
+defineSlots<{
+  default?: (props: {
+      open: boolean;
+      status: ComboboxStatus;
+      count: number;
+  }) => any;
+}>();
+
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: Item["value"] | null | undefined;

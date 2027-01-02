@@ -9,6 +9,12 @@ import { computed, mergeProps, useAttrs } from "vue";
 import type { SeparatorOrientation } from "./separator.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      orientation: SeparatorOrientation;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

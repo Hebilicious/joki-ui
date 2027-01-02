@@ -1,35 +1,20 @@
 import { createCallbackLogic, setup, types } from "xstate";
+import type {
+  TriggerItemsLoader,
+  TriggerMenuAsyncStatus,
+  TriggerMenuItemData,
+  TriggerMenuOpenChangeReason,
+  TriggerMenuQueryChangeReason,
+} from "./trigger-context.js";
 import { mapDismissed, type DismissedMatch, type TextRange, type TriggerMatch } from "./trigger-match.js";
 
-export type TriggerMenuAsyncStatus = "idle" | "loading" | "error";
-
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type TriggerMenuOpenChangeReason =
-  | "input-change"
-  | "caret-move"
-  | "item-press"
-  | "escape-key"
-  | "outside-press"
-  | "focus-out"
-  | "imperative"
-  | "shortcut"
-  | (string & {});
-
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative" | (string & {});
-
-export interface TriggerMenuItemData {
-  readonly value: string;
-  readonly label: string;
-  readonly keywords?: readonly string[];
-  readonly disabled?: boolean;
-  readonly after?: "compose" | "submit" | undefined;
-}
-
-export type TriggerItemsLoader<Item extends TriggerMenuItemData = TriggerMenuItemData> = (
-  query: string,
-  context: { readonly signal: AbortSignal },
-) => Promise<readonly Item[]> | readonly Item[];
+export type {
+  TriggerItemsLoader,
+  TriggerMenuAsyncStatus,
+  TriggerMenuItemData,
+  TriggerMenuOpenChangeReason,
+  TriggerMenuQueryChangeReason,
+};
 
 interface LoadOptionsActorInput {
   readonly loader: TriggerItemsLoader<TriggerMenuItemData>;

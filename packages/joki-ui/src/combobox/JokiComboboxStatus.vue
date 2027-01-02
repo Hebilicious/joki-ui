@@ -3,6 +3,16 @@ import { computed } from "vue";
 import { useFamily } from "../shared/context.js";
 import { COMBOBOX } from "./combobox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
+import type { ComboboxStatus } from "./combobox-context.js";
+
+defineSlots<{
+  default?: (props: {
+      status: ComboboxStatus;
+      count: number;
+      loading: boolean;
+      failed: boolean;
+  }) => any;
+}>();
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const combobox = useFamily(COMBOBOX, "JokiComboboxStatus", "JokiCombobox");

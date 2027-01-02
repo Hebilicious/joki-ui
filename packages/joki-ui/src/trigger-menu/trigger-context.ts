@@ -3,15 +3,36 @@ import type { PartElements } from "../shared/context.js";
 import type { TokenInsert } from "../shared/text-editor.js";
 import type { TextField } from "./caret.js";
 import type { TriggerFilter, TriggerMatch, TriggerRule } from "./trigger-match.js";
-import type {
-  TriggerMenuItemData,
-  TriggerItemsLoader,
-  TriggerMenuAsyncStatus,
-  TriggerMenuOpenChangeReason,
-  TriggerMenuQueryChangeReason,
-} from "./trigger-menu-machine.js";
 
-export type { TriggerMenuItemData };
+export type TriggerMenuAsyncStatus = "idle" | "loading" | "error";
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type TriggerMenuOpenChangeReason =
+  | "input-change"
+  | "caret-move"
+  | "item-press"
+  | "escape-key"
+  | "outside-press"
+  | "focus-out"
+  | "imperative"
+  | "shortcut"
+  | (string & {});
+
+/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
+export type TriggerMenuQueryChangeReason = "input-change" | "shortcut" | "imperative" | (string & {});
+
+export interface TriggerMenuItemData {
+  readonly value: string;
+  readonly label: string;
+  readonly keywords?: readonly string[] | undefined;
+  readonly disabled?: boolean | undefined;
+  readonly after?: "compose" | "submit" | undefined;
+}
+
+export type TriggerItemsLoader<Item extends TriggerMenuItemData = TriggerMenuItemData> = (
+  query: string,
+  context: { readonly signal: AbortSignal },
+) => Promise<readonly Item[]> | readonly Item[];
 
 export interface TriggerDefinitionBase<Item extends TriggerMenuItemData = TriggerMenuItemData>
   extends TriggerRule {

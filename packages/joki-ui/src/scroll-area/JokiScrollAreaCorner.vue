@@ -4,6 +4,10 @@ import { useFamily } from "../shared/context.js";
 import { SCROLL_AREA } from "./scroll-area-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?(): unknown;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

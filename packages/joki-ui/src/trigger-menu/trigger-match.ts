@@ -179,7 +179,9 @@ function foldForFilter(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
-export function filterTriggerItems<Item extends { readonly label: string; readonly keywords?: readonly string[] }>(
+export function filterTriggerItems<
+  Item extends { readonly label: string; readonly keywords?: readonly string[] | undefined },
+>(
   items: readonly Item[],
   query: string,
   filter: TriggerFilter<Item> = "contains",

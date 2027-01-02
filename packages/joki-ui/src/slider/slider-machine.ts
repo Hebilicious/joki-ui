@@ -1,14 +1,8 @@
 import { setup, types } from "xstate";
+import type { SliderValueChangeReason } from "./slider-context.js";
 import type { SliderValue } from "./slider-values.js";
 
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type SliderValueChangeReason =
-  | "track-press"
-  | "drag"
-  | "step-key"
-  | "accessibility-adjust"
-  | "reset"
-  | (string & {});
+export type { SliderValueChangeReason };
 
 export interface SliderMachineContext {
   readonly activeThumb: number | null;

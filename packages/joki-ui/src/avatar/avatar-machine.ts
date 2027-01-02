@@ -7,16 +7,17 @@
 // written for Vue Vapor and XState v6.
 
 import { createCallbackLogic, setup, types, type SnapshotFrom } from "xstate";
+import type {
+  AvatarLoadingStatus,
+  AvatarLoadingStatusChangeDetails,
+  AvatarLoadingStatusChangeReason,
+} from "./avatar-context.js";
 
-export type AvatarLoadingStatus = "idle" | "loading" | "loaded" | "error";
-
-/** Extensible interaction reason union; new members may be added in minor 1.x releases. */
-export type AvatarLoadingStatusChangeReason = "image-load" | "image-error" | "src-change" | (string & {});
-
-export interface AvatarLoadingStatusChangeDetails {
-  readonly reason: AvatarLoadingStatusChangeReason;
-  readonly event?: Event | undefined;
-}
+export type {
+  AvatarLoadingStatus,
+  AvatarLoadingStatusChangeDetails,
+  AvatarLoadingStatusChangeReason,
+};
 
 export interface AvatarMachineInput {
   readonly onLoadingStatusChange?: (

@@ -14,6 +14,17 @@ import {
 import { useJokiListbox } from "./use-joki-listbox.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
+defineSlots<{
+  default?: (props: {
+      value: ListboxValue<Multiple>;
+      multiple: boolean;
+      orientation: ListboxOrientation;
+      disabled: boolean;
+      readonly: boolean;
+      required: boolean;
+  }) => any;
+}>();
+
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
