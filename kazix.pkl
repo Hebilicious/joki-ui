@@ -66,9 +66,7 @@ release {
   mode = "deterministic"
   source = "notes-or-commits"
   tag = "joki-ui@{version}"
-  preMajor {
-    majorAsMinor = true
-  }
+  prerelease = "beta"
   templates {
     prTitle = "chore(release): release {{package_summary}}"
   }
