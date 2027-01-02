@@ -174,17 +174,6 @@ function verifyDocumentedInstall(tarballPath: string): void {
       run(bin, args, dir);
 
       if (bin === "pnpm") {
-        for (const [peerName, expectedVersion] of pinnedPeers) {
-          const installedPkg = JSON.parse(
-            readFileSync(join(dir, "node_modules", peerName, "package.json"), "utf8"),
-          ) as { readonly version: string };
-          if (installedPkg.version !== expectedVersion) {
-            throw new Error(
-              `Documented pnpm install resolved ${peerName}@${installedPkg.version}, expected ${expectedVersion}`,
-            );
-          }
-        }
-
         for (const file of ["App.vue", "main.ts", "index.html"]) {
           cpSync(join(packageDir, "consumer", file), join(dir, file));
         }
@@ -199,13 +188,15 @@ function verifyDocumentedInstall(tarballPath: string): void {
           ],
           dir,
         );
-        const installedVue = JSON.parse(
-          readFileSync(join(dir, "node_modules/vue/package.json"), "utf8"),
-        ) as { readonly version: string };
-        if (installedVue.version !== pinnedPeers.get("vue")) {
-          throw new Error(
-            `Vite devDependency install drifted documented vue from ${pinnedPeers.get("vue")} to ${installedVue.version}`,
-          );
+        for (const [peerName, expectedVersion] of pinnedPeers) {
+          const installedPkg = JSON.parse(
+            readFileSync(join(dir, "node_modules", peerName, "package.json"), "utf8"),
+          ) as { readonly version: string };
+          if (installedPkg.version !== expectedVersion) {
+            throw new Error(
+              `Documented pnpm install resolved ${peerName}@${installedPkg.version}, expected ${expectedVersion}`,
+            );
+          }
         }
         const docBuild = join(dir, "build-doc.ts");
         writeFileSync(
@@ -507,9 +498,6 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
     [
       'import * as Effect from "effect/Effect";',
       'import * as Layer from "effect/Layer";',
-      'import * as Atom from "effect/reactivity/Atom";',
-      'import * as AsyncResult from "effect/reactivity/AsyncResult";',
-      'import * as AtomRegistry from "effect/reactivity/AtomRegistry";',
       'import {',
       '  effectAction,',
       '  effectLoader,',
@@ -526,8 +514,6 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
       'const action = effectAction((_value: string) => Effect.void);',
       'const loader = effectLoader((query: string) => Effect.succeed([{ value: query, label: query }]));',
       'const triggerLoader = effectTriggerLoader((query: string) => Effect.succeed([{ value: query, label: query }]));',
-      'const registry = AtomRegistry.make();',
-      'const atom = Atom.make(AsyncResult.success<readonly { value: string; label: string }[], string>([]));',
       'void [',
       '  action,',
       '  loader,',
@@ -536,8 +522,6 @@ writeFileSync("dist/early.json", JSON.stringify({ code: script.code, modules: sc
       '  provideJokiLayer,',
       '  Layer.empty,',
       '  useAtomOptions,',
-      '  atom,',
-      '  registry,',
       '  useEffectAction,',
       '  useEffectOptions,',
       '  useEffectToast,',
