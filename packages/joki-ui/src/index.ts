@@ -421,6 +421,7 @@ export type {
   RatingItemState,
   RatingValueChangeDetails,
   RatingValueChangeReason,
+  RatingValueLabelDetails,
 } from "./rating/rating-context.js";
 export { default as JokiResizable } from "./resizable/JokiResizable.vue";
 export { default as JokiResizableHandle } from "./resizable/JokiResizableHandle.vue";

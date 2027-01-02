@@ -21,6 +21,15 @@ const FORBIDDEN_DATA_ATTRS = new Set([
 ]);
 
 const RUN_TOGETHER_DATA_ATTRS = new Set(["data-capslock"]);
+const CAMEL_CASE_HTML_ATTR_PROPS = new Set([
+  "autoComplete",
+  "inputMode",
+  "readOnly",
+  "tabIndex",
+  "maxLength",
+  "minLength",
+  "autoFocus",
+]);
 const MULTI_AXIS_SECOND_MODELS = new Set(["month", "open", "visible", "expanded"]);
 const SINGLE_DELAY_ALLOWLIST = new Set(["src/avatar/JokiAvatarFallback.vue"]);
 
@@ -781,6 +790,15 @@ for (const file of srcFiles) {
           problems.push(
             `${rel}: emit "${emitName}" uses a readonly array payload. Why: Vue v-model bound to mutable refs like ref<T[]>([]) fails type-checking against readonly arrays. Fix: emit a mutable array type (T[]) and clone readonly internal state before emitting.`,
           );
+        }
+
+        for (const prop of declaredProps) {
+          if (CAMEL_CASE_HTML_ATTR_PROPS.has(prop.name)) {
+            const lower = prop.name.toLowerCase();
+            problems.push(
+              `${rel}: prop "${prop.name}" uses camelCase HTML attribute naming. Why: HTML and Vue templates pass lowercase "${lower}", causing camelCase props to miss the component prop and fall through onto the wrapper element. Fix: rename prop "${prop.name}" to "${lower}".`,
+            );
+          }
         }
       }
 

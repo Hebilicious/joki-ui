@@ -11,6 +11,7 @@ import {
   JokiOtpInputSlot,
   createOtpInputController,
   type OtpInputCompleteDetails,
+  type OtpInputMode,
   type OtpInputPattern,
   type OtpInputValueChangeDetails,
 } from "../../../src/index.js";
@@ -23,6 +24,8 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly length?: number;
     readonly pattern?: OtpInputPattern;
+    readonly inputmode?: OtpInputMode | undefined;
+    readonly autocomplete?: string | undefined;
     readonly mask?: boolean | string;
     readonly disabled?: boolean;
     readonly readonly?: boolean;
@@ -40,6 +43,8 @@ const props = withDefaults(
     defaultValue: undefined,
     length: 6,
     pattern: "digits",
+    inputmode: undefined,
+    autocomplete: undefined,
     mask: false,
     disabled: false,
     readonly: false,
@@ -80,6 +85,8 @@ const otpProps = computed(() => ({
   defaultValue: props.defaultValue,
   length: props.length,
   pattern: props.pattern,
+  ...(props.inputmode !== undefined ? { inputmode: props.inputmode } : {}),
+  ...(props.autocomplete !== undefined ? { autocomplete: props.autocomplete } : {}),
   mask: props.mask,
   disabled: props.disabled,
   readonly: props.readonly,

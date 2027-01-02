@@ -119,7 +119,7 @@ describe("JokiOtpInput typing, pattern, completion, and slot states", () => {
     );
   });
 
-  test("supports alphanumeric, letters, and custom RegExp patterns with inputMode and native attrs", async () => {
+  test("supports alphanumeric, letters, and custom RegExp patterns with lowercase inputmode/autocomplete forwarded only to inner input", async () => {
     const view = render(OtpInputForm);
     const digitInput = textbox();
     expect(digitInput.getAttribute("autocomplete")).toBe("one-time-code");
@@ -130,6 +130,13 @@ describe("JokiOtpInput typing, pattern, completion, and slot states", () => {
     expect(digitInput.getAttribute("autocapitalize")).toBe("off");
     expect(digitInput.getAttribute("spellcheck")).toBe("false");
     view.unmount();
+
+    const customAttrsView = render(OtpInputForm, { props: { autocomplete: "off", inputmode: "tel" } });
+    expect(screen.getByTestId("otp-root").hasAttribute("autocomplete")).toBe(false);
+    expect(screen.getByTestId("otp-root").hasAttribute("inputmode")).toBe(false);
+    expect(textbox().getAttribute("autocomplete")).toBe("off");
+    expect(textbox().getAttribute("inputmode")).toBe("tel");
+    customAttrsView.unmount();
 
     const view2 = render(OtpInputForm, { props: { pattern: "alphanumeric", length: 4 } });
     const alphaInput = textbox();

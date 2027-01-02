@@ -1470,10 +1470,10 @@ formatted paste, RTL arrow navigation, HTML5 constraint validation, and `JokiFie
 | `defaultValue`   | `string`                                                             | `""`                       | Initial uncontrolled value and form reset target                                            |
 | `length`         | `number`                                                             | `6`                        | Number of slots (sets both `minlength` and `maxlength`)                                     |
 | `pattern`        | `"digits" \| "letters" \| "alphanumeric" \| RegExp`                  | `"digits"`                 | Allowed character pattern; anything else typed or pasted is ignored                         |
-| `inputMode`      | `"numeric" \| "text" \| "decimal" \| "tel" \| "none"`                | `"numeric"` / `"text"`     | Virtual keyboard hint (`"numeric"` for `"digits"`, `"text"` otherwise)                      |
+| `inputmode`      | `"numeric" \| "text" \| "decimal" \| "tel" \| "none"`                | `"numeric"` / `"text"`     | Virtual keyboard hint (`"numeric"` for `"digits"`, `"text"` otherwise)                      |
 | `textAlign`      | `"start" \| "center" \| "end"`                                       | `"start"`                  | Anchor alignment for browser popups such as mobile paste menus                              |
 | `mask`           | `boolean \| string`                                                  | `false`                    | Visually masks filled slots (`"•"` when `true`, or custom string) while keeping `type="text"` |
-| `autoComplete`   | `string`                                                             | `"one-time-code"`          | Input `autocomplete` attribute                                                              |
+| `autocomplete`   | `string`                                                             | `"one-time-code"`          | Input `autocomplete` attribute                                                              |
 | `disabled`       | `boolean`                                                            | `false`                    | Disables the control                                                                        |
 | `readonly`       | `boolean`                                                            | `false`                    | Focusable and submitted, but cannot be edited                                               |
 | `required`       | `boolean`                                                            | `false`                    | Requires a complete code before form submission                                             |
@@ -1573,7 +1573,7 @@ non-interactive container clicks to focus the input, and wires automatically int
 | `defaultValue`    | `string`                                                                   |                      | Initial value when uncontrolled, and the value restored on form reset                                      |
 | `v-model:visible` | `boolean`                                                                  |                      | Controlled visibility state                                                                                |
 | `defaultVisible`  | `boolean`                                                                  | `false`              | Whether the password starts shown when uncontrolled                                                        |
-| `autoComplete`    | `"current-password" \| "new-password" \| "off" \| string`                  | `"current-password"` | Hint for browsers and password managers                                                                    |
+| `autocomplete`    | `"current-password" \| "new-password" \| "off" \| string`                  | `"current-password"` | Hint for browsers and password managers                                                                    |
 | `name` / `form`   | `string`                                                                   |                      | Submitted field name (falls back to `JokiField`'s `name`) and external `<form>` id                         |
 | `required`        | `boolean`                                                                  | `false`              | Marks the input and its `JokiFieldLabel` required for constraint validation                                |
 | `disabled`        | `boolean`                                                                  | `false`              | Disables both the input and toggle (also inherited from `JokiField` and `<fieldset disabled>`)             |
@@ -1671,20 +1671,20 @@ Star rating built on a WAI-ARIA `radiogroup` with whole or fractional steps (`st
 | `required`      | `boolean`                                                  | `false`                                          | Blocks form submission until a score is selected (also inherited from `JokiField`)  |
 | `name` / `form` | `string`                                                   |                                                  | Form field name (falls back to `JokiField`'s `name`) and external `<form>` id       |
 | `loop`          | `boolean`                                                  | `false`                                          | Wraps arrow keys past either end instead of stopping                                |
-| `getValueLabel` | `(value: number, max: number) => string`                   | `(v) => (v === 1 ? "1 star" : "${v} stars")`     | Accessible label for each radio step and for read-only `role="img"` ratings         |
+| `getValueLabel` | `(value: number, details: RatingValueLabelDetails) => string` | `(v) => (v === 1 ? "1 star" : "${v} stars")`     | Accessible label for each radio step and for read-only `role="img"` ratings         |
 | `as`            | `PolymorphicAs`                                                   | `"div"`                                          | Root element rendered for the rating                                                |
 | `@value-change` | `(value: number \| null, details: RatingValueChangeDetails)` |                                                | Fires before a score change with `details.reason` and `details.cancel()`            |
 
 ```vue
 <JokiRating v-model="score" :step="0.5" deselectable aria-label="Quality" v-slot="{ items }">
-  <JokiRatingItem v-for="index in items" :key="index" :index="index" v-slot="{ fill, state }">
+  <JokiRatingItem v-for="value in items" :key="value" :value="value" v-slot="{ fill, state }">
     <span class="star" :data-fill="state">{{ fill }}</span>
   </JokiRatingItem>
 </JokiRating>
 ```
 
 - `JokiRating` sets `data-state="idle" | "previewing"` (plus `data-disabled`, `data-readonly`, `data-required`) and exposes `focus()`.
-- `JokiRatingItem` (`index`, `as`) sets `--joki-rating-fill` (`0` to `1`), `data-state="empty" | "partial" | "filled"`, `data-highlighted` while hovered, and renders positioned `role="radio"` hit areas (`inset-inline-start`) and hidden native inputs for each star step.
+- `JokiRatingItem` (`value`, `as`) sets `--joki-rating-fill` (`0` to `1`), `data-state="empty" | "partial" | "filled"`, `data-highlighted` while hovered, and renders positioned `role="radio"` hit areas (`inset-inline-start`) and hidden native inputs for each star step.
 
 ### `JokiScrollArea`
 

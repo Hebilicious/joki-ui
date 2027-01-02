@@ -284,7 +284,7 @@ export { default as JokiRadioGroup } from "./radio/JokiRadioGroup.vue.js";
 export { default as JokiRadioIndicator } from "./radio/JokiRadioIndicator.vue.js";
 export { default as JokiRating } from "./rating/JokiRating.vue.js";
 export { default as JokiRatingItem } from "./rating/JokiRatingItem.vue.js";
-export type { RatingItemFillState, RatingItemState, RatingValueChangeDetails, RatingValueChangeReason, } from "./rating/rating-context.js";
+export type { RatingItemFillState, RatingItemState, RatingValueChangeDetails, RatingValueChangeReason, RatingValueLabelDetails, } from "./rating/rating-context.js";
 export { default as JokiResizable } from "./resizable/JokiResizable.vue.js";
 export { default as JokiResizableHandle } from "./resizable/JokiResizableHandle.vue.js";
 export { default as JokiResizablePanel } from "./resizable/JokiResizablePanel.vue.js";
@@ -3323,10 +3323,10 @@ export type Props = {
     readonly defaultValue?: string | undefined;
     readonly length?: number | undefined;
     readonly pattern?: OtpInputPattern | undefined;
-    readonly inputMode?: OtpInputMode | undefined;
+    readonly inputmode?: OtpInputMode | undefined;
     readonly textAlign?: OtpInputTextAlign | undefined;
     readonly mask?: boolean | string | undefined;
-    readonly autoComplete?: string | undefined;
+    readonly autocomplete?: string | undefined;
     readonly disabled?: boolean | undefined;
     readonly readonly?: boolean | undefined;
     readonly required?: boolean | undefined;
@@ -3576,7 +3576,7 @@ export type Props = {
     readonly defaultValue?: string | undefined;
     readonly visible?: boolean | undefined;
     readonly defaultVisible?: boolean | undefined;
-    readonly autoComplete?: PasswordInputAutoComplete | undefined;
+    readonly autocomplete?: PasswordInputAutoComplete | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly required?: boolean | undefined;
@@ -3870,7 +3870,7 @@ export type { Slots as Slots };
 
 ### rating/JokiRating.vue.d.ts
 
-import { type RatingValueChangeDetails } from "./rating-context.js";
+import { type RatingValueChangeDetails, type RatingValueLabelDetails } from "./rating-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Controlled score bound through `v-model`, or `null` before a rating is picked. */
@@ -3891,7 +3891,7 @@ export type Props = {
     /** Whether arrow keys wrap from the last step to the first. */
     readonly loop?: boolean | undefined;
     /** Custom accessible name for each score and for read-only ratings. */
-    readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
+    readonly getValueLabel?: ((value: number, details: RatingValueLabelDetails) => string) | undefined;
     readonly as?: PolymorphicAs | undefined;
 };
 declare function __setup(): {
@@ -3922,13 +3922,13 @@ import { type RatingItemFillState } from "./rating-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 export type Props = {
     /** Which star this is, 1-indexed. */
-    readonly index: number;
+    readonly value: number;
     readonly as?: PolymorphicAs | undefined;
 };
 export type Emits = {};
 type Slots = {
     default?(props: {
-        readonly index: number;
+        readonly value: number;
         readonly fill: number;
         readonly state: RatingItemFillState;
         readonly checked: boolean;
@@ -8037,9 +8037,12 @@ export interface RatingValueChangeDetails {
     readonly cancel: () => void;
     readonly canceled: boolean;
 }
+export interface RatingValueLabelDetails {
+    readonly max: number;
+}
 export type RatingItemFillState = "empty" | "partial" | "filled";
 export interface RatingItemState {
-    readonly index: number;
+    readonly value: number;
     readonly fill: number;
     readonly state: RatingItemFillState;
     readonly checked: boolean;
@@ -8061,9 +8064,9 @@ export interface RatingFamily {
     readonly disabled: () => boolean;
     readonly readonly: () => boolean;
     readonly required: () => boolean;
-    readonly itemValues: (index: number) => readonly number[];
-    readonly itemState: (index: number) => RatingItemState;
-    readonly itemAttrs: (index: number) => Record<string, unknown>;
+    readonly itemValues: (value: number) => readonly number[];
+    readonly itemState: (value: number) => RatingItemState;
+    readonly itemAttrs: (value: number) => Record<string, unknown>;
     readonly radioAttrs: (score: number, partIndex: number, parts: number) => Record<string, unknown>;
     readonly inputAttrs: (score: number) => Record<string, unknown>;
     readonly registerRadio: (radio: RegisteredRatingRadio) => void;

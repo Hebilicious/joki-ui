@@ -11,6 +11,7 @@ import {
 } from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import ToolbarPlayground from "./fixtures/ToolbarPlayground.vue";
+import ToolbarTextareaFixture from "./fixtures/ToolbarTextareaFixture.vue";
 
 const toolbar = () => screen.getByRole("toolbar", { name: "Formatting" });
 const button = (name: string) => screen.getByRole("button", { name });
@@ -440,5 +441,19 @@ describe("JokiToolbar on the server", () => {
     await waitFor(() => expect(document.activeElement).toBe(italic));
     await userEvent.keyboard(" ");
     expect(italic.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  test("JokiToolbarInput with as='textarea' renders SSR inner text without a value attribute and hydrates cleanly", async () => {
+    const props = { defaultValue: "Draft note" };
+    const html = await renderToHtml("./fixtures/ToolbarTextareaFixture.vue", props);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const ssrTextarea = doc.querySelector("textarea")!;
+    expect(ssrTextarea.hasAttribute("value")).toBe(false);
+    expect(ssrTextarea.textContent).toBe("Draft note");
+
+    const { container } = await hydrate(ToolbarTextareaFixture, { html, props });
+    const textarea = container.querySelector<HTMLTextAreaElement>("textarea")!;
+    expect(textarea.hasAttribute("value")).toBe(false);
+    expect(textarea.value).toBe("Draft note");
   });
 });

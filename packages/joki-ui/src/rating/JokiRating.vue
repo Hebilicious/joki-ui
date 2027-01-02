@@ -2,7 +2,7 @@
 import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
-import { RATING, type RatingValueChangeDetails } from "./rating-context.js";
+import { RATING, type RatingValueChangeDetails, type RatingValueLabelDetails } from "./rating-context.js";
 import { useJokiRating } from "./use-joki-rating.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
@@ -39,7 +39,7 @@ const props = withDefaults(
     /** Whether arrow keys wrap from the last step to the first. */
     readonly loop?: boolean | undefined;
     /** Custom accessible name for each score and for read-only ratings. */
-    readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
+    readonly getValueLabel?: ((value: number, details: RatingValueLabelDetails) => string) | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

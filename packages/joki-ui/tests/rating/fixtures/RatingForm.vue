@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { shallowRef } from "vue";
-import { JokiRating, JokiRatingItem, type RatingValueChangeDetails } from "../../../src/index.js";
+import {
+  JokiRating,
+  JokiRatingItem,
+  type RatingValueChangeDetails,
+  type RatingValueLabelDetails,
+} from "../../../src/index.js";
 
 const props = withDefaults(
   defineProps<{
@@ -18,7 +23,7 @@ const props = withDefaults(
     readonly cancelScore?: number | null | undefined;
     readonly rejectUpdate?: boolean;
     readonly fieldsetDisabled?: boolean;
-    readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
+    readonly getValueLabel?: ((value: number, details: RatingValueLabelDetails) => string) | undefined;
   }>(),
   {
     controlled: true,
@@ -87,9 +92,9 @@ function onSubmit(event: SubmitEvent) {
         v-slot="{ items }"
       >
         <JokiRatingItem
-          v-for="index in items"
-          :key="index"
-          :index="index"
+          v-for="star in items"
+          :key="star"
+          :value="star"
           class="rating-item"
           style="display: inline-block; width: 24px; height: 24px"
           v-slot="{ fill }"

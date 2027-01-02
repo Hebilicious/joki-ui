@@ -385,7 +385,7 @@ showcaseToaster({
     </JokiRadioGroup>
 
     <JokiRating v-model="ratingValue" :count="5" aria-label="Rating">
-      <JokiRatingItem v-for="index in 5" :key="index" :index="index - 1">*</JokiRatingItem>
+      <JokiRatingItem v-for="star in 5" :key="star" :value="star">*</JokiRatingItem>
     </JokiRating>
 
     <JokiResizable>
