@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shallowRef, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { COLLAPSIBLE } from "./collapsible-context.js";
 import { useJokiCollapsible } from "./use-joki-collapsible.js";
 
@@ -13,11 +13,15 @@ const props = withDefaults(
   }>(),
   { open: undefined, defaultOpen: false, disabled: false },
 );
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+const emit = defineEmits<{
+  "update:open": [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
+}>();
 
 const open = useControllable<boolean>({
   value: () => props.open,
   defaultValue: () => props.defaultOpen,
+  onBeforeChange: (next, details) => emit("openChange", next, details),
   onUpdate: (next) => emit("update:open", next),
 });
 

@@ -40,11 +40,29 @@ export function createReconciler(): Reconciler {
   };
 }
 
+export interface CancelableChangeDetails {
+  readonly canceled: boolean;
+  cancel(): void;
+}
+
+export function createCancelableDetails(): CancelableChangeDetails {
+  let isCanceled = false;
+  return {
+    cancel() {
+      isCanceled = true;
+    },
+    get canceled() {
+      return isCanceled;
+    },
+  };
+}
+
 export interface ControllableOptions<T> {
   readonly value: () => T | undefined;
   readonly defaultValue: () => T;
   readonly onUpdate: (next: T) => void;
-  readonly equals?: (a: T, b: T) => boolean;
+  readonly onBeforeChange?: ((next: T, details: CancelableChangeDetails) => void) | undefined;
+  readonly equals?: ((a: T, b: T) => boolean) | undefined;
 }
 
 export interface ControllableState<T> {
@@ -76,6 +94,11 @@ export function useControllable<T>(options: ControllableOptions<T>): Controllabl
 
   function set(next: T): boolean {
     if (equals(next, read())) return false;
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(next, details);
+      if (details.canceled) return false;
+    }
     if (!isControlled()) local.value = next;
     options.onUpdate(next);
     return true;

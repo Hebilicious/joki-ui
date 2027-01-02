@@ -3,7 +3,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { useActorRef, useSelector } from "@xstate/vue";
 import { treeMachine } from "./tree-machine.js";
 import { provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { moveIndex, rovingStep, isRightToLeft } from "../shared/roving-focus.js";
 import { createTypeahead, isTypeaheadKey } from "../shared/typeahead.js";
@@ -34,7 +34,9 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
   "update:modelValue": [value: TreeValue<Multiple>];
+  valueChange: [value: TreeValue<Multiple>, details: CancelableChangeDetails];
   "update:expanded": [value: string[]];
+  expandedChange: [value: string[], details: CancelableChangeDetails];
 }>();
 
 const isMultiple = computed(() => props.multiple === true);
@@ -45,12 +47,15 @@ const selectionState = useControllable<string | readonly string[] | null>({
     typeof props.defaultValue === "string" || props.defaultValue === null || props.defaultValue === undefined
       ? (props.defaultValue ?? null)
       : [...props.defaultValue],
+  onBeforeChange: (next, details) =>
+    emit("valueChange", (typeof next === "string" || next === null ? next : [...next]) as TreeValue<Multiple>, details),
   onUpdate: (next) =>
     emit("update:modelValue", (typeof next === "string" || next === null ? next : [...next]) as TreeValue<Multiple>),
 });
 const expandedState = useControllable<readonly string[]>({
   value: () => props.expanded,
   defaultValue: () => (props.defaultExpanded !== undefined ? [...props.defaultExpanded] : []),
+  onBeforeChange: (next, details) => emit("expandedChange", [...next], details),
   onUpdate: (next) => emit("update:expanded", [...next]),
 });
 const selection = selectionState.model;

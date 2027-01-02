@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import JokiDialog from "../dialog/JokiDialog.vue";
 import { provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { DRAWER, type DrawerSide } from "./drawer-context.js";
 
 const props = withDefaults(
@@ -13,11 +13,15 @@ const props = withDefaults(
   }>(),
   { open: undefined, defaultOpen: false, side: "bottom", dismissible: true },
 );
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+const emit = defineEmits<{
+  "update:open": [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
+}>();
 
 const open = useControllable<boolean>({
   value: () => props.open,
   defaultValue: () => props.defaultOpen,
+  onBeforeChange: (next, details) => emit("openChange", next, details),
   onUpdate: (next) => emit("update:open", next),
 });
 

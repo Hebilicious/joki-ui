@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type
 import { createActor } from "xstate";
 import { useFieldControl, type FieldControlAttrs } from "../field/field-context.js";
 import type { InputModelModifiers } from "../input/input-context.js";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchControlValue, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { textareaEditMachine } from "./textarea-edit-machine.js";
@@ -31,6 +32,7 @@ export interface JokiTextareaOptions {
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
   readonly modelModifiers: () => InputModelModifiers | undefined;
+  readonly onBeforeChange?: ((value: string, details: CancelableChangeDetails) => void) | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onSubmit: () => ((value: string, details: TextareaSubmitDetails) => void) | undefined;
 }
@@ -166,13 +168,24 @@ export function useJokiTextarea(options: JokiTextareaOptions): JokiTextareaState
 
   function commitElementValue(el: HTMLTextAreaElement, source: "input" | "compositionend", isComposingEvent: boolean): void {
     const typed = el.value;
+    const selectionEnd = el.selectionStart ?? typed.length;
+    const current = isControlled() ? (options.modelValue() ?? "") : uncontrolledValue.value;
+    if (typed !== current && options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(typed, details);
+      if (details.canceled) {
+        if (source === "compositionend") editActor.send({ type: "RESET" });
+        writeElementValue(el, current, adjustedCaret(current, typed, selectionEnd));
+        fitFallback?.();
+        return;
+      }
+    }
     if (!isControlled()) {
       if (source === "compositionend") editActor.send({ type: "RESET" });
       uncontrolledValue.value = typed;
       fitFallback?.();
       return;
     }
-    const selectionEnd = el.selectionStart ?? typed.length;
     if (source === "compositionend") {
       editActor.send({ type: "COMPOSITION_END", typed, selectionEnd });
     } else if (!isComposingEvent) {

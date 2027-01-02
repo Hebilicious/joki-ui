@@ -2,6 +2,7 @@
 import { useTemplateRef } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import {
   COMBOBOX,
@@ -41,8 +42,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [value: Item["value"] | null];
+  valueChange: [value: Item["value"] | null, details: CancelableChangeDetails];
   queryChange: [query: string, details: ComboboxQueryChangeDetails];
-  openChange: [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
   loadMore: [];
 }>();
 
@@ -65,9 +67,10 @@ const combobox = useJokiCombobox<Item>({
   field,
   hiddenInput,
   validationInput,
+  onValueChange: (value, details) => emit("valueChange", value, details),
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onQueryChange: (query, details) => emit("queryChange", query, details),
-  onOpenChange: (open) => emit("openChange", open),
+  onOpenChange: (open, details) => emit("openChange", open, details),
   onLoadMore: () => emit("loadMore"),
 });
 

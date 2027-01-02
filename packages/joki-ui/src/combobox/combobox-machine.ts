@@ -23,6 +23,7 @@ export interface ComboboxMachineInput {
   readonly restoreCleared: (choice: RestorableChoice) => void;
   readonly clear: () => void;
   readonly loadMore: () => void;
+  readonly canOpenChange?: ((open: boolean) => boolean) | undefined;
 }
 
 export interface ComboboxMachineContext {
@@ -117,6 +118,7 @@ function closedContext(context: ComboboxMachineContext): ComboboxMachineContext 
 }
 
 function closeToIdle(context: ComboboxMachineContext, run?: () => void) {
+  if (context.input.canOpenChange?.(false) === false) return undefined;
   run?.();
   return { target: "#jokiCombobox.closed" as const, context: closedContext(context) };
 }
@@ -204,6 +206,7 @@ export const comboboxMachine = setup({
       on: {
         OPEN: (args, enq) => {
           const { context, event } = args;
+          if (context.input.canOpenChange?.(true) === false) return undefined;
           const lastLoadMoreSignature = maybeTriggerLoadMore(
             context,
             event.highlightedKey,
@@ -224,6 +227,7 @@ export const comboboxMachine = setup({
           };
         },
         INPUT: (args, enq) => {
+          if (args.context.input.canOpenChange?.(true) === false) return undefined;
           const cleared = args.event.clearedChoice;
           return {
             target: cleared !== null ? "open.cleared" : "open.typing",
@@ -275,9 +279,13 @@ export const comboboxMachine = setup({
         COMMIT: (args, enq) => {
           const key = args.event.key ?? args.context.highlightedKey;
           if (key === null) return {};
-          return closeToIdle(args.context, () => enq(args.actions.commit, args, { key }));
+          enq(args.actions.commit, args, { key });
+          return closeToIdle(args.context);
         },
-        CLEAR: (args, enq) => closeToIdle(args.context, () => enq(args.actions.clear, args)),
+        CLEAR: (args, enq) => {
+          enq(args.actions.clear, args);
+          return closeToIdle(args.context);
+        },
       },
       states: {
         pristine: {

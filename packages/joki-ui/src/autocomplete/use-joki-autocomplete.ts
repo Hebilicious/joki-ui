@@ -21,6 +21,7 @@ import {
 } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
 import { partElements } from "../shared/context.js";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import {
   submitImplicitly,
   watchFieldsetDisabled,
@@ -65,7 +66,7 @@ export interface JokiAutocompleteOptions<Item extends AutocompleteItemData = Aut
   readonly onUpdateModelValue: (value: string) => void;
   readonly onValueChange: (value: string, details: AutocompleteValueChangeDetails) => void;
   readonly onQueryChange: (query: string, details: AutocompleteQueryChangeDetails) => void;
-  readonly onOpenChange: (open: boolean) => void;
+  readonly onOpenChange: (open: boolean, details: CancelableChangeDetails) => void;
   readonly onSubmit: (value: string, details: AutocompleteSubmitDetails) => void;
   readonly onLoadMore: () => void;
 }
@@ -297,6 +298,11 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
       loadMore: () => {
         options.onLoadMore();
       },
+      canOpenChange: (next) => {
+        const details = createCancelableDetails();
+        options.onOpenChange(next, details);
+        return !details.canceled;
+      },
     },
   });
 
@@ -408,7 +414,6 @@ export function useJokiAutocomplete<Item extends AutocompleteItemData>(
     } else {
       document.removeEventListener("pointerdown", dismissFromOutside, true);
     }
-    options.onOpenChange(open);
   });
 
   watch(

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
 import { partElements, provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
   dispatchNativeChange,
@@ -44,11 +44,16 @@ const props = withDefaults(
     placement: () => ({}),
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: Item["value"] | null]; openChange: [open: boolean] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: Item["value"] | null];
+  valueChange: [value: Item["value"] | null, details: CancelableChangeDetails];
+  openChange: [open: boolean, details: CancelableChangeDetails];
+}>();
 
 const selectedValue = useControllable<Item["value"] | null>({
   value: () => props.modelValue,
   defaultValue: () => props.defaultValue ?? null,
+  onBeforeChange: (next, details) => emit("valueChange", next, details),
   onUpdate: (next) => {
     emit("update:modelValue", next);
   },
@@ -121,7 +126,7 @@ const listbox = useJokiListbox({
     const option = props.items[index];
     if (option === undefined || option.disabled) return;
     resetWatcher?.invalidate();
-    selectedValue.set(option.value);
+    if (!selectedValue.set(option.value)) return;
     syncValidationInput();
     dispatchNativeChange(
       () => hiddenInput.value ?? validationInput.value,
@@ -129,6 +134,7 @@ const listbox = useJokiListbox({
     );
     field?.checkValidity();
   },
+  onOpenChange: (open, details) => emit("openChange", open, details),
   searchable: () => props.searchable,
   disabled: () => isDisabled.value,
   readonly: () => props.readonly,
@@ -150,10 +156,6 @@ watch(
     field?.checkValidity();
   },
   { flush: "post" },
-);
-watch(
-  () => listbox.isOpen,
-  (open) => emit("openChange", open),
 );
 
 let stopFieldset: (() => void) | undefined;

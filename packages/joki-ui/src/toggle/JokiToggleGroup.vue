@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, mergeProps, useAttrs, useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
 import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
@@ -36,7 +37,10 @@ const props = withDefaults(
     as: "div",
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string[]];
+  valueChange: [value: string[], details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -45,6 +49,7 @@ const group = useJokiToggleGroup({
   root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
+  onBeforeChange: (next, details) => emit("valueChange", next, details),
   onChange: (next) => emit("update:modelValue", next),
   multiple: () => props.multiple,
   deselectable: () => props.deselectable,

@@ -9,6 +9,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { computed, onMounted, onScopeDispose, shallowRef, useId, watch, type ShallowRef } from "vue";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
   dispatchNativeChange,
@@ -26,6 +27,7 @@ export interface JokiRadioGroupOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly modelValue: () => string | null | undefined;
   readonly defaultValue: () => string | null | undefined;
+  readonly onBeforeChange?: ((value: string | null, details: CancelableChangeDetails) => void) | undefined;
   readonly onChange: (value: string | null) => void;
   readonly disabled: () => boolean;
   readonly readonly: () => boolean;
@@ -161,6 +163,14 @@ export function useJokiRadioGroup(options: JokiRadioGroupOptions) {
     if (value.value === next) {
       syncInputs();
       return;
+    }
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(next, details);
+      if (details.canceled) {
+        syncInputs();
+        return;
+      }
     }
     if (options.modelValue() === undefined) internalValue.value = next;
     options.onChange(next);

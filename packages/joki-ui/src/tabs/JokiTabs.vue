@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { TABS } from "./tabs-context.js";
 import { useJokiTabs, type TabsActivation, type TabsOrientation } from "./use-joki-tabs.js";
 
@@ -26,12 +27,16 @@ const props = withDefaults(
     hiddenUntilFound: false,
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string];
+  valueChange: [value: string, details: CancelableChangeDetails];
+}>();
 
 const tabs = useJokiTabs({
   id: `joki-tabs-${useId()}`,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
+  onBeforeChange: (value, details) => emit("valueChange", value, details),
   onChange: (value) => emit("update:modelValue", value),
   orientation: () => props.orientation,
   activation: () => props.activation,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useId } from "vue";
 import { provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { ACCORDION } from "./accordion-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
 
@@ -18,11 +18,15 @@ const props = withDefaults(
   }>(),
   { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false, as: "div" },
 );
-const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string[]];
+  valueChange: [value: string[], details: CancelableChangeDetails];
+}>();
 
 const values = useControllable<readonly string[]>({
   value: () => props.modelValue,
   defaultValue: () => (props.defaultValue !== undefined ? [...props.defaultValue] : []),
+  onBeforeChange: (next, details) => emit("valueChange", [...next], details),
   onUpdate: (next) => emit("update:modelValue", [...next]),
 });
 const name = `joki-accordion-${useId()}`;

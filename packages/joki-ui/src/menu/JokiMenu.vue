@@ -6,7 +6,7 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { isRightToLeft } from "../shared/roving-focus.js";
 import { useJokiMenu } from "./use-joki-menu.js";
 import { partElements, provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import type { MenuActionHandler } from "./menu-action-machine.js";
 import { MENU } from "./menu-context.js";
 
@@ -22,11 +22,15 @@ const props = withDefaults(
   }>(),
   { open: undefined, defaultOpen: false, placement: () => ({}), returnFocus: null, disabled: false, onAction: undefined },
 );
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+const emit = defineEmits<{
+  "update:open": [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
+}>();
 
 const open = useControllable<boolean>({
   value: () => props.open,
   defaultValue: () => props.defaultOpen,
+  onBeforeChange: (next, details) => emit("openChange", next, details),
   onUpdate: (next) => emit("update:open", next),
 });
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { provide, shallowRef } from "vue";
 import { partElements, provideFamily } from "../shared/context.js";
-import { useControllable } from "../shared/controllable.js";
+import { useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import type { HoverWarmGroup } from "../shared/hover-intent.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { IN_TOOLTIP_CONTENT, TOOLTIP } from "./tooltip-context.js";
@@ -33,11 +33,15 @@ const props = withDefaults(
     warmGroup: undefined,
   },
 );
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+const emit = defineEmits<{
+  "update:open": [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
+}>();
 
 const open = useControllable<boolean>({
   value: () => props.open,
   defaultValue: () => props.defaultOpen,
+  onBeforeChange: (next, details) => emit("openChange", next, details),
   onUpdate: (next) => emit("update:open", next),
 });
 
