@@ -101,7 +101,7 @@ The full interactive documentation lives at [joki-ui.hebilicious.workers.dev](ht
 | [Nuxt Module](https://joki-ui.hebilicious.workers.dev/docs/nuxt/) | `joki-ui/nuxt`: auto-imports all 265 `Joki*` components and enables Vue Vapor interop |
 | [Effect v4](https://joki-ui.hebilicious.workers.dev/docs/effect/) | `joki-ui/effect`: optional Effect v4 runtime DI, typed `Cause<E>` errors, fiber interruption, and `@effect/atom-vue` bridge |
 | [For AI Agents](https://joki-ui.hebilicious.workers.dev/docs/agents/) | `llms.txt`, `llms-full.txt`, per-page Markdown, content negotiation, and MCP |
-| [Package README](packages/joki-ui/README.md) | Package setup, Nuxt, Effect, placement, partial offline API notes, and [size comparison against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) |
+| [Package README](packages/joki-ui/README.md) | Package setup, Nuxt, Effect, placement, offline API notes, and [size comparison against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) |
 
 ## For AI agents
 

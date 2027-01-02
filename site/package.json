@@ -2,7 +2,7 @@
   "name": "@joki-ui/site",
   "version": "0.0.0",
   "private": true,
-  "description": "Bespoke documentation and interactive showcase for joki-ui, built with VapoPress.",
+  "description": "Documentation site for joki-ui, built with VapoPress.",
   "license": "MIT",
   "type": "module",
   "dependencies": {
