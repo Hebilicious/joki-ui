@@ -18,16 +18,17 @@ export type EffectOptionsLoader<Item, E = unknown, R = never> = (
   context: AsyncOptionsContext,
 ) => Effect.Effect<AsyncOptionsPage<Item>, E, R>;
 
-export interface EffectLoaderOptions<R = never, ER = never> {
-  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-}
+export type EffectLoaderOptions<R = never, ER = never> = [R] extends [never]
+  ? { readonly runtime?: ManagedRuntime.ManagedRuntime<never, ER> | undefined }
+  : { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> };
 
-export interface EffectOptionsConfig<R = never, ER = never> {
+export type EffectOptionsConfig<R = never, ER = never> = {
   readonly debounce?: Duration.Input | undefined;
   readonly immediate?: boolean | undefined;
   readonly minLength?: number | undefined;
-  readonly runtime?: JokiRuntimeSource<R, ER> | undefined;
-}
+} & ([R] extends [never]
+  ? { readonly runtime?: JokiRuntimeSource<never, ER> | undefined }
+  : { readonly runtime: JokiRuntimeSource<R, ER> });
 
 export interface EffectOptionsResult<Item, E = unknown> {
   readonly items: readonly Item[];
@@ -41,14 +42,22 @@ export interface EffectOptionsResult<Item, E = unknown> {
   cancel(): void;
 }
 
-export function effectLoader<Item, E>(load: EffectOptionsLoader<Item, E, never>): AsyncOptionsLoader<Item>;
-export function effectLoader<Item, E, R, ER>(
+export function effectLoader<Item, E = unknown, ER = never>(
+  load: EffectOptionsLoader<Item, E, never>,
+  options?: EffectLoaderOptions<never, ER>,
+): AsyncOptionsLoader<Item>;
+export function effectLoader<Item, E, R, ER = never>(
   load: EffectOptionsLoader<Item, E, R>,
-  options: { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> },
+  options: EffectLoaderOptions<R, ER>,
 ): AsyncOptionsLoader<Item>;
 export function effectLoader<Item, E, R = never, ER = never>(
   load: EffectOptionsLoader<Item, E, R>,
-  options?: EffectLoaderOptions<R, ER>,
+  options?: {
+    readonly runtime?:
+      | ManagedRuntime.ManagedRuntime<R, ER>
+      | ManagedRuntime.ManagedRuntime<never, ER>
+      | undefined;
+  },
 ): AsyncOptionsLoader<Item> {
   const runtime = (options?.runtime ?? getDefaultRuntime()) as ManagedRuntime.ManagedRuntime<R, ER>;
   return (query, context) =>
@@ -70,19 +79,22 @@ export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
     readonly runtime: JokiRuntimeSource<R, ER>;
   },
 ): EffectOptionsResult<Item, E | ER>;
-export function useEffectOptions<Item, E = unknown>(
+export function useEffectOptions<Item, E = unknown, ER = never>(
   load: EffectOptionsLoader<Item, E, never>,
-  config?: Omit<EffectOptionsConfig<never, never>, "runtime"> & {
-    readonly runtime?: undefined;
-  },
-): EffectOptionsResult<Item, E>;
+  config?: EffectOptionsConfig<never, ER>,
+): EffectOptionsResult<Item, E | ER>;
 export function useEffectOptions<Item, E = unknown, R = never, ER = never>(
   load: EffectOptionsLoader<Item, E, R>,
-  config: EffectOptionsConfig<R, ER> = {},
+  config: {
+    readonly debounce?: Duration.Input | undefined;
+    readonly immediate?: boolean | undefined;
+    readonly minLength?: number | undefined;
+    readonly runtime?: JokiRuntimeSource<R, ER> | JokiRuntimeSource<never, ER> | undefined;
+  } = {},
 ): EffectOptionsResult<Item, E | ER> {
   const debounce = toNonNegativeDuration(config.debounce ?? 200);
   const hasDebounce = Duration.isGreaterThan(debounce, Duration.zero);
-  const runtime = resolveRuntime(config.runtime);
+  const runtime = resolveRuntime(config.runtime as JokiRuntimeSource<R, ER> | undefined);
   let shouldDebounce = false;
 
   const base = useAsyncOptions<Item>(

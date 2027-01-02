@@ -9,9 +9,9 @@ export type EffectMenuActionHandler<E = unknown, R = never> = (
   context: MenuActionContext,
 ) => Effect.Effect<unknown, E, R>;
 
-export interface EffectActionOptions<R = never, ER = never> {
-  readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-}
+export type EffectActionOptions<R = never, ER = never> = [R] extends [never]
+  ? { readonly runtime?: ManagedRuntime.ManagedRuntime<never, ER> | undefined }
+  : { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> };
 
 function createActionHandler<E, R, ER>(
   runtime: ManagedRuntime.ManagedRuntime<R, ER>,
@@ -25,14 +25,22 @@ function createActionHandler<E, R, ER>(
     );
 }
 
-export function effectAction<E>(handler: EffectMenuActionHandler<E, never>): MenuActionHandler;
-export function effectAction<E, R, ER>(
+export function effectAction<E, ER = never>(
+  handler: EffectMenuActionHandler<E, never>,
+  options?: EffectActionOptions<never, ER>,
+): MenuActionHandler;
+export function effectAction<E, R, ER = never>(
   handler: EffectMenuActionHandler<E, R>,
-  options: { readonly runtime: ManagedRuntime.ManagedRuntime<R, ER> },
+  options: EffectActionOptions<R, ER>,
 ): MenuActionHandler;
 export function effectAction<E, R = never, ER = never>(
   handler: EffectMenuActionHandler<E, R>,
-  options?: EffectActionOptions<R, ER>,
+  options?: {
+    readonly runtime?:
+      | ManagedRuntime.ManagedRuntime<R, ER>
+      | ManagedRuntime.ManagedRuntime<never, ER>
+      | undefined;
+  },
 ): MenuActionHandler {
   const runtime = (options?.runtime ?? getDefaultRuntime()) as ManagedRuntime.ManagedRuntime<R, ER>;
   return createActionHandler(runtime, handler);
@@ -42,13 +50,13 @@ export function useEffectAction<E, R, ER>(
   handler: EffectMenuActionHandler<E, R>,
   options: { readonly runtime: JokiRuntimeSource<R, ER> },
 ): MenuActionHandler;
-export function useEffectAction<E>(
+export function useEffectAction<E, ER = never>(
   handler: EffectMenuActionHandler<E, never>,
-  options?: { readonly runtime?: undefined },
+  options?: { readonly runtime?: JokiRuntimeSource<never, ER> | undefined },
 ): MenuActionHandler;
 export function useEffectAction<E, R = never, ER = never>(
   handler: EffectMenuActionHandler<E, R>,
-  options?: { readonly runtime?: JokiRuntimeSource<R, ER> | undefined },
+  options?: { readonly runtime?: JokiRuntimeSource<R, ER> | JokiRuntimeSource<never, ER> | undefined },
 ): MenuActionHandler {
-  return createActionHandler(resolveRuntime(options?.runtime), handler);
+  return createActionHandler(resolveRuntime(options?.runtime as JokiRuntimeSource<R, ER> | undefined), handler);
 }

@@ -75,6 +75,7 @@ function onPointerdown(event: PointerEvent) {
     :aria-labelledby="reference(props.hasTitle, dialogFamily.hasTitle.value, dialogFamily.titleId)"
     :aria-describedby="reference(props.hasDescription, dialogFamily.hasDescription.value, dialogFamily.descriptionId)"
     :data-state="presence.state.value"
+    :inert="presence.status.value === 'closing' || undefined"
     :data-side="drawer.side()"
     :data-dragging="gesture.dragging.value ? '' : undefined"
     :style="{ '--joki-drawer-progress': gesture.progress.value }"
