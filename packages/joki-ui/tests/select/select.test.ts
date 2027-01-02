@@ -6,6 +6,7 @@ import { nextTick } from "vue";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
 import { confirmCompositionWithEnter } from "../shared/support/input-method.ts";
 import SelectField, { type SelectOption } from "./fixtures/SelectField.vue";
+import SelectFormFixture from "./fixtures/SelectFormFixture.vue";
 
 const REGIONS: readonly SelectOption[] = [
   { value: "balenos", label: "Balenos" },
@@ -86,6 +87,77 @@ describe("JokiSelect, select-only", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(view.emitted("choose")).toBeUndefined();
     expect(trigger().textContent?.trim()).toBe("Calpheon");
+  });
+});
+
+describe("JokiSelect forms, readonly, required, and nullable v-model", () => {
+  test("submits selected value via JokiField name, validates required, honors readonly, and resets cleanly", async () => {
+    const view = render(SelectFormFixture, {
+      props: { items: REGIONS, initialValue: null, required: true },
+    });
+    const form = document.querySelector("form")!;
+
+    expect(trigger().textContent?.trim()).toBe("Pick one");
+    expect(trigger().getAttribute("aria-required")).toBe("true");
+    expect(trigger().hasAttribute("data-required")).toBe(true);
+    expect(form.checkValidity()).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("");
+
+    await userEvent.click(trigger());
+    await userEvent.click(option("Mediah"));
+    await closedShowing("Mediah");
+    expect(form.checkValidity()).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("region=mediah"));
+
+    await view.rerender({ items: REGIONS, initialValue: null, required: true, readonly: true });
+    expect(trigger().getAttribute("aria-readonly")).toBe("true");
+    expect(trigger().hasAttribute("data-readonly")).toBe(true);
+    await userEvent.click(trigger());
+    await nextTick();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("region=mediah"));
+
+    await view.rerender({ items: REGIONS, initialValue: null, required: true, readonly: false });
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(trigger().textContent?.trim()).toBe("Pick one"));
+    expect(form.checkValidity()).toBe(false);
+    expect([...new FormData(form).entries()]).toEqual([]);
+  });
+
+  test("associates with an external form id, serializes object values with itemToString, and resets uncontrolled defaultValue", async () => {
+    const objects = [
+      { value: { id: "eu" }, label: "Europe" },
+      { value: { id: "na" }, label: "North America" },
+    ] as const;
+    const ext = render(SelectFormFixture, {
+      props: {
+        items: objects,
+        initialValue: null,
+        form: "external-region-form",
+        name: "zone",
+        itemToString: (value: unknown) => (value as { id: string }).id,
+      },
+    });
+    await userEvent.click(trigger());
+    await userEvent.click(option("North America"));
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(screen.getByRole("status", { name: "Submitted" }).textContent).toBe("zone=na"));
+    ext.unmount();
+
+    render(SelectFormFixture, {
+      props: { items: REGIONS, uncontrolled: true, defaultValue: "balenos", name: "region" },
+    });
+    expect(trigger().textContent?.trim()).toBe("Balenos");
+    await userEvent.click(trigger());
+    await userEvent.click(option("Valencia"));
+    await closedShowing("Valencia");
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(trigger().textContent?.trim()).toBe("Balenos"));
   });
 });
 

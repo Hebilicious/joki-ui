@@ -29,7 +29,7 @@ const props = withDefaults(
   { searchable: false, invalid: undefined, disabled: false, setDisabled: false },
 );
 
-const model = shallowRef("calpheon");
+const model = shallowRef<string | null>("calpheon");
 const query = shallowRef("");
 const visible = computed(() =>
   REGIONS.filter((option) => option.label.toLowerCase().includes(query.value.trim().toLowerCase())),

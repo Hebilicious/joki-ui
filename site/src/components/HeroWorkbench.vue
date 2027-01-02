@@ -66,7 +66,7 @@ const machineOptions = [
 
 type DemoId = (typeof machineOptions)[number]["value"];
 
-const selected = ref<DemoId>("button");
+const selected = ref<DemoId | null>("button");
 const secret = ref("vapor-xstate-v6");
 const current = computed(() => machineOptions.find((item) => item.value === selected.value) ?? machineOptions[0]);
 

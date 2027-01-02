@@ -7,7 +7,7 @@ const versions = [
   { value: "0.2", label: "0.2 (next)" },
   { value: "0.1", label: "0.1" },
 ];
-const version = shallowRef("0.1");
+const version = shallowRef<string | null>("0.1");
 </script>
 
 <template>

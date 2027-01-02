@@ -14,6 +14,8 @@ export interface JokiListboxOptions {
   readonly onCommit: (index: number) => void;
   readonly searchable?: MaybeRefOrGetter<boolean>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
+  readonly readonly?: MaybeRefOrGetter<boolean>;
+  readonly required?: MaybeRefOrGetter<boolean>;
   readonly placement?: MaybeRefOrGetter<PlacementOptions>;
   readonly present?: MaybeRefOrGetter<boolean>;
 }
@@ -21,10 +23,12 @@ export interface JokiListboxOptions {
 /** The listbox core in a popover: the machine holds whether it is open and which option is active. */
 export function useJokiListbox(options: JokiListboxOptions) {
   const isDisabled = () => toValue(options.disabled) === true;
+  const isReadonly = () => toValue(options.readonly) === true;
+  const isBlocked = () => isDisabled() || isReadonly();
   const actor = useActorRef(listboxMachine, {
     input: {
       commit: (index) => options.onCommit(index),
-      blocked: isDisabled(),
+      blocked: isBlocked(),
     },
   });
   const isOpen = useSelector(actor, (snapshot) => snapshot.matches("open"));
@@ -38,7 +42,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
   }
 
   watch(
-    isDisabled,
+    isBlocked,
     (blocked) => {
       actor.send({ type: "SET_BLOCKED", blocked });
     },
@@ -104,7 +108,7 @@ export function useJokiListbox(options: JokiListboxOptions) {
   }
 
   function handleTriggerKeydown(event: KeyboardEvent): void {
-    if (isDisabled()) return;
+    if (isBlocked()) return;
     if (isOpen.value) {
       if (searchable()) {
         if (event.key === "Escape") {
@@ -138,12 +142,17 @@ export function useJokiListbox(options: JokiListboxOptions) {
     },
     close: () => actor.send({ type: "CLOSE" }),
     get trigger() {
+      const required = toValue(options.required) === true;
       return {
         ...popover.trigger,
         role: searchable() ? undefined : "combobox",
         "aria-haspopup": "listbox",
-        "aria-disabled": toValue(options.disabled) ? ("true" as const) : undefined,
-        "data-disabled": toValue(options.disabled) ? "" : undefined,
+        "aria-disabled": isDisabled() ? ("true" as const) : undefined,
+        "aria-readonly": isReadonly() ? ("true" as const) : undefined,
+        "aria-required": required ? ("true" as const) : undefined,
+        "data-disabled": isDisabled() ? "" : undefined,
+        "data-readonly": isReadonly() ? "" : undefined,
+        "data-required": required ? "" : undefined,
         // A select-only trigger keeps DOM focus while its list is open, and names the active option.
         "aria-activedescendant": searchable() ? undefined : core.activeDescendant(),
         onKeydown: handleTriggerKeydown,

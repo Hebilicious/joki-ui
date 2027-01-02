@@ -883,15 +883,20 @@ Parts:
 
 `JokiSelect` is generic over its items, `Item extends SelectItemData` (`{ value, label, disabled? }`).
 
-| Prop / event   | Type               | Default | Meaning                                                       |
-| -------------- | ------------------ | ------- | ------------------------------------------------------------- |
-| `v-model`      | `Item["value"] \| null` |         | The chosen value; choosing the chosen option reports it again |
-| `defaultValue` | `Item["value"] \| null` | `null`  | Initial chosen value when uncontrolled                        |
-| `items`        | `readonly Item[]`       |         | The items the popup shows, already filtered by any search     |
-| `searchable`   | `boolean`               | `false` | Whether the popup has a `JokiSelectSearch` field              |
-| `disabled`     | `boolean`               | `false` | Whether the select can open                                   |
-| `placement`    | `PlacementOptions`      | `{}`    | Where the popup sits beside the trigger                       |
-| `@open-change` | `(open: boolean)`       |         | The popup opened or closed, such as to clear a search         |
+| Prop / event   | Type                              | Default | Meaning                                                       |
+| -------------- | --------------------------------- | ------- | ------------------------------------------------------------- |
+| `v-model`      | `Item["value"] \| null`           |         | The chosen value; choosing the chosen option reports it again |
+| `defaultValue` | `Item["value"] \| null`           | `null`  | Initial chosen value when uncontrolled, and form reset target |
+| `items`        | `readonly Item[]`                 |         | The items the popup shows, already filtered by any search     |
+| `searchable`   | `boolean`                         | `false` | Whether the popup has a `JokiSelectSearch` field              |
+| `disabled`     | `boolean`                         | `false` | Prevents opening and excludes the control from form submission |
+| `readonly`     | `boolean`                         | `false` | Keeps the trigger focusable and submittable while blocking changes |
+| `required`     | `boolean`                         | `false` | Blocks form submission while `null` via native constraint validation |
+| `name`         | `string`                          |         | Form field name submitted under the hidden input (inherits `JokiField`) |
+| `form`         | `string`                          |         | Associates submission and validation inputs with a form id    |
+| `itemToString` | `(value: Item["value"]) => string` | `String` | Serializes non-string values for native form submission       |
+| `placement`    | `PlacementOptions`                | `{}`    | Where the popup sits beside the trigger                       |
+| `@open-change` | `(open: boolean)`                 |         | The popup opened or closed, such as to clear a search         |
 
 `JokiSelect` supports both controlled (`v-model`) and uncontrolled (`default-value`) selection. `JokiSelectOption`
 takes the `index` of its item in `items`. The select filters nothing itself: a searchable select binds

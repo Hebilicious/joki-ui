@@ -21,10 +21,11 @@ export const selectionCatalog: readonly ComponentDoc[] = [
   </JokiSelectContent>
 </JokiSelect>`,
     props: [
-      { name: "v-model", part: "JokiSelect", type: 'Item["value"]', description: "Controlled selected value." },
-      { name: "options", part: "JokiSelect", type: "readonly Item[]", description: "Visible option items ({ value, label, disabled? })." },
+      { name: "v-model / defaultValue", part: "JokiSelect", type: 'Item["value"] | null', description: "Controlled or initial selected value." },
+      { name: "items", part: "JokiSelect", type: "readonly Item[]", description: "Visible option items ({ value, label, disabled? })." },
       { name: "searchable", part: "JokiSelect", type: "boolean", default: "false", description: "Enables JokiSelectSearch inside the popup." },
-      { name: "disabled", part: "JokiSelect", type: "boolean", default: "false", description: "Prevents opening; inherits JokiField disabled." },
+      { name: "disabled / readonly / required", part: "JokiSelect", type: "boolean", default: "false", description: "Disables opening, blocks edits while submitting, or requires a selection." },
+      { name: "name / form / itemToString", part: "JokiSelect", type: "string / fn", description: "Native form submission, form association, and value serializer." },
       { name: "placement", part: "JokiSelect", type: "PlacementOptions", default: "{}", description: "Top-layer anchor placement." },
       { name: "@open-change", part: "JokiSelect", type: "(open: boolean) => void", description: "Emits when popup opens or closes." },
     ],

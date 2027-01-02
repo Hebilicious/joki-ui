@@ -22,10 +22,10 @@ const props = withDefaults(
   }>(),
   { searchable: false, disabled: false },
 );
-const model = defineModel<string>({ required: true });
-const emit = defineEmits<{ choose: [value: string] }>();
+const model = defineModel<string | null>({ required: true });
+const emit = defineEmits<{ choose: [value: string | null] }>();
 
-function choose(value: string): void {
+function choose(value: string | null): void {
   model.value = value;
   emit("choose", value);
 }

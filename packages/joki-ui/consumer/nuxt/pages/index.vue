@@ -41,7 +41,7 @@ const triggers: readonly TriggerDefinition[] = [
   },
 ];
 
-const selectedVersion = shallowRef("0.1");
+const selectedVersion = shallowRef<string | null>("0.1");
 const comboboxValue = shallowRef<string | null>(null);
 const activeTab = shallowRef("one");
 const switchChecked = shallowRef(false);
