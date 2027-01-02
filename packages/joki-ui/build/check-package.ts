@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
+import semver from "semver";
 import { verifyApiSnapshot, verifyDtsHygiene } from "./api-snapshot.ts";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
@@ -53,144 +54,6 @@ function writeConsumerWorkspace(dir: string): void {
 
 function run(command: string, args: readonly string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-}
-
-interface ParsedSemver {
-  readonly major: number;
-  readonly minor: number;
-  readonly patch: number;
-  readonly prerelease: readonly (number | string)[];
-}
-
-function parseSemver(version: string): ParsedSemver {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(version.trim());
-  if (!match) throw new Error(`Invalid semver version: "${version}"`);
-  const prerelease = match[4]
-    ? match[4].split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part))
-    : [];
-  return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
-    prerelease,
-  };
-}
-
-function compareSemver(a: ParsedSemver, b: ParsedSemver): number {
-  if (a.major !== b.major) return a.major - b.major;
-  if (a.minor !== b.minor) return a.minor - b.minor;
-  if (a.patch !== b.patch) return a.patch - b.patch;
-  if (a.prerelease.length === 0 && b.prerelease.length === 0) return 0;
-  if (a.prerelease.length === 0) return 1;
-  if (b.prerelease.length === 0) return -1;
-  const limit = Math.max(a.prerelease.length, b.prerelease.length);
-  for (let index = 0; index < limit; index += 1) {
-    const left = a.prerelease[index];
-    const right = b.prerelease[index];
-    if (left === undefined) return -1;
-    if (right === undefined) return 1;
-    if (left === right) continue;
-    if (typeof left === "number" && typeof right === "number") return left - right;
-    if (typeof left === "number") return -1;
-    if (typeof right === "number") return 1;
-    return left < right ? -1 : 1;
-  }
-  return 0;
-}
-
-function parsePartialSemver(raw: string): {
-  readonly major: number;
-  readonly minor: number | null;
-  readonly patch: number | null;
-  readonly prerelease: readonly (number | string)[];
-} {
-  const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/.exec(raw.trim());
-  if (!match) throw new Error(`Invalid semver range token: "${raw}"`);
-  const prerelease = match[4]
-    ? match[4].split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part))
-    : [];
-  return {
-    major: Number(match[1]),
-    minor: match[2] === undefined ? null : Number(match[2]),
-    patch: match[3] === undefined ? null : Number(match[3]),
-    prerelease,
-  };
-}
-
-function fullVersion(partial: ReturnType<typeof parsePartialSemver>): ParsedSemver {
-  return {
-    major: partial.major,
-    minor: partial.minor ?? 0,
-    patch: partial.patch ?? 0,
-    prerelease: partial.prerelease,
-  };
-}
-
-function satisfiesComparator(version: ParsedSemver, comparator: string): { readonly ok: boolean; readonly prereleaseBase: ParsedSemver | null } {
-  const token = comparator.trim();
-  if (token === "" || token === "*") return { ok: true, prereleaseBase: null };
-
-  const opMatch = /^(\^|~|>=|<=|>|<|=)?\s*(.+)$/.exec(token);
-  if (!opMatch?.[2]) throw new Error(`Invalid semver comparator: "${comparator}"`);
-  const op = opMatch[1] ?? "=";
-  const partial = parsePartialSemver(opMatch[2]);
-  const base = fullVersion(partial);
-  const prereleaseBase = base.prerelease.length > 0 ? base : null;
-
-  if (op === "^") {
-    if (compareSemver(version, base) < 0) return { ok: false, prereleaseBase };
-    const upper: ParsedSemver =
-      base.major > 0
-        ? { major: base.major + 1, minor: 0, patch: 0, prerelease: [] }
-        : base.minor > 0
-          ? { major: 0, minor: base.minor + 1, patch: 0, prerelease: [] }
-          : { major: 0, minor: 0, patch: base.patch + 1, prerelease: [] };
-    return { ok: compareSemver(version, upper) < 0, prereleaseBase };
-  }
-  if (op === "~") {
-    if (compareSemver(version, base) < 0) return { ok: false, prereleaseBase };
-    const upper: ParsedSemver =
-      partial.minor === null
-        ? { major: base.major + 1, minor: 0, patch: 0, prerelease: [] }
-        : { major: base.major, minor: base.minor + 1, patch: 0, prerelease: [] };
-    return { ok: compareSemver(version, upper) < 0, prereleaseBase };
-  }
-  if (op === ">=") return { ok: compareSemver(version, base) >= 0, prereleaseBase };
-  if (op === "<=") return { ok: compareSemver(version, base) <= 0, prereleaseBase };
-  if (op === ">") return { ok: compareSemver(version, base) > 0, prereleaseBase };
-  if (op === "<") return { ok: compareSemver(version, base) < 0, prereleaseBase };
-  if (partial.minor === null) {
-    return { ok: version.major === base.major, prereleaseBase };
-  }
-  if (partial.patch === null) {
-    return { ok: version.major === base.major && version.minor === base.minor, prereleaseBase };
-  }
-  return { ok: compareSemver(version, base) === 0, prereleaseBase };
-}
-
-function satisfiesComparatorSet(version: ParsedSemver, setExpr: string): boolean {
-  const comparators = setExpr.trim().split(/\s+/).filter(Boolean);
-  if (comparators.length === 0) return true;
-  let allowsPrerelease = version.prerelease.length === 0;
-  for (const comparator of comparators) {
-    const result = satisfiesComparator(version, comparator);
-    if (!result.ok) return false;
-    if (
-      !allowsPrerelease &&
-      result.prereleaseBase !== null &&
-      result.prereleaseBase.major === version.major &&
-      result.prereleaseBase.minor === version.minor &&
-      result.prereleaseBase.patch === version.patch
-    ) {
-      allowsPrerelease = true;
-    }
-  }
-  return allowsPrerelease;
-}
-
-function satisfiesPeerRange(version: string, rangeExpr: string): boolean {
-  const parsed = parseSemver(version);
-  return rangeExpr.split("||").some((branch) => satisfiesComparatorSet(parsed, branch));
 }
 
 function splitPackageSpec(spec: string): { readonly name: string; readonly version: string } | null {
@@ -288,7 +151,7 @@ function verifyDocumentedInstall(tarballPath: string): void {
         `Documented install command is missing pinned version for required peer "${peerName}" (${range})`,
       );
     }
-    if (!satisfiesPeerRange(pinnedVersion, range)) {
+    if (!semver.satisfies(pinnedVersion, range)) {
       throw new Error(
         `Documented install pins ${peerName}@${pinnedVersion}, which does not satisfy package.json peerDependencies "${peerName}": "${range}"`,
       );
