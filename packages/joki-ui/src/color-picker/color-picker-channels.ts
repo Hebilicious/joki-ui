@@ -115,7 +115,11 @@ export function withChannel(color: Color, spec: ChannelSpec, value: number): Col
   if (spec.index === 3) {
     return { space: color.space, coords: color.coords, alpha: coord };
   }
-  const coords: Color["coords"] = [color.coords[0], color.coords[1], color.coords[2]];
+  const coords: [number | null, number | null, number | null] = [
+    color.coords[0],
+    color.coords[1],
+    color.coords[2],
+  ];
   coords[spec.index] = coord;
   return { space: color.space, coords, alpha: color.alpha };
 }

@@ -46,7 +46,7 @@ export type DatePickerOpenChangeReason =
   | "imperative"
   | (string & {});
 
-export type DatePickerDismissReason = "escape-key" | "outside-press";
+export type DatePickerDismissReason = "escape-key" | "outside-press" | (string & {});
 
 export interface DatePickerDismissAttemptDetails {
   readonly reason: DatePickerDismissReason;

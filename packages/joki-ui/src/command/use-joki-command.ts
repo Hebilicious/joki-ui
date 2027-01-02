@@ -28,8 +28,8 @@ export interface JokiCommandOptions {
   readonly pages: () => readonly string[] | undefined;
   readonly defaultPages: () => readonly string[];
   readonly onSelect: (index: number) => void;
-  readonly onUpdatePages: (pages: readonly string[]) => void;
-  readonly onPagesChange: (pages: readonly string[], details: CommandPagesChangeDetails) => void;
+  readonly onUpdatePages: (pages: string[]) => void;
+  readonly onPagesChange: (pages: string[], details: CommandPagesChangeDetails) => void;
 }
 
 // Browsers may fire pointermove with unchanged coordinates when layout or scroll moves items under a resting pointer.
@@ -98,13 +98,13 @@ export function useJokiCommand(options: JokiCommandOptions) {
         return canceled;
       },
     };
-    options.onPagesChange(nextPages, details);
+    options.onPagesChange([...nextPages], details);
     if (canceled) return false;
 
     if (options.pages() !== undefined) {
       const pending: PendingPageSync = { nextPages, nextQueries, nextQuery };
       actor.send({ type: "STAGE_CONTROLLED", pending });
-      options.onUpdatePages(nextPages);
+      options.onUpdatePages([...nextPages]);
       if (actor.getSnapshot().context.pending === pending) {
         void nextTick(() => {
           const snap = actor.getSnapshot();
@@ -115,7 +115,7 @@ export function useJokiCommand(options: JokiCommandOptions) {
       }
     } else {
       actor.send(uncontrolledEvent);
-      options.onUpdatePages(nextPages);
+      options.onUpdatePages([...nextPages]);
       writeQuery(nextQuery);
     }
     return true;

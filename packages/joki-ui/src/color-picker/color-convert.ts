@@ -21,9 +21,9 @@ export type ColorSpace =
 
 /** Plain color data in a named space. A `null` coordinate represents CSS `none` (e.g. an achromatic hue). */
 export interface Color {
-  space: ColorSpace;
-  coords: [number | null, number | null, number | null];
-  alpha: number;
+  readonly space: ColorSpace;
+  readonly coords: readonly [number | null, number | null, number | null];
+  readonly alpha: number;
 }
 
 type Coords = [number, number, number];

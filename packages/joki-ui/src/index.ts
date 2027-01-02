@@ -291,7 +291,6 @@ export {
   type ListboxValueChangeDetails,
   type ListboxValueChangeReason,
 } from "./listbox/listbox-context.js";
-export type { ListboxOption } from "./shared/listbox-core.js";
 export {
   useFieldControl,
   type FieldControlAttrs,
@@ -645,7 +644,6 @@ export {
   createHoverWarmGroup,
   defaultHoverWarmGroup,
   type HoverWarmGroup,
-  type HoverWarmGroupMember,
   type HoverWarmGroupOptions,
 } from "./shared/hover-intent.js";
 export type { PlacementAlign, PlacementOptions, PlacementSide, PlacementStrategy } from "./shared/placement.js";

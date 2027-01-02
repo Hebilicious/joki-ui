@@ -264,8 +264,8 @@ that element, as your component's scoped styles do; the part's content is its de
 - `as` (`PolymorphicAs = string | Component`) names a different element tag or custom Vue component (such as
   `as="section"`, `as="a"`, `as="ul"`, or `:as="RouterLink"`). Non-button action triggers, close, and clear parts receive
   `role="button"`, `tabindex`, `aria-disabled`, and Enter/Space keyboard activation without emitting `type="button"` or
-  native `disabled`. Native-only parts restrict `as` to supported HTML tags (`"select"` on `JokiCalendarMonthSelect` and
-  `JokiCalendarYearSelect`, `"input" | "textarea"` on `JokiToolbarInput` and `JokiTriggerMenuInput`).
+  native `disabled`. Native-only parts restrict `as` to supported HTML tags (`"input" | "textarea"` on `JokiToolbarInput`
+  and `JokiTriggerMenuInput`).
 - Your attributes win over the part's, and a listener you add runs beside the part's.
 - Do not set a part's `id`, `role`, `tabindex` or any `aria-` attribute the family sets, such as `aria-expanded`,
   `aria-controls`, `aria-haspopup` or `aria-activedescendant`: the family finds its elements by the ids it gives them,
@@ -298,10 +298,10 @@ Every stateful prop across joki-ui follows one strict ownership contract:
   `undefined`. Wrappers forwarding `open` or boolean `modelValue` props must declare `withDefaults(..., { open: undefined })`
   so omitted props stay uncontrolled.
 
-### Change reasons (`*ChangeReason`)
+### Reason unions (`*Reason`)
 
-Every exported `*ChangeReason` union (such as `SliderValueChangeReason`, `DatePickerOpenChangeReason`, and
-`NavigationMenuValueChangeReason`) is widened with `(string & {})`. This preserves IDE autocomplete for all known
+Every exported `*Reason` union (such as `SliderValueChangeReason`, `DatePickerDismissReason`, `ToastDismissReason`, and
+`FileRejectionReason`) is widened with `(string & {})`. This preserves IDE autocomplete for all known
 reasons while signaling that new interaction reasons may be added in minor `1.x` releases—handle unknown reasons with
 a `default` branch instead of exhaustive switches.
 
@@ -1118,7 +1118,7 @@ site search inside a dialog. `JokiCommand` is generic over its items, `Item exte
 | `v-model:pages` | `readonly string[]`                                                  |         | Controlled stack of open pages, from the first opened page to the current one     |
 | `defaultPages`  | `readonly string[]`                                                  | `[]`    | Initial stack of open pages when uncontrolled                                     |
 | `@select`       | `(item: Item)`                                                       |         | A leaf result (one without a `page`) was chosen, with Enter or a click            |
-| `@pages-change` | `(pages: readonly string[], details: CommandPagesChangeDetails)`     |         | Fires before the page stack changes, with `details.reason` and `details.cancel()` |
+| `@pages-change` | `(pages: string[], details: CommandPagesChangeDetails)`              |         | Fires before the page stack changes, with `details.reason` and `details.cancel()` |
 | `focus()`       | exposed method                                                       |         | Moves focus to `JokiCommandInput`                                                 |
 
 The command filters nothing itself: bind `JokiCommandInput`'s `v-model` to your own query, and pass the results for the

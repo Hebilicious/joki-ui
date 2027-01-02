@@ -120,9 +120,14 @@ describe("token-input codec", () => {
     ]);
   });
 
-  test("text that looks like a token stays text", () => {
+  test("text that looks like a token stays text, even across adjacent plain string segments", () => {
     const value = normalizeValue(["see [@x](y:z) and \\[@q](r:s)"]);
     expect(fromText(toText(value))).toEqual(value);
+    expect(fromText(toText(["[", "@Ada](mention:42)"]))).toEqual(["[@Ada](mention:42)"]);
+    expect(fromText(toText(["\\", "", alice]))).toEqual([
+      "\\",
+      { type: "mention", value: "alice", label: "@Alice", id: expect.any(String) },
+    ]);
   });
 
   test("malformed links stay plain text", () => {
@@ -179,8 +184,7 @@ describe("token-input codec", () => {
 
     fc.assert(
       fc.property(valueArb, (segments) => {
-        const value = normalizeValue(segments);
-        expect(strip(fromText(toText(value)))).toEqual(strip(value));
+        expect(strip(fromText(toText(segments)))).toEqual(strip(normalizeValue(segments)));
       }),
       { numRuns: 500, seed: 42 },
     );

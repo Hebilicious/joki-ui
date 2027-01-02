@@ -15,7 +15,14 @@ export type ToastSide = "top" | "bottom";
 
 export type ToastAlign = "start" | "center" | "end";
 
-export type ToastDismissReason = "timeout" | "close-press" | "swipe" | "escape-key" | "action" | "imperative";
+export type ToastDismissReason =
+  | "timeout"
+  | "close-press"
+  | "swipe"
+  | "escape-key"
+  | "action"
+  | "imperative"
+  | (string & {});
 
 export type ToastPauseReason = "detached" | "item-hover" | "focus-in" | "window-blur" | "page-hide" | "swipe" | (string & {});
 

@@ -11,15 +11,15 @@ import type { SelectItemData } from "../../../src/select/select-context.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly items: readonly SelectItemData<unknown>[];
-    readonly initialValue?: unknown;
-    readonly defaultValue?: unknown;
+    readonly items: readonly SelectItemData[];
+    readonly initialValue?: {} | null | undefined;
+    readonly defaultValue?: {} | null | undefined;
     readonly uncontrolled?: boolean;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly required?: boolean;
     readonly readonly?: boolean;
-    readonly itemToString?: ((value: unknown) => string) | undefined;
+    readonly itemToString?: ((value: {}) => string) | undefined;
   }>(),
   {
     uncontrolled: false,
@@ -31,7 +31,7 @@ const props = withDefaults(
   },
 );
 
-const model = shallowRef<unknown>(props.initialValue ?? null);
+const model = shallowRef<{} | null>(props.initialValue ?? null);
 const submitted = shallowRef("");
 const submitCount = shallowRef(0);
 
@@ -39,7 +39,7 @@ function labelFor(value: unknown): string {
   return props.items.find((item) => Object.is(item.value, value))?.label ?? "Pick one";
 }
 
-function onUpdate(next: unknown): void {
+function onUpdate(next: {} | null): void {
   if (!props.uncontrolled) model.value = next;
 }
 

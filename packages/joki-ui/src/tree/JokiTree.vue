@@ -19,7 +19,7 @@ const props = withDefaults(
     readonly defaultValue?: TreeModelInput<Multiple> | undefined;
     readonly expanded?: readonly string[] | undefined;
     readonly defaultExpanded?: readonly string[] | undefined;
-    readonly multiple?: Multiple | undefined;
+    readonly multiple?: (Multiple & boolean) | undefined;
     readonly current?: string | null | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
