@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
 import type { InputModelModifiers } from "../input/input-context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { useJokiTextarea, type TextareaSubmitDetails, type TextareaSubmitOn } from "./use-joki-textarea.js";
 
 defineOptions({ inheritAttrs: false });
@@ -39,7 +40,10 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{ "update:modelValue": [value: string] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string];
+  valueChange: [value: string, details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 const element = useTemplateRef<HTMLTextAreaElement>("control");
 
@@ -55,6 +59,7 @@ const textarea = useJokiTextarea({
   name: () => props.name,
   form: () => props.form,
   modelModifiers: () => props.modelModifiers,
+  onBeforeChange: (value, details) => emit("valueChange", value, details),
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onSubmit: () => props.onSubmit,
 });

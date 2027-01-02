@@ -2,6 +2,7 @@
 import { computed, inject, mergeProps, onBeforeUnmount, onMounted, provide, useAttrs, useTemplateRef } from "vue";
 import { FIELD, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
 import { useJokiCheckboxGroup } from "./use-joki-checkbox-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
@@ -40,7 +41,10 @@ const props = withDefaults(
     as: "div",
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string[]];
+  valueChange: [value: string[], details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -57,6 +61,7 @@ const group = useJokiCheckboxGroup({
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   allValues: () => props.allValues,
+  onBeforeChange: (value, details) => emit("valueChange", value, details),
   onUpdate: (value) => emit("update:modelValue", value),
   onValidityChange: field !== null ? () => field.checkValidity() : undefined,
   disabled: () => props.disabled || (field?.disabled() ?? false),

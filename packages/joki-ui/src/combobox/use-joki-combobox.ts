@@ -22,7 +22,12 @@ import {
 } from "vue";
 import type { FieldControlBinding } from "../field/field-context.js";
 import { partElements } from "../shared/context.js";
-import { createReconciler, useControllable } from "../shared/controllable.js";
+import {
+  createCancelableDetails,
+  createReconciler,
+  useControllable,
+  type CancelableChangeDetails,
+} from "../shared/controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
   dispatchNativeChange,
@@ -60,9 +65,10 @@ export interface JokiComboboxOptions<Item extends ComboboxItemData = ComboboxIte
   readonly field: FieldControlBinding | null;
   readonly hiddenInput: Readonly<ShallowRef<HTMLInputElement | null>>;
   readonly validationInput: Readonly<ShallowRef<HTMLInputElement | null>>;
+  readonly onValueChange?: ((value: Item["value"] | null, details: CancelableChangeDetails) => void) | undefined;
   readonly onUpdateModelValue: (value: Item["value"] | null) => void;
   readonly onQueryChange: (query: string, details: ComboboxQueryChangeDetails) => void;
-  readonly onOpenChange: (open: boolean) => void;
+  readonly onOpenChange: (open: boolean, details: CancelableChangeDetails) => void;
   readonly onLoadMore: () => void;
 }
 
@@ -272,12 +278,26 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     return false;
   }
 
+  function canChangeValue(next: Item["value"] | null): boolean {
+    if (sameValue(next, selected.value.value) || options.onValueChange === undefined) return true;
+    const details = createCancelableDetails();
+    options.onValueChange(next, details);
+    return !details.canceled;
+  }
+
   function proposeValue(
     next: Item["value"] | null,
     label: string,
     reason: ComboboxQueryChangeReason,
     moveCaret: boolean,
   ): void {
+    if (!canChangeValue(next)) {
+      syncValidationInput();
+      if (!isEditing.value) {
+        writeQuery(resolveLabel(selected.value.value), "sync", moveCaret);
+      }
+      return;
+    }
     if (!selected.isControlled()) {
       resetWatcher?.invalidate();
       withCommit(() => {
@@ -322,6 +342,11 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
       },
       loadMore: () => {
         options.onLoadMore();
+      },
+      canOpenChange: (next) => {
+        const details = createCancelableDetails();
+        options.onOpenChange(next, details);
+        return !details.canceled;
       },
     },
   });
@@ -396,7 +421,6 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     } else {
       document.removeEventListener("pointerdown", dismissFromOutside, true);
     }
-    options.onOpenChange(open);
   });
 
   function syncLabelFromValue(value: Item["value"] | null | undefined): void {
@@ -544,16 +568,18 @@ export function useJokiCombobox<Item extends ComboboxItemData>(options: JokiComb
     let clearedChoice: RestorableChoice | null = null;
     const current = selected.value.value;
     if (text === "" && hasValue(current)) {
-      clearedChoice = { value: current, label: resolveLabel(current) };
-      withCommit(() => {
-        selected.set(null);
-        syncValidationInput();
-        dispatchNativeChange(
-          () => options.hiddenInput.value ?? options.validationInput.value,
-          () => !hasValue(selected.value.value),
-        );
-        options.field?.checkValidity();
-      });
+      if (canChangeValue(null)) {
+        clearedChoice = { value: current, label: resolveLabel(current) };
+        withCommit(() => {
+          selected.set(null);
+          syncValidationInput();
+          dispatchNativeChange(
+            () => options.hiddenInput.value ?? options.validationInput.value,
+            () => !hasValue(selected.value.value),
+          );
+          options.field?.checkValidity();
+        });
+      }
     }
     writeQuery(text, "input-change");
     const auto = autoHighlightTarget(true, text);

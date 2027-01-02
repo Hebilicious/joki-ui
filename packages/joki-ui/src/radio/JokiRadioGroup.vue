@@ -2,6 +2,7 @@
 import { useAttrs, useTemplateRef } from "vue";
 import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { RADIO_GROUP } from "./radio-context.js";
 import { useJokiRadioGroup } from "./use-joki-radio-group.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
@@ -35,7 +36,10 @@ const props = withDefaults(
     as: "div",
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: string | null];
+  valueChange: [value: string | null, details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
@@ -45,6 +49,7 @@ const group = useJokiRadioGroup({
   root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
+  onBeforeChange: (next, details) => emit("valueChange", next, details),
   onChange: (next) => emit("update:modelValue", next),
   disabled: () => props.disabled || (field?.disabled() ?? false),
   readonly: () => props.readonly,

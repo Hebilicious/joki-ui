@@ -640,6 +640,7 @@ export {
 export type { PlacementAlign, PlacementOptions, PlacementSide } from "./shared/placement.js";
 export type { PlacementStrategy } from "./shared/placement-machine.js";
 export type { PlacementAnchor } from "./shared/use-anchored-placement.js";
+export type { CancelableChangeDetails } from "./shared/controllable.js";
 export type { PolymorphicAs } from "./shared/polymorphic.js";
 export { useSyncedChoice, type SyncedChoiceOptions } from "./shared/use-synced-choice.js";
 export type { CheckedState } from "./shared/toggle-control.js";

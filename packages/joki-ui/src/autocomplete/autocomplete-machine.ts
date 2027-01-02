@@ -17,6 +17,7 @@ export interface AutocompleteMachineInput {
   readonly acceptInline: () => void;
   readonly revertToQuery: (event?: Event) => void;
   readonly loadMore: () => void;
+  readonly canOpenChange?: ((open: boolean) => boolean) | undefined;
 }
 
 export interface AutocompleteMachineContext {
@@ -108,6 +109,7 @@ function maybeTriggerLoadMore(
 }
 
 function closeToClosed(context: AutocompleteMachineContext, run?: () => void) {
+  if (context.input.canOpenChange?.(false) === false) return undefined;
   run?.();
   return {
     target: "#jokiAutocomplete.closed" as const,
@@ -227,6 +229,7 @@ export const autocompleteMachine = setup({
       on: {
         OPEN: (args, enq) => {
           const { context, event } = args;
+          if (context.input.canOpenChange?.(true) === false) return undefined;
           const lastLoadMoreSignature = maybeTriggerLoadMore(
             context,
             event.highlightedKey,
@@ -245,7 +248,10 @@ export const autocompleteMachine = setup({
             },
           };
         },
-        INPUT: (args, enq) => inputTransition(args.context, args.event, () => enq(args.actions.loadMore, args)),
+        INPUT: (args, enq) => {
+          if (args.context.input.canOpenChange?.(true) === false) return undefined;
+          return inputTransition(args.context, args.event, () => enq(args.actions.loadMore, args));
+        },
         ITEMS_SYNC: ({ context, event }) => ({
           context: {
             ...context,
@@ -274,8 +280,10 @@ export const autocompleteMachine = setup({
       states: {
         idle: {
           on: {
-            COMMIT_INPUT: (args, enq) =>
-              closeToClosed(args.context, () => enq(args.actions.submitInput, args, { event: args.event.event })),
+            COMMIT_INPUT: (args, enq) => {
+              enq(args.actions.submitInput, args, { event: args.event.event });
+              return closeToClosed(args.context);
+            },
             ESCAPE: ({ context }) => closeToClosed(context),
             DISMISS: ({ context }) => closeToClosed(context),
           },
@@ -287,11 +295,11 @@ export const autocompleteMachine = setup({
               return { target: "idle" };
             },
             EXTERNAL_VALUE: { target: "idle" },
-            COMMIT_INPUT: (args, enq) =>
-              closeToClosed(args.context, () => {
-                enq(args.actions.acceptInline, args);
-                enq(args.actions.submitInput, args, { event: args.event.event });
-              }),
+            COMMIT_INPUT: (args, enq) => {
+              enq(args.actions.acceptInline, args);
+              enq(args.actions.submitInput, args, { event: args.event.event });
+              return closeToClosed(args.context) ?? { target: "idle" };
+            },
             ESCAPE: (args, enq) =>
               closeToClosed(args.context, () =>
                 enq(args.actions.revertToQuery, args, { event: args.event.event }),

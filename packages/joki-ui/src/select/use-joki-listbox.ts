@@ -1,6 +1,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { computed, toValue, useId, watch, type MaybeRefOrGetter } from "vue";
 import { listboxMachine } from "./listbox-machine.js";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import { useListboxCore, type ListboxOption } from "../shared/listbox-core.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { isTypeaheadKey } from "../shared/typeahead.js";
@@ -12,6 +13,7 @@ export interface JokiListboxOptions {
   readonly options: () => readonly ListboxOption[];
   readonly selected: () => number;
   readonly onCommit: (index: number) => void;
+  readonly onOpenChange?: ((open: boolean, details: CancelableChangeDetails) => void) | undefined;
   readonly searchable?: MaybeRefOrGetter<boolean>;
   readonly disabled?: MaybeRefOrGetter<boolean>;
   readonly readonly?: MaybeRefOrGetter<boolean>;
@@ -28,6 +30,12 @@ export function useJokiListbox(options: JokiListboxOptions) {
   const actor = useActorRef(listboxMachine, {
     input: {
       commit: (index) => options.onCommit(index),
+      canOpenChange: (next) => {
+        if (options.onOpenChange === undefined) return true;
+        const details = createCancelableDetails();
+        options.onOpenChange(next, details);
+        return !details.canceled;
+      },
       blocked: isBlocked(),
     },
   });

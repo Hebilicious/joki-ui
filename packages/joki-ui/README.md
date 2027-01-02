@@ -271,6 +271,9 @@ Every stateful prop across joki-ui follows one strict ownership contract:
 - **Pre-hydration adoption:** When SSR markup or a `joki-ui/early` script opens a `<dialog>`, toggles a `<details>`,
   selects a tab, or accepts user typing before hydration, mount proposes that state once. Uncontrolled controls adopt
   it; controlled controls keep it if the parent accepts the update and reconcile back to the prop otherwise.
+- **Cancelable change events:** Value and popup families emit cancelable `valueChange`, `openChange`, `pressedChange`,
+  or `expandedChange` events with `(next, details)` before updating local state or emitting `update:*`. Calling
+  `details.cancel()` aborts the change in both controlled and uncontrolled modes.
 - **Wrapper components:** In Vue, an optional `boolean` prop defaults to `false` unless explicitly defaulted to
   `undefined`. Wrappers forwarding `open` or boolean `modelValue` props must declare `withDefaults(..., { open: undefined })`
   so omitted props stay uncontrolled.
@@ -899,7 +902,8 @@ Parts:
 | `form`         | `string`                          |         | Associates submission and validation inputs with a form id    |
 | `itemToString` | `(value: Item["value"]) => string` | `String` | Serializes non-string values for native form submission       |
 | `placement`    | `PlacementOptions`                | `{}`    | Where the popup sits beside the trigger                       |
-| `@open-change` | `(open: boolean)`                 |         | The popup opened or closed, such as to clear a search         |
+| `@value-change` | `(value: Item["value"] \| null, details: CancelableChangeDetails)` |  | Fires before the chosen value changes; call `details.cancel()` to reject the change |
+| `@open-change` | `(open: boolean, details: CancelableChangeDetails)` |         | Fires before the popup opens or closes; call `details.cancel()` to reject the change |
 
 `JokiSelect` supports both controlled (`v-model`) and uncontrolled (`default-value`) selection. `JokiSelectOption`
 takes the `index` of its item in `items`. The select filters nothing itself: a searchable select binds
@@ -949,7 +953,7 @@ stays in the field and submits directly under the input's `name`. `JokiAutocompl
 | `placement`       | `PlacementOptions`                                               | `{}`         | Where the popup sits beside the input                                                                          |
 | `@value-change`   | `(value: string, details)`                                       |              | Fires before the text changes; call `details.cancel()` to reject the change                                    |
 | `@query-change`   | `(query: string, details)`                                       |              | Fires when the filter query changes (separate from inline-completion or arrow-preview text)                    |
-| `@open-change`    | `(open: boolean)`                                                |              | Fires when the popup opens or closes                                                                           |
+| `@open-change`    | `(open: boolean, details: CancelableChangeDetails)`              |              | Fires before the popup opens or closes; call `details.cancel()` to reject the change                           |
 | `@submit`         | `(value: string, details)`                                       |              | Fires on `Enter` with no highlight, or on pick with `submitOnSelect`; call `details.event?.preventDefault()`   |
 | `@load-more`      | `()`                                                             |              | Fires when the highlight reaches the last enabled item (once per page, retrying after `"error"`)               |
 
@@ -1019,7 +1023,8 @@ local filter. `JokiCombobox` is generic over its items, `Item extends ComboboxIt
 | `name`            | `string`                                     |          | Form field name (also inherited from `JokiField`) for hidden input submission                             |
 | `placement`       | `PlacementOptions`                           | `{}`     | Where the popup sits beside the input                                                                     |
 | `@query-change`   | `(query: string, details)`                   |          | Fires when text changes, with `details.reason` (`"input-change"`, `"item-press"`, `"escape-key"`, etc.)   |
-| `@open-change`    | `(open: boolean)`                            |          | Fires when the popup opens or closes                                                                      |
+| `@value-change`   | `(value: Item["value"] \| null, details: CancelableChangeDetails)` |        | Fires before the chosen value changes; call `details.cancel()` to reject the change                       |
+| `@open-change`    | `(open: boolean, details: CancelableChangeDetails)` |          | Fires before the popup opens or closes; call `details.cancel()` to reject the change                      |
 | `@load-more`      | `()`                                         |          | Fires when the highlight reaches the last enabled option (once per page, retrying after `"error"`)        |
 
 - DOM focus stays on `JokiComboboxInput` while `ArrowDown`, `ArrowUp`, `Home`, and `End` move the highlight named by

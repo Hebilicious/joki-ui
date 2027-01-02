@@ -6,6 +6,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { computed, inject, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useId, useTemplateRef } from "vue";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
@@ -35,7 +36,10 @@ const props = withDefaults(
     as: "button",
   },
 );
-const emit = defineEmits<{ "update:pressed": [pressed: boolean] }>();
+const emit = defineEmits<{
+  "update:pressed": [pressed: boolean];
+  pressedChange: [pressed: boolean, details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const group = inject(TOGGLE_GROUP, null);
@@ -92,6 +96,9 @@ onMounted(() => {
 function toggle(): void {
   if (isDisabled.value) return;
   const next = !isPressed.value;
+  const details = createCancelableDetails();
+  emit("pressedChange", next, details);
+  if (details.canceled) return;
   if (group !== null) {
     if (group.press(itemKey(), next)) emit("update:pressed", next);
     return;

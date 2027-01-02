@@ -7,6 +7,7 @@
 // c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under the Apache License,
 // Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). joki-ui's code is its own, written for Vue Vapor.
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import { createCancelableDetails, type CancelableChangeDetails } from "./controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
   dispatchNativeChange,
@@ -81,6 +82,7 @@ export interface ToggleControlOptions<T extends CheckedState> {
   readonly role: "switch" | "checkbox";
   readonly modelValue: () => T | undefined;
   readonly defaultChecked: () => T | undefined;
+  readonly onBeforeChange?: ((value: T, details: CancelableChangeDetails) => void) | undefined;
   readonly onUpdate: (value: T) => void;
   readonly onToggle?: ((proposed: T) => ToggleCommitResult<T>) | undefined;
   readonly manageReset?: boolean | undefined;
@@ -153,6 +155,11 @@ export function useToggleControl<T extends CheckedState>(options: ToggleControlO
     if (disabled.value || readonly.value) return false;
     resetWatcher?.invalidate();
     const proposed = (checked.value !== true) as T;
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(proposed, details);
+      if (details.canceled) return false;
+    }
     let next: T;
     if (options.onToggle !== undefined) {
       const result = options.onToggle(proposed);

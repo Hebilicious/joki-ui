@@ -10,6 +10,7 @@
    its own, written for Vue Vapor. */
 
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import {
   HIDDEN_INPUT_STYLE,
   watchFieldsetDisabled,
@@ -54,6 +55,7 @@ export interface JokiCheckboxGroupOptions {
   readonly modelValue: () => readonly string[] | undefined;
   readonly defaultValue: () => readonly string[] | undefined;
   readonly allValues: () => readonly string[] | undefined;
+  readonly onBeforeChange?: ((value: string[], details: CancelableChangeDetails) => void) | undefined;
   readonly onUpdate: (value: string[]) => void;
   readonly onValidityChange?: (() => void) | undefined;
   readonly disabled: () => boolean;
@@ -152,6 +154,11 @@ export function useJokiCheckboxGroup(options: JokiCheckboxGroupOptions): JokiChe
     resetWatcher?.invalidate();
     const next = inOrder(nextRaw, allValues.value);
     if (sameArray(next, value.value)) return false;
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(next, details);
+      if (details.canceled) return false;
+    }
     if (options.modelValue() === undefined) localValue.value = next;
     options.onUpdate(next);
     return true;

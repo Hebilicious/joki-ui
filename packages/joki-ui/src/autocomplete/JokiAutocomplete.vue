@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="Item extends AutocompleteItemData">
 import { useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import {
   AUTOCOMPLETE,
@@ -55,7 +56,7 @@ const emit = defineEmits<{
   "update:modelValue": [value: string];
   valueChange: [value: string, details: AutocompleteValueChangeDetails];
   queryChange: [query: string, details: AutocompleteQueryChangeDetails];
-  openChange: [open: boolean];
+  openChange: [open: boolean, details: CancelableChangeDetails];
   submit: [value: string, details: AutocompleteSubmitDetails];
   loadMore: [];
 }>();
@@ -83,7 +84,7 @@ const autocomplete = useJokiAutocomplete<Item>({
   onUpdateModelValue: (value) => emit("update:modelValue", value),
   onValueChange: (value, details) => emit("valueChange", value, details),
   onQueryChange: (query, details) => emit("queryChange", query, details),
-  onOpenChange: (open) => emit("openChange", open),
+  onOpenChange: (open, details) => emit("openChange", open, details),
   onSubmit: (value, details) => emit("submit", value, details),
   onLoadMore: () => emit("loadMore"),
 });

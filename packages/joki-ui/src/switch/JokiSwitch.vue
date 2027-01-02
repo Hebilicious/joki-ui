@@ -2,6 +2,7 @@
 import { useAttrs, useTemplateRef } from "vue";
 import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
@@ -40,7 +41,10 @@ const props = withDefaults(
     as: "button",
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: boolean];
+  valueChange: [value: boolean, details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const control = useTemplateRef<HTMLElement>("control");
@@ -51,6 +55,7 @@ const sw = useToggleControl<boolean>({
   role: "switch",
   modelValue: () => props.modelValue,
   defaultChecked: () => props.defaultChecked,
+  onBeforeChange: (value, details) => emit("valueChange", value, details),
   onUpdate: (value) => emit("update:modelValue", value),
   disabled: () => props.disabled || (field?.disabled() ?? false),
   readonly: () => props.readonly,

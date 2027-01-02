@@ -7,6 +7,7 @@
    https://www.apache.org/licenses/LICENSE-2.0 */
 
 import { computed, onMounted, onScopeDispose, shallowRef, type ShallowRef } from "vue";
+import { createCancelableDetails, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
@@ -17,6 +18,7 @@ export interface JokiToggleGroupOptions {
   readonly root: Readonly<ShallowRef<HTMLElement | null>>;
   readonly modelValue: () => readonly string[] | undefined;
   readonly defaultValue: () => readonly string[] | undefined;
+  readonly onBeforeChange?: ((value: string[], details: CancelableChangeDetails) => void) | undefined;
   readonly onChange: (value: string[]) => void;
   readonly multiple: () => boolean;
   readonly deselectable: () => boolean;
@@ -123,6 +125,11 @@ export function useJokiToggleGroup(options: JokiToggleGroupOptions) {
       : nextPressed
         ? [key]
         : [];
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(next, details);
+      if (details.canceled) return false;
+    }
     if (options.modelValue() === undefined) internalValue.value = next;
     options.onChange(next);
     return true;

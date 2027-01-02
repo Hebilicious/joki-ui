@@ -9,7 +9,7 @@
 import { useActorRef, useSelector } from "@xstate/vue";
 import { tabsMachine } from "./tabs-machine.js";
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from "vue";
-import { createReconciler } from "../shared/controllable.js";
+import { createCancelableDetails, createReconciler, type CancelableChangeDetails } from "../shared/controllable.js";
 import { idPart } from "../shared/id-part.js";
 import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 import { createRovingFocus, tabStopIndex } from "../shared/roving-focus.js";
@@ -27,6 +27,7 @@ export interface JokiTabsOptions {
   readonly modelValue: () => string | undefined;
   readonly defaultValue?: () => string | undefined;
   /** Reports a new selection to the owner. */
+  readonly onBeforeChange?: ((value: string, details: CancelableChangeDetails) => void) | undefined;
   readonly onChange: (value: string) => void;
   readonly orientation: () => TabsOrientation;
   readonly activation: () => TabsActivation;
@@ -141,6 +142,11 @@ export function useJokiTabs(options: JokiTabsOptions) {
 
   function select(value: string): void {
     if (!isEnabled(value) || value === selected.value) return;
+    if (options.onBeforeChange !== undefined) {
+      const details = createCancelableDetails();
+      options.onBeforeChange(value, details);
+      if (details.canceled) return;
+    }
     if (isControlled()) {
       options.onChange(value);
       return;

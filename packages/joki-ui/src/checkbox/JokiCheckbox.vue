@@ -6,6 +6,7 @@
 import { computed, inject, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef, watch } from "vue";
 import { FIELD, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
+import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { useToggleControl, type CheckedState } from "../shared/toggle-control.js";
 import { CHECKBOX, CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
 import type { PolymorphicAs } from "../shared/polymorphic.js";
@@ -47,7 +48,10 @@ const props = withDefaults(
     as: "button",
   },
 );
-const emit = defineEmits<{ "update:modelValue": [value: CheckedState] }>();
+const emit = defineEmits<{
+  "update:modelValue": [value: CheckedState];
+  valueChange: [value: CheckedState, details: CancelableChangeDetails];
+}>();
 const attrs = useAttrs();
 
 const control = useTemplateRef<HTMLElement>("control");
@@ -75,6 +79,7 @@ const checkbox = useToggleControl<CheckedState>({
         ? group.initialParentChecked.value
         : group.initial.value.includes(props.value)
       : props.defaultChecked,
+  onBeforeChange: (value, details) => emit("valueChange", value, details),
   onUpdate: (value) => emit("update:modelValue", value),
   onToggle:
     group !== null
