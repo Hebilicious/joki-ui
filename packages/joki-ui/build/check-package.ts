@@ -98,47 +98,99 @@ function compareSemver(a: ParsedSemver, b: ParsedSemver): number {
   return 0;
 }
 
-function satisfiesSingleRange(version: ParsedSemver, range: string): boolean {
-  const trimmed = range.trim();
-  if (trimmed.startsWith("^")) {
-    const base = parseSemver(trimmed.slice(1));
-    if (
-      version.prerelease.length > 0 &&
-      (base.prerelease.length === 0 ||
-        version.major !== base.major ||
-        version.minor !== base.minor ||
-        version.patch !== base.patch)
-    ) {
-      return false;
-    }
-    if (compareSemver(version, base) < 0) return false;
+function parsePartialSemver(raw: string): {
+  readonly major: number;
+  readonly minor: number | null;
+  readonly patch: number | null;
+  readonly prerelease: readonly (number | string)[];
+} {
+  const match = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?$/.exec(raw.trim());
+  if (!match) throw new Error(`Invalid semver range token: "${raw}"`);
+  const prerelease = match[4]
+    ? match[4].split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part))
+    : [];
+  return {
+    major: Number(match[1]),
+    minor: match[2] === undefined ? null : Number(match[2]),
+    patch: match[3] === undefined ? null : Number(match[3]),
+    prerelease,
+  };
+}
+
+function fullVersion(partial: ReturnType<typeof parsePartialSemver>): ParsedSemver {
+  return {
+    major: partial.major,
+    minor: partial.minor ?? 0,
+    patch: partial.patch ?? 0,
+    prerelease: partial.prerelease,
+  };
+}
+
+function satisfiesComparator(version: ParsedSemver, comparator: string): { readonly ok: boolean; readonly prereleaseBase: ParsedSemver | null } {
+  const token = comparator.trim();
+  if (token === "" || token === "*") return { ok: true, prereleaseBase: null };
+
+  const opMatch = /^(\^|~|>=|<=|>|<|=)?\s*(.+)$/.exec(token);
+  if (!opMatch?.[2]) throw new Error(`Invalid semver comparator: "${comparator}"`);
+  const op = opMatch[1] ?? "=";
+  const partial = parsePartialSemver(opMatch[2]);
+  const base = fullVersion(partial);
+  const prereleaseBase = base.prerelease.length > 0 ? base : null;
+
+  if (op === "^") {
+    if (compareSemver(version, base) < 0) return { ok: false, prereleaseBase };
     const upper: ParsedSemver =
       base.major > 0
         ? { major: base.major + 1, minor: 0, patch: 0, prerelease: [] }
         : base.minor > 0
           ? { major: 0, minor: base.minor + 1, patch: 0, prerelease: [] }
           : { major: 0, minor: 0, patch: base.patch + 1, prerelease: [] };
-    return compareSemver(version, upper) < 0;
+    return { ok: compareSemver(version, upper) < 0, prereleaseBase };
   }
-  if (trimmed.startsWith(">=")) {
-    const base = parseSemver(trimmed.slice(2));
+  if (op === "~") {
+    if (compareSemver(version, base) < 0) return { ok: false, prereleaseBase };
+    const upper: ParsedSemver =
+      partial.minor === null
+        ? { major: base.major + 1, minor: 0, patch: 0, prerelease: [] }
+        : { major: base.major, minor: base.minor + 1, patch: 0, prerelease: [] };
+    return { ok: compareSemver(version, upper) < 0, prereleaseBase };
+  }
+  if (op === ">=") return { ok: compareSemver(version, base) >= 0, prereleaseBase };
+  if (op === "<=") return { ok: compareSemver(version, base) <= 0, prereleaseBase };
+  if (op === ">") return { ok: compareSemver(version, base) > 0, prereleaseBase };
+  if (op === "<") return { ok: compareSemver(version, base) < 0, prereleaseBase };
+  if (partial.minor === null) {
+    return { ok: version.major === base.major, prereleaseBase };
+  }
+  if (partial.patch === null) {
+    return { ok: version.major === base.major && version.minor === base.minor, prereleaseBase };
+  }
+  return { ok: compareSemver(version, base) === 0, prereleaseBase };
+}
+
+function satisfiesComparatorSet(version: ParsedSemver, setExpr: string): boolean {
+  const comparators = setExpr.trim().split(/\s+/).filter(Boolean);
+  if (comparators.length === 0) return true;
+  let allowsPrerelease = version.prerelease.length === 0;
+  for (const comparator of comparators) {
+    const result = satisfiesComparator(version, comparator);
+    if (!result.ok) return false;
     if (
-      version.prerelease.length > 0 &&
-      (base.prerelease.length === 0 ||
-        version.major !== base.major ||
-        version.minor !== base.minor ||
-        version.patch !== base.patch)
+      !allowsPrerelease &&
+      result.prereleaseBase !== null &&
+      result.prereleaseBase.major === version.major &&
+      result.prereleaseBase.minor === version.minor &&
+      result.prereleaseBase.patch === version.patch
     ) {
-      return false;
+      allowsPrerelease = true;
     }
-    return compareSemver(version, base) >= 0;
   }
-  return compareSemver(version, parseSemver(trimmed)) === 0;
+  return allowsPrerelease;
 }
 
 function satisfiesPeerRange(version: string, rangeExpr: string): boolean {
   const parsed = parseSemver(version);
-  return rangeExpr.split("||").some((branch) => satisfiesSingleRange(parsed, branch));
+  return rangeExpr.split("||").some((branch) => satisfiesComparatorSet(parsed, branch));
 }
 
 function splitPackageSpec(spec: string): { readonly name: string; readonly version: string } | null {
