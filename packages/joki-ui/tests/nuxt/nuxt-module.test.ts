@@ -115,6 +115,13 @@ describe("joki-ui/resolver", () => {
     const hyphenResolver = JokiResolver({ prefix: "ui-" });
     expect(hyphenResolver.resolve("UiPopover")).toEqual({ name: "JokiPopover", from: "joki-ui" });
 
+    const acronymResolver = JokiResolver({ prefix: "UI" });
+    expect(acronymResolver.resolve("UIPopover")).toEqual({ name: "JokiPopover", from: "joki-ui" });
+    expect(acronymResolver.resolve("UiPopover")).toEqual({ name: "JokiPopover", from: "joki-ui" });
+    expect(acronymResolver.resolve("UIDialogTrigger")).toEqual({ name: "JokiDialogTrigger", from: "joki-ui" });
+    expect(acronymResolver.resolve("UiDialogTrigger")).toEqual({ name: "JokiDialogTrigger", from: "joki-ui" });
+    expect(acronymResolver.resolve("JokiPopover")).toBeUndefined();
+
     const bareResolver = JokiResolver({ prefix: "" });
     expect(bareResolver.resolve("Popover")).toEqual({ name: "JokiPopover", from: "joki-ui" });
     expect(bareResolver.resolve("OtpInput")).toEqual({ name: "JokiOtpInput", from: "joki-ui" });

@@ -721,12 +721,14 @@ describe("JokiDrawer, presence and reduced motion", () => {
 
     await userEvent.click(trigger());
     await waitFor(() => expect(element.open).toBe(true));
+    expect(element.inert).toBe(false);
 
     await userEvent.keyboard("{Escape}");
     await nextTick();
     expect(open.value).toBe(false);
     expect(element.dataset.state).toBe("closed");
     expect(element.open).toBe(true);
+    expect(element.inert).toBe(true);
     const exitAnimations = element.getAnimations();
     expect(exitAnimations.length).toBeGreaterThan(0);
 
@@ -735,17 +737,21 @@ describe("JokiDrawer, presence and reduced motion", () => {
     await nextTick();
     expect(element.dataset.state).toBe("open");
     expect(element.open).toBe(true);
+    expect(element.inert).toBe(false);
 
     await Promise.allSettled(exitAnimations.map((animation) => animation.finished));
     await nextFrame();
     expect(element.open).toBe(true);
     expect(element.dataset.state).toBe("open");
+    expect(element.inert).toBe(false);
 
     await userEvent.keyboard("{Escape}");
     await nextTick();
     expect(element.dataset.state).toBe("closed");
     expect(element.open).toBe(true);
+    expect(element.inert).toBe(true);
     await closed(element);
+    expect(element.inert).toBe(false);
   });
 
   test("under prefers-reduced-motion: reduce, swipe close and spring back settle immediately without animations", async () => {

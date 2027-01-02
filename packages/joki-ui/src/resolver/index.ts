@@ -23,12 +23,12 @@ export function JokiResolver(options: JokiResolverOptions = {}): JokiComponentRe
   const prefix = options.prefix ?? "Joki";
   const lookup = new Map<string, JokiComponentName>();
   for (const exportName of JOKI_COMPONENTS) {
-    lookup.set(formatComponentName(exportName, prefix).pascalName, exportName);
+    lookup.set(formatComponentName(exportName, prefix).pascalName.toLowerCase(), exportName);
   }
   return {
     type: "component",
     resolve(name: string): JokiComponentResolveResult | undefined {
-      const exportName = lookup.get(name);
+      const exportName = lookup.get(name.toLowerCase());
       return exportName === undefined ? undefined : { name: exportName, from: "joki-ui" };
     },
   };

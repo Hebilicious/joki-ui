@@ -6924,18 +6924,18 @@ import type * as ManagedRuntime from "effect/ManagedRuntime";
 import type { MenuActionContext, MenuActionHandler } from "../menu/menu-context.js";
 import { type JokiRuntimeSource } from "./runtime.js";
 export type EffectMenuActionHandler<E = unknown, R = never> = (value: string, context: MenuActionContext) => Effect.Effect<unknown, E, R>;
-export interface EffectActionOptions<R = never, ER = never> {
-    readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-}
-export declare function effectAction<E>(handler: EffectMenuActionHandler<E, never>): MenuActionHandler;
-export declare function effectAction<E, R, ER>(handler: EffectMenuActionHandler<E, R>, options: {
+export type EffectActionOptions<R = never, ER = never> = [R] extends [never] ? {
+    readonly runtime?: ManagedRuntime.ManagedRuntime<never, ER> | undefined;
+} : {
     readonly runtime: ManagedRuntime.ManagedRuntime<R, ER>;
-}): MenuActionHandler;
+};
+export declare function effectAction<E, ER = never>(handler: EffectMenuActionHandler<E, never>, options?: EffectActionOptions<never, ER>): MenuActionHandler;
+export declare function effectAction<E, R, ER = never>(handler: EffectMenuActionHandler<E, R>, options: EffectActionOptions<R, ER>): MenuActionHandler;
 export declare function useEffectAction<E, R, ER>(handler: EffectMenuActionHandler<E, R>, options: {
     readonly runtime: JokiRuntimeSource<R, ER>;
 }): MenuActionHandler;
-export declare function useEffectAction<E>(handler: EffectMenuActionHandler<E, never>, options?: {
-    readonly runtime?: undefined;
+export declare function useEffectAction<E, ER = never>(handler: EffectMenuActionHandler<E, never>, options?: {
+    readonly runtime?: JokiRuntimeSource<never, ER> | undefined;
 }): MenuActionHandler;
 
 ### effect/options.d.ts
@@ -6948,15 +6948,20 @@ import type { ComboboxStatus } from "../combobox/combobox-context.js";
 import { type AsyncOptionsContext, type AsyncOptionsLoader, type AsyncOptionsPage } from "../combobox/use-async-options.js";
 import { type JokiRuntimeSource } from "./runtime.js";
 export type EffectOptionsLoader<Item, E = unknown, R = never> = (query: string, context: AsyncOptionsContext) => Effect.Effect<AsyncOptionsPage<Item>, E, R>;
-export interface EffectLoaderOptions<R = never, ER = never> {
-    readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-}
-export interface EffectOptionsConfig<R = never, ER = never> {
+export type EffectLoaderOptions<R = never, ER = never> = [R] extends [never] ? {
+    readonly runtime?: ManagedRuntime.ManagedRuntime<never, ER> | undefined;
+} : {
+    readonly runtime: ManagedRuntime.ManagedRuntime<R, ER>;
+};
+export type EffectOptionsConfig<R = never, ER = never> = {
     readonly debounce?: Duration.Input | undefined;
     readonly immediate?: boolean | undefined;
     readonly minLength?: number | undefined;
-    readonly runtime?: JokiRuntimeSource<R, ER> | undefined;
-}
+} & ([R] extends [never] ? {
+    readonly runtime?: JokiRuntimeSource<never, ER> | undefined;
+} : {
+    readonly runtime: JokiRuntimeSource<R, ER>;
+});
 export interface EffectOptionsResult<Item, E = unknown> {
     readonly items: readonly Item[];
     readonly status: ComboboxStatus;
@@ -6968,16 +6973,12 @@ export interface EffectOptionsResult<Item, E = unknown> {
     loadMore(): void;
     cancel(): void;
 }
-export declare function effectLoader<Item, E>(load: EffectOptionsLoader<Item, E, never>): AsyncOptionsLoader<Item>;
-export declare function effectLoader<Item, E, R, ER>(load: EffectOptionsLoader<Item, E, R>, options: {
-    readonly runtime: ManagedRuntime.ManagedRuntime<R, ER>;
-}): AsyncOptionsLoader<Item>;
+export declare function effectLoader<Item, E = unknown, ER = never>(load: EffectOptionsLoader<Item, E, never>, options?: EffectLoaderOptions<never, ER>): AsyncOptionsLoader<Item>;
+export declare function effectLoader<Item, E, R, ER = never>(load: EffectOptionsLoader<Item, E, R>, options: EffectLoaderOptions<R, ER>): AsyncOptionsLoader<Item>;
 export declare function useEffectOptions<Item, E = unknown, R = never, ER = never>(load: EffectOptionsLoader<Item, E, R>, config: EffectOptionsConfig<R, ER> & {
     readonly runtime: JokiRuntimeSource<R, ER>;
 }): EffectOptionsResult<Item, E | ER>;
-export declare function useEffectOptions<Item, E = unknown>(load: EffectOptionsLoader<Item, E, never>, config?: Omit<EffectOptionsConfig<never, never>, "runtime"> & {
-    readonly runtime?: undefined;
-}): EffectOptionsResult<Item, E>;
+export declare function useEffectOptions<Item, E = unknown, ER = never>(load: EffectOptionsLoader<Item, E, never>, config?: EffectOptionsConfig<never, ER>): EffectOptionsResult<Item, E | ER>;
 
 ### effect/runtime.d.ts
 
@@ -7058,18 +7059,18 @@ import { type JokiRuntimeSource } from "./runtime.js";
 export type EffectTriggerItemsLoader<Item extends TriggerMenuItemData = TriggerMenuItemData, E = unknown, R = never> = (query: string, context: {
     readonly signal: AbortSignal;
 }) => Effect.Effect<readonly Item[], E, R>;
-export interface EffectTriggerLoaderOptions<R = never, ER = never> {
-    readonly runtime?: ManagedRuntime.ManagedRuntime<R, ER> | undefined;
-}
-export declare function effectTriggerLoader<Item extends TriggerMenuItemData, E>(load: EffectTriggerItemsLoader<Item, E, never>): TriggerItemsLoader<Item>;
-export declare function effectTriggerLoader<Item extends TriggerMenuItemData, E, R, ER>(load: EffectTriggerItemsLoader<Item, E, R>, options: {
+export type EffectTriggerLoaderOptions<R = never, ER = never> = [R] extends [never] ? {
+    readonly runtime?: ManagedRuntime.ManagedRuntime<never, ER> | undefined;
+} : {
     readonly runtime: ManagedRuntime.ManagedRuntime<R, ER>;
-}): TriggerItemsLoader<Item>;
+};
+export declare function effectTriggerLoader<Item extends TriggerMenuItemData, E = unknown, ER = never>(load: EffectTriggerItemsLoader<Item, E, never>, options?: EffectTriggerLoaderOptions<never, ER>): TriggerItemsLoader<Item>;
+export declare function effectTriggerLoader<Item extends TriggerMenuItemData, E, R, ER = never>(load: EffectTriggerItemsLoader<Item, E, R>, options: EffectTriggerLoaderOptions<R, ER>): TriggerItemsLoader<Item>;
 export declare function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown, R = never, ER = never>(load: EffectTriggerItemsLoader<Item, E, R>, options: {
     readonly runtime: JokiRuntimeSource<R, ER>;
 }): TriggerItemsLoader<Item>;
-export declare function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown>(load: EffectTriggerItemsLoader<Item, E, never>, options?: {
-    readonly runtime?: undefined;
+export declare function useEffectTriggerLoader<Item extends TriggerMenuItemData, E = unknown, ER = never>(load: EffectTriggerItemsLoader<Item, E, never>, options?: {
+    readonly runtime?: JokiRuntimeSource<never, ER> | undefined;
 }): TriggerItemsLoader<Item>;
 
 ### field/field-context.d.ts

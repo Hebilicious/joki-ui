@@ -35,6 +35,10 @@ import {
   useEffectToast,
   useEffectTriggerLoader,
   useJokiRuntime,
+  type EffectActionOptions,
+  type EffectLoaderOptions,
+  type EffectOptionsConfig,
+  type EffectTriggerLoaderOptions,
 } from "../../src/effect/index.js";
 import EffectAtomOptionsFixture from "./fixtures/EffectAtomOptionsFixture.vue";
 import EffectLayerScopeFixture from "./fixtures/EffectLayerScopeFixture.vue";
@@ -140,6 +144,54 @@ describe("joki-ui/effect runtime DI and error bridge", () => {
       type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
       const exactInitError: AssertExact<typeof fallibleOptions.error, "InitError" | null> = true;
       void exactInitError;
+
+      const serviceFreeAction = () => Effect.void;
+      const serviceFreeItems = (query: string) => Effect.succeed([{ value: query, label: query }]);
+      const emptyActionOpts: EffectActionOptions = {};
+      const emptyLoaderOpts: EffectLoaderOptions = {};
+      const emptyTriggerOpts: EffectTriggerLoaderOptions = {};
+      const emptyOptionsConfig: EffectOptionsConfig = { debounce: 100 };
+
+      effectAction(serviceFreeAction, {});
+      effectAction(serviceFreeAction, emptyActionOpts);
+      effectLoader(serviceFreeItems, {});
+      effectLoader(serviceFreeItems, emptyLoaderOpts);
+      effectTriggerLoader(serviceFreeItems, {});
+      effectTriggerLoader(serviceFreeItems, emptyTriggerOpts);
+      useEffectAction(serviceFreeAction, {});
+      useEffectAction(serviceFreeAction, emptyActionOpts);
+      useEffectOptions(serviceFreeItems, {});
+      useEffectOptions(serviceFreeItems, emptyOptionsConfig);
+      useEffectTriggerLoader(serviceFreeItems, {});
+      useEffectTriggerLoader(serviceFreeItems, emptyTriggerOpts);
+
+      const greeterActionOpts: EffectActionOptions<Greeter> = { runtime: managed };
+      const greeterLoaderOpts: EffectLoaderOptions<Greeter> = { runtime: managed };
+      const greeterTriggerOpts: EffectTriggerLoaderOptions<Greeter> = { runtime: managed };
+      const greeterConfig: EffectOptionsConfig<Greeter> = { debounce: 50, runtime: GreeterRuntime };
+
+      effectAction(greet, greeterActionOpts);
+      effectLoader(greeterItem, greeterLoaderOpts);
+      effectTriggerLoader(greeterItem, greeterTriggerOpts);
+      useEffectOptions(greeterItem, greeterConfig);
+
+      // @ts-expect-error EffectActionOptions for R!=never requires runtime
+      const _missingActionRuntime: EffectActionOptions<Greeter> = {};
+      // @ts-expect-error EffectLoaderOptions for R!=never requires runtime
+      const _missingLoaderRuntime: EffectLoaderOptions<Greeter> = {};
+      // @ts-expect-error EffectTriggerLoaderOptions for R!=never requires runtime
+      const _missingTriggerRuntime: EffectTriggerLoaderOptions<Greeter> = {};
+      // @ts-expect-error EffectOptionsConfig for R!=never requires runtime
+      const _missingOptionsRuntime: EffectOptionsConfig<Greeter> = { debounce: 50 };
+      // @ts-expect-error effectAction rejects {} when R is non-never
+      effectAction(greet, {});
+      // @ts-expect-error effectLoader rejects {} when R is non-never
+      effectLoader(greeterItem, {});
+      // @ts-expect-error effectTriggerLoader rejects {} when R is non-never
+      effectTriggerLoader(greeterItem, {});
+      // @ts-expect-error useEffectOptions rejects {} when R is non-never
+      useEffectOptions(greeterItem, {});
+      void [_missingActionRuntime, _missingLoaderRuntime, _missingTriggerRuntime, _missingOptionsRuntime];
     };
     void _typeAssertions;
   });
