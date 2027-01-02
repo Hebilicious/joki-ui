@@ -159,6 +159,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | Root              | Parts                                                                                                                                          | Pattern                                         |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `JokiDialog`      | `JokiDialogTrigger`, `JokiDialogContent`, `JokiDialogTitle`, `JokiDialogDescription`, `JokiDialogClose`                                        | WAI-ARIA modal dialog, on the native `<dialog>` |
+| `JokiAccordion`   | `JokiAccordionItem`, `JokiAccordionTrigger`, `JokiAccordionPanel`                                                                              | WAI-ARIA accordion, on native `<details>` grouping |
 | `JokiAlertDialog` | `JokiAlertDialogTrigger`, `JokiAlertDialogContent`, `JokiAlertDialogTitle`, `JokiAlertDialogDescription`, `JokiAlertDialogClose`               | WAI-ARIA alert dialog, on the native `<dialog>` |
 | `JokiAutocomplete` | `JokiAutocompleteInput`, `JokiAutocompleteTrigger`, `JokiAutocompleteClear`, `JokiAutocompleteContent`, `JokiAutocompleteList`, `JokiAutocompleteItem`, `JokiAutocompleteGroup`, `JokiAutocompleteGroupLabel`, `JokiAutocompleteEmpty`, `JokiAutocompleteStatus` | WAI-ARIA editable combobox for free-text suggestions |
 | `JokiAvatar`      | `JokiAvatarImage`, `JokiAvatarFallback`                                                                                                        | Image loading status and delayed fallback       |
@@ -208,6 +209,7 @@ Each widget is a family: a root that owns the state, and parts that render insid
 | `JokiToolbar`     | `JokiToolbarButton`, `JokiToolbarLink`, `JokiToolbarInput`, `JokiToolbarGroup`, `JokiToolbarSeparator`                                         | WAI-ARIA toolbar                                |
 | `JokiToastRegion` | `JokiToast`, `JokiToastTitle`, `JokiToastDescription`, `JokiToastAction`, `JokiToastClose`                                                     | Toast notification landmark, live regions, swipe |
 | `JokiTooltip`     | `JokiTooltipTrigger`, `JokiTooltipContent`                                                                                                     | WAI-ARIA tooltip                                |
+| `JokiTree`        |                                                                                                                                                | WAI-ARIA tree view with roving focus and branches |
 | `JokiTriggerMenu` | `JokiTriggerMenuInput`, `JokiTriggerMenuContent`, `JokiTriggerMenuList`, `JokiTriggerMenuItem`, `JokiTriggerMenuEmpty`, `JokiTriggerMenuStatus` | Caret-anchored suggestion listbox in a field    |
 
 A part that requires a root throws `<Part> must be used inside <Root>`.
@@ -2214,6 +2216,52 @@ Parts and helpers:
     </JokiTokenInputToken>
   </template>
 </JokiTokenInput>
+```
+
+### `JokiAccordion`
+
+Single- or multi-item expandable sections built on native `<details>` grouping (sharing a generated `name` attribute in single mode so server-rendered panels stay mutually exclusive before hydration). `JokiAccordionTrigger` and `JokiAccordionPanel` re-export `JokiCollapsibleTrigger` and `JokiCollapsiblePanel`.
+
+| Prop          | Part                | Type       | Default | Meaning                                                               |
+| ------------- | ------------------- | ---------- | ------- | --------------------------------------------------------------------- |
+| `v-model`     | `JokiAccordion`     | `string[]` | `[]`    | Controlled list of open item values                                   |
+| `multiple`    | `JokiAccordion`     | `boolean`  | `false` | Allows more than one item to stay open at once                        |
+| `collapsible` | `JokiAccordion`     | `boolean`  | `true`  | Allows closing the sole open item in single mode                      |
+| `disabled`    | `JokiAccordion`     | `boolean`  | `false` | Disables every item and sets `data-disabled` on the root `<div>`      |
+| `value`       | `JokiAccordionItem` | `string`   |         | Unique item value tracked in `v-model`                                |
+| `disabled`    | `JokiAccordionItem` | `boolean`  | `false` | Disables this item's collapsible `<details>`                          |
+
+`JokiAccordionItem` passes `{ open }` to its default slot and sets `data-state="open" | "closed"`, `data-disabled`, and `--joki-panel-height` via `JokiCollapsible`.
+
+```vue
+<JokiAccordion v-model="open">
+  <JokiAccordionItem value="vapor">
+    <JokiAccordionTrigger>Why Vue Vapor?</JokiAccordionTrigger>
+    <JokiAccordionPanel>Compiles directly to DOM operations without a virtual DOM.</JokiAccordionPanel>
+  </JokiAccordionItem>
+</JokiAccordion>
+```
+
+### `JokiTree`
+
+Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="group"`) driven by an XState machine with single roving tab stop, RTL-aware branch expansion, typeahead, single or multiple selection, `*` sibling expansion, and ancestor focus fallback when an external expansion change hides the focused node.
+
+| Prop               | Type                       | Default | Meaning                                                              |
+| ------------------ | -------------------------- | ------- | -------------------------------------------------------------------- |
+| `items`            | `readonly JokiTreeItemData[]` |      | Nested nodes (`{ value, label, disabled?, children? }`)              |
+| `v-model`          | `string \| string[] \| null` | `null` | Selected node value (or array of values when `multiple` is true)     |
+| `v-model:expanded` | `string[]`                 | `[]`    | Expanded branch node values                                          |
+| `multiple`         | `boolean`                  | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
+| `current`          | `string \| null`           |         | Sets `aria-current="page"` on the matching item                      |
+
+Default slot receives `{ item, level }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), and `aria-current="page"` (when matching `current`). Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
+
+```vue
+<JokiTree v-model="selected" v-model:expanded="expanded" :items="nodes" aria-label="Files">
+  <template #default="{ item, level }">
+    <span>{{ item.label }}</span>
+  </template>
+</JokiTree>
 ```
 
 ## Before hydration: `joki-ui/early`

@@ -15,7 +15,7 @@ import InstallTabs from "../../src/components/InstallTabs.vue";
 
 <InstallTabs packages="joki-ui xstate @xstate/vue" />
 
-While Vue 3.6 is in release candidate, pin `vue` and `@vue/*` to the same Vue 3.6 RC in your workspace overrides so Nuxt keeps `vue.vapor` enabled:
+> **Nuxt 4 and Vue 3.6 prerelease note:** Nuxt 4 releases that depend on Vue 3.5 (such as Nuxt 4.7.1) do not resolve Vue 3.6 on their own. Until your Nuxt release resolves Vue 3.6 natively, pin `vue` and `@vue/*` to the same Vue 3.6 release in your package manager overrides so Nuxt keeps `vue.vapor` enabled:
 
 ```yaml title="pnpm-workspace.yaml"
 overrides:

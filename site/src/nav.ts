@@ -1,9 +1,10 @@
+import packageJson from "../../packages/joki-ui/package.json" with { type: "json" };
 import type { NavItem } from "./catalog/types.ts";
 
 export const repository = "https://github.com/Hebilicious/joki-ui";
 export const npmPackage = "https://www.npmjs.com/package/joki-ui";
 export const siteUrl = "https://joki-ui.hebilicious.workers.dev";
-export const packageVersion = "0.15.1";
+export const packageVersion: string = packageJson.version;
 
 export const guides: readonly NavItem[] = [
   { path: "/docs/", title: "Quick Start", group: "Guides" },
