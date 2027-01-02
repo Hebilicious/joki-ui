@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, useAttrs, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { OTP_INPUT, type OtpInputSlotState } from "./otp-input-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -21,7 +21,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const slotEl = useTemplateRef<HTMLElement>("slot");
+const [slotEl, vEl] = usePolymorphicElement();
 const family = useFamily(OTP_INPUT, "JokiOtpInputSlot", "JokiOtpInput");
 
 watch(
@@ -53,7 +53,7 @@ const slotProps = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="slot" v-bind="slotProps">
+  <component :is="props.as" v-el v-bind="slotProps">
     <slot
       :char="state.char"
       :displayChar="state.displayChar"

@@ -7,11 +7,10 @@ import {
   onScopeDispose,
   useAttrs,
   useId,
-  useTemplateRef,
 } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CAROUSEL } from "./carousel-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -26,7 +25,7 @@ defineSlots<{
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const carousel = useFamily(CAROUSEL, "JokiCarouselItem", "JokiCarousel");
-const item = useTemplateRef<HTMLElement>("item");
+const [item, vEl] = usePolymorphicElement();
 const key = useId();
 
 const unregister = carousel.registerItem(key);
@@ -87,7 +86,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="item" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :index="index" :active="active" :in-view="inView" />
   </component>
 </template>

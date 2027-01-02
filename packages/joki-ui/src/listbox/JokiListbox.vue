@@ -12,7 +12,7 @@ import {
   type ListboxValueChangeDetails,
 } from "./listbox-context.js";
 import { useJokiListbox } from "./use-joki-listbox.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -79,7 +79,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const formProxy = useTemplateRef<HTMLInputElement>("formProxy");
 const field = useFieldControl();
 const isMultiple = () => props.multiple === true;
@@ -147,7 +147,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot
       :value="(listbox.value() as ListboxValue<Multiple>)"
       :multiple="isMultiple()"

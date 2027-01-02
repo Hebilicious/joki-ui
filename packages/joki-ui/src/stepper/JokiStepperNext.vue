@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { STEPPER } from "./stepper-context.js";
 import { buildStepperButtonBindings } from "./use-joki-stepper.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -20,7 +20,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const stepper = useFamily(STEPPER, "JokiStepperNext", "JokiStepper");
-const element = useTemplateRef<HTMLElement>("element");
+const [element, vEl] = usePolymorphicElement();
 
 const disabled = computed(() => !stepper.hasNext());
 const bindings = computed(() =>
@@ -37,7 +37,7 @@ defineExpose({ focus: () => element.value?.focus({ preventScroll: true }) });
 </script>
 
 <template>
-  <component :is="props.as" ref="element" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :disabled="disabled" />
   </component>
 </template>

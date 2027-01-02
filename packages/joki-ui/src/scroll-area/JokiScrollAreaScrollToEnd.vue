@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { SCROLL_AREA, type ScrollAreaScrollToEndState } from "./scroll-area-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -22,7 +22,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const scrollArea = useFamily(SCROLL_AREA, "JokiScrollAreaScrollToEnd", "JokiScrollArea");
 
 const visible = computed(() => scrollArea.endButtonShown());
@@ -38,6 +38,7 @@ function onPress(event: MouseEvent): void {
 const bindings = computed(() =>
   buildActionBindings({
     as: props.as,
+    element: root.value,
     attrs,
     extra: {
       "data-state": visible.value ? "visible" : "hidden",
@@ -49,7 +50,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :visible="visible" />
   </component>
 </template>

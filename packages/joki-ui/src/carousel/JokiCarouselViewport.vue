@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { CAROUSEL, type CarouselOrientation } from "./carousel-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -13,7 +13,7 @@ defineSlots<{
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const attrs = useAttrs();
 const carousel = useFamily(CAROUSEL, "JokiCarouselViewport", "JokiCarousel");
-const viewport = useTemplateRef<HTMLElement>("viewport");
+const [viewport, vEl] = usePolymorphicElement();
 
 let unbind: (() => void) | undefined;
 
@@ -61,7 +61,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="viewport" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :orientation="carousel.orientation()" :dragging="carousel.dragging()" />
   </component>
 </template>

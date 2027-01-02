@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Mode extends CalendarMode = 'single'">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { DateMatchers, ISODate, ISOMonth } from "../shared/date/index.js";
 import {
@@ -17,7 +17,7 @@ import JokiCalendarHeading from "./JokiCalendarHeading.vue";
 import JokiCalendarNext from "./JokiCalendarNext.vue";
 import JokiCalendarPrevious from "./JokiCalendarPrevious.vue";
 import { useCalendarCore } from "./use-calendar-core.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -93,7 +93,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const core = useCalendarCore({
   root,
@@ -150,7 +150,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="state.value"
       :month="state.month"

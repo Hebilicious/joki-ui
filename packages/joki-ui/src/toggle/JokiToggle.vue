@@ -5,13 +5,13 @@
    Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { computed, inject, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useId } from "vue";
 import { createCancelableDetails, useControllable, type CancelableChangeDetails } from "../shared/controllable.js";
 import { watchFieldsetDisabled } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP } from "./toggle-context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -55,7 +55,7 @@ const generatedId = useId();
 const rovingKey = `joki-toggle-${generatedId}`;
 const itemKey = () => props.value ?? rovingKey;
 
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const standalone = useControllable<boolean>({
   value: () => props.pressed,
   defaultValue: () => props.defaultPressed,
@@ -191,7 +191,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(toggleProps, attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(toggleProps, attrs)">
     <slot :pressed="isPressed" :disabled="isDisabled" />
   </component>
 </template>

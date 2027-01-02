@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import { COLOR_PICKER, definedAttrs, type ColorPickerState } from "./color-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -19,7 +19,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerEyeDropper", "JokiColorPicker");
-const button = useTemplateRef<HTMLElement>("button");
+const [button, vEl] = usePolymorphicElement();
 const source = Symbol("joki-color-picker-eyedropper");
 
 onMounted(() => {
@@ -30,11 +30,11 @@ onBeforeUnmount(() => {
   picker.cancelEyeDropper(source);
 });
 
-const bindings = computed(() => picker.eyeDropperAttrs(props.as, source, definedAttrs(attrs)));
+const bindings = computed(() => picker.eyeDropperAttrs(props.as, source, definedAttrs(attrs), button.value));
 </script>
 
 <template>
-  <component :is="props.as" ref="button" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="picker.state().value"
       :color="picker.state().color"

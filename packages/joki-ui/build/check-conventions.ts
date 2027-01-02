@@ -372,6 +372,157 @@ function findReadonlyUpdateEmits(ast: ReturnType<typeof babelParse>): string[] {
   return findings;
 }
 
+function collectPolymorphicTemplateRefs(descriptor: ReturnType<typeof parse>["descriptor"]): Set<string> {
+  const names = new Set<string>();
+  const root = descriptor.template?.ast;
+  if (!root) return names;
+  const visit = (nodes: typeof root.children): void => {
+    for (const node of nodes) {
+      if (node.type !== 1) continue;
+      if (node.tag === "component") {
+        for (const prop of node.props) {
+          if (prop.type === 6 && prop.name === "ref" && prop.value?.content) {
+            names.add(prop.value.content);
+          }
+        }
+      }
+      visit(node.children);
+    }
+  };
+  visit(root.children);
+  return names;
+}
+
+function findUnsafePolymorphicTemplateRefs(
+  descriptor: ReturnType<typeof parse>["descriptor"],
+  ast: ReturnType<typeof babelParse>,
+  declaredProps: readonly DeclaredProp[],
+): readonly { readonly varName: string; readonly refName: string }[] {
+  if (!declaredProps.some((prop) => prop.name === "as")) return [];
+  const polyRefNames = collectPolymorphicTemplateRefs(descriptor);
+  if (polyRefNames.size === 0) return [];
+
+  const rawRefVars = new Map<string, string>();
+  const declNodes = new Set<unknown>();
+
+  const collectDecls = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    const item = node as {
+      readonly type?: string;
+      readonly id?: { readonly type?: string; readonly name?: string };
+      readonly init?: {
+        readonly type?: string;
+        readonly callee?: { readonly type?: string; readonly name?: string };
+        readonly arguments?: readonly { readonly type?: string; readonly value?: unknown }[];
+      };
+      readonly [key: string]: unknown;
+    };
+    if (
+      item.type === "VariableDeclarator" &&
+      item.id?.type === "Identifier" &&
+      item.init?.type === "CallExpression" &&
+      item.init.callee?.type === "Identifier" &&
+      item.init.callee.name === "useTemplateRef"
+    ) {
+      const firstArg = item.init.arguments?.[0];
+      if (
+        item.id.name &&
+        firstArg?.type === "StringLiteral" &&
+        typeof firstArg.value === "string" &&
+        polyRefNames.has(firstArg.value)
+      ) {
+        rawRefVars.set(item.id.name, firstArg.value);
+        declNodes.add(item);
+      }
+    }
+    for (const [key, value] of Object.entries(item)) {
+      if (key === "loc" || key === "start" || key === "end") continue;
+      if (Array.isArray(value)) {
+        for (const child of value) collectDecls(child);
+      } else if (value && typeof value === "object" && "type" in value) {
+        collectDecls(value);
+      }
+    }
+  };
+  collectDecls(ast.program);
+  if (rawRefVars.size === 0) return [];
+
+  const SAFE_WRAPPERS = new Set(["resolveElement", "focusElement"]);
+  const findings: { readonly varName: string; readonly refName: string }[] = [];
+  const seen = new Set<string>();
+
+  const isInsideSafeWrapper = (ancestors: readonly unknown[]): boolean => {
+    for (let i = ancestors.length - 1; i >= 0; i--) {
+      const anc = ancestors[i] as {
+        readonly type?: string;
+        readonly callee?: { readonly type?: string; readonly name?: string };
+        readonly property?: { readonly type?: string; readonly name?: string };
+        readonly computed?: boolean;
+      };
+      if (anc.type === "CallExpression") {
+        return anc.callee?.type === "Identifier" && SAFE_WRAPPERS.has(anc.callee.name ?? "");
+      }
+      if (
+        (anc.type === "MemberExpression" || anc.type === "OptionalMemberExpression") &&
+        !anc.computed &&
+        anc.property?.type === "Identifier" &&
+        anc.property.name === "value"
+      ) {
+        continue;
+      }
+      if (
+        anc.type === "LogicalExpression" ||
+        anc.type === "ConditionalExpression" ||
+        anc.type === "TSAsExpression" ||
+        anc.type === "TSNonNullExpression"
+      ) {
+        continue;
+      }
+      return false;
+    }
+    return false;
+  };
+
+  const visit = (node: unknown, ancestors: unknown[]): void => {
+    if (!node || typeof node !== "object" || declNodes.has(node)) return;
+    const item = node as { readonly type?: string; readonly name?: string; readonly [key: string]: unknown };
+    if (item.type === "Identifier" && item.name && rawRefVars.has(item.name)) {
+      const parent = ancestors[ancestors.length - 1] as
+        | {
+            readonly type?: string;
+            readonly key?: unknown;
+            readonly property?: unknown;
+            readonly computed?: boolean;
+            readonly shorthand?: boolean;
+          }
+        | undefined;
+      const isPropertyName =
+        (parent?.type === "MemberExpression" || parent?.type === "OptionalMemberExpression") &&
+        parent.property === item &&
+        !parent.computed;
+      const isNonShorthandObjectKey =
+        parent?.type === "ObjectProperty" && parent.key === item && !parent.computed && !parent.shorthand;
+      if (!isPropertyName && !isNonShorthandObjectKey && !isInsideSafeWrapper(ancestors) && !seen.has(item.name)) {
+        seen.add(item.name);
+        findings.push({ varName: item.name, refName: rawRefVars.get(item.name)! });
+      }
+      return;
+    }
+    ancestors.push(node);
+    for (const [key, value] of Object.entries(item)) {
+      if (key === "loc" || key === "start" || key === "end") continue;
+      if (Array.isArray(value)) {
+        for (const child of value) visit(child, ancestors);
+      } else if (value && typeof value === "object" && "type" in value) {
+        visit(value, ancestors);
+      }
+    }
+    ancestors.pop();
+  };
+  visit(ast.program, []);
+  return findings;
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -799,6 +950,12 @@ for (const file of srcFiles) {
               `${rel}: prop "${prop.name}" uses camelCase HTML attribute naming. Why: HTML and Vue templates pass lowercase "${lower}", causing camelCase props to miss the component prop and fall through onto the wrapper element. Fix: rename prop "${prop.name}" to "${lower}".`,
             );
           }
+        }
+
+        for (const hit of findUnsafePolymorphicTemplateRefs(descriptor, scriptAst, declaredProps)) {
+          problems.push(
+            `${rel}: polymorphic template ref "${hit.varName}" (for <component ref="${hit.refName}">) is used without DOM resolution. Why: in Vue Vapor, template refs on <component :is="CustomComponent"> resolve to the component instance rather than an HTMLElement, causing runtime DOM errors. Fix: use usePolymorphicElement() with a local v-* directive on <component>, or unwrap useTemplateRef("${hit.refName}") via resolveElement()/focusElement().`,
+          );
         }
       }
 

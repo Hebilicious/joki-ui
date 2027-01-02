@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, inject, useAttrs, useId } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { MENU } from "./menu-context.js";
 
@@ -31,7 +31,7 @@ menu.registerTrigger();
 const rovingScope = inject(ROVING_SCOPE, null);
 
 const rovingKey = `joki-menu-trigger-${useId()}`;
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 
 const isDisabled = computed<boolean>(() => (rovingScope?.disabled() ?? false) || props.disabled);
 const isFocusable = computed<boolean>(() => !isDisabled.value || (props.focusableWhenDisabled ?? rovingScope !== null));
@@ -53,6 +53,7 @@ const bindings = computed<Record<string, unknown>>(() => {
 
   return buildActionBindings({
     as: props.as,
+    element: control.value,
     disabled,
     focusableWhenDisabled: focusable,
     tabindex: rovingScope !== null ? (focusable ? (rovingScope.isTabStop(rovingKey) ? 0 : -1) : undefined) : undefined,
@@ -81,7 +82,7 @@ defineExpose({ focus: () => (control.value ?? menu.elements.trigger())?.focus() 
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="menu.open.value" />
   </component>
 </template>

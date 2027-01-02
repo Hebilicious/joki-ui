@@ -9,7 +9,7 @@ import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { useToggleControl, type CheckedState } from "../shared/toggle-control.js";
 import { CHECKBOX, CHECKBOX_GROUP, CHECKBOX_GROUP_FIELD } from "./checkbox-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const input = useTemplateRef<HTMLInputElement>("input");
 const group = inject(CHECKBOX_GROUP, null);
 const nearestField = inject(FIELD, null);
@@ -185,7 +185,7 @@ defineExpose({ focus: () => checkbox.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot
       :checked="checkbox.checked.value"
       :indeterminate="indeterminate"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, mergeProps, onBeforeUnmount, useAttrs, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
@@ -7,7 +7,7 @@ import { leaveTopLayer, promoteToTopLayer } from "../shared/top-layer.js";
 import { useAnchoredPlacement } from "../shared/use-anchored-placement.js";
 import { NAVIGATION_MENU, NAVIGATION_MENU_ITEM } from "./navigation-menu-context.js";
 import { HIDDEN_COLLAPSE_STYLES } from "./navigation-menu-dom.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { NavigationMenuMotion, NavigationMenuOrientation } from "./navigation-menu-keyboard.js";
 
 defineSlots<{
@@ -39,7 +39,7 @@ if (item.menuId !== menu.id) {
 
 const itemValue = computed(() => item.value());
 const isOpen = computed(() => menu.value.value === itemValue.value);
-const contentRef = useTemplateRef<HTMLElement>("content");
+const [contentRef, vEl] = usePolymorphicElement();
 
 const presence = usePresence({
   open: isOpen,
@@ -152,7 +152,7 @@ const bindings = computed(() => ({
   <Teleport v-if="shouldRender" :to="menu.viewportEl.value ?? 'body'" :disabled="!inViewport">
     <component
       :is="props.as"
-      ref="content"
+      v-el
       v-bind="mergeProps(bindings, attrs, hiddenCollapsed ? { style: HIDDEN_COLLAPSE_STYLES } : {})"
     >
       <slot :open="isOpen" :motion="motion" :orientation="menu.orientation.value" />

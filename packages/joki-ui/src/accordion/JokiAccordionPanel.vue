@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
 import { useFamily } from "../shared/context.js";
 import { ACCORDION_ITEM } from "./accordion-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -10,7 +10,7 @@ defineSlots<{
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
 const item = useFamily(ACCORDION_ITEM, "JokiAccordionPanel", "JokiAccordionItem");
-const element = useTemplateRef<HTMLElement>("panel");
+const [element, vEl] = usePolymorphicElement();
 onMounted(() => {
   item.panelElement.value = element.value;
 });
@@ -20,7 +20,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="panel" v-bind="item.panel">
+  <component :is="props.as" v-el v-bind="item.panel">
     <slot />
   </component>
 </template>

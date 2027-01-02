@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { mergeProps, useAttrs, useTemplateRef } from "vue";
+import { mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { MENUBAR, type MenubarOrientation } from "./menubar-context.js";
 import { useJokiMenubar } from "./use-joki-menubar.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -28,7 +28,7 @@ const props = withDefaults(
   },
 );
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const menubar = useJokiMenubar({
   root,
@@ -42,7 +42,7 @@ defineExpose({ focus: () => menubar.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="mergeProps(menubar.root, attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(menubar.root, attrs)">
     <slot :open="menubar.open()" />
   </component>
 </template>

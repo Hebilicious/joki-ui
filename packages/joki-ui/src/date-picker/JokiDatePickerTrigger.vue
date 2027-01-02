@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
-import { buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, buildActionBindings, type PolymorphicAs } from "../shared/polymorphic.js";
 import { DATE_PICKER, type DatePickerTriggerState } from "./date-picker-context.js";
 
 defineOptions({ inheritAttrs: false });
@@ -19,7 +19,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const picker = useFamily(DATE_PICKER, "JokiDatePickerTrigger", "JokiDatePicker");
-const element = useTemplateRef<HTMLElement>("trigger");
+const [element, vEl] = usePolymorphicElement();
 
 const state = computed<DatePickerTriggerState>(() => ({
   open: picker.open.value,
@@ -30,6 +30,7 @@ const bindings = computed(() => {
   const current = state.value;
   return buildActionBindings({
     as: props.as,
+    element: element.value,
     disabled: current.disabled,
     attrs,
     extra: {
@@ -57,7 +58,7 @@ defineExpose({ focus: () => element.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="trigger" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :open="state.open" :disabled="state.disabled">
       <svg
         width="16"

@@ -3,7 +3,7 @@ import { mergeProps, useAttrs, useTemplateRef } from "vue";
 import { useJokiRadioItem } from "../radio/use-joki-radio-group.js";
 import { useFamily } from "../shared/context.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -25,7 +25,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const segmented = useFamily(SEGMENTED_CONTROL, "JokiSegmentedControlItem", "JokiSegmentedControl");
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const input = useTemplateRef<HTMLInputElement>("input");
 
 const { item, isChecked, isDisabled } = useJokiRadioItem(segmented, {
@@ -41,7 +41,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="mergeProps(segmented.item(item), attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(segmented.item(item), attrs)">
     <slot :checked="isChecked()" :disabled="isDisabled()" />
   </component>
   <input ref="input" v-bind="segmented.input(item)" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useId } from "vue";
 import { activateControl, bindLabel, ownControl, pressesInside } from "./label-dom.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -23,7 +23,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const generatedId = `joki-label-${useId()}`;
-const element = useTemplateRef<HTMLElement>("label");
+const [element, vEl] = usePolymorphicElement();
 
 function onMousedown(event: MouseEvent): void {
   if (event.defaultPrevented || event.detail <= 1) return;
@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="label" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot />
   </component>
 </template>

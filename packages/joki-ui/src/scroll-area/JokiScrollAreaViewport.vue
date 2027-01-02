@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, onMounted, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { SCROLL_AREA, type ScrollAreaState } from "./scroll-area-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -20,7 +20,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const viewport = useTemplateRef<HTMLElement>("viewport");
+const [viewport, vEl] = usePolymorphicElement();
 const scrollArea = useFamily(SCROLL_AREA, "JokiScrollAreaViewport", "JokiScrollArea");
 
 let unbind: (() => void) | undefined;
@@ -52,7 +52,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="viewport" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :overflow-x="scrollArea.overflowX()"
       :overflow-y="scrollArea.overflowY()"

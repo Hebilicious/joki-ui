@@ -5,7 +5,7 @@ import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -55,7 +55,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const input = useTemplateRef<HTMLInputElement>("input");
 const field = useFieldControl();
 
@@ -89,7 +89,7 @@ defineExpose({ focus: () => sw.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="control" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot :checked="sw.checked.value" :disabled="sw.disabled.value" :readonly="sw.readonly.value" />
   </component>
   <input ref="input" v-bind="sw.input.value" />

@@ -979,10 +979,11 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         },
       };
     },
-    eyeDropperAttrs(as, source, callSiteAttrs) {
+    eyeDropperAttrs(as, source, callSiteAttrs, element) {
       const unsupported = eyeDropperSupported.value === false;
       return buildActionBindings({
         as,
+        element,
         disabled: locked.value || unsupported,
         attrs: callSiteAttrs,
         extra: {

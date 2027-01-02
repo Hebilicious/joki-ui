@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, useSlots, useTemplateRef, watch } from "vue";
+import { computed, onBeforeUnmount, useSlots, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { TOAST_ITEM, TOAST_REGION } from "./toast-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?(): unknown;
@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined
 const region = useFamily(TOAST_REGION, "JokiToastTitle", "JokiToastRegion");
 const scope = useFamily(TOAST_ITEM, "JokiToastTitle", "JokiToastRegion");
 const slots = useSlots();
-const element = useTemplateRef<HTMLElement>("element");
+const [element, vEl] = usePolymorphicElement();
 
 const hasContent = computed(() => Boolean(slots.default) || scope.toast().title !== undefined);
 
@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="props.as" v-if="hasContent" ref="element" :id="scope.titleId">
+  <component :is="props.as" v-if="hasContent" v-el :id="scope.titleId">
     <slot>{{ scope.toast().title }}</slot>
   </component>
 </template>

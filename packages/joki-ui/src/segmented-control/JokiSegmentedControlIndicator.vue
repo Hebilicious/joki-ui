@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, onMounted, shallowRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import {
   bindIndicator,
@@ -9,7 +9,7 @@ import {
   type SegmentedControlDirection,
 } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
 
 defineSlots<{
@@ -33,7 +33,7 @@ const props = withDefaults(
 );
 
 const segmented = useFamily(SEGMENTED_CONTROL, "JokiSegmentedControlIndicator", "JokiSegmentedControl");
-const indicator = useTemplateRef<HTMLElement>("indicator");
+const [indicator, vEl] = usePolymorphicElement();
 const visible = shallowRef(false);
 const direction = shallowRef<SegmentedControlDirection>("none");
 
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 <template>
   <component
     :is="props.as"
-    ref="indicator"
+    v-el
     role="presentation"
     aria-hidden="true"
     :data-state="visible ? 'visible' : 'hidden'"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, useAttrs } from "vue";
 import type { InputModelModifiers, InputValueChangeDetails } from "../input/input-context.js";
 import { provideFamily } from "../shared/context.js";
 import {
@@ -10,7 +10,7 @@ import {
   type PasswordInputVisibleChangeDetails,
 } from "./password-input-context.js";
 import { useJokiPasswordInput } from "./use-joki-password-input.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -60,7 +60,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const passwordInput = useJokiPasswordInput({
   root,
@@ -98,7 +98,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot
       :visible="passwordInput.state.value.visible"
       :capsLock="passwordInput.state.value.capsLock"

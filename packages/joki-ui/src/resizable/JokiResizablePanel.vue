@@ -6,13 +6,12 @@ import {
   onMounted,
   useAttrs,
   useId,
-  useTemplateRef,
   watch,
 } from "vue";
 import { useFamily } from "../shared/context.js";
 import { RESIZABLE, type ResizablePanelState } from "./resizable-context.js";
 import { toCSS, type ResizableSize } from "./resizable-layout.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -47,7 +46,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const panelEl = useTemplateRef<HTMLElement>("panel");
+const [panelEl, vEl] = usePolymorphicElement();
 const resizable = useFamily(RESIZABLE, "JokiResizablePanel", "JokiResizable");
 const generatedId = `joki-resizable-panel-${useId()}`;
 const panelId = computed(() => props.id ?? generatedId);
@@ -126,7 +125,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="panel" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :orientation="resizable.orientation()"
       :size="resizable.panelSize(panelId)"

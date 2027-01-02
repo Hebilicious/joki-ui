@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import { NAVIGATION_MENU } from "./navigation-menu-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -20,7 +20,7 @@ const props = withDefaults(
 );
 
 const menu = useFamily(NAVIGATION_MENU, "JokiNavigationMenuLink", "JokiNavigationMenu");
-const linkRef = useTemplateRef<HTMLElement>("link");
+const [linkRef, vEl] = usePolymorphicElement();
 
 watch(
   linkRef,
@@ -43,7 +43,7 @@ const listeners = {
 <template>
   <component
     :is="props.as"
-    ref="link"
+    v-el
     data-joki-nav-link=""
     :aria-current="props.current ? 'page' : undefined"
     :data-current="props.current ? '' : undefined"

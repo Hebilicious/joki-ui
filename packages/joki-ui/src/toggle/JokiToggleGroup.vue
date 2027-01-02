@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { inject, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { inject, mergeProps, useAttrs } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import { ROVING_SCOPE } from "../shared/roving-scope.js";
 import { TOGGLE_GROUP, type ToggleGroupOrientation } from "./toggle-context.js";
 import { useJokiToggleGroup } from "./use-joki-toggle-group.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -51,7 +51,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const rovingScope = inject(ROVING_SCOPE, null);
 const group = useJokiToggleGroup({
   root,
@@ -71,7 +71,7 @@ defineExpose({ focus: (key?: string) => group.focus(key) });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="mergeProps(group.root, attrs)">
+  <component :is="props.as" v-el v-bind="mergeProps(group.root, attrs)">
     <slot :value="group.value()" :disabled="group.disabled()" :orientation="group.orientation()" />
   </component>
 </template>

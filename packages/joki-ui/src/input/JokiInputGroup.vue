@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { INPUT_GROUP } from "./input-context.js";
 import { useJokiInputGroup } from "./use-joki-input-group.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -15,7 +14,7 @@ defineSlots<{
 }>();
 
 const props = withDefaults(defineProps<{ readonly as?: PolymorphicAs | undefined }>(), { as: "div" });
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const group = useJokiInputGroup({ root });
 provideFamily(INPUT_GROUP, group.context);
@@ -27,7 +26,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="group.root.value">
+  <component :is="props.as" v-el v-bind="group.root.value">
     <slot
       :filled="group.filled.value"
       :disabled="group.disabled.value"

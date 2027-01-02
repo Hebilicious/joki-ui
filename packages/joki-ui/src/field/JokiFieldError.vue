@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, useAttrs, useId, useTemplateRef, watch } from "vue";
+import { computed, inject, onBeforeUnmount, useAttrs, useId, watch } from "vue";
 import { FIELD, type ValidityKey } from "./field-context.js";
 import { registerElementId } from "./field-dom.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -22,7 +22,7 @@ const props = withDefaults(
 const attrs = useAttrs();
 const field = inject(FIELD, null);
 const fallbackId = `joki-field-error-${useId()}`;
-const element = useTemplateRef<HTMLElement>("error");
+const [element, vEl] = usePolymorphicElement();
 
 const id = computed(() => {
   if (typeof attrs.id === "string" && attrs.id.length > 0) return attrs.id;
@@ -56,7 +56,7 @@ if (field !== null) {
 </script>
 
 <template>
-  <component :is="props.as" v-if="shown" ref="error" :id="id" v-bind="dataAttrs">
+  <component :is="props.as" v-if="shown" v-el :id="id" v-bind="dataAttrs">
     <slot :message="message">{{ message }}</slot>
   </component>
 </template>

@@ -7,11 +7,10 @@ import {
   onScopeDispose,
   useAttrs,
   useId,
-  useTemplateRef,
   watch,
 } from "vue";
 import { useCarouselPart, type CarouselController } from "./carousel-context.js";
-import { isTag, type PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, isTag, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,7 +29,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const carousel = useCarouselPart(() => props.controller, "JokiCarouselIndicator");
-const indicator = useTemplateRef<HTMLElement>("indicator");
+const [indicator, vEl] = usePolymorphicElement();
 const key = useId();
 
 let unregister: (() => void) | undefined;
@@ -100,7 +99,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="indicator" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot :page="resolvedPage" :selected="selected" />
   </component>
 </template>

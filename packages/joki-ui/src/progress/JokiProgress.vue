@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useAttrs, useId, useTemplateRef } from "vue";
+import { useAttrs, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import type { GaugeFormat, GaugeLabelDetails } from "../shared/gauge.js";
 import { PROGRESS } from "./progress-context.js";
 import { useJokiProgress } from "./use-joki-progress.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 import type { ProgressState } from "./use-joki-progress.js";
 
 defineSlots<{
@@ -40,7 +40,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const progress = useJokiProgress({
   id: `joki-progress-${useId()}`,
   root,
@@ -64,7 +64,7 @@ provideFamily(PROGRESS, progress);
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="progress.root" :style="progress.rootStyle">
+  <component :is="props.as" v-el v-bind="progress.root" :style="progress.rootStyle">
     <slot :value="progress.value" :percent="progress.percent" :state="progress.state" />
   </component>
 </template>

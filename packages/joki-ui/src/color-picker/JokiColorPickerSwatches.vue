@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onMounted, onScopeDispose, shallowRef, useAttrs } from "vue";
 import { provideFamily, useFamily } from "../shared/context.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { isRightToLeft, rovingStep, rovingTarget, tabStopIndex } from "../shared/roving-focus.js";
@@ -11,7 +11,7 @@ import {
   type ColorPickerState,
   type RegisteredSwatchItem,
 } from "./color-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -28,7 +28,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const picker = useFamily(COLOR_PICKER, "JokiColorPickerSwatches", "JokiColorPicker");
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 
 const entries = shallowRef<readonly RegisteredSwatchItem[]>([]);
 const mounted = shallowRef(false);
@@ -174,7 +174,7 @@ const bindings = computed(() =>
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :value="picker.state().value"
       :color="picker.state().color"

@@ -12,7 +12,7 @@ import {
 } from "./otp-input-context.js";
 import type { OtpInputPattern } from "./otp-input-model.js";
 import { useJokiOtpInput } from "./use-joki-otp-input.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -64,7 +64,7 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const control = useTemplateRef<HTMLInputElement>("control");
 
 const otp = useJokiOtpInput({
@@ -101,7 +101,7 @@ defineExpose({
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="otp.rootBindings.value">
+  <component :is="props.as" v-el v-bind="otp.rootBindings.value">
     <slot
       :value="otp.state.value.value"
       :slots="otp.state.value.slots"

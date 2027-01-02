@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from "vue";
+import { computed, useAttrs } from "vue";
 import { useFamily } from "../shared/context.js";
 import { PAGINATION, type PaginationLinkState } from "./pagination-context.js";
 import { clampPage } from "./pagination-range.js";
 import { buildPaginationControlBindings } from "./use-joki-pagination.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -18,7 +18,7 @@ const props = defineProps<{
 }>();
 
 const attrs = useAttrs();
-const control = useTemplateRef<HTMLElement>("control");
+const [control, vEl] = usePolymorphicElement();
 const pagination = useFamily(PAGINATION, "JokiPaginationLink", "JokiPagination");
 
 const tag = computed<PolymorphicAs>(() => props.as ?? (pagination.hasHref.value ? "a" : "button"));
@@ -44,7 +44,7 @@ defineExpose({ focus: () => control.value?.focus() });
 </script>
 
 <template>
-  <component :is="tag" ref="control" v-bind="bindings">
+  <component :is="tag" v-el v-bind="bindings">
     <slot :page="props.page" :current="current" :disabled="disabled">{{ props.page }}</slot>
   </component>
 </template>

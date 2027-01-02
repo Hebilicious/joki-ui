@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, inject, useId, useTemplateRef } from "vue";
+import { computed, inject, useId } from "vue";
 import { provideFamily } from "../shared/context.js";
 import { FIELD, FIELD_DESCRIBED, FIELD_SET, IN_FIELD_LEGEND } from "./field-context.js";
 import { useJokiField } from "./use-joki-field.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -28,7 +28,7 @@ const props = withDefaults(
   { as: "div", name: undefined, disabled: false, invalid: undefined },
 );
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const parentSet = inject(FIELD_SET, null);
 const inLegend = inject(IN_FIELD_LEGEND, false);
 
@@ -51,7 +51,7 @@ const dataAttrs = computed(() => field.dataAttrs());
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="dataAttrs">
+  <component :is="props.as" v-el v-bind="dataAttrs">
     <slot
       :disabled="field.disabled()"
       :invalid="field.invalid()"

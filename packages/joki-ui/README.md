@@ -264,8 +264,9 @@ that element, as your component's scoped styles do; the part's content is its de
 - `as` (`PolymorphicAs = string | Component`) names a different element tag or custom Vue component (such as
   `as="section"`, `as="a"`, `as="ul"`, or `:as="RouterLink"`). Non-button action triggers, close, and clear parts receive
   `role="button"`, `tabindex`, `aria-disabled`, and Enter/Space keyboard activation without emitting `type="button"` or
-  native `disabled`. Native-only parts restrict `as` to supported HTML tags (`"input" | "textarea"` on `JokiToolbarInput`
-  and `JokiTriggerMenuInput`).
+  native `disabled`, except when rendering a link (`as="a"` with `href`, or a custom component with `to`/`href` or a
+  resolved `<a href>`), which preserves native link semantics without `role="button"`. Native-only parts restrict `as` to
+  supported HTML tags (`"input" | "textarea"` on `JokiToolbarInput` and `JokiTriggerMenuInput`).
 - Your attributes win over the part's, and a listener you add runs beside the part's.
 - Do not set a part's `id`, `role`, `tabindex` or any `aria-` attribute the family sets, such as `aria-expanded`,
   `aria-controls`, `aria-haspopup` or `aria-activedescendant`: the family finds its elements by the ids it gives them,
@@ -1863,7 +1864,7 @@ Button primitive supporting `focusableWhenDisabled`, non-button `as` elements, a
 | `disabled`            | `boolean`                          | `false`     | Disables the button (also follows an enclosing `<fieldset disabled>`)                                     |
 | `focusableWhenDisabled` | `boolean`                        | `false`     | Uses `aria-disabled="true"` instead of native `disabled` so the button stays in the tab order and can host a `JokiTooltip` |
 | `pendingAnnouncement` | `string`                           | `"Loading"` | Polite live-region text announced once a returned Promise stays pending for 1 s; `""` announces nothing   |
-| `as`                  | `PolymorphicAs`                           | `"button"`  | Rendered element; `as="a"` with `href` stays a link, and other elements get `role="button"`, `tabindex`, and Enter/Space activation |
+| `as`                  | `PolymorphicAs`                           | `"button"`  | Rendered element; `as="a"` with `href` and link components (with `to`/`href` or a resolved `<a href>`) stay links without `role="button"`, and other non-button elements get `role="button"`, `tabindex`, and Enter/Space activation |
 
 Default slot props: `{ disabled, pending, error }`. Exposes `focus()`.
 

@@ -7,14 +7,14 @@
    is Copyright 2026 Vercel, Inc., licensed under the Apache License, Version 2.0:
    https://www.apache.org/licenses/LICENSE-2.0 */
 
-import { useAttrs, useTemplateRef } from "vue";
+import { useAttrs } from "vue";
 import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { useJokiRadioGroup } from "../radio/use-joki-radio-group.js";
 import { provideFamily } from "../shared/context.js";
 import type { CancelableChangeDetails } from "../shared/controllable.js";
 import type { SegmentedControlOrientation } from "./indicator-layout.js";
 import { SEGMENTED_CONTROL } from "./segmented-control-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineSlots<{
   default?: (props: {
@@ -61,7 +61,7 @@ const emit = defineEmits<{
 }>();
 const attrs = useAttrs();
 
-const root = useTemplateRef<HTMLElement>("root");
+const [root, vEl] = usePolymorphicElement();
 const field = useFieldControl();
 
 const group = useJokiRadioGroup({
@@ -106,7 +106,7 @@ defineExpose({ focus: () => group.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="rootProps">
+  <component :is="props.as" v-el v-bind="rootProps">
     <slot :value="group.value()" :orientation="props.orientation" :disabled="group.disabled()" />
   </component>
 </template>

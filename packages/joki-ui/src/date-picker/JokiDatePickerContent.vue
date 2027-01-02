@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, mergeProps, onBeforeUnmount, useAttrs, useTemplateRef } from "vue";
+import { computed, mergeProps, onBeforeUnmount, useAttrs } from "vue";
 import JokiCalendarGrid from "../calendar/JokiCalendarGrid.vue";
 import JokiCalendarHeading from "../calendar/JokiCalendarHeading.vue";
 import JokiCalendarNext from "../calendar/JokiCalendarNext.vue";
@@ -10,7 +10,7 @@ import type { PlacementOptions } from "../shared/placement.js";
 import { usePresence } from "../shared/presence.js";
 import { leaveTopLayer } from "../shared/top-layer.js";
 import { DATE_PICKER, type DatePickerContentState } from "./date-picker-context.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -33,7 +33,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const picker = useFamily(DATE_PICKER, "JokiDatePickerContent", "JokiDatePicker");
-const panel = useTemplateRef<HTMLElement>("panel");
+const [panel, vEl] = usePolymorphicElement();
 bindPanel(picker.elements, panel, attrs);
 
 const stopPlacement = picker.setContentPlacement(() => props.placement);
@@ -75,7 +75,7 @@ const bindings = computed(() => mergeProps(layer.bindings(), attrs));
 </script>
 
 <template>
-  <component :is="props.as" v-if="rendered" ref="panel" v-bind="bindings">
+  <component :is="props.as" v-if="rendered" v-el v-bind="bindings">
     <slot :open="picker.open.value">
       <div>
         <JokiCalendarPrevious />

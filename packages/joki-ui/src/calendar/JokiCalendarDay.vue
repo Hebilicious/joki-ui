@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, inject, mergeProps, useAttrs, useTemplateRef, watch } from "vue";
+import { computed, inject, mergeProps, useAttrs, watch } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { ISODate } from "../shared/date/index.js";
 import { callEventHandler, omitAttrs } from "../shared/event-attrs.js";
 import { CALENDAR, CALENDAR_GRID } from "./calendar-context.js";
 import type { CalendarDayState } from "./calendar-model.js";
-import type { PolymorphicAs } from "../shared/polymorphic.js";
+import { usePolymorphicElement, type PolymorphicAs } from "../shared/polymorphic.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -24,7 +24,7 @@ const props = withDefaults(
 const attrs = useAttrs();
 const calendar = useFamily(CALENDAR, "JokiCalendarDay", "JokiCalendar");
 const grid = inject(CALENDAR_GRID, null);
-const dayEl = useTemplateRef<HTMLElement>("dayEl");
+const [dayEl, vEl] = usePolymorphicElement();
 
 const offset = computed(() => grid?.offset() ?? 0);
 const state = computed(() => calendar.dayState(props.value, offset.value));
@@ -82,7 +82,7 @@ const bindings = computed(() => {
 </script>
 
 <template>
-  <component :is="props.as" ref="dayEl" v-bind="bindings">
+  <component :is="props.as" v-el v-bind="bindings">
     <slot
       :date="state.date"
       :label="state.label"
