@@ -420,7 +420,7 @@ Multi-mode WAI-ARIA calendar grid (`role="grid"`, `columnheader`, `gridcell`) us
 ```
 
 - Without slot content, `JokiCalendar` renders Previous/Heading/Next and one `JokiCalendarGrid` per visible month. Compose `JokiCalendarMonthSelect`, `JokiCalendarYearSelect`, `JokiCalendarWeekdays`, `JokiCalendarWeekday`, `JokiCalendarWeeks`, and `JokiCalendarDay` inside the default slot for custom markup.
-- Each `JokiCalendarDay` carries `data-state="selected" | "unselected"`, `data-value`, and optional `data-today`, `data-outside`, `data-disabled`, `data-unavailable`, `data-range-start`, `data-range-end`, `data-range-middle`, and `data-preview`.
+- Each `JokiCalendarDay` carries `data-state="checked" | "unchecked"`, `data-value`, and optional `data-today`, `data-outside`, `data-disabled`, `data-unavailable`, `data-range-start`, `data-range-end`, `data-range-middle`, and `data-preview`.
 - Keyboard navigation maintains one roving tab stop across visible grids: arrow keys move by day/week (Left and Right swap in RTL), `Home`/`End` jump to week boundaries, `PageUp`/`PageDown` move by month (`Shift` by year), `Enter`/`Space` select, and `Escape` cancels an in-progress range start.
 
 ### `JokiDatePicker`
@@ -465,7 +465,7 @@ Locale-aware text input(s) paired with a top-layer WAI-ARIA `role="dialog"` cale
 
 - Typing a date in the page's locale (with any separator, month names, or bare digits) commits on `Enter` or blur and submits ISO `YYYY-MM-DD` via hidden `<input type="hidden">` elements. Invalid or out-of-range text stays as typed, sets `aria-invalid="true"` / `data-invalid`, and sets native custom validity (preserving any caller-set custom validity once fixed).
 - `Alt+ArrowDown` in an input opens the calendar dialog; `Escape` first cancels an in-progress range anchor before closing the dialog and returning focus to the trigger.
-- Root, Trigger, and Content carry `data-state="open" | "closed"`; `JokiDatePickerClear` carries `data-state="empty" | "filled"`; `JokiDatePickerPreset` carries `data-state="selected" | "unselected"` and `aria-pressed`; `JokiDatePickerContent` carries `data-side`, `data-joki-panel`, and `--joki-*` placement variables (`keepMounted` retains the DOM node when closed).
+- Root, Trigger, and Content carry `data-state="open" | "closed"`; `JokiDatePickerClear` carries `data-state="empty" | "filled"`; `JokiDatePickerPreset` carries `data-state="checked" | "unchecked"` and `aria-pressed`; `JokiDatePickerContent` carries `data-side`, `data-joki-panel`, and `--joki-*` placement variables (`keepMounted` retains the DOM node when closed).
 
 ### `JokiCarousel`
 
@@ -667,7 +667,7 @@ and closes by a pointer swipe toward that edge, Escape, or a press on the backdr
   `data-side`.
 - Swiping past half the drawer's size or flicking past the velocity threshold closes it; a shorter slow swipe springs
   back. With `dismissible="false"`, swipes resist with rubber-band physics and spring back.
-- Mark interactive regions that should not start a swipe with `data-drawer-no-drag`; text inputs, textareas, selects,
+- Mark interactive regions that should not start a swipe with `data-no-drag`; text inputs, textareas, selects,
   contenteditable elements, and scrollable containers not at their start edge yield automatically.
 - Exit animations and transitions on `JokiDrawerContent[data-state="closed"]` (and its `::backdrop`) finish before the
   native `<dialog>` closes, and leave immediately under `prefers-reduced-motion: reduce`.
@@ -815,7 +815,7 @@ Parts:
 - `JokiNavigationMenuContent` (`<div>`, `placement`, `keepMounted`, `hiddenUntilFound`): renders inside `JokiNavigationMenuViewport` when present, or as its own top-layer popup anchored to its trigger otherwise. Carries `data-state="open" | "closed"` and `data-motion="from-start" | "from-end" | "to-start" | "to-end"` when switching items.
 - `JokiNavigationMenuLink` (`<a>`, `current`, `closeOnSelect`): `current` sets `aria-current="page"` and `data-current`.
 - `JokiNavigationMenuViewport` (`<div>`, `placement`): shared top-layer popup publishing `--joki-navigation-menu-viewport-width` and `--joki-navigation-menu-viewport-height`.
-- `JokiNavigationMenuIndicator` (`<div>`, `followHover`): decorative (`aria-hidden="true"`) element publishing `--joki-navigation-menu-active-item-{left,right,top,bottom,width,height}` and `data-visible` over the open trigger, hovered item (`followHover`), or `current` link.
+- `JokiNavigationMenuIndicator` (`<div>`, `followHover`): decorative (`aria-hidden="true"`) element publishing `--joki-navigation-menu-active-item-{left,right,top,bottom,width,height}` and `data-state="visible" | "hidden"` over the open trigger, hovered item (`followHover`), or `current` link.
 
 ```vue
 <JokiNavigationMenu aria-label="Main">
@@ -2278,17 +2278,18 @@ Parts and helpers:
 
 ### `JokiAccordion`
 
-Single- or multi-item expandable sections built on native `<details>` grouping (sharing a generated `name` attribute in single mode so server-rendered panels stay mutually exclusive before hydration). `JokiAccordionTrigger` and `JokiAccordionPanel` re-export `JokiCollapsibleTrigger` and `JokiCollapsiblePanel`.
+Single- or multi-item expandable sections built on native `<details>` grouping (sharing a generated `name` attribute in single mode so server-rendered panels stay mutually exclusive before hydration). `JokiAccordionTrigger` and `JokiAccordionPanel` require an enclosing `JokiAccordionItem`.
 
 | Prop           | Part                | Type                | Default | Meaning                                                               |
 | -------------- | ------------------- | ------------------- | ------- | --------------------------------------------------------------------- |
 | `v-model`      | `JokiAccordion`     | `readonly string[]` |         | Controlled set-valued open item values (`string[]` in both single and multiple modes) |
 | `defaultValue` | `JokiAccordion`     | `readonly string[]` | `[]`    | Initial set of open item values when uncontrolled                     |
 | `multiple`     | `JokiAccordion`     | `boolean`           | `false` | Allows more than one item to stay open at once                        |
-| `collapsible` | `JokiAccordion`     | `boolean`  | `true`  | Allows closing the sole open item in single mode                      |
-| `disabled`    | `JokiAccordion`     | `boolean`  | `false` | Disables every item and sets `data-disabled` on the root `<div>`      |
-| `value`       | `JokiAccordionItem` | `string`   |         | Unique item value tracked in `v-model`                                |
-| `disabled`    | `JokiAccordionItem` | `boolean`  | `false` | Disables this item's collapsible `<details>`                          |
+| `collapsible`  | `JokiAccordion`     | `boolean`           | `true`  | Allows closing the sole open item in single mode                      |
+| `disabled`     | `JokiAccordion`     | `boolean`           | `false` | Disables every item and sets `data-disabled` on the root element      |
+| `as`           | `JokiAccordion`     | `string`            | `"div"` | Rendered root element tag                                             |
+| `value`        | `JokiAccordionItem` | `string`            |         | Unique item value tracked in `v-model`                                |
+| `disabled`     | `JokiAccordionItem` | `boolean`           | `false` | Disables this item's collapsible `<details>`                          |
 
 `JokiAccordionItem` passes `{ open }` to its default slot and sets `data-state="open" | "closed"`, `data-disabled`, and `--joki-collapsible-panel-height` via `JokiCollapsible`.
 
@@ -2313,9 +2314,10 @@ Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="grou
 | `v-model:expanded` | `readonly string[]`                   |         | Controlled expanded branch node values                               |
 | `defaultExpanded`  | `readonly string[]`                   | `[]`    | Initial expanded branch values when uncontrolled                     |
 | `multiple`         | `boolean`                             | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
-| `current`          | `string \| null`           |         | Sets `aria-current="page"` on the matching item                      |
+| `current`          | `string \| null`           |         | Sets `aria-current="page"` and `data-current` on the matching item   |
+| `as`               | `string`                   | `"div"` | Rendered root element tag                                            |
 
-Default slot receives `{ item, level }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), and `aria-current="page"` (when matching `current`). Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
+Default slot receives `{ item, level, selected, expanded }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), `aria-current="page"` (when matching `current`), `data-state="checked" | "unchecked"`, `data-disabled`, and `data-current`. Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
 
 ```vue
 <JokiTree v-model="selected" v-model:expanded="expanded" :items="nodes" aria-label="Files">

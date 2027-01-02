@@ -42,7 +42,7 @@ const actionClicks = shallowRef(0);
         <JokiDrawerTitle>Navigation</JokiDrawerTitle>
         <JokiDrawerDescription>Browse documentation sections.</JokiDrawerDescription>
         <div data-testid="drag-surface" class="drag-surface">Drag area</div>
-        <div data-testid="no-drag-zone" data-drawer-no-drag class="no-drag-zone">No drag</div>
+        <div data-testid="no-drag-zone" data-no-drag class="no-drag-zone">No drag</div>
         <div v-if="props.scrollable" data-testid="scroll-area" class="scroll-area">
           <div class="scroll-inner">Scrollable content</div>
         </div>

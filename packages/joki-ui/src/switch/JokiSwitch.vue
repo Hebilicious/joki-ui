@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, mergeProps, useAttrs, useTemplateRef } from "vue";
+import { useAttrs, useTemplateRef } from "vue";
+import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { useToggleControl } from "../shared/toggle-control.js";
 import { SWITCH } from "./switch-context.js";
@@ -43,16 +44,17 @@ const attrs = useAttrs();
 
 const control = useTemplateRef<HTMLElement>("control");
 const input = useTemplateRef<HTMLInputElement>("input");
+const field = useFieldControl();
 
 const sw = useToggleControl<boolean>({
   role: "switch",
   modelValue: () => props.modelValue,
   defaultChecked: () => props.defaultChecked,
   onUpdate: (value) => emit("update:modelValue", value),
-  disabled: () => props.disabled,
+  disabled: () => props.disabled || (field?.disabled() ?? false),
   readonly: () => props.readonly,
   required: () => props.required,
-  name: () => props.name,
+  name: () => props.name ?? field?.name(),
   value: () => props.value,
   form: () => props.form,
   as: () => props.as,
@@ -60,7 +62,7 @@ const sw = useToggleControl<boolean>({
   input,
 });
 
-const rootProps = computed(() => mergeProps(sw.root.value, attrs));
+const rootProps = bindFieldControl(field, control, () => sw.root.value, attrs, [sw.checked, () => props.required]);
 
 provideFamily(SWITCH, {
   checked: sw.checked,

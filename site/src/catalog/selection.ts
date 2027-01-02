@@ -256,7 +256,7 @@ export const selectionCatalog: readonly ComponentDoc[] = [
     summary: "Hierarchical WAI-ARIA tree view with roving tabindex, expand/collapse branches, typeahead, single or multi-select, and '*' sibling expansion.",
     parts: ["JokiTree"],
     anatomy: `<JokiTree v-model="selected" v-model:expanded="expanded" :items="nodes" aria-label="Files">
-  <template #default="{ item, level }">
+  <template #default="{ item, level, selected, expanded }">
     <span>{{ item.label }}</span>
   </template>
 </JokiTree>`,
@@ -265,9 +265,13 @@ export const selectionCatalog: readonly ComponentDoc[] = [
       { name: "v-model", part: "JokiTree", type: "string | string[] | null", default: "null", description: "Selected node value(s)." },
       { name: "v-model:expanded", part: "JokiTree", type: "string[]", default: "[]", description: "Expanded branch node values." },
       { name: "multiple", part: "JokiTree", type: "boolean", default: "false", description: "Enables aria-multiselectable and Ctrl/Cmd+A." },
-      { name: "current", part: "JokiTree", type: "string | null", description: "Marks the matching item with aria-current." },
+      { name: "current", part: "JokiTree", type: "string | null", description: "Marks the matching item with aria-current and data-current." },
+      { name: "as", part: "JokiTree", type: "string", default: '"div"', description: "Rendered root element tag." },
     ],
     dataAttrs: [
+      checked,
+      "data-disabled",
+      "data-current",
       attribute("aria-expanded", "Indicates whether a branch shows its children.", "true", "false"),
       attribute("aria-selected", "Marks selected tree items.", "true", "false"),
       attribute("aria-disabled", "Marks a disabled tree item.", "true"),

@@ -13,8 +13,9 @@ const props = withDefaults(
     readonly multiple?: boolean;
     readonly collapsible?: boolean;
     readonly disabled?: boolean;
+    readonly as?: string;
   }>(),
-  { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false },
+  { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false, as: "div" },
 );
 const emit = defineEmits<{ "update:modelValue": [value: string[]] }>();
 
@@ -48,5 +49,5 @@ provideFamily(ACCORDION, {
 </script>
 
 <template>
-  <div :data-disabled="props.disabled ? '' : undefined"><slot /></div>
+  <component :is="props.as" :data-disabled="props.disabled ? '' : undefined"><slot /></component>
 </template>

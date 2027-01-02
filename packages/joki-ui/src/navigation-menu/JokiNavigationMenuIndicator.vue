@@ -54,7 +54,7 @@ onBeforeUnmount(() => {
     :is="props.as"
     ref="indicator"
     aria-hidden="true"
-    :data-state="menu.open.value ? 'open' : 'closed'"
+    data-state="hidden"
     :data-orientation="menu.orientation.value"
   >
     <slot :open="menu.open.value" :orientation="menu.orientation.value" />

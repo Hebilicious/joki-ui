@@ -159,7 +159,11 @@ describe("JokiTriggerMenu opening and filtering", () => {
     field.value = "@zz";
     field.setSelectionRange(3, 3);
     fireEvent.input(field, { inputType: "insertFromPaste", data: "@zz" });
-    await waitFor(() => expect(screen.getByText("No matches", { selector: "[data-empty]" })).toBeTruthy());
+    await waitFor(() => {
+      const empty = listbox().querySelector('[role="status"]');
+      expect(empty?.textContent?.trim()).toBe("No matches");
+      expect(empty?.hasAttribute("data-empty")).toBe(false);
+    });
   });
 
   test("controlled open=false keeps the menu closed when typing a trigger", async () => {

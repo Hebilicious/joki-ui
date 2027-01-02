@@ -1,7 +1,7 @@
 export { default as JokiAccordion } from "./accordion/JokiAccordion.vue";
 export { default as JokiAccordionItem } from "./accordion/JokiAccordionItem.vue";
-export { default as JokiAccordionTrigger } from "./collapsible/JokiCollapsibleTrigger.vue";
-export { default as JokiAccordionPanel } from "./collapsible/JokiCollapsiblePanel.vue";
+export { default as JokiAccordionTrigger } from "./accordion/JokiAccordionTrigger.vue";
+export { default as JokiAccordionPanel } from "./accordion/JokiAccordionPanel.vue";
 export { default as JokiAlertDialog } from "./alert-dialog/JokiAlertDialog.vue";
 export { default as JokiAlertDialogClose } from "./alert-dialog/JokiAlertDialogClose.vue";
 export { default as JokiAlertDialogContent } from "./alert-dialog/JokiAlertDialogContent.vue";

@@ -11,7 +11,7 @@ import type { CarouselAxis } from "./carousel-dom.js";
 import { clamp } from "./carousel-layout.js";
 
 const IGNORED_DRAG_TARGETS =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-carousel-no-drag]';
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-no-drag]';
 
 const REST_TIMEOUT_MS = 120;
 const FREE_DECELERATION_RATE = 0.998;

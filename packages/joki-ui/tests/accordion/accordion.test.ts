@@ -1,7 +1,13 @@
 import { render, screen, waitFor } from "@joki-ui/vapor-testing";
 import { userEvent } from "vite-plus/test/browser";
 import { expect, test } from "vite-plus/test";
+import {
+  JokiAccordion,
+  JokiAccordionPanel,
+  JokiAccordionTrigger,
+} from "../../src/index.js";
 import { checkPatternInBothDirections } from "../shared/check-pattern.ts";
+import CrossWiredAccordion from "./fixtures/CrossWiredAccordion.vue";
 import Questions from "./fixtures/Questions.vue";
 
 const header = (name: string) => screen.getByText(name, { selector: "summary" });
@@ -55,4 +61,25 @@ test("passes the accordion pattern", async () => {
   await checkPatternInBothDirections("accordion", async (container) => {
     render(Questions, { container });
   });
+});
+
+test("JokiAccordionTrigger and JokiAccordionPanel require JokiAccordionItem and cannot cross-wire with JokiCollapsible", () => {
+  expect(() => render(JokiAccordionTrigger)).toThrow(
+    "<JokiAccordionTrigger> must be used inside <JokiAccordionItem>",
+  );
+  expect(() => render(JokiAccordionPanel)).toThrow(
+    "<JokiAccordionPanel> must be used inside <JokiAccordionItem>",
+  );
+  expect(() => render(CrossWiredAccordion, { props: { mode: "trigger-in-collapsible" } })).toThrow(
+    "<JokiAccordionTrigger> must be used inside <JokiAccordionItem>",
+  );
+  expect(() => render(CrossWiredAccordion, { props: { mode: "panel-in-collapsible" } })).toThrow(
+    "<JokiAccordionPanel> must be used inside <JokiAccordionItem>",
+  );
+  expect(() => render(CrossWiredAccordion, { props: { mode: "collapsible-trigger-in-accordion" } })).toThrow(
+    "<JokiCollapsibleTrigger> must be used inside <JokiCollapsible>",
+  );
+
+  const view = render(JokiAccordion, { props: { as: "section" } });
+  expect(view.container.querySelector("section")).not.toBeNull();
 });

@@ -43,7 +43,8 @@ export const navigationCatalog: readonly ComponentDoc[] = [
       resolvedSide,
       align,
       attribute("data-motion", "Choose the entrance or exit direction when changing panels.", "from-start", "from-end", "to-start", "to-end"),
-      "data-current", "data-visible", "data-nested",
+      state("Indicator visibility over the active or hovered item.", "visible", "hidden"),
+      "data-current", "data-nested",
     ],
     cssVars: [
       "--joki-navigation-menu-viewport-width",

@@ -36,7 +36,7 @@ const bindings = computed(() => {
     disabled: isButton && current.disabled ? "" : undefined,
     "aria-disabled": !isButton && current.disabled ? "true" : undefined,
     "aria-pressed": String(current.selected),
-    "data-state": current.selected ? "selected" : "unselected",
+    "data-state": current.selected ? "checked" : "unchecked",
     "data-disabled": current.disabled ? "" : undefined,
     onClick: (event: MouseEvent) => {
       if (current.disabled) {

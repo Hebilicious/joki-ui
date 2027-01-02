@@ -32,7 +32,7 @@ export const flags = {
   "data-drag-accept": "The drop zone can accept the dragged files.",
   "data-drag-reject": "The drop zone cannot accept the dragged files.",
   "data-dragging": "A drag is in progress.",
-  "data-drawer-no-drag": "Set on a child to keep presses there from dragging the drawer.",
+  "data-no-drag": "Set on a child to keep presses there from dragging the drawer or carousel.",
   "data-error": "The item’s asynchronous action failed.",
   "data-fake-caret": "Draw a caret in the active slot.",
   "data-filled": "The field or slot contains a value.",
@@ -60,7 +60,6 @@ export const flags = {
   "data-unresolved": "The token has no resolved reference.",
   "data-unsupported": "The browser lacks the EyeDropper API.",
   "data-valid": "The field passed validation.",
-  "data-visible": "The active item indicator is visible.",
 };
 
 export const properties = {

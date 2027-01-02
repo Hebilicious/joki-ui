@@ -1941,7 +1941,7 @@ kbd {
   border-color: var(--accent);
 }
 
-.jk-cal button[data-state="selected"] {
+.jk-cal button[data-state="checked"] {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 700;

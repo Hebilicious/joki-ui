@@ -2,8 +2,8 @@
 import { shallowRef } from "vue";
 import JokiAccordion from "../../../src/accordion/JokiAccordion.vue";
 import JokiAccordionItem from "../../../src/accordion/JokiAccordionItem.vue";
-import JokiCollapsiblePanel from "../../../src/collapsible/JokiCollapsiblePanel.vue";
-import JokiCollapsibleTrigger from "../../../src/collapsible/JokiCollapsibleTrigger.vue";
+import JokiAccordionPanel from "../../../src/accordion/JokiAccordionPanel.vue";
+import JokiAccordionTrigger from "../../../src/accordion/JokiAccordionTrigger.vue";
 import JokiCombobox from "../../../src/combobox/JokiCombobox.vue";
 import JokiComboboxClear from "../../../src/combobox/JokiComboboxClear.vue";
 import JokiComboboxContent from "../../../src/combobox/JokiComboboxContent.vue";
@@ -199,12 +199,12 @@ const treeListeners = {
       v-bind="listListeners"
     >
       <JokiAccordionItem value="first">
-        <JokiCollapsibleTrigger>First section</JokiCollapsibleTrigger>
-        <JokiCollapsiblePanel>First body</JokiCollapsiblePanel>
+        <JokiAccordionTrigger>First section</JokiAccordionTrigger>
+        <JokiAccordionPanel>First body</JokiAccordionPanel>
       </JokiAccordionItem>
       <JokiAccordionItem value="second">
-        <JokiCollapsibleTrigger>Second section</JokiCollapsibleTrigger>
-        <JokiCollapsiblePanel>Second body</JokiCollapsiblePanel>
+        <JokiAccordionTrigger>Second section</JokiAccordionTrigger>
+        <JokiAccordionPanel>Second body</JokiAccordionPanel>
       </JokiAccordionItem>
     </JokiAccordion>
 

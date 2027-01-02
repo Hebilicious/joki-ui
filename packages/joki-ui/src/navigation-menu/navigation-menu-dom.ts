@@ -181,7 +181,7 @@ export function bindIndicatorElement(
     const container =
       element.offsetParent instanceof HTMLElement ? element.offsetParent : element.parentElement;
     if (!target || !container) {
-      element.removeAttribute("data-visible");
+      element.setAttribute("data-state", "hidden");
       return;
     }
     const box = layoutBox(target, container);
@@ -191,7 +191,7 @@ export function bindIndicatorElement(
     element.style.setProperty("--joki-navigation-menu-active-item-bottom", `${box.bottom}px`);
     element.style.setProperty("--joki-navigation-menu-active-item-width", `${box.width}px`);
     element.style.setProperty("--joki-navigation-menu-active-item-height", `${box.height}px`);
-    element.setAttribute("data-visible", "");
+    element.setAttribute("data-state", "visible");
   };
 
   const onPointerOver = (event: PointerEvent) => {

@@ -772,7 +772,7 @@ export function useCalendarCore<
       "aria-selected": state.outside ? undefined : String(state.selected),
       "aria-disabled": state.disabled ? "true" : undefined,
       "aria-current": state.today ? "date" : undefined,
-      "data-state": state.selected ? "selected" : "unselected",
+      "data-state": state.selected ? "checked" : "unchecked",
       "data-value": date,
       "data-today": state.today ? "" : undefined,
       "data-outside": state.outside ? "" : undefined,

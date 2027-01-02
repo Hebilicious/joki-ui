@@ -83,6 +83,7 @@ export const layoutDisplayCatalog: readonly ComponentDoc[] = [
     dataAttrs: [
       state("Tracks automatic playback.", "idle", "playing", "paused"),
       state("Marks the current slides and indicators.", "active", "inactive"),
+      "data-no-drag",
     ],
     cssVars: ["--joki-carousel-display", "--joki-carousel-progress", "--joki-carousel-interval", "--joki-carousel-item-progress"],
     keyboard: [

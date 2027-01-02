@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
-import { FIELD_DESCRIBED } from "./field-context.js";
-import { registerElementId } from "./field-dom.js";
+import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { bindFieldPartId, FIELD_DESCRIBED } from "./field-context.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "p" });
 const attrs = useAttrs();
@@ -16,15 +15,7 @@ const id = computed(() => {
 const dataAttrs = computed(() => described?.dataAttrs() ?? {});
 
 if (described !== null) {
-  let unregister: (() => void) | undefined;
-  onMounted(() => {
-    if (element.value !== null) {
-      unregister = registerElementId(element.value, (registeredId) => described.registerDescription(registeredId));
-    }
-  });
-  onBeforeUnmount(() => {
-    unregister?.();
-  });
+  bindFieldPartId(id, element, (registeredId) => described.registerDescription(registeredId));
 }
 </script>
 

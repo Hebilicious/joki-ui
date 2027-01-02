@@ -1,26 +1,43 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import JokiCollapsible from "../collapsible/JokiCollapsible.vue";
-import { useFamily } from "../shared/context.js";
-import { ACCORDION } from "./accordion-context.js";
+import { computed, shallowRef, useTemplateRef } from "vue";
+import { useJokiCollapsible } from "../collapsible/use-joki-collapsible.js";
+import { provideFamily, useFamily } from "../shared/context.js";
+import { ACCORDION, ACCORDION_ITEM } from "./accordion-context.js";
 
 const props = defineProps<{ readonly value: string; readonly disabled?: boolean }>();
 const accordion = useFamily(ACCORDION, "JokiAccordionItem", "JokiAccordion");
-const open = computed(() => accordion.isOpen(props.value));
-const listeners = {
-  "onUpdate:open": (next: boolean) => {
+
+const open = computed({
+  get: () => accordion.isOpen(props.value),
+  set: (next: boolean) => {
     accordion.setOpen(props.value, next);
   },
-};
+});
+
+const details = useTemplateRef<HTMLDetailsElement>("details");
+const panelElement = shallowRef<HTMLElement | null>(null);
+const collapsible = useJokiCollapsible({
+  open,
+  isControlled: () => true,
+  disabled: () => props.disabled || accordion.disabled || (open.value && accordion.locked),
+  details,
+  panel: panelElement,
+});
+
+provideFamily(ACCORDION_ITEM, {
+  open,
+  panelElement,
+  get trigger() {
+    return collapsible.trigger;
+  },
+  get panel() {
+    return collapsible.panel;
+  },
+});
 </script>
 
 <template>
-  <JokiCollapsible
-    :name="accordion.name"
-    :open="open"
-    :disabled="props.disabled || accordion.disabled || (open && accordion.locked)"
-    v-bind="listeners"
-  >
+  <details ref="details" :name="accordion.name" data-allow-mismatch="attribute" v-bind="collapsible.root">
     <slot :open="open" />
-  </JokiCollapsible>
+  </details>
 </template>

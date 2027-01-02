@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { useAttrs, useTemplateRef } from "vue";
+import { bindFieldControl, useFieldControl } from "../field/field-context.js";
 import { provideFamily } from "../shared/context.js";
 import { RADIO_GROUP } from "./radio-context.js";
 import { useJokiRadioGroup } from "./use-joki-radio-group.js";
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
@@ -32,26 +35,32 @@ const props = withDefaults(
   },
 );
 const emit = defineEmits<{ "update:modelValue": [value: string | null] }>();
+const attrs = useAttrs();
 
 const root = useTemplateRef<HTMLElement>("root");
+const field = useFieldControl();
+
 const group = useJokiRadioGroup({
   root,
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
   onChange: (next) => emit("update:modelValue", next),
-  disabled: () => props.disabled,
+  disabled: () => props.disabled || (field?.disabled() ?? false),
   readonly: () => props.readonly,
   required: () => props.required,
-  name: () => props.name,
+  name: () => props.name ?? field?.name(),
   form: () => props.form,
   loop: () => props.loop,
 });
+
+const rootProps = bindFieldControl(field, root, () => group.root, attrs, [() => group.value(), () => props.required]);
+
 provideFamily(RADIO_GROUP, group);
 defineExpose({ focus: () => group.focus() });
 </script>
 
 <template>
-  <component :is="props.as" ref="root" v-bind="group.root">
+  <component :is="props.as" ref="root" v-bind="rootProps">
     <slot :value="group.value()" />
   </component>
 </template>

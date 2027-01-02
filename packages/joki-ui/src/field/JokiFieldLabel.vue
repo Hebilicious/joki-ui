@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from "vue";
-import { FIELD } from "./field-context.js";
-import { pressesInside, registerElementId, unfocusableControl } from "./field-dom.js";
+import { computed, inject, useAttrs, useId, useTemplateRef } from "vue";
+import { bindFieldPartId, FIELD } from "./field-context.js";
+import { pressesInside, unfocusableControl } from "./field-dom.js";
 
 const props = withDefaults(defineProps<{ readonly as?: string }>(), { as: "label" });
 const attrs = useAttrs();
@@ -32,15 +32,7 @@ function onClick(event: MouseEvent): void {
 }
 
 if (field !== null) {
-  let unregister: (() => void) | undefined;
-  onMounted(() => {
-    if (element.value !== null) {
-      unregister = registerElementId(element.value, (registeredId) => field.registerId("labels", registeredId));
-    }
-  });
-  onBeforeUnmount(() => {
-    unregister?.();
-  });
+  bindFieldPartId(id, element, (registeredId) => field.registerId("labels", registeredId));
 }
 </script>
 
