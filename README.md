@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🪁 joki-ui
+# joki-ui
 
-**Accessible, unstyled components for Vue Vapor. Every popup opens in the browser's top layer.**
+**State-machine-driven, headless UI primitives for Vue 3.6 Vapor. Every popup opens in the browser's native top layer.**
 
 [![CI](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/Hebilicious/joki-ui/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/joki-ui)](https://www.npmjs.com/package/joki-ui)
@@ -14,68 +14,37 @@
 ![WAI-ARIA](https://img.shields.io/badge/WAI--ARIA-patterns-005a9c)
 ![Moon](https://img.shields.io/badge/monorepo-moon-6E56CF)
 
+[Documentation](https://joki-ui.hebilicious.workers.dev) | [Components](https://joki-ui.hebilicious.workers.dev/components/) | [llms.txt](https://joki-ui.hebilicious.workers.dev/llms.txt) | [MCP](https://joki-ui.hebilicious.workers.dev/docs/agents/)
+
 </div>
 
 > [!WARNING]
 > joki-ui is a work in progress. The package is `0.x`: a minor release can break its API. Pin an exact version.
 
-## ✨ What joki-ui is
+## What joki-ui is
 
-joki-ui is a component library for Vue. It is **Vapor native**: it is written for Vue's Vapor mode, with no virtual DOM.
+joki-ui is a headless component library written directly for Vue 3.6 Vapor, with no virtual DOM. It ships 53 WAI-ARIA component families (265 `Joki*` exports).
 
-- ♿ **Accessible.** Each component follows a WAI-ARIA pattern. It sets the roles, the `aria-` attributes, the keyboard and the focus for you.
-- 🎨 **Unstyled.** joki-ui gives the behavior only. You write the classes and every style.
-- 🔝 **Top layer.** Popups open in the browser's top layer. A parent's `overflow`, `z-index` or `transform` cannot clip them.
-- 🖥️ **Server rendering.** The components render on the server and hydrate in the browser.
-- 🪶 **Small.** Your bundler keeps only the components that you import. joki-ui alone is about 7 kB with gzip.
+- **Explicit state machines.** Stateful keyboard, focus, async, and pointer interactions run on XState v6 state machines, verified with model-based tests in Chromium.
+- **Headless and Vapor-native.** Each part renders its own semantic element and forwards classes, attributes, and listeners with no `asChild` prop or VNode cloning.
+- **Native top layer.** Popups use native `<dialog>` and `popover="manual"` so ancestor `overflow`, `z-index`, or `transform` rules cannot clip them.
+- **Server rendering and pre-hydration.** Dual builds ship Vapor client code and Vue SSR code, with `joki-ui/early` helpers to handle dialog and tab input before hydration.
+- **Tree-shakeable.** Every module ships in its own file with `"sideEffects": false`, so bundlers keep only the families you import (about 7 kB gzip for `joki-ui` alone, with Vue and XState external).
 
-## 🧩 Components
+## Components
 
-| Component | Use it for | Pattern |
-| --- | --- | --- |
-| 💬 `JokiDialog` | A modal window, on the native `<dialog>` | Modal dialog |
-| ⚠️ `JokiAlertDialog` | An interrupting confirmation modal on `<dialog>` | Alert dialog |
-| 🔎 `JokiAutocomplete` | A free-text input with popup suggestions and optional inline completion | Combobox with a listbox |
-| 👤 `JokiAvatar` | A user image with loading states and a delayed fallback | Avatar |
-| 🗄️ `JokiDrawer` | A modal sheet from a side, closed by swipe or Escape | Modal dialog |
-| 🎈 `JokiPopover` | A panel beside a button | Dialog or region |
-| 🪪 `JokiHoverCard` | A preview card on hover and keyboard focus | Hover card |
-| 📋 `JokiMenu` | A list of actions, or a context menu | Menu button |
-| 🧭 `JokiNavigationMenu` | Top or vertical site navigation with hover and press dropdowns | Disclosure navigation |
-| 📄 `JokiPagination` | Page navigation landmark with ellipsis range, step controls, link mode, and page-size support | Navigation landmark |
-| 🔐 `JokiPasswordInput` | Password field with visibility toggle, caret preservation, Caps Lock hint, and `JokiField` wiring | Password input and toggle button |
-| 🔽 `JokiSelect` | A choice from a list, with an optional search | Combobox with a listbox |
-| ⌨️ `JokiCommand` | A command palette or a search list | Combobox with a listbox |
-| 📂 `JokiCollapsible` | A section that opens and closes, on `<details>` | Disclosure |
-| 🗂️ `JokiTabs` | Panels that you switch with tabs | Tabs |
-| ✏️ `JokiTextarea` | Auto-resizing `<textarea>` with submit shortcuts and `JokiField` wiring | Form textarea |
-| 🕒 `JokiTimeline` | A list or feed of dated events with one tab stop and arrow/Page keys | List / feed |
-| 📝 `JokiField` | A form field with label, description, error and field set | Form field and fieldset |
-| 📎 `JokiFileInput` | File picker, drag-and-drop dropzone, paste, validation, and removable file list | File input and roving list |
-| ✏️ `JokiInput` | A Field-wired text input with adornments and a clear button | Text input and input group |
-| 🏷️ `JokiLabel` | A native `<label>` that names and activates native and custom controls | Form label |
-| 📜 `JokiListbox` | An always-visible single or multi-select list with ranges, groups, typeahead, and form support | Listbox |
-| 📊 `JokiProgress` | A determinate or indeterminate progress indicator | Progressbar |
-| 📏 `JokiMeter` | A scalar reading within a known range | Meter |
-| 🔘 `JokiRadioGroup` | Mutually exclusive choices with roving focus and form inputs | Radio group |
-| ⭐ `JokiRating` | Star rating with whole or half steps, hover preview, RTL arrows, and form inputs | Radio group / img (read-only) |
-| 📜 `JokiScrollArea` | Native scroller with custom overlay scrollbars, draggable thumbs, RTL, and stick-to-end | Scrollable region |
-| 🎛️ `JokiSegmentedControl` | Radio-group buttons with a moving indicator (`--joki-indicator-*`) | Radio group |
-| ➖ `JokiSeparator` | A horizontal or vertical divider with an optional decorative mode | Separator |
-| ☑️ `JokiCheckbox` | Tri-state checkbox and checkbox group with a parent checkbox | Checkbox |
-| 🎚️ `JokiSlider` | One or more draggable thumbs along a track with step, RTL, vertical, and form support | Slider / multi-thumb slider |
-| 🔀 `JokiSwitch` | A binary on/off control with a hidden native checkbox | Switch |
-| 🔘 `JokiButton` | A button with `focusableWhenDisabled`, `JokiTooltip` hosting, and async pending announcements | Button |
-| 🔘 `JokiToggle` / `JokiToggleGroup` | Standalone toggle buttons and roving-focus toggle groups | Button / toolbar roving |
-| 🧩 `JokiTokenInput` | Contenteditable multiline editor with inline atomic tokens, codec, undo, clipboard, and `JokiTriggerMenu` integration | Multiline textbox with inline tokens |
-| 🧰 `JokiToolbar` | Buttons, links, inputs, toggles, and menu triggers with one tab stop | Toolbar |
-| 🔔 `JokiToastRegion` | Imperative toasts with pausing timers, swipe-to-dismiss, F6 focus, and live announcements | Region & live status |
-| 💭 `JokiTooltip` | A label or description shown on hover and focus, with a warm group | Tooltip |
-| 🏷️ `JokiTriggerMenu` | Caret-anchored suggestion listbox opened by typing a trigger character (`@`, `#`, `/`) | Trigger menu |
+Browse all 53 component families with live demos, keyboard maps, and API references on the [components catalog](https://joki-ui.hebilicious.workers.dev/components/).
 
-🚧 **More components will come over time.**
+| Category | Count | Components |
+| --- | ---: | --- |
+| Overlays and popups | 9 | [`JokiDialog`](https://joki-ui.hebilicious.workers.dev/components/dialog/), [`JokiAlertDialog`](https://joki-ui.hebilicious.workers.dev/components/alert-dialog/), [`JokiDrawer`](https://joki-ui.hebilicious.workers.dev/components/drawer/), [`JokiPopover`](https://joki-ui.hebilicious.workers.dev/components/popover/), [`JokiHoverCard`](https://joki-ui.hebilicious.workers.dev/components/hover-card/), [`JokiTooltip`](https://joki-ui.hebilicious.workers.dev/components/tooltip/), [`JokiMenu`](https://joki-ui.hebilicious.workers.dev/components/menu/), [`JokiMenubar`](https://joki-ui.hebilicious.workers.dev/components/menubar/), [`JokiToastRegion`](https://joki-ui.hebilicious.workers.dev/components/toast/) |
+| Selection and search | 7 | [`JokiSelect`](https://joki-ui.hebilicious.workers.dev/components/select/), [`JokiCombobox`](https://joki-ui.hebilicious.workers.dev/components/combobox/), [`JokiAutocomplete`](https://joki-ui.hebilicious.workers.dev/components/autocomplete/), [`JokiCommand`](https://joki-ui.hebilicious.workers.dev/components/command/), [`JokiListbox`](https://joki-ui.hebilicious.workers.dev/components/listbox/), [`JokiTriggerMenu`](https://joki-ui.hebilicious.workers.dev/components/trigger-menu/), [`JokiTree`](https://joki-ui.hebilicious.workers.dev/components/tree/) |
+| Forms and inputs | 14 | [`JokiField`](https://joki-ui.hebilicious.workers.dev/components/field/), [`JokiLabel`](https://joki-ui.hebilicious.workers.dev/components/label/), [`JokiInput`](https://joki-ui.hebilicious.workers.dev/components/input/), [`JokiTextarea`](https://joki-ui.hebilicious.workers.dev/components/textarea/), [`JokiPasswordInput`](https://joki-ui.hebilicious.workers.dev/components/password-input/), [`JokiNumberInput`](https://joki-ui.hebilicious.workers.dev/components/number-input/), [`JokiOtpInput`](https://joki-ui.hebilicious.workers.dev/components/otp-input/), [`JokiFileInput`](https://joki-ui.hebilicious.workers.dev/components/file-input/), [`JokiTokenInput`](https://joki-ui.hebilicious.workers.dev/components/token-input/), [`JokiCheckbox`](https://joki-ui.hebilicious.workers.dev/components/checkbox/), [`JokiRadioGroup`](https://joki-ui.hebilicious.workers.dev/components/radio/), [`JokiSwitch`](https://joki-ui.hebilicious.workers.dev/components/switch/), [`JokiSlider`](https://joki-ui.hebilicious.workers.dev/components/slider/), [`JokiRating`](https://joki-ui.hebilicious.workers.dev/components/rating/) |
+| Date, time, and color | 5 | [`JokiCalendar`](https://joki-ui.hebilicious.workers.dev/components/calendar/), [`JokiDateInput`](https://joki-ui.hebilicious.workers.dev/components/date-input/), [`JokiDatePicker`](https://joki-ui.hebilicious.workers.dev/components/date-picker/), [`JokiTimeInput`](https://joki-ui.hebilicious.workers.dev/components/time-input/), [`JokiColorPicker`](https://joki-ui.hebilicious.workers.dev/components/color-picker/) |
+| Navigation and actions | 7 | [`JokiNavigationMenu`](https://joki-ui.hebilicious.workers.dev/components/navigation-menu/), [`JokiTabs`](https://joki-ui.hebilicious.workers.dev/components/tabs/), [`JokiPagination`](https://joki-ui.hebilicious.workers.dev/components/pagination/), [`JokiStepper`](https://joki-ui.hebilicious.workers.dev/components/stepper/), [`JokiToolbar`](https://joki-ui.hebilicious.workers.dev/components/toolbar/), [`JokiButton`](https://joki-ui.hebilicious.workers.dev/components/button/), [`JokiToggle` / `JokiToggleGroup`](https://joki-ui.hebilicious.workers.dev/components/toggle/) |
+| Disclosure, layout, and display | 11 | [`JokiAccordion`](https://joki-ui.hebilicious.workers.dev/components/accordion/), [`JokiCollapsible`](https://joki-ui.hebilicious.workers.dev/components/collapsible/), [`JokiCarousel`](https://joki-ui.hebilicious.workers.dev/components/carousel/), [`JokiResizable`](https://joki-ui.hebilicious.workers.dev/components/resizable/), [`JokiScrollArea`](https://joki-ui.hebilicious.workers.dev/components/scroll-area/), [`JokiSegmentedControl`](https://joki-ui.hebilicious.workers.dev/components/segmented-control/), [`JokiAvatar`](https://joki-ui.hebilicious.workers.dev/components/avatar/), [`JokiProgress`](https://joki-ui.hebilicious.workers.dev/components/progress/), [`JokiMeter`](https://joki-ui.hebilicious.workers.dev/components/meter/), [`JokiSeparator`](https://joki-ui.hebilicious.workers.dev/components/separator/), [`JokiTimeline`](https://joki-ui.hebilicious.workers.dev/components/timeline/) |
 
-## 🚀 Quick start
+## Quick start
 
 ### 1. Install
 
@@ -83,11 +52,11 @@ joki-ui is a component library for Vue. It is **Vapor native**: it is written fo
 pnpm add joki-ui vue xstate @xstate/vue
 ```
 
-Vue, `xstate` and `@xstate/vue` are peer dependencies. If your app already uses XState, joki-ui shares that copy.
+`vue`, `xstate`, and `@xstate/vue` are peer dependencies. If your app already uses XState, joki-ui shares that copy.
 
 ### 2. Use a component
 
-Each component is a family: a root that keeps the state, and parts inside it. Each part renders its own element. Put your classes on the parts.
+Each component is a family: a root that owns state, and parts inside it. Each part renders its own element. Put your classes directly on the parts.
 
 ```vue
 <script setup lang="ts" vapor>
@@ -118,32 +87,45 @@ Write your own CSS. joki-ui sets `data-` attributes for state, such as `data-sta
 }
 ```
 
-## 📚 Documentation
+## Documentation
 
-The [package README](packages/joki-ui/README.md) has the full reference:
+The full interactive documentation lives at [joki-ui.hebilicious.workers.dev](https://joki-ui.hebilicious.workers.dev):
 
-| Section | Contents |
+| Guide | Contents |
 | --- | --- |
-| [Nuxt](packages/joki-ui/README.md#nuxt) | `joki-ui/nuxt`: auto-imports every `Joki*` component and enables Nuxt's Vue Vapor interop with no injected styles |
-| [Effect](packages/joki-ui/README.md#effect-joki-uieffect) | `joki-ui/effect`: optional Effect v4 runtime DI, typed `Cause<E>` errors, fiber-interrupting actions/loaders/toasts, `TestClock` debounce, and `@effect/atom-vue` bridge |
-| [Components](packages/joki-ui/README.md#components) | The props, events and keyboard of each component |
-| [Before hydration](packages/joki-ui/README.md#before-hydration-joki-uiearly) | `joki-ui/early`: a small inline script that opens dialogs and selects tabs before the app loads |
-| [Placement](packages/joki-ui/README.md#placement) | Where a popup opens, with a script or with CSS anchor positioning |
-| [Styling](packages/joki-ui/README.md#styling) | The `data-` attributes and the CSS custom properties |
-| [Size against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) | The bundle size, compared with ui-sdk |
+| [Quick Start](https://joki-ui.hebilicious.workers.dev/docs/) | Installation, Vapor setup, dual SSR/client builds, and tree-shaking |
+| [Components](https://joki-ui.hebilicious.workers.dev/components/) | Live demos, anatomy, props, data attributes, and keyboard maps for all 53 families |
+| [Styling and Top Layer](https://joki-ui.hebilicious.workers.dev/docs/styling/) | `data-state` attributes, `--joki-*` custom properties, and top-layer styling |
+| [Placement](https://joki-ui.hebilicious.workers.dev/docs/placement/) | Anchored popup positioning via script or CSS Anchor Positioning |
+| [Before Hydration](https://joki-ui.hebilicious.workers.dev/docs/early/) | `joki-ui/early`: inline helpers that handle dialog and tab input before hydration |
+| [Nuxt Module](https://joki-ui.hebilicious.workers.dev/docs/nuxt/) | `joki-ui/nuxt`: auto-imports all 265 `Joki*` components and enables Vue Vapor interop |
+| [Effect v4](https://joki-ui.hebilicious.workers.dev/docs/effect/) | `joki-ui/effect`: optional Effect v4 runtime DI, typed `Cause<E>` errors, fiber interruption, and `@effect/atom-vue` bridge |
+| [For AI Agents](https://joki-ui.hebilicious.workers.dev/docs/agents/) | `llms.txt`, `llms-full.txt`, per-page Markdown, content negotiation, and MCP |
+| [Package reference](packages/joki-ui/README.md) | Offline Markdown reference and [size comparison against ui-sdk](packages/joki-ui/README.md#size-against-ui-sdk) |
 
-## 📦 Packages
+## For AI agents
+
+Every documentation page is served as clean Markdown alongside an MCP server:
+
+| Endpoint | Use |
+| --- | --- |
+| [`/llms.txt`](https://joki-ui.hebilicious.workers.dev/llms.txt) | Compact index of all guides and all 53 component families |
+| [`/llms-full.txt`](https://joki-ui.hebilicious.workers.dev/llms-full.txt) | Complete documentation and component APIs in one Markdown file |
+| `/components/<slug>/index.md` | Raw Markdown for any component (or send `Accept: text/markdown` to any route) |
+| `/mcp` | MCP HTTP endpoint with `site.pages.list`, `site.pages.read`, and `site.pages.search` (discovery at `/.well-known/mcp/server-card.json`) |
+
+## Packages
 
 | Package | Use |
 | --- | --- |
-| [`joki-ui`](packages/joki-ui/README.md) | 🪁 The component library, published to npm |
-| [`@joki-ui/vapor-testing`](packages/vapor-testing/README.md) | 🧪 Renders Vapor components in Chromium for the tests. Not published |
-| [`@joki-ui/bundle-eval`](packages/bundle-eval/README.md) | 📏 Compares the bundle size of joki-ui with other headless Vue libraries. Not published |
-| [`@joki-ui/site`](site/README.md) | 🌐 Bespoke VapoPress documentation and interactive showcase site. Not published |
+| [`joki-ui`](packages/joki-ui/README.md) | The component library, published to npm |
+| [`@joki-ui/vapor-testing`](packages/vapor-testing/README.md) | Renders Vapor components in Chromium for the tests. Not published |
+| [`@joki-ui/bundle-eval`](packages/bundle-eval/README.md) | Compares the bundle size of joki-ui with other headless Vue libraries. Not published |
+| [`@joki-ui/site`](site/README.md) | VapoPress documentation site deployed at [joki-ui.hebilicious.workers.dev](https://joki-ui.hebilicious.workers.dev). Not published |
 
-## 🛠️ Development
+## Development
 
-[proto](https://moonrepo.dev/proto) installs Node, pnpm and Moon at the versions in `.prototools`. [Moon](https://moonrepo.dev) runs every task. Moon installs the Node dependencies and Chromium before the tasks that need them.
+[proto](https://moonrepo.dev/proto) installs Node, pnpm, and Moon at the versions in `.prototools`. [Moon](https://moonrepo.dev) runs every task and installs the Node dependencies and Chromium before the tasks that need them.
 
 ```sh
 proto install
@@ -152,15 +134,20 @@ moon run verify   # every check, as in CI
 
 | Command | Use |
 | --- | --- |
-| `moon run verify` | Run every check: lint, conventions, types, browser tests, size against ui-sdk, bundle comparison, and the npm package in standalone Vite and Nuxt apps |
-| `moon run joki-ui:test` | Run the tests of joki-ui, in Chromium |
-| `moon run joki-ui:typecheck` | Check the types of joki-ui |
+| `moon run verify` | Run every check: lint, conventions, type checks, browser tests, size against ui-sdk, bundle comparison, standalone Vite and Nuxt consumer checks, and the docs site build and tests |
+| `moon run joki-ui:test` | Run the joki-ui tests in Chromium |
+| `moon run joki-ui:typecheck` | Type-check joki-ui |
+| `moon run joki-ui:conventions` | Verify component conventions, exports, Nuxt sync, and test folders |
 | `moon run joki-ui:nuxt` | Pack joki-ui into a standalone Nuxt app and check SSR and Chromium hydration |
 | `moon run joki-ui:size` | Compare the bundle size with ui-sdk |
-| `moon run bundle-eval:compare` | Compare the bundle size with Reka UI, Headless UI, Ark UI and ui-sdk ([bundle eval](packages/bundle-eval/README.md)) |
+| `moon run bundle-eval:compare` | Compare the bundle size with Reka UI, Headless UI, Ark UI, and ui-sdk ([bundle eval](packages/bundle-eval/README.md)) |
+| `moon run site:dev` | Start the local VapoPress documentation dev server |
+| `moon run site:build` | Build static assets and the Cloudflare Worker output for the docs site |
+| `moon run site:test` | Verify catalog coverage across all 53 families and 265 `Joki*` exports |
+| `moon run site:deploy` | Deploy the prebuilt docs Worker to Cloudflare Workers |
 
-The work is tracked in Quadratique, in the project `JOKI`. Pull requests are squash-merged, with titles like `fix(menu): close on Tab`.
+The work is tracked in Quadratique, in the project `JOKI`. Pull requests are squash-merged with semantic titles like `fix(menu): close on Tab`.
 
-## 📄 License
+## License
 
 [MIT](packages/joki-ui/LICENSE)
