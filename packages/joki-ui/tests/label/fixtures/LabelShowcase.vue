@@ -45,7 +45,7 @@ const emit = defineEmits<{
 
 const showQuantity = shallowRef(false);
 const customChecked = shallowRef(false);
-const ship = shallowRef("calpheon");
+const ship = shallowRef<string | null>("calpheon");
 const ships = [
   { value: "calpheon", label: "Calpheon" },
   { value: "mediah", label: "Mediah" },

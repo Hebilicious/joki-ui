@@ -16,7 +16,7 @@ const all = [
   { value: "xstate", label: "XState v6" },
 ] as const;
 
-const selected = ref<string>("vapor");
+const selected = ref<string | null>("vapor");
 const query = ref("");
 const visible = computed(() =>
   all.filter((item) => item.label.toLowerCase().includes(query.value.trim().toLowerCase())),

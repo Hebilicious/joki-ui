@@ -19,7 +19,7 @@ const REGIONS = [
 ];
 
 const props = withDefaults(defineProps<{ readonly invalid?: boolean | undefined }>(), { invalid: undefined });
-const region = shallowRef("balenos");
+const region = shallowRef<string | null>("balenos");
 </script>
 
 <template>

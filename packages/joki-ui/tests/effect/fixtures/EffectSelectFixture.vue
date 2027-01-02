@@ -18,7 +18,7 @@ const props = defineProps<{
   readonly runtime: ManagedRuntime.ManagedRuntime<never, never>;
 }>();
 
-const selected = shallowRef("");
+const selected = shallowRef<string | null>(null);
 const search = shallowRef("");
 
 const asyncOptions = useAsyncOptions(effectLoader(props.load, { runtime: props.runtime }), {

@@ -1,41 +1,115 @@
 <script setup lang="ts" generic="Item extends SelectItemData">
-import { computed, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from "vue";
 import { useFieldControl } from "../field/field-context.js";
-import type { PlacementOptions } from "../shared/placement.js";
-import { useJokiListbox } from "./use-joki-listbox.js";
 import { partElements, provideFamily } from "../shared/context.js";
 import { useControllable } from "../shared/controllable.js";
+import {
+  HIDDEN_INPUT_STYLE,
+  dispatchNativeChange,
+  ownerForm,
+  watchFieldsetDisabled,
+  watchFormReset,
+  type FormResetWatcher,
+} from "../shared/form.js";
+import type { PlacementOptions } from "../shared/placement.js";
 import { SELECT, type SelectItemData } from "./select-context.js";
+import { useJokiListbox } from "./use-joki-listbox.js";
 
 const props = withDefaults(
   defineProps<{
     /** The chosen value; every choice is reported through `update:modelValue`, even of the value already chosen. */
     readonly modelValue?: Item["value"] | null | undefined;
-    /** Initial chosen value when uncontrolled. */
+    /** Initial chosen value when uncontrolled, and the reset target inside a form. */
     readonly defaultValue?: Item["value"] | null | undefined;
     readonly items: readonly Item[];
     readonly searchable?: boolean;
     readonly disabled?: boolean;
+    readonly readonly?: boolean;
+    readonly required?: boolean;
+    readonly name?: string | undefined;
+    readonly form?: string | undefined;
+    readonly itemToString?: ((value: Item["value"]) => string) | undefined;
     readonly placement?: PlacementOptions;
   }>(),
-  { modelValue: undefined, defaultValue: undefined, searchable: false, disabled: false, placement: () => ({}) },
+  {
+    modelValue: undefined,
+    defaultValue: undefined,
+    searchable: false,
+    disabled: false,
+    readonly: false,
+    required: false,
+    name: undefined,
+    form: undefined,
+    itemToString: undefined,
+    placement: () => ({}),
+  },
 );
-const emit = defineEmits<{ "update:modelValue": [value: Item["value"]]; openChange: [open: boolean] }>();
+const emit = defineEmits<{ "update:modelValue": [value: Item["value"] | null]; openChange: [open: boolean] }>();
 
 const selectedValue = useControllable<Item["value"] | null>({
   value: () => props.modelValue,
   defaultValue: () => props.defaultValue ?? null,
   onUpdate: (next) => {
-    if (next !== null) emit("update:modelValue", next);
+    emit("update:modelValue", next);
   },
   equals: () => false,
 });
 
+const initialControlledValue = props.modelValue !== undefined ? selectedValue.value.value : null;
+
 const field = useFieldControl();
 const elements = partElements(field?.id);
-const isDisabled = computed(() => props.disabled || (field?.disabled() ?? false));
+const hiddenInput = useTemplateRef<HTMLInputElement>("hiddenInput");
+const validationInput = useTemplateRef<HTMLInputElement>("validationInput");
+const fieldsetDisabled = shallowRef(false);
+
+const isDisabled = computed(() => props.disabled || (field?.disabled() ?? false) || fieldsetDisabled.value);
+const isRequired = computed(() => props.required);
+const fieldName = computed(() => props.name ?? field?.name());
+const hasSelection = computed(
+  () => selectedValue.value.value !== null && selectedValue.value.value !== undefined,
+);
+const serializedValue = computed(() => {
+  const current = selectedValue.value.value;
+  if (current === null || current === undefined) return "";
+  return props.itemToString !== undefined ? props.itemToString(current) : String(current);
+});
+
+const hasSubmissionInput = computed(() => fieldName.value !== undefined);
+const hiddenInputAttrs = computed(() => ({
+  type: "hidden" as const,
+  name: fieldName.value,
+  value: serializedValue.value,
+  form: props.form,
+  disabled: isDisabled.value || !hasSelection.value ? true : undefined,
+}));
+
+const validationInputAttrs = computed(() => ({
+  type: "checkbox" as const,
+  checked: hasSelection.value,
+  required: true,
+  disabled: isDisabled.value ? true : undefined,
+  form: props.form,
+  tabindex: -1,
+  "aria-hidden": "true" as const,
+  style: HIDDEN_INPUT_STYLE,
+  onFocus: () => {
+    elements.trigger()?.focus();
+  },
+}));
+
+function syncValidationInput(): void {
+  const proxy = validationInput.value;
+  if (proxy !== null) {
+    proxy.checked = hasSelection.value;
+  }
+}
+
 const isChosen = (option: Item | undefined) =>
-  option !== undefined && selectedValue.value.value !== null && option.value === selectedValue.value.value;
+  option !== undefined &&
+  selectedValue.value.value !== null &&
+  Object.is(option.value, selectedValue.value.value);
+
 const listbox = useJokiListbox({
   trigger: elements.trigger,
   panel: elements.panel,
@@ -43,18 +117,80 @@ const listbox = useJokiListbox({
   options: () => props.items,
   selected: () => props.items.findIndex(isChosen),
   onCommit: (index) => {
-    if (isDisabled.value) return;
+    if (isDisabled.value || props.readonly) return;
     const option = props.items[index];
-    if (option !== undefined && !option.disabled) selectedValue.set(option.value);
+    if (option === undefined || option.disabled) return;
+    resetWatcher?.invalidate();
+    selectedValue.set(option.value);
+    syncValidationInput();
+    dispatchNativeChange(
+      () => hiddenInput.value ?? validationInput.value,
+      () => Object.is(selectedValue.value.value, option.value),
+    );
+    field?.checkValidity();
   },
   searchable: () => props.searchable,
   disabled: () => isDisabled.value,
+  readonly: () => props.readonly,
+  required: () => isRequired.value,
   placement: () => props.placement,
 });
+
+watch([hasSelection, validationInput], syncValidationInput, { flush: "sync" });
+watch(
+  () => props.modelValue,
+  () => {
+    resetWatcher?.invalidate();
+  },
+  { flush: "sync" },
+);
+watch(
+  () => props.required,
+  () => {
+    field?.checkValidity();
+  },
+  { flush: "post" },
+);
 watch(
   () => listbox.isOpen,
   (open) => emit("openChange", open),
 );
+
+let stopFieldset: (() => void) | undefined;
+let resetWatcher: FormResetWatcher | undefined;
+
+onMounted(() => {
+  syncValidationInput();
+  const anchor = elements.trigger() ?? hiddenInput.value ?? validationInput.value;
+  if (anchor === null) return;
+  stopFieldset = watchFieldsetDisabled(anchor, (next) => {
+    fieldsetDisabled.value = next;
+  });
+  resetWatcher = watchFormReset(
+    anchor,
+    () => hiddenInput.value?.form ?? validationInput.value?.form ?? ownerForm(anchor, props.form),
+    () => {
+      if (listbox.isOpen) listbox.close();
+      const target =
+        props.defaultValue !== undefined
+          ? props.defaultValue
+          : props.modelValue === undefined
+            ? null
+            : initialControlledValue;
+      if (!Object.is(selectedValue.value.value, target)) {
+        selectedValue.set(target);
+      }
+      syncValidationInput();
+      field?.checkValidity();
+    },
+  );
+});
+
+onBeforeUnmount(() => {
+  stopFieldset?.();
+  resetWatcher?.stop();
+});
+
 provideFamily(SELECT, {
   elements,
   isOpen: () => listbox.isOpen,
@@ -77,4 +213,6 @@ provideFamily(SELECT, {
 
 <template>
   <slot :open="listbox.isOpen" :value="selectedValue.value.value" />
+  <input v-if="hasSubmissionInput" ref="hiddenInput" v-bind="hiddenInputAttrs" />
+  <input v-if="isRequired" ref="validationInput" v-bind="validationInputAttrs" />
 </template>
