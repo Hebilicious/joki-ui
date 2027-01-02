@@ -98,7 +98,10 @@ export const CALENDAR: InjectionKey<CalendarFamily> = Symbol("joki-calendar");
 
 export const CALENDAR_GRID: InjectionKey<CalendarGridContext> = Symbol("joki-calendar-grid");
 
+declare const CALENDAR_CONTROLLER_BRAND: unique symbol;
+
 export interface CalendarController extends Omit<CalendarPublicApi, "getMonth"> {
+  readonly [CALENDAR_CONTROLLER_BRAND]: true;
   readonly getMonth: () => ISOMonth | null;
 }
 
@@ -120,7 +123,7 @@ export function attachCalendarController(
 
 export function createCalendarController(): CalendarController {
   const api = shallowRef<CalendarPublicApi | null>(null);
-  const controller: CalendarController = markRaw({
+  const raw: Omit<CalendarPublicApi, "getMonth"> & { readonly getMonth: () => ISOMonth | null } = {
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     getMonth: () => api.value?.getMonth() ?? null,
@@ -128,7 +131,8 @@ export function createCalendarController(): CalendarController {
     previous: (options) => api.value?.previous(options) ?? false,
     next: (options) => api.value?.next(options) ?? false,
     focus: (date) => api.value?.focus(date),
-  });
+  };
+  const controller = markRaw(raw) as CalendarController;
   calendarControllers.set(controller, api);
   return controller;
 }

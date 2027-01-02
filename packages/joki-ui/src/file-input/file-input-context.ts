@@ -79,7 +79,11 @@ export interface FileInputPublicApi {
 export const FILE_INPUT: InjectionKey<FileInputContext> = Symbol("joki-file-input");
 export const FILE_INPUT_ITEM: InjectionKey<FileInputItemContext> = Symbol("joki-file-input-item");
 
-export type FileInputController = FileInputPublicApi;
+declare const FILE_INPUT_CONTROLLER_BRAND: unique symbol;
+
+export interface FileInputController extends FileInputPublicApi {
+  readonly [FILE_INPUT_CONTROLLER_BRAND]: true;
+}
 
 const fileInputControllers = new WeakMap<
   FileInputController,
@@ -102,7 +106,7 @@ export function attachFileInputController(
 
 export function createFileInputController(): FileInputController {
   const api = shallowRef<FileInputPublicApi | null>(null);
-  const controller: FileInputController = markRaw({
+  const raw: FileInputPublicApi = {
     getValue: () => api.value?.getValue() ?? [],
     setValue: (files) => api.value?.setValue(files) ?? false,
     addFiles: (files) => api.value?.addFiles(files) ?? false,
@@ -111,7 +115,8 @@ export function createFileInputController(): FileInputController {
     open: () => api.value?.open() ?? false,
     focus: () => api.value?.focus(),
     isDragging: () => api.value?.isDragging() ?? false,
-  });
+  };
+  const controller = markRaw(raw) as FileInputController;
   fileInputControllers.set(controller, api);
   return controller;
 }

@@ -59,7 +59,11 @@ export interface PasswordInputPublicApi {
 
 export const PASSWORD_INPUT: InjectionKey<PasswordInputContext> = Symbol("joki-password-input");
 
-export type PasswordInputController = PasswordInputPublicApi;
+declare const PASSWORD_INPUT_CONTROLLER_BRAND: unique symbol;
+
+export interface PasswordInputController extends PasswordInputPublicApi {
+  readonly [PASSWORD_INPUT_CONTROLLER_BRAND]: true;
+}
 
 const passwordInputControllers = new WeakMap<
   PasswordInputController,
@@ -82,7 +86,7 @@ export function attachPasswordInputController(
 
 export function createPasswordInputController(): PasswordInputController {
   const api = shallowRef<PasswordInputPublicApi | null>(null);
-  const controller: PasswordInputController = markRaw({
+  const raw: PasswordInputPublicApi = {
     getValue: () => api.value?.getValue() ?? "",
     setValue: (value) => api.value?.setValue(value) ?? false,
     clear: () => api.value?.clear() ?? false,
@@ -90,7 +94,8 @@ export function createPasswordInputController(): PasswordInputController {
     setVisible: (visible) => api.value?.setVisible(visible) ?? false,
     toggleVisible: () => api.value?.toggleVisible() ?? false,
     focus: () => api.value?.focus(),
-  });
+  };
+  const controller = markRaw(raw) as PasswordInputController;
   passwordInputControllers.set(controller, api);
   return controller;
 }

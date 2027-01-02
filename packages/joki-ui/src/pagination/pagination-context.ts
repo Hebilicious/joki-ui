@@ -64,7 +64,11 @@ export interface PaginationPublicApi {
 
 export const PAGINATION: InjectionKey<PaginationFamily> = Symbol("joki-pagination");
 
-export type PaginationController = PaginationPublicApi;
+declare const PAGINATION_CONTROLLER_BRAND: unique symbol;
+
+export interface PaginationController extends PaginationPublicApi {
+  readonly [PAGINATION_CONTROLLER_BRAND]: true;
+}
 
 const paginationControllers = new WeakMap<
   PaginationController,
@@ -87,7 +91,7 @@ export function attachPaginationController(
 
 export function createPaginationController(): PaginationController {
   const api = shallowRef<PaginationPublicApi | null>(null);
-  const controller: PaginationController = markRaw({
+  const raw: PaginationPublicApi = {
     getPage: () => api.value?.getPage() ?? 1,
     getPageCount: () => api.value?.getPageCount() ?? 0,
     setPage: (page) => api.value?.setPage(page) ?? false,
@@ -95,7 +99,8 @@ export function createPaginationController(): PaginationController {
     previous: () => api.value?.previous() ?? false,
     first: () => api.value?.first() ?? false,
     last: () => api.value?.last() ?? false,
-  });
+  };
+  const controller = markRaw(raw) as PaginationController;
   paginationControllers.set(controller, api);
   return controller;
 }

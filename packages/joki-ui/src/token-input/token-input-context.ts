@@ -106,7 +106,11 @@ export interface TokenInputTokenScope {
 export const TOKEN_INPUT: InjectionKey<TokenInputFamily> = Symbol("joki-token-input");
 export const TOKEN_INPUT_TOKEN: InjectionKey<TokenInputTokenScope> = Symbol("joki-token-input-token");
 
-export type TokenInputController = TokenInputPublicApi;
+declare const TOKEN_INPUT_CONTROLLER_BRAND: unique symbol;
+
+export interface TokenInputController extends TokenInputPublicApi {
+  readonly [TOKEN_INPUT_CONTROLLER_BRAND]: true;
+}
 
 type EditorListener = (change: EditorChange) => void;
 
@@ -280,7 +284,7 @@ export function createTokenInputController(): TokenInputController {
     },
   };
 
-  const controller: TokenInputController = markRaw({
+  const raw: TokenInputPublicApi = {
     getValue: () => family.value?.getValue() ?? [],
     setValue: (value, options) => family.value?.setValue(value, options) ?? false,
     getText: (codec) => family.value?.getText(codec) ?? "",
@@ -297,7 +301,8 @@ export function createTokenInputController(): TokenInputController {
       family.value?.focus(options);
     },
     editor,
-  });
+  };
+  const controller = markRaw(raw) as TokenInputController;
   tokenInputControllers.set(controller, {
     attach: (next) => actor.send({ type: "ATTACH", family: next }),
     detach: (prev) => actor.send({ type: "DETACH", family: prev }),

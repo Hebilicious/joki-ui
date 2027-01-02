@@ -23,5 +23,5 @@ export type DateInputController = SegmentedInputController<"DateInputController"
 export const DATE_INPUT: InjectionKey<SegmentedInputFamily> = Symbol("joki-date-input");
 
 export function createDateInputController(): DateInputController {
-  return createSegmentedInputController("DateInputController");
+  return createSegmentedInputController<"DateInputController">();
 }

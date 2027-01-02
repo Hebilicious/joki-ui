@@ -110,7 +110,11 @@ export interface CarouselFamily extends CarouselPublicApi {
 
 export const CAROUSEL: InjectionKey<CarouselFamily> = Symbol("joki-carousel");
 
-export type CarouselController = CarouselPublicApi;
+declare const CAROUSEL_CONTROLLER_BRAND: unique symbol;
+
+export interface CarouselController extends CarouselPublicApi {
+  readonly [CAROUSEL_CONTROLLER_BRAND]: true;
+}
 
 const carouselControllers = new WeakMap<CarouselController, ShallowRef<CarouselFamily | null>>();
 
@@ -141,7 +145,7 @@ export function useCarouselPart(
 
 export function createCarouselController(): CarouselController {
   const family = shallowRef<CarouselFamily | null>(null);
-  const controller: CarouselController = markRaw({
+  const raw: CarouselPublicApi = {
     getPage: () => family.value?.getPage() ?? 1,
     getPageCount: () => family.value?.getPageCount() ?? null,
     setPage: (page, options) => family.value?.setPage(page, options) ?? false,
@@ -155,7 +159,8 @@ export function createCarouselController(): CarouselController {
     setPlaying: (playing, options) => family.value?.setPlaying(playing, options) ?? false,
     play: (options) => family.value?.play(options) ?? false,
     pause: (options) => family.value?.pause(options) ?? false,
-  });
+  };
+  const controller = markRaw(raw) as CarouselController;
   carouselControllers.set(controller, family);
   return controller;
 }

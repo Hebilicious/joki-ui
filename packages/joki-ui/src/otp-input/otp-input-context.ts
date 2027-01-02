@@ -80,7 +80,11 @@ export interface OtpInputFamily {
 
 export const OTP_INPUT: InjectionKey<OtpInputFamily> = Symbol("joki-otp-input");
 
-export type OtpInputController = OtpInputPublicApi;
+declare const OTP_INPUT_CONTROLLER_BRAND: unique symbol;
+
+export interface OtpInputController extends OtpInputPublicApi {
+  readonly [OTP_INPUT_CONTROLLER_BRAND]: true;
+}
 
 const otpInputControllers = new WeakMap<OtpInputController, ShallowRef<OtpInputPublicApi | null>>();
 
@@ -100,12 +104,13 @@ export function attachOtpInputController(
 
 export function createOtpInputController(): OtpInputController {
   const api = shallowRef<OtpInputPublicApi | null>(null);
-  const controller: OtpInputController = markRaw({
+  const raw: OtpInputPublicApi = {
     getValue: () => api.value?.getValue() ?? "",
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     clear: (options) => api.value?.clear(options) ?? false,
     focus: () => api.value?.focus(),
-  });
+  };
+  const controller = markRaw(raw) as OtpInputController;
   otpInputControllers.set(controller, api);
   return controller;
 }

@@ -105,29 +105,29 @@ export interface SegmentedInputPublicApi {
   readonly getValue: () => string | null;
   readonly setValue: (value: string | null, options?: SegmentedChangeOptions) => boolean;
   readonly clear: (options?: SegmentedChangeOptions) => boolean;
-  readonly focus: (segment?: EditableSegmentType | string) => void;
+  readonly focus: (segment?: EditableSegmentType | (string & {})) => void;
 }
 
-export type SegmentedInputController<Brand extends string = string> = SegmentedInputPublicApi & {
-  readonly __brand: Brand;
-};
+declare const SEGMENTED_INPUT_CONTROLLER_BRAND: unique symbol;
+
+export interface SegmentedInputController<Brand extends string = string> extends SegmentedInputPublicApi {
+  readonly [SEGMENTED_INPUT_CONTROLLER_BRAND]: Brand;
+}
 
 const segmentedInputControllers = new WeakMap<
   SegmentedInputController,
   ShallowRef<SegmentedInputPublicApi | null>
 >();
 
-export function createSegmentedInputController<Brand extends string>(
-  brand: Brand,
-): SegmentedInputController<Brand> {
+export function createSegmentedInputController<Brand extends string>(): SegmentedInputController<Brand> {
   const api = shallowRef<SegmentedInputPublicApi | null>(null);
-  const controller: SegmentedInputController<Brand> = markRaw({
-    __brand: brand,
+  const raw: SegmentedInputPublicApi = {
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     clear: (options) => api.value?.clear(options) ?? false,
     focus: (segment) => api.value?.focus(segment),
-  });
+  };
+  const controller = markRaw(raw) as SegmentedInputController<Brand>;
   segmentedInputControllers.set(controller, api);
   return controller;
 }
