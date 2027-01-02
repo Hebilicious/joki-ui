@@ -185,7 +185,7 @@ describe("JokiTriggerMenu opening and filtering", () => {
     let cancelOpen = true;
     let cancelClose = false;
 
-    render(TriggerMenuFixture, {
+    const view = render(TriggerMenuFixture, {
       props: {
         onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
           events.push(`openChange:${open}:${details.reason}:${details.trigger}:${details.canceled}`);
@@ -268,6 +268,15 @@ describe("JokiTriggerMenu opening and filtering", () => {
     await nextTick();
     expect(field.value).toBe("@al ");
     expect(events).toEqual(["openChange:false:input-change:null:false", "canceled:true"]);
+
+    await view.rerender({
+      peopleItems: [{ value: "alice", label: "Alice Smith" }],
+    });
+    await nextTick();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("@al ");
   });
 
   test("unmounting JokiTriggerMenuEmpty while empty proposes close and hides the menu", async () => {
@@ -629,6 +638,39 @@ describe("JokiTriggerMenu async options", () => {
     expect(visibleBeforeCancel).toBe(true);
     expect(queryListbox()).not.toBeNull();
     expect(listbox().hasAttribute("hidden")).toBe(false);
+  });
+
+  test("canceled close on invalidated async match aborts in-flight load and ignores late resolution", async () => {
+    let captured: { signal: AbortSignal; resolve: (items: readonly DemoItem[]) => void } | undefined;
+    const loader = (_query: string, { signal }: { readonly signal: AbortSignal }) =>
+      new Promise<readonly DemoItem[]>((resolve) => {
+        captured = { signal, resolve };
+      });
+
+    render(TriggerMenuFixture, {
+      props: {
+        issueLoader: loader,
+        onOpenChangeHook: (open: boolean, details: TriggerMenuOpenChangeDetails) => {
+          if (!open) details.cancel();
+        },
+      },
+    });
+    const field = textbox();
+    field.focus();
+    await userEvent.keyboard("#d");
+    await waitFor(() => expect(captured).toBeDefined());
+
+    await userEvent.keyboard(" ");
+    await nextTick();
+    expect(captured!.signal.aborted).toBe(true);
+    expect(queryListbox()).not.toBeNull();
+
+    captured!.resolve(ISSUES);
+    await nextTick();
+    expect(options()).toHaveLength(0);
+    await userEvent.keyboard("{Enter}");
+    await nextTick();
+    expect(field.value).toBe("#d ");
   });
 });
 
