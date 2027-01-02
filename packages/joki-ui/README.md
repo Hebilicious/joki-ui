@@ -2254,7 +2254,7 @@ Hierarchical WAI-ARIA tree view (`role="tree"` / `role="treeitem"` / `role="grou
 | `multiple`         | `boolean`                  | `false` | Sets `aria-multiselectable="true"` and enables `Ctrl`/`Cmd+A`        |
 | `current`          | `string \| null`           |         | Sets `aria-current="page"` on the matching item                      |
 
-Default slot receives `{ item, level }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-expanded` (on branches), `aria-selected`, `aria-disabled`, and `aria-current`. Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
+Default slot receives `{ item, level }`. Each item sets `aria-label`, `aria-level`, `aria-posinset`, `aria-setsize`, `aria-selected`, `aria-expanded` (on branches), `aria-disabled` (when disabled), and `aria-current="page"` (when matching `current`). Keyboard: `ArrowUp`/`ArrowDown` move across visible items, `ArrowRight`/`ArrowLeft` expand/enter or collapse/move to parent (mirrored in RTL), `Home`/`End` jump to ends, `*` expands sibling branches, `Enter` selects/toggles, `Space` selects, printable characters run typeahead, and `Ctrl`/`Cmd+A` toggles all non-disabled visible items when `multiple` is true.
 
 ```vue
 <JokiTree v-model="selected" v-model:expanded="expanded" :items="nodes" aria-label="Files">
