@@ -26,10 +26,13 @@ export {
   type EffectOptionsResult,
 } from "./options.js";
 export {
+  createJokiRuntimeContext,
   JOKI_RUNTIME,
   provideJokiLayer,
   provideJokiRuntime,
   useJokiRuntime,
+  type JokiRuntimeContext,
+  type JokiRuntimeSource,
 } from "./runtime.js";
 export {
   effectToast,

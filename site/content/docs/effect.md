@@ -19,23 +19,31 @@ The optional `"joki-ui/effect"` subpath integrates **Effect v4** (`effect ^4.2.3
 
 ## Runtime DI
 
-Provide a `ManagedRuntime` or `Layer` once in an ancestor and consume it anywhere below:
+Create a typed runtime context in a shared TypeScript module for services `R` (and optional layer build errors `ER`), provide a `ManagedRuntime` or `Layer` once in an ancestor, and pass that context (or an explicit `ManagedRuntime`) via `{ runtime }` to any composable whose Effect requires services:
+
+```ts title="src/runtime.ts"
+import { createJokiRuntimeContext } from "joki-ui/effect";
+import type { ApiClient } from "./api";
+
+export const AppRuntime = createJokiRuntimeContext<ApiClient>("App");
+```
 
 ```vue title="App.vue"
 <script setup lang="ts" vapor>
-import { provideJokiLayer } from "joki-ui/effect";
 import { ApiClientLive } from "./api";
+import { AppRuntime } from "./runtime";
 
-// Builds ManagedRuntime, provides JOKI_RUNTIME, and disposes onScopeDispose.
-provideJokiLayer(ApiClientLive);
+// Builds ManagedRuntime, provides it on AppRuntime's key, and disposes onScopeDispose.
+AppRuntime.provideLayer(ApiClientLive);
 </script>
 ```
 
 | Export | Purpose |
 | --- | --- |
-| `provideJokiRuntime(runtime)` | Provides an existing `ManagedRuntime` via Vue DI (`JOKI_RUNTIME`). |
-| `provideJokiLayer(layer, options?)` | Builds a `ManagedRuntime` from `layer` and disposes it via `onScopeDispose`. |
-| `useJokiRuntime<R, ER>()` | Reads the provided runtime, falling back to a lazy `Layer.empty` runtime. |
+| `createJokiRuntimeContext<R, ER>(name?)` | Creates a typed, isolated DI context (`provideRuntime`, `provideLayer`, `useRuntime`) that throws immediately if no provider is mounted. |
+| `provideJokiRuntime(runtime)` | Provides an existing infallible (`ER = never`) `ManagedRuntime` via the default `JOKI_RUNTIME` key. |
+| `provideJokiLayer(layer, options?)` | Builds a `ManagedRuntime` from an infallible (`ER = never`) `layer`, provides it via `JOKI_RUNTIME`, and disposes it via `onScopeDispose`. |
+| `useJokiRuntime(context?)` | Resolves a typed `JokiRuntimeContext` (failing fast if missing) or returns the default `R = never, ER = never` runtime with a `Layer.empty` fallback. |
 
 ## Typed errors (`Cause<E>`)
 

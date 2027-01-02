@@ -102,11 +102,17 @@ by calling `provide(registryKey, registry)` in an ancestor, passing `{ registry 
 Provide a `ManagedRuntime` or `Layer` once in an ancestor (or the same component) and consume it from descendant
 composables:
 
-- `provideJokiRuntime(runtime)` — provides an existing `ManagedRuntime` via Vue DI (`JOKI_RUNTIME`).
-- `provideJokiLayer(layer, options?)` — builds a `ManagedRuntime` from `layer`, provides it, and disposes it
-  automatically via `onScopeDispose`.
-- `useJokiRuntime<R, ER>()` — returns the provided runtime, falling back to a lazy `Layer.empty` runtime so
-  `Effect<A, E, never>` works without setup.
+- `createJokiRuntimeContext<R, ER>(name?)` — creates a typed, isolated DI context (`provideRuntime`, `provideLayer`,
+  `useRuntime`) for services `R` and layer errors `ER` that fails fast if no provider is mounted instead of falling
+  back to `Layer.empty`. Pass the context (or an explicit `ManagedRuntime`) as `{ runtime }` to `useEffectAction`,
+  `useEffectOptions`, `useEffectTriggerLoader`, and `useEffectToast` whenever an Effect requires services.
+- `provideJokiRuntime(runtime)` — provides an existing infallible (`ER = never`) `ManagedRuntime` via the default
+  `JOKI_RUNTIME` key.
+- `provideJokiLayer(layer, options?)` — builds a `ManagedRuntime` from an infallible (`ER = never`) `layer`, provides
+  it via `JOKI_RUNTIME`, and disposes it automatically via `onScopeDispose`.
+- `useJokiRuntime()` — returns the default provided runtime for `R = never, ER = never`, falling back to a lazy
+  `Layer.empty` runtime. Pass a typed context `useJokiRuntime(AppRuntime)` to resolve services `R` with fail-fast
+  checking.
 
 ### Typed errors and `Cause<E>`
 
@@ -134,13 +140,15 @@ Across Promise boundaries (`JokiMenu`, `useAsyncOptions`, `JokiTriggerMenu`), fa
 <script setup lang="ts" vapor>
 import * as Effect from "effect/Effect";
 import { JokiMenu, JokiMenuContent, JokiMenuItem, JokiMenuTrigger } from "joki-ui";
-import { extractEffectError, provideJokiLayer, useEffectAction } from "joki-ui/effect";
+import { createJokiRuntimeContext, extractEffectError, useEffectAction } from "joki-ui/effect";
 import { AppLayer, ArchiveService, isArchiveError } from "./services";
 
-provideJokiLayer(AppLayer);
+const AppRuntime = createJokiRuntimeContext<ArchiveService>("App");
+AppRuntime.provideLayer(AppLayer);
 
-const onAction = useEffectAction((value) =>
-  Effect.flatMap(ArchiveService, (svc) => svc.run(value)),
+const onAction = useEffectAction(
+  (value) => Effect.flatMap(ArchiveService, (svc) => svc.run(value)),
+  { runtime: AppRuntime },
 );
 </script>
 

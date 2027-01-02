@@ -18,6 +18,7 @@ import {
   type JokiTriggerMenuItemData,
 } from "../../src/index.js";
 import {
+  createJokiRuntimeContext,
   effectAction,
   effectLoader,
   effectToast,
@@ -26,7 +27,13 @@ import {
   extractEffectError,
   isJokiEffectError,
   JokiEffectError,
+  provideJokiLayer,
+  provideJokiRuntime,
   useAtomOptions,
+  useEffectAction,
+  useEffectOptions,
+  useEffectToast,
+  useEffectTriggerLoader,
   useJokiRuntime,
 } from "../../src/effect/index.js";
 import EffectAtomOptionsFixture from "./fixtures/EffectAtomOptionsFixture.vue";
@@ -36,7 +43,7 @@ import EffectOptionsFixture, { type SearchError } from "./fixtures/EffectOptions
 import EffectSelectFixture from "./fixtures/EffectSelectFixture.vue";
 import EffectToastFixture from "./fixtures/EffectToastFixture.vue";
 import EffectTriggerMenuFixture from "./fixtures/EffectTriggerMenuFixture.vue";
-import { Greeter } from "./fixtures/greeter.js";
+import { Greeter, GreeterRuntime } from "./fixtures/greeter.js";
 
 const activeRuntimes: ManagedRuntime.ManagedRuntime<never, unknown>[] = [];
 
@@ -86,6 +93,55 @@ describe("joki-ui/effect runtime DI and error bridge", () => {
     const runtime = useJokiRuntime();
     const value = await runtime.runPromise(Effect.succeed(42));
     expect(value).toBe(42);
+  });
+
+  test("typed runtime context fails fast when missing and enforces service requirements at compile time", () => {
+    const expectedMessage = /No joki-ui Effect runtime provided for "Greeter"/;
+    const greet = (name: string) => Effect.flatMap(Greeter, (greeter) => greeter.greet(name));
+    const greeterItem = (query: string) => Effect.map(greet(query), (label) => [{ value: query, label }]);
+
+    expect(() => useJokiRuntime(GreeterRuntime)).toThrow(expectedMessage);
+    expect(() => GreeterRuntime.useRuntime()).toThrow(expectedMessage);
+    expect(() => useEffectAction(greet, { runtime: GreeterRuntime })).toThrow(expectedMessage);
+    expect(() => useEffectOptions(greeterItem, { runtime: GreeterRuntime })).toThrow(expectedMessage);
+    expect(() => useEffectTriggerLoader(greeterItem, { runtime: GreeterRuntime })).toThrow(expectedMessage);
+    expect(() => useEffectToast({ runtime: GreeterRuntime })).toThrow(expectedMessage);
+
+    const _typeAssertions = (managed: ManagedRuntime.ManagedRuntime<Greeter, never>) => {
+      // @ts-expect-error useJokiRuntime() cannot cast the default empty runtime to arbitrary services
+      useJokiRuntime<Greeter>();
+      // @ts-expect-error useEffectAction requires an explicit runtime or context when R is non-never
+      useEffectAction(greet);
+      // @ts-expect-error useEffectOptions requires an explicit runtime or context when R is non-never
+      useEffectOptions(greeterItem);
+      // @ts-expect-error useEffectTriggerLoader requires an explicit runtime or context when R is non-never
+      useEffectTriggerLoader(greeterItem);
+      const defaultToast = useEffectToast();
+      // @ts-expect-error default useEffectToast runner rejects effects requiring services
+      defaultToast(greet("x"), { loading: "Loading" });
+
+      const typedRuntime: ManagedRuntime.ManagedRuntime<Greeter, never> = useJokiRuntime(GreeterRuntime);
+      void typedRuntime;
+      useEffectAction(greet, { runtime: GreeterRuntime });
+      useEffectAction(greet, { runtime: managed });
+      useEffectOptions(greeterItem, { runtime: GreeterRuntime });
+      useEffectTriggerLoader(greeterItem, { runtime: GreeterRuntime });
+      const greeterToast = useEffectToast({ runtime: GreeterRuntime });
+      greeterToast(greet("x"), { loading: "Loading" });
+
+      const fallibleLayer = Layer.effectDiscard(Effect.fail("init-error" as const));
+      // @ts-expect-error default provideJokiLayer rejects fallible layers so ER cannot bypass untyped consumers
+      provideJokiLayer(fallibleLayer);
+      // @ts-expect-error default provideJokiRuntime rejects fallible runtimes so ER cannot bypass untyped consumers
+      provideJokiRuntime(ManagedRuntime.make(fallibleLayer));
+
+      const fallibleContext = createJokiRuntimeContext<Greeter, "InitError">("Fallible");
+      const fallibleOptions = useEffectOptions(greeterItem, { runtime: fallibleContext });
+      type AssertExact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+      const exactInitError: AssertExact<typeof fallibleOptions.error, "InitError" | null> = true;
+      void exactInitError;
+    };
+    void _typeAssertions;
   });
 
   test("JokiEffectError preserves typed Fail<E>, Die defects, and Interrupt causes across Promise boundaries", () => {

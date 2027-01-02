@@ -2,9 +2,9 @@
 import * as Effect from "effect/Effect";
 import { shallowRef } from "vue";
 import { useJokiRuntime } from "../../../src/effect/index.js";
-import { Greeter } from "./greeter.js";
+import { Greeter, GreeterRuntime } from "./greeter.js";
 
-const runtime = useJokiRuntime<Greeter>();
+const runtime = useJokiRuntime(GreeterRuntime);
 const greeting = shallowRef("");
 
 async function runGreeting(): Promise<void> {

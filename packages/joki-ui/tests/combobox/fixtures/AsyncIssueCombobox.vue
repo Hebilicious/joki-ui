@@ -65,5 +65,12 @@ function handleQueryChange(next: string, details: ComboboxQueryChangeDetails): v
       </JokiComboboxList>
       <JokiComboboxEmpty />
     </JokiComboboxContent>
+    <span data-testid="async-error">{{
+      asyncOptions.error === null
+        ? "null"
+        : asyncOptions.error === undefined
+          ? "undefined"
+          : String(asyncOptions.error)
+    }}</span>
   </JokiCombobox>
 </template>

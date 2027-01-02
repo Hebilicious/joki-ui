@@ -5,7 +5,7 @@ import type {
   TriggerItemsLoader,
 } from "../trigger-menu/trigger-menu-machine.js";
 import { runEffectWithSignal } from "./error.js";
-import { getDefaultRuntime, resolveRuntime } from "./runtime.js";
+import { getDefaultRuntime, resolveRuntime, type JokiRuntimeSource } from "./runtime.js";
 
 export type EffectTriggerItemsLoader<
   Item extends JokiTriggerMenuItemData = JokiTriggerMenuItemData,
@@ -46,7 +46,15 @@ export function effectTriggerLoader<Item extends JokiTriggerMenuItemData, E, R =
 
 export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown, R = never, ER = never>(
   load: EffectTriggerItemsLoader<Item, E, R>,
-  options?: EffectTriggerLoaderOptions<R, ER>,
+  options: { readonly runtime: JokiRuntimeSource<R, ER> },
+): TriggerItemsLoader<Item>;
+export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown>(
+  load: EffectTriggerItemsLoader<Item, E, never>,
+  options?: { readonly runtime?: undefined },
+): TriggerItemsLoader<Item>;
+export function useEffectTriggerLoader<Item extends JokiTriggerMenuItemData, E = unknown, R = never, ER = never>(
+  load: EffectTriggerItemsLoader<Item, E, R>,
+  options?: { readonly runtime?: JokiRuntimeSource<R, ER> | undefined },
 ): TriggerItemsLoader<Item> {
   return createTriggerLoader(resolveRuntime(options?.runtime), load);
 }

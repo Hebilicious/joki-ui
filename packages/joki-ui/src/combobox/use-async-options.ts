@@ -115,7 +115,7 @@ function resetShortQuery(context: MachineContext, query: string): MachineContext
     query,
     loadedQuery: null,
     items: [],
-    error: undefined,
+    error: null,
     hasMore: false,
     page: 0,
     requestedPage: 0,
@@ -130,7 +130,7 @@ function handleSetQuery(context: MachineContext, query: string, activeLoading: b
   return {
     target: context.input.debounce <= 0 ? ("loading" as const) : ("debouncing" as const),
     reenter: true,
-    context: { ...context, query, error: undefined, requestedPage: 0 },
+    context: { ...context, query, error: null, requestedPage: 0 },
   };
 }
 
@@ -141,7 +141,7 @@ function handleReload(context: MachineContext) {
   return {
     target: "loading" as const,
     reenter: true,
-    context: { ...context, error: undefined, requestedPage: 0 },
+    context: { ...context, error: null, requestedPage: 0 },
   };
 }
 
@@ -155,7 +155,7 @@ function handleLoadMore(context: MachineContext, nextPage: number) {
   }
   return {
     target: "loading" as const,
-    context: { ...context, error: undefined, requestedPage: nextPage },
+    context: { ...context, error: null, requestedPage: nextPage },
   };
 }
 
@@ -185,7 +185,7 @@ const asyncOptionsMachine = setup({
     query: "",
     loadedQuery: null,
     items: [],
-    error: undefined,
+    error: null,
     hasMore: false,
     page: 0,
     requestedPage: 0,
@@ -206,7 +206,7 @@ const asyncOptionsMachine = setup({
       on: {
         DEBOUNCE_ELAPSED: ({ context }) => ({
           target: "loading",
-          context: { ...context, error: undefined, requestedPage: 0 },
+          context: { ...context, error: null, requestedPage: 0 },
         }),
         SET_QUERY: ({ context, event }) => handleSetQuery(context, event.query, true),
         RELOAD: ({ context }) => handleReload(context),
@@ -236,7 +236,7 @@ const asyncOptionsMachine = setup({
               items: event.page === 0 ? items : [...context.items, ...items],
               hasMore,
               page: event.page,
-              error: undefined,
+              error: null,
             },
           };
         },
