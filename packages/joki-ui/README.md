@@ -1,10 +1,15 @@
 # joki-ui
 
-Accessible, unstyled menus, selects, popovers, dialogs, command lists, collapsibles and tabs for Vue 3.6 Vapor.
-Each popup opens in the browser's top layer, so no ancestor's `overflow`, `z-index` or `transform` clips it. joki-ui
-ships behavior, ARIA wiring and placement only; the markup and every style are the consumer's.
+State-machine-driven, headless UI primitives for Vue 3.6 Vapor: 53 WAI-ARIA component families (265 tree-shakeable
+`Joki*` exports) with no virtual DOM. Complex stateful interactions run on XState v6 (while simpler controls use Vue
+reactivity), and every popup opens in the browser's native top layer (`<dialog>` or `popover="manual"`), so no
+ancestor's `overflow`, `z-index`, or `transform` clips it. joki-ui ships behavior, ARIA wiring, and placement only; the
+markup and every style are yours.
 
-At runtime it needs Vue, `xstate` and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
+Documentation, interactive examples, and AI agent endpoints (`/llms.txt`, `/llms-full.txt`, per-page `.md`, and `/mcp`)
+live at [joki-ui.hebilicious.workers.dev](https://joki-ui.hebilicious.workers.dev).
+
+At runtime it needs Vue, `xstate`, and `@xstate/vue`, all three as peer dependencies: an app that already uses XState
 keeps one copy of it, which joki-ui shares. The rest of its manifest runs its own tests.
 
 ## Install
