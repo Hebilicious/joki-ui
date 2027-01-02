@@ -12,7 +12,6 @@ import {
   type MaybeRefOrGetter,
 } from "vue";
 import { partElements, type PartElements } from "../shared/context.js";
-import { createReconciler } from "../shared/controllable.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import type { PlacementOptions } from "../shared/placement.js";
 import { rovingTarget } from "../shared/roving-focus.js";
@@ -38,6 +37,7 @@ import type {
 import { filterTriggerItems, findTriggerMatch, lookBehind, type TriggerMatch } from "./trigger-match.js";
 import {
   triggerMenuMachine,
+  type OpenChangeDecision,
   type TriggerItemsLoader,
   type TriggerMenuAsyncStatus,
   type TriggerMenuOpenChangeReason,
@@ -189,16 +189,13 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   let lastRect = typeof DOMRect === "undefined" ? null : new DOMRect(0, 0, 0, 0);
   let detachFieldListeners: (() => void) | null = null;
   let detachAdapterListeners: (() => void) | null = null;
-  let syncingControlledOpen = false;
-  let pendingClose: { readonly reason: TriggerMenuOpenChangeReason; readonly remember: boolean } | null = null;
-  const closeReconciler = createReconciler();
+  let lastOpenChangeDecision: OpenChangeDecision | null = null;
 
   function proposeOpenChange(
     nextOpen: boolean,
     reason: TriggerMenuOpenChangeReason,
     nextTrigger: string | null,
-  ): boolean {
-    if (syncingControlledOpen) return true;
+  ): OpenChangeDecision {
     let canceled = false;
     const details: TriggerMenuOpenChangeDetails = {
       reason,
@@ -211,19 +208,18 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       },
     };
     options.onOpenChange?.(nextOpen, details);
-    if (canceled) return false;
+    if (canceled) {
+      lastOpenChangeDecision = "cancel";
+      return "cancel";
+    }
     options.onUpdateOpen?.(nextOpen);
     const owned = controlledOpen();
-    if (owned !== undefined) {
-      if (!nextOpen) {
-        pendingClose = { reason, remember: reason === "escape-key" };
-        closeReconciler.schedule(() => {
-          pendingClose = null;
-        });
-      }
-      return owned === nextOpen;
+    if (owned !== undefined && owned !== nextOpen) {
+      lastOpenChangeDecision = "defer";
+      return "defer";
     }
-    return true;
+    lastOpenChangeDecision = "allow";
+    return "allow";
   }
 
   const listed = computed(() => listCount.value > 0);
@@ -351,8 +347,9 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
 
   const snap = useSelector(actor, (snapshot) => snapshot);
   const isActive = computed(() => snap.value.matches("active"));
+  const isOpeningSettling = computed(() => snap.value.matches({ active: "settling" }));
   const isSettling = computed(
-    () => snap.value.matches({ active: "settling" }) || snap.value.matches({ active: { error: "settling" } }),
+    () => isOpeningSettling.value || snap.value.matches({ active: { error: "settling" } }),
   );
   const match = computed(() => snap.value.context.match);
   const ruleIndex = computed(() => snap.value.context.ruleIndex);
@@ -372,6 +369,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     () =>
       snap.value.matches({ active: "open" }) ||
       snap.value.matches({ active: "loading" }) ||
+      snap.value.matches({ active: { error: "settling" } }) ||
       snap.value.matches({ active: { error: "shown" } }) ||
       (snap.value.matches({ active: { error: "hidden" } }) && hasEmpty()),
   );
@@ -458,6 +456,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     found: NonNullable<ReturnType<typeof matchAtCaret>>,
     reason: TriggerMenuOpenChangeReason,
     forceReopen = false,
+    sync = false,
   ): void {
     const rule = rules()[found.rule];
     if (rule === undefined) return;
@@ -470,6 +469,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
       isAsync: asyncRule,
       reason,
       forceReopen,
+      sync,
     });
   }
 
@@ -702,19 +702,10 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
   }
 
   function syncControlledOpen(next: boolean | undefined, previous?: boolean | undefined): void {
-    syncingControlledOpen = true;
-    try {
-      if (next === false || (next === undefined && previous !== undefined)) {
-        const reason = pendingClose?.reason ?? "imperative";
-        const remember = pendingClose?.remember ?? false;
-        pendingClose = null;
-        closeReconciler.cancel();
-        if (isActive.value) actor.send({ type: "CLOSE", reason, remember });
-      } else if (next === true && !machineOpen.value) {
-        reopenAtCaret("imperative");
-      }
-    } finally {
-      syncingControlledOpen = false;
+    if (next === false || (next === undefined && previous !== undefined)) {
+      if (isActive.value) actor.send({ type: "SYNC_CLOSE" });
+    } else if (next === true && !machineOpen.value) {
+      reopenAtCaret("imperative", true);
     }
   }
 
@@ -736,10 +727,10 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (next !== undefined) actor.send({ type: "MOVE", index: next, navigated: true });
   }
 
-  function reopenAtCaret(reason: TriggerMenuOpenChangeReason): boolean {
+  function reopenAtCaret(reason: TriggerMenuOpenChangeReason, sync = false): boolean {
     const found = matchAtCaret();
     if (found === null) return false;
-    dispatchMatch(found, reason, true);
+    dispatchMatch(found, reason, true, sync);
     return true;
   }
 
@@ -790,7 +781,11 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
     if (target === null) return;
     const hostEl = fieldEl.value ?? externalAdapter.value?.element;
     if (elements.panel.value?.contains(target) || hostEl?.contains(target)) return;
+    lastOpenChangeDecision = null;
     actor.send({ type: "CLOSE", reason: "outside-press" });
+    if (lastOpenChangeDecision === "cancel") {
+      event.preventDefault();
+    }
   }
 
   watch(
@@ -957,7 +952,7 @@ export function useJokiTriggerMenu<Item extends TriggerMenuItemData = TriggerMen
         id: elements.panelId,
         role: useOwnListbox ? "listbox" : "presentation",
         tabindex: -1,
-        hidden: isSettling.value ? "" : undefined,
+        hidden: isOpeningSettling.value ? "" : undefined,
         "data-state": isOpen.value ? "open" : "closed",
         "data-trigger": trigger.value ?? undefined,
         "aria-busy": useOwnListbox && isLoading.value ? "true" : undefined,

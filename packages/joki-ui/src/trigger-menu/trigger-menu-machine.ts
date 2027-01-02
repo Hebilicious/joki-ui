@@ -38,6 +38,8 @@ const loadOptionsActor = createCallbackLogic<{ type: never }, LoadOptionsActorIn
   return () => controller.abort();
 });
 
+export type OpenChangeDecision = "allow" | "defer" | "cancel";
+
 export interface TriggerMenuMachineInput {
   readonly hasEmpty: () => boolean;
   readonly getLoader: (ruleIndex: number) => TriggerItemsLoader<TriggerMenuItemData> | null;
@@ -51,7 +53,7 @@ export interface TriggerMenuMachineInput {
     open: boolean,
     reason: TriggerMenuOpenChangeReason,
     trigger: string | null,
-  ) => boolean;
+  ) => OpenChangeDecision;
 }
 
 export interface TriggerMenuMachineContext {
@@ -63,6 +65,7 @@ export interface TriggerMenuMachineContext {
   readonly items: readonly TriggerMenuItemData[];
   readonly isAsync: boolean;
   readonly dismissed: readonly DismissedMatch[];
+  readonly pendingRemember: DismissedMatch | null;
   readonly lastReason: TriggerMenuOpenChangeReason | null;
 }
 
@@ -74,6 +77,7 @@ type MatchEvent = {
   readonly isAsync: boolean;
   readonly reason: TriggerMenuOpenChangeReason;
   readonly forceReopen?: boolean;
+  readonly sync?: boolean;
 };
 
 type TriggerMenuMachineEvent =
@@ -85,7 +89,8 @@ type TriggerMenuMachineEvent =
   | { readonly type: "LOAD_SUCCESS"; readonly query: string; readonly items: readonly TriggerMenuItemData[] }
   | { readonly type: "LOAD_ERROR"; readonly query: string }
   | { readonly type: "COMMIT"; readonly event?: Event | undefined }
-  | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean };
+  | { readonly type: "CLOSE"; readonly reason: TriggerMenuOpenChangeReason; readonly remember?: boolean }
+  | { readonly type: "SYNC_CLOSE" };
 
 type Payload<Type extends TriggerMenuMachineEvent["type"]> = Omit<
   Extract<TriggerMenuMachineEvent, { type: Type }>,
@@ -114,8 +119,29 @@ function closedContext(
     items: [],
     isAsync: false,
     dismissed,
+    pendingRemember: null,
     lastReason: reason,
   };
+}
+
+function appendDismissed(
+  dismissed: readonly DismissedMatch[],
+  entry: DismissedMatch | null,
+): readonly DismissedMatch[] {
+  if (entry === null) return dismissed;
+  return [
+    ...dismissed.filter((existing) => !(existing.start === entry.start && existing.trigger === entry.trigger)),
+    entry,
+  ];
+}
+
+function decideOpenChange(
+  context: TriggerMenuMachineContext,
+  open: boolean,
+  reason: TriggerMenuOpenChangeReason,
+  trigger: string | null,
+): OpenChangeDecision {
+  return context.input.canOpenChange?.(open, reason, trigger) ?? "allow";
 }
 
 function canCommit(context: TriggerMenuMachineContext): boolean {
@@ -128,21 +154,40 @@ function closeActive(
   event: Extract<TriggerMenuMachineEvent, { type: "CLOSE" }>,
   wasOpen: boolean,
 ) {
-  if (wasOpen && context.input.canOpenChange?.(false, event.reason, null) === false) {
-    return {};
+  if (wasOpen) {
+    const decision = decideOpenChange(context, false, event.reason, null);
+    if (decision === "cancel") return {};
+    if (decision === "defer") {
+      const remembered =
+        event.remember && context.match !== null
+          ? { trigger: context.match.trigger, start: context.match.start, end: context.match.end }
+          : null;
+      return {
+        context: {
+          ...context,
+          pendingRemember: remembered,
+          lastReason: event.reason,
+        },
+      };
+    }
   }
-  const dismissed =
+  const dismissed = appendDismissed(
+    context.dismissed,
     event.remember && context.match !== null
-      ? [
-          ...context.dismissed.filter(
-            (entry) => !(entry.start === context.match!.start && entry.trigger === context.match!.trigger),
-          ),
-          { trigger: context.match.trigger, start: context.match.start, end: context.match.end },
-        ]
-      : context.dismissed;
+      ? { trigger: context.match.trigger, start: context.match.start, end: context.match.end }
+      : null,
+  );
   return {
     target: "#jokiTriggerMenu.closed",
     context: closedContext(context, event.reason, dismissed),
+  };
+}
+
+function syncCloseActive(context: TriggerMenuMachineContext) {
+  const dismissed = appendDismissed(context.dismissed, context.pendingRemember);
+  return {
+    target: "#jokiTriggerMenu.closed",
+    context: closedContext(context, context.pendingRemember !== null ? (context.lastReason ?? "escape-key") : "imperative", dismissed),
   };
 }
 
@@ -154,7 +199,21 @@ function handleMatch(
 ) {
   if (!event.forceReopen && isDismissedMatch(context.dismissed, event.match)) {
     if (mode === "closed") return {};
-    if (wasOpen && context.input.canOpenChange?.(false, event.reason, null) === false) return {};
+    if (wasOpen && !event.sync && decideOpenChange(context, false, event.reason, null) !== "allow") {
+      return {
+        target: "#jokiTriggerMenu.active.open",
+        context: {
+          ...context,
+          match: event.match,
+          items: [],
+          activeIndex: -1,
+          navigated: false,
+          isAsync: false,
+          pendingRemember: null,
+          lastReason: event.reason,
+        },
+      };
+    }
     return { target: "#jokiTriggerMenu.closed", context: closedContext(context, event.reason) };
   }
 
@@ -176,9 +235,9 @@ function handleMatch(
       context.isAsync &&
       !event.forceReopen
     ) {
-      return { context: { ...context, match: event.match, dismissed } };
+      return { context: { ...context, match: event.match, dismissed, pendingRemember: null } };
     }
-    if (!wasOpen && context.input.canOpenChange?.(true, event.reason, event.match.trigger) === false) {
+    if (!wasOpen && !event.sync && decideOpenChange(context, true, event.reason, event.match.trigger) !== "allow") {
       return {};
     }
     return {
@@ -193,6 +252,7 @@ function handleMatch(
         items: mode === "active" && sameOrigin ? context.items : [],
         isAsync: true,
         dismissed,
+        pendingRemember: null,
         lastReason: event.reason,
       },
     };
@@ -203,19 +263,19 @@ function handleMatch(
   const keepNavigated = current !== undefined && !current.disabled;
   const activeIndex = keepNavigated ? context.activeIndex : firstEnabledIndex(event.items);
   const willOpen = event.items.length > 0 || context.input.hasEmpty();
-  const target = willOpen
+  let target = willOpen
     ? "#jokiTriggerMenu.active.open"
     : mode === "closed"
       ? "#jokiTriggerMenu.active.settling"
       : "#jokiTriggerMenu.active.emptyHidden";
 
   if (willOpen && !wasOpen) {
-    if (context.input.canOpenChange?.(true, event.reason, event.match.trigger) === false) {
+    if (!event.sync && decideOpenChange(context, true, event.reason, event.match.trigger) !== "allow") {
       return {};
     }
   } else if (!willOpen && wasOpen) {
-    if (context.input.canOpenChange?.(false, event.reason, null) === false) {
-      return {};
+    if (!event.sync && decideOpenChange(context, false, event.reason, null) !== "allow") {
+      target = "#jokiTriggerMenu.active.open";
     }
   }
 
@@ -230,6 +290,7 @@ function handleMatch(
       items: event.items,
       isAsync: false,
       dismissed,
+      pendingRemember: null,
       lastReason: event.reason,
     },
   };
@@ -249,6 +310,7 @@ export const triggerMenuMachine = setup({
       LOAD_ERROR: types<Payload<"LOAD_ERROR">>(),
       COMMIT: types<Payload<"COMMIT">>(),
       CLOSE: types<Payload<"CLOSE">>(),
+      SYNC_CLOSE: types<Payload<"SYNC_CLOSE">>(),
     },
   },
   actors: {
@@ -280,6 +342,7 @@ export const triggerMenuMachine = setup({
     items: [],
     isAsync: false,
     dismissed: [],
+    pendingRemember: null,
     lastReason: null,
   }),
   on: {
@@ -290,6 +353,10 @@ export const triggerMenuMachine = setup({
           context.dismissed.length === 0
             ? context.dismissed
             : context.dismissed.flatMap((entry) => mapDismissed(entry, event.range, event.inserted) ?? []),
+        pendingRemember:
+          context.pendingRemember === null
+            ? null
+            : mapDismissed(context.pendingRemember, event.range, event.inserted),
       },
     }),
   },
@@ -301,6 +368,9 @@ export const triggerMenuMachine = setup({
     },
     active: {
       initial: "open",
+      on: {
+        SYNC_CLOSE: ({ context }) => syncCloseActive(context),
+      },
       states: {
         settling: {
           on: {
@@ -309,7 +379,7 @@ export const triggerMenuMachine = setup({
             ITEMS_CHANGED: ({ context, event }) => {
               if (event.items.length > 0) {
                 const reason = context.lastReason ?? "input-change";
-                if (context.input.canOpenChange?.(true, reason, context.match?.trigger ?? null) === false) {
+                if (decideOpenChange(context, true, reason, context.match?.trigger ?? null) !== "allow") {
                   return { target: "#jokiTriggerMenu.closed", context: closedContext(context, reason) };
                 }
                 return {
@@ -327,7 +397,7 @@ export const triggerMenuMachine = setup({
             SETTLED: ({ context }) => {
               if (context.items.length > 0 || context.input.hasEmpty()) {
                 const reason = context.lastReason ?? "input-change";
-                if (context.input.canOpenChange?.(true, reason, context.match?.trigger ?? null) === false) {
+                if (decideOpenChange(context, true, reason, context.match?.trigger ?? null) !== "allow") {
                   return { target: "#jokiTriggerMenu.closed", context: closedContext(context, reason) };
                 }
                 return {
@@ -360,7 +430,9 @@ export const triggerMenuMachine = setup({
             COMMIT: (args, enq) => {
               if (!canCommit(args.context)) return {};
               enq(args.actions.commitSelection, args);
-              if (args.context.input.canOpenChange?.(false, "item-press", null) === false) return {};
+              if (decideOpenChange(args.context, false, "item-press", null) !== "allow") {
+                return { context: { ...args.context, pendingRemember: null } };
+              }
               return { target: "#jokiTriggerMenu.closed", context: closedContext(args.context, "item-press") };
             },
             LOAD_SUCCESS: ({ context, event }) => {
@@ -368,7 +440,7 @@ export const triggerMenuMachine = setup({
               const willStayOpen = event.items.length > 0 || context.input.hasEmpty();
               if (!willStayOpen) {
                 const reason = context.lastReason ?? "input-change";
-                if (context.input.canOpenChange?.(false, reason, null) === false) {
+                if (decideOpenChange(context, false, reason, null) !== "allow") {
                   return {
                     target: "#jokiTriggerMenu.active.open",
                     context: {
@@ -411,9 +483,10 @@ export const triggerMenuMachine = setup({
             ITEMS_CHANGED: ({ context, event }) => {
               const current = context.navigated ? event.items[context.activeIndex] : undefined;
               const keepNavigated = current !== undefined && !current.disabled;
-              const shouldHide = event.items.length === 0 && !context.input.hasEmpty();
+              const shouldHide =
+                event.items.length === 0 && context.items.length > 0 && !context.input.hasEmpty();
               const hideAllowed =
-                !shouldHide || context.input.canOpenChange?.(false, "input-change", null) !== false;
+                !shouldHide || decideOpenChange(context, false, "input-change", null) === "allow";
               const target = shouldHide && hideAllowed ? "#jokiTriggerMenu.active.emptyHidden" : undefined;
               return {
                 ...(target === undefined ? {} : { target }),
@@ -428,7 +501,9 @@ export const triggerMenuMachine = setup({
             COMMIT: (args, enq) => {
               if (!canCommit(args.context)) return {};
               enq(args.actions.commitSelection, args);
-              if (args.context.input.canOpenChange?.(false, "item-press", null) === false) return {};
+              if (decideOpenChange(args.context, false, "item-press", null) !== "allow") {
+                return { context: { ...args.context, pendingRemember: null } };
+              }
               return { target: "#jokiTriggerMenu.closed", context: closedContext(args.context, "item-press") };
             },
           },
@@ -445,7 +520,7 @@ export const triggerMenuMachine = setup({
                     return { target: "#jokiTriggerMenu.active.error.shown" };
                   }
                   const reason = context.lastReason ?? "input-change";
-                  if (context.input.canOpenChange?.(false, reason, null) === false) {
+                  if (decideOpenChange(context, false, reason, null) !== "allow") {
                     return { target: "#jokiTriggerMenu.active.error.shown" };
                   }
                   return { target: "#jokiTriggerMenu.active.error.hidden" };
@@ -474,7 +549,7 @@ export const triggerMenuMachine = setup({
               if (event.items.length === 0 && !context.input.hasEmpty()) {
                 return { context: { ...context, items: event.items, activeIndex: -1 } };
               }
-              if (context.input.canOpenChange?.(true, "input-change", context.match?.trigger ?? null) === false) {
+              if (decideOpenChange(context, true, "input-change", context.match?.trigger ?? null) !== "allow") {
                 return { context: { ...context, items: event.items, activeIndex: -1 } };
               }
               return {
