@@ -1,4 +1,4 @@
-import { shallowRef, type InjectionKey, type ShallowRef } from "vue";
+import { markRaw, shallowRef, toRaw, type InjectionKey, type ShallowRef } from "vue";
 import type { EditorChange, TextEditorAdapter, TextRange, Token, TokenInsert } from "../shared/text-editor.js";
 import type { TokenCodec, TokenInputValue } from "./token-input-model.js";
 
@@ -105,17 +105,17 @@ export interface TokenInputTokenScope {
 export const TOKEN_INPUT: InjectionKey<TokenInputFamily> = Symbol("joki-token-input");
 export const TOKEN_INPUT_TOKEN: InjectionKey<TokenInputTokenScope> = Symbol("joki-token-input-token");
 
-const CONTROLLER_FAMILY = Symbol("joki-token-input-controller-family");
+export type TokenInputController = TokenInputPublicApi;
 
-export interface TokenInputController extends TokenInputPublicApi {
-  readonly [CONTROLLER_FAMILY]: ShallowRef<TokenInputFamily | null>;
-}
+const tokenInputControllers = new WeakMap<TokenInputController, ShallowRef<TokenInputFamily | null>>();
 
 export function attachTokenInputController(controller: TokenInputController, family: TokenInputFamily): () => void {
-  controller[CONTROLLER_FAMILY].value = family;
+  const slot = tokenInputControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = family;
   return () => {
-    if (controller[CONTROLLER_FAMILY].value === family) {
-      controller[CONTROLLER_FAMILY].value = null;
+    if (slot.value === family) {
+      slot.value = null;
     }
   };
 }
@@ -166,8 +166,7 @@ export function createTokenInputController(): TokenInputController {
     },
   };
 
-  return {
-    [CONTROLLER_FAMILY]: family,
+  const controller: TokenInputController = markRaw({
     getValue: () => family.value?.getValue() ?? [],
     setValue: (value, options) => family.value?.setValue(value, options) ?? false,
     getText: (codec) => family.value?.getText(codec) ?? "",
@@ -184,5 +183,7 @@ export function createTokenInputController(): TokenInputController {
       family.value?.focus(options);
     },
     editor,
-  };
+  });
+  tokenInputControllers.set(controller, family);
+  return controller;
 }

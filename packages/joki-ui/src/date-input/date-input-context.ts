@@ -18,10 +18,10 @@ export type DateInputValueChangeDetails = SegmentedValueChangeDetails;
 export type DateInputState = SegmentedInputState;
 export type DateInputSegmentState = SegmentedSegmentState;
 export type DateInputPublicApi = SegmentedInputPublicApi;
-export type DateInputController = SegmentedInputController;
+export type DateInputController = SegmentedInputController<"DateInputController">;
 
 export const DATE_INPUT: InjectionKey<SegmentedInputFamily> = Symbol("joki-date-input");
 
 export function createDateInputController(): DateInputController {
-  return createSegmentedInputController();
+  return createSegmentedInputController("DateInputController");
 }

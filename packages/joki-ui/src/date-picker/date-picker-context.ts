@@ -3,7 +3,7 @@
 // commit c4d98a8eac75150671bf9cc6b10d8ecdc30ab072), Copyright 2026 Vercel, Inc., licensed under
 // the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
 
-import { shallowRef, type ComputedRef, type InjectionKey } from "vue";
+import { markRaw, shallowRef, toRaw, type ComputedRef, type InjectionKey, type ShallowRef } from "vue";
 import type {
   CalendarChangeOptions,
   CalendarMonthChangeReason,
@@ -174,28 +174,29 @@ export function setComponentValidity(el: HTMLInputElement, message: string): boo
   return true;
 }
 
-const CONTROLLER_API = Symbol("joki-date-picker-controller-api");
-
-export interface DatePickerController extends DatePickerPublicApi {
-  readonly [CONTROLLER_API]: { value: DatePickerPublicApi | null };
+export interface DatePickerController extends Omit<DatePickerPublicApi, "getMonth"> {
+  readonly getMonth: () => ISOMonth | null;
 }
+
+const datePickerControllers = new WeakMap<DatePickerController, ShallowRef<DatePickerPublicApi | null>>();
 
 export function attachDatePickerController(
   controller: DatePickerController,
   api: DatePickerPublicApi,
 ): () => void {
-  controller[CONTROLLER_API].value = api;
+  const slot = datePickerControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = api;
   return () => {
-    if (controller[CONTROLLER_API].value === api) {
-      controller[CONTROLLER_API].value = null;
+    if (slot.value === api) {
+      slot.value = null;
     }
   };
 }
 
 export function createDatePickerController(): DatePickerController {
   const api = shallowRef<DatePickerPublicApi | null>(null);
-  return {
-    [CONTROLLER_API]: api,
+  const controller: DatePickerController = markRaw({
     isOpen: () => api.value?.isOpen() ?? false,
     setOpen: (open, options) => api.value?.setOpen(open, options) ?? false,
     open: (options) => api.value?.open(options) ?? false,
@@ -204,10 +205,12 @@ export function createDatePickerController(): DatePickerController {
     getValue: () => api.value?.getValue() ?? null,
     setValue: (value, options) => api.value?.setValue(value, options) ?? false,
     clear: (options) => api.value?.clear(options) ?? false,
-    getMonth: () => api.value?.getMonth() ?? "1970-01",
+    getMonth: () => api.value?.getMonth() ?? null,
     setMonth: (month, options) => api.value?.setMonth(month, options) ?? false,
     previous: (options) => api.value?.previous(options) ?? false,
     next: (options) => api.value?.next(options) ?? false,
     focus: (date) => api.value?.focus(date),
-  };
+  });
+  datePickerControllers.set(controller, api);
+  return controller;
 }

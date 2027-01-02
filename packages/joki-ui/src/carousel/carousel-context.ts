@@ -1,4 +1,4 @@
-import { computed, shallowRef, type ComputedRef, type InjectionKey } from "vue";
+import { computed, markRaw, shallowRef, toRaw, type ComputedRef, type InjectionKey, type ShallowRef } from "vue";
 import { useFamily } from "../shared/context.js";
 import type { CarouselAlign, CarouselSlidesPerPage } from "./carousel-layout.js";
 import type {
@@ -72,26 +72,22 @@ export interface CarouselFamily extends CarouselPublicApi {
 
 export const CAROUSEL: InjectionKey<CarouselFamily> = Symbol("joki-carousel");
 
-const CONTROLLER_FAMILY = Symbol("joki-carousel-controller-family");
+export type CarouselController = CarouselPublicApi;
 
-export interface CarouselController extends CarouselPublicApi {
-  readonly [CONTROLLER_FAMILY]: { value: CarouselFamily | null };
-}
+const carouselControllers = new WeakMap<CarouselController, ShallowRef<CarouselFamily | null>>();
 
 export function attachCarouselController(
   controller: CarouselController,
   family: CarouselFamily,
 ): () => void {
-  controller[CONTROLLER_FAMILY].value = family;
+  const slot = carouselControllers.get(toRaw(controller));
+  if (slot === undefined) return () => {};
+  slot.value = family;
   return () => {
-    if (controller[CONTROLLER_FAMILY].value === family) {
-      controller[CONTROLLER_FAMILY].value = null;
+    if (slot.value === family) {
+      slot.value = null;
     }
   };
-}
-
-export function readControllerFamily(controller: CarouselController | undefined): CarouselFamily | null {
-  return controller === undefined ? null : controller[CONTROLLER_FAMILY].value;
 }
 
 export function useCarouselPart(
@@ -99,13 +95,15 @@ export function useCarouselPart(
   part: string,
 ): ComputedRef<CarouselFamily | null> {
   const injected = controller() === undefined ? useFamily(CAROUSEL, part, "JokiCarousel") : null;
-  return computed(() => readControllerFamily(controller()) ?? injected);
+  return computed(() => {
+    const bound = controller();
+    return (bound === undefined ? null : (carouselControllers.get(toRaw(bound))?.value ?? null)) ?? injected;
+  });
 }
 
 export function createCarouselController(): CarouselController {
   const family = shallowRef<CarouselFamily | null>(null);
-  return {
-    [CONTROLLER_FAMILY]: family,
+  const controller: CarouselController = markRaw({
     getPage: () => family.value?.getPage() ?? 1,
     getPageCount: () => family.value?.getPageCount() ?? null,
     setPage: (page, options) => family.value?.setPage(page, options) ?? false,
@@ -119,5 +117,7 @@ export function createCarouselController(): CarouselController {
     setPlaying: (playing, options) => family.value?.setPlaying(playing, options) ?? false,
     play: (options) => family.value?.play(options) ?? false,
     pause: (options) => family.value?.pause(options) ?? false,
-  };
+  });
+  carouselControllers.set(controller, family);
+  return controller;
 }
