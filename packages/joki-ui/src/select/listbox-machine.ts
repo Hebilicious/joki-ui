@@ -55,14 +55,10 @@ export const listboxMachine = setup({
       on: {
         CLOSE: ({ context }) => ({ target: "closed", context: { ...context, active: -1 } }),
         SET_BLOCKED: ({ context, event }) =>
-          event.blocked
-            ? { target: "closed", context: { ...context, blocked: true, active: -1 } }
-            : context.blocked
-              ? { context: { ...context, blocked: false } }
-              : undefined,
-        MOVE: ({ context, event }) => (context.blocked ? undefined : { context: { ...context, active: event.index } }),
+          event.blocked ? { target: "closed", context: { ...context, blocked: true, active: -1 } } : undefined,
+        MOVE: ({ context, event }) => ({ context: { ...context, active: event.index } }),
         COMMIT: (args, enq) => {
-          if (!args.context.blocked && args.context.active >= 0) enq(args.actions.commit, args);
+          if (args.context.active >= 0) enq(args.actions.commit, args);
           return { target: "closed", context: { ...args.context, active: -1 } };
         },
         OPTIONS_CHANGED: ({ context, event }) => {
