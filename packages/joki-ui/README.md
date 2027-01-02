@@ -2208,7 +2208,7 @@ Parts and helpers:
 - `JokiTokenInputEditor`: renders a `role="textbox"` `aria-multiline="true"` `contenteditable` element (`as` defaults to `"div"`) with `placeholder` (`aria-placeholder`), `data-joki-token-editor`, `data-state="empty" | "filled"`, `data-disabled`, `data-readonly`, and `data-required`.
 - `JokiTokenInputToken`: chip wrapper inside `#token` (`as` defaults to `"span"`) with `data-state="selected" | "unselected"`, `data-token-type`, `data-pending`, `data-unresolved`, `data-disabled`, and `data-readonly`.
 - `JokiTokenInputTokenRemove`: pointer-only remove control inside `#token` (`as` defaults to `"span"`, `aria-hidden="true"`) that removes its token while keeping focus and the caret in the editor.
-- Helpers: `createTokenInputController()`, `defaultCodec`, `toText(value, codec?)`, `fromText(text, codec?)`, and `toLabel(value)`.
+- Helpers: `createTokenInputController()`, `defaultCodec`, `toText(value, codec?)`, `fromText(text, codec?)`, and `toLabel(value)`. `defaultCodec` escapes special characters in `label`, `type`, and `value` so any non-empty `token.type` round-trips losslessly (empty `token.type` throws a `RangeError`); only `type`, `value`, and `label` survive serialization (`id`, `status`, and `data` are omitted, and `fromText` assigns fresh ids).
 
 ```vue
 <JokiTokenInput v-model="prompt" name="prompt" @submit="send">

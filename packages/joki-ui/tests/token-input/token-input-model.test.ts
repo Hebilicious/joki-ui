@@ -128,13 +128,22 @@ describe("token-input codec", () => {
   test("malformed links stay plain text", () => {
     expect(fromText("[@open](type:val")).toEqual(["[@open](type:val"]);
     expect(fromText("[@a](b c:d)")).toEqual(["[@a](b c:d)"]);
+    expect(fromText("[@a](:d)")).toEqual(["[@a](:d)"]);
   });
 
-  test("arbitrary values round-trip through the default codec", () => {
+  test("empty token.type throws a RangeError in defaultCodec.format", () => {
+    expect(() => defaultCodec.format({ type: "", value: "1", label: "Empty" })).toThrow(RangeError);
+  });
+
+  test("arbitrary values and arbitrary non-empty token types round-trip through the default codec", () => {
     const charArb = fc.constantFrom(
       "a",
       "b",
+      ".",
+      "-",
+      "_",
       " ",
+      "\t",
       "\n",
       "[",
       "]",
@@ -149,8 +158,12 @@ describe("token-input codec", () => {
       "\\[@",
     );
     const textArb = fc.array(charArb, { maxLength: 8 }).map((parts) => parts.join(""));
+    const typeArb = fc.oneof(
+      fc.array(charArb, { minLength: 1, maxLength: 8 }).map((parts) => parts.join("")),
+      fc.string({ minLength: 1, maxLength: 12 }),
+    );
     const tokenArb = fc.record({
-      type: fc.constantFrom("mention", "file", "skill-run", "a_b"),
+      type: typeArb,
       value: textArb,
       label: textArb,
       status: fc.constantFrom(undefined, "pending" as const),
