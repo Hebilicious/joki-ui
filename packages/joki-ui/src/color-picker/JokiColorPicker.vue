@@ -28,9 +28,9 @@ const props = withDefaults(
     readonly space?: ColorPickerSpace | undefined;
     readonly format?: ColorFormat | undefined;
     readonly gamut?: ColorGamut | false | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: ColorPickerController | undefined;

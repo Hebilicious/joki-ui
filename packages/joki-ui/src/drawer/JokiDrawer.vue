@@ -7,9 +7,9 @@ import { DRAWER, type DrawerSide } from "./drawer-context.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly side?: DrawerSide;
-    readonly dismissible?: boolean;
+    readonly defaultOpen?: boolean | undefined;
+    readonly side?: DrawerSide | undefined;
+    readonly dismissible?: boolean | undefined;
   }>(),
   { open: undefined, defaultOpen: false, side: "bottom", dismissible: true },
 );

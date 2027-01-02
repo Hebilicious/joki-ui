@@ -23,14 +23,14 @@ const props = withDefaults(
     readonly modelValue?: string | null | undefined;
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | null | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     /** Whether arrow keys wrap from the last item to the first. */
-    readonly loop?: boolean;
-    readonly orientation?: SegmentedControlOrientation;
+    readonly loop?: boolean | undefined;
+    readonly orientation?: SegmentedControlOrientation | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

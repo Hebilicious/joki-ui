@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     /** Which value in a multi-thumb slider this thumb controls, starting at `0`. */
-    readonly index?: number;
+    readonly index?: number | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { index: 0, as: "div" },

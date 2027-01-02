@@ -12,14 +12,14 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly page?: number | undefined;
-    readonly defaultPage?: number;
+    readonly defaultPage?: number | undefined;
     readonly pageCount?: number | undefined;
     readonly total?: number | undefined;
-    readonly pageSize?: number;
-    readonly siblingCount?: number;
-    readonly boundaryCount?: number;
+    readonly pageSize?: number | undefined;
+    readonly siblingCount?: number | undefined;
+    readonly boundaryCount?: number | undefined;
     readonly getHref?: ((page: number) => string) | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

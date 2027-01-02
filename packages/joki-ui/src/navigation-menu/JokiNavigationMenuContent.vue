@@ -15,8 +15,8 @@ const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
     readonly placement?: PlacementOptions | undefined;
-    readonly keepMounted?: boolean;
-    readonly hiddenUntilFound?: boolean;
+    readonly keepMounted?: boolean | undefined;
+    readonly hiddenUntilFound?: boolean | undefined;
   }>(),
   { as: "div", placement: undefined, keepMounted: false, hiddenUntilFound: false },
 );

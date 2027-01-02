@@ -6,7 +6,7 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     /** Keep the indicator mounted while its option is unselected, e.g. for CSS transitions. */
-    readonly keepMounted?: boolean;
+    readonly keepMounted?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

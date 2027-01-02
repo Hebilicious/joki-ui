@@ -7,7 +7,7 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly current?: boolean;
+    readonly current?: boolean | undefined;
     readonly closeOnSelect?: boolean | undefined;
   }>(),
   { as: "a", current: false, closeOnSelect: undefined },

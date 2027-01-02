@@ -10,9 +10,9 @@ export interface DialogInput {
   /** The selector of the <dialog> to open: the element a JokiDialogContent renders. */
   readonly dialog: string;
   /** Whether a key pressed anywhere in the page opens the dialog, such as Control+K. */
-  readonly shortcut?: (event: KeyboardEvent) => boolean;
+  readonly shortcut?: ((event: KeyboardEvent) => boolean) | undefined;
   /** Runs each time this script opens the dialog, such as to focus a field in it. */
-  readonly onOpen?: (dialog: HTMLDialogElement) => void;
+  readonly onOpen?: ((dialog: HTMLDialogElement) => void) | undefined;
 }
 
 /**

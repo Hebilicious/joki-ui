@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef, watch } from "vue";
 import { useFamily } from "../shared/context.js";
-import type {
-  DateInputSegmentData,
-  EditableSegmentType,
-} from "../shared/segmented-date-time/index.js";
-import { TIME_INPUT, type TimeInputSegmentState } from "./time-input-context.js";
+import type { EditableSegmentType } from "../shared/segmented-date-time/index.js";
+import { TIME_INPUT, type TimeInputSegmentData, type TimeInputSegmentState } from "./time-input-context.js";
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,7 +11,7 @@ defineSlots<{
 }>();
 
 const props = defineProps<{
-  readonly segment: DateInputSegmentData;
+  readonly segment: TimeInputSegmentData;
 }>();
 
 const attrs = useAttrs();

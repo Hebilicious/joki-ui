@@ -8,11 +8,11 @@ import { POPOVER } from "./popover-context.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly placement?: PlacementOptions;
-    readonly role?: "dialog" | "region";
+    readonly defaultOpen?: boolean | undefined;
+    readonly placement?: PlacementOptions | undefined;
+    readonly role?: "dialog" | "region" | undefined;
     readonly focusOnOpen?: boolean | undefined;
-    readonly triggerTogglesOpen?: boolean;
+    readonly triggerTogglesOpen?: boolean | undefined;
   }>(),
   { open: undefined, defaultOpen: false, placement: () => ({}), role: "dialog", focusOnOpen: true, triggerTogglesOpen: true },
 );

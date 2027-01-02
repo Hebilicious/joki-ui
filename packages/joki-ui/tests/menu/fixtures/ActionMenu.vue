@@ -30,7 +30,7 @@ const emit = defineEmits<{ select: [name: string] }>();
 const archiveAborted = shallowRef(false);
 let resolveDeferredArchive: (() => void) | undefined;
 
-function handleAction(value: string, context: MenuActionContext): void | PromiseLike<unknown> {
+function handleAction(value: string, context: MenuActionContext): unknown {
   if (props.deferArchive && value === "archive") {
     archiveAborted.value = false;
     context.signal.addEventListener("abort", () => {

@@ -7,8 +7,8 @@ import { ALERT_DIALOG } from "./alert-dialog-context.js";
 
 const props = withDefaults(
   defineProps<{
-    readonly hasTitle?: boolean;
-    readonly hasDescription?: boolean;
+    readonly hasTitle?: boolean | undefined;
+    readonly hasDescription?: boolean | undefined;
   }>(),
   { hasTitle: false, hasDescription: false },
 );

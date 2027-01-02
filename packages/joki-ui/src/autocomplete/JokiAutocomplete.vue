@@ -19,18 +19,18 @@ const props = withDefaults(
     readonly defaultValue?: string | undefined;
     readonly items: readonly Item[];
     readonly emptyItems?: readonly Item[] | undefined;
-    readonly filter?: AutocompleteFilter<Item>;
-    readonly inlineComplete?: boolean;
-    readonly autoHighlight?: boolean;
-    readonly openOnFocus?: boolean;
-    readonly submitOnSelect?: boolean;
-    readonly status?: AutocompleteStatus;
-    readonly loop?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly filter?: AutocompleteFilter<Item> | undefined;
+    readonly inlineComplete?: boolean | undefined;
+    readonly autoHighlight?: boolean | undefined;
+    readonly openOnFocus?: boolean | undefined;
+    readonly submitOnSelect?: boolean | undefined;
+    readonly status?: AutocompleteStatus | undefined;
+    readonly loop?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
-    readonly placement?: PlacementOptions;
+    readonly placement?: PlacementOptions | undefined;
   }>(),
   {
     modelValue: undefined,

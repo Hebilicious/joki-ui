@@ -10,8 +10,8 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    readonly disabled?: boolean;
-    readonly focusableWhenDisabled?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly focusableWhenDisabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

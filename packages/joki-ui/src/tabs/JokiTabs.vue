@@ -10,12 +10,12 @@ const props = withDefaults(
     readonly modelValue?: string | undefined;
     /** Initial selected tab when uncontrolled. */
     readonly defaultValue?: string | undefined;
-    readonly orientation?: TabsOrientation;
-    readonly activation?: TabsActivation;
+    readonly orientation?: TabsOrientation | undefined;
+    readonly activation?: TabsActivation | undefined;
     /** Whether arrow keys wrap from the last tab to the first. */
-    readonly loop?: boolean;
+    readonly loop?: boolean | undefined;
     /** Hides the other panels with `hidden="until-found"`, so find in page matches their text and selects their tab. */
-    readonly hiddenUntilFound?: boolean;
+    readonly hiddenUntilFound?: boolean | undefined;
   }>(),
   {
     modelValue: undefined,

@@ -19,8 +19,8 @@ const props = withDefaults(
     readonly modelValue?: readonly File[] | undefined;
     readonly defaultValue?: readonly File[] | undefined;
     readonly accept?: string | readonly string[] | undefined;
-    readonly multiple?: boolean;
-    readonly directory?: boolean;
+    readonly multiple?: boolean | undefined;
+    readonly directory?: boolean | undefined;
     readonly maxFiles?: number | undefined;
     readonly maxSize?: number | undefined;
     readonly minSize?: number | undefined;
@@ -28,8 +28,8 @@ const props = withDefaults(
     readonly capture?: boolean | "user" | "environment" | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
-    readonly required?: boolean;
-    readonly disabled?: boolean;
+    readonly required?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
     readonly announcement?: ((change: FileInputChange) => string | null | undefined) | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),

@@ -30,7 +30,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly orientation?: ScrollAreaOrientation;
+    readonly orientation?: ScrollAreaOrientation | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

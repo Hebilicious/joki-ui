@@ -11,9 +11,9 @@ const props = withDefaults(
     readonly modelValue?: readonly string[] | undefined;
     /** Initial set of open item values when uncontrolled. */
     readonly defaultValue?: readonly string[] | undefined;
-    readonly multiple?: boolean;
-    readonly collapsible?: boolean;
-    readonly disabled?: boolean;
+    readonly multiple?: boolean | undefined;
+    readonly collapsible?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   { modelValue: undefined, defaultValue: undefined, multiple: false, collapsible: true, disabled: false, as: "div" },

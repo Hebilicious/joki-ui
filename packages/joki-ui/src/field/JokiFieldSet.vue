@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
   }>(),
   { as: "fieldset", disabled: false },
 );

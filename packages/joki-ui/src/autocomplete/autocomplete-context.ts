@@ -5,7 +5,7 @@ import type { useJokiAutocomplete } from "./use-joki-autocomplete.js";
 
 export interface AutocompleteItemData extends ListboxOption {
   readonly value: string;
-  readonly keywords?: readonly string[];
+  readonly keywords?: readonly string[] | undefined;
 }
 
 export type AutocompleteStatus = "idle" | "loading" | "error";

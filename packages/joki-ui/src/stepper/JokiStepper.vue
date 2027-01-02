@@ -19,10 +19,10 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly modelValue?: string | null | undefined;
-    readonly defaultValue?: string | null;
-    readonly orientation?: StepperOrientation;
-    readonly linear?: boolean;
-    readonly loop?: boolean;
+    readonly defaultValue?: string | null | undefined;
+    readonly orientation?: StepperOrientation | undefined;
+    readonly linear?: boolean | undefined;
+    readonly loop?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

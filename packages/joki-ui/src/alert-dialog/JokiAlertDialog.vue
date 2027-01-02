@@ -14,8 +14,8 @@ import { ALERT_DIALOG } from "./alert-dialog-context.js";
 const props = withDefaults(
   defineProps<{
     readonly open?: boolean | undefined;
-    readonly defaultOpen?: boolean;
-    readonly dismissible?: boolean;
+    readonly defaultOpen?: boolean | undefined;
+    readonly dismissible?: boolean | undefined;
   }>(),
   { open: undefined, defaultOpen: false, dismissible: true },
 );

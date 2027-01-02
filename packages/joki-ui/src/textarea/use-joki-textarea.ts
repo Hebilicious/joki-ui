@@ -8,6 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
 import { createActor } from "xstate";
 import { useFieldControl, type FieldControlAttrs } from "../field/field-context.js";
+import type { InputModelModifiers } from "../input/input-context.js";
 import { watchControlValue, watchFieldsetDisabled, watchFormReset } from "../shared/form.js";
 import { isInputMethodKeydown } from "../shared/input-method.js";
 import { textareaEditMachine } from "./textarea-edit-machine.js";
@@ -29,7 +30,7 @@ export interface JokiTextareaOptions {
   readonly required: () => boolean;
   readonly name: () => string | undefined;
   readonly form: () => string | undefined;
-  readonly modelModifiers: () => Readonly<Record<string, boolean>> | undefined;
+  readonly modelModifiers: () => InputModelModifiers | undefined;
   readonly onUpdateModelValue: (value: string) => void;
   readonly onSubmit: () => ((value: string, details: TextareaSubmitDetails) => void) | undefined;
 }

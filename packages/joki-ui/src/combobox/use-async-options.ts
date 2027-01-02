@@ -28,9 +28,9 @@ export type AsyncOptionsLoader<Item> = (
 ) => Promise<AsyncOptionsPage<Item>>;
 
 export interface AsyncOptionsConfig {
-  readonly debounce?: number;
-  readonly immediate?: boolean;
-  readonly minLength?: number;
+  readonly debounce?: number | undefined;
+  readonly immediate?: boolean | undefined;
+  readonly minLength?: number | undefined;
 }
 
 interface MachineInput {
@@ -257,10 +257,21 @@ const asyncOptionsMachine = setup({
   },
 });
 
+export interface AsyncOptionsResult<Item> {
+  readonly items: readonly Item[];
+  readonly status: ComboboxStatus;
+  readonly error: unknown;
+  readonly hasMore: boolean;
+  setQuery(next: string): void;
+  reload(): void;
+  loadMore(): void;
+  cancel(): void;
+}
+
 export function useAsyncOptions<Item>(
   load: AsyncOptionsLoader<Item>,
   config: AsyncOptionsConfig = {},
-) {
+): AsyncOptionsResult<Item> {
   const debounce = config.debounce ?? 200;
   const minLength = config.minLength ?? 0;
   const immediate = config.immediate ?? false;

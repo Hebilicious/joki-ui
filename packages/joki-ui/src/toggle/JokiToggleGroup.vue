@@ -15,14 +15,14 @@ const props = withDefaults(
     /** Initial set of pressed toggle values when uncontrolled. */
     readonly defaultValue?: readonly string[] | undefined;
     /** Whether several toggles can be pressed at once. */
-    readonly multiple?: boolean;
+    readonly multiple?: boolean | undefined;
     /** Whether the pressed toggle can be unpressed in single mode. Ignored when `multiple` is true. */
-    readonly deselectable?: boolean;
+    readonly deselectable?: boolean | undefined;
     /** Disables every toggle in the group while keeping them focusable with `aria-disabled`. */
-    readonly disabled?: boolean;
-    readonly orientation?: ToggleGroupOrientation;
+    readonly disabled?: boolean | undefined;
+    readonly orientation?: ToggleGroupOrientation | undefined;
     /** Whether arrow keys wrap from the last toggle to the first. */
-    readonly loop?: boolean;
+    readonly loop?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

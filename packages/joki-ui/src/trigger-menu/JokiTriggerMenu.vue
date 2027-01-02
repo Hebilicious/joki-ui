@@ -17,9 +17,9 @@ const props = withDefaults(
     readonly triggers: readonly TriggerDefinition<Item>[];
     readonly editor?: TextEditorAdapter | undefined;
     readonly open?: boolean | undefined;
-    readonly loop?: boolean;
+    readonly loop?: boolean | undefined;
     /** Where the popup opens beside the trigger character. */
-    readonly placement?: PlacementOptions;
+    readonly placement?: PlacementOptions | undefined;
     /** Runs when an item is chosen. Returning a Promise forwards it as `{ pending }` for token insertions. Binds to `@select`. */
     readonly onSelect?:
       | ((item: Item, details: TriggerMenuSelectDetails<Item>) => void | PromiseLike<void | Partial<TokenInsert>>)

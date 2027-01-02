@@ -3,7 +3,7 @@ import { JOKI_COMPONENTS } from "./components.js";
 
 export interface ModuleOptions {
   /** Prepended to every auto-imported component name. Empty by default because exports already start with `Joki`. */
-  prefix?: string;
+  prefix?: string | undefined;
 }
 
 declare module "@nuxt/schema" {
@@ -25,7 +25,7 @@ const MODULE_META: ModuleMeta = {
 
 const COMPONENT_PRIORITY = -1;
 
-function resolveModuleOptions(inlineOptions?: Partial<ModuleOptions>, nuxt?: Nuxt): Required<ModuleOptions> {
+function resolveModuleOptions(inlineOptions?: Partial<ModuleOptions>, nuxt?: Nuxt): { readonly prefix: string } {
   const configOptions = nuxt?.options.jokiUi;
   return {
     prefix: inlineOptions?.prefix ?? configOptions?.prefix ?? "",

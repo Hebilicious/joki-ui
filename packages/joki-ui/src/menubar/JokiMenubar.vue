@@ -10,9 +10,9 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly orientation?: MenubarOrientation;
-    readonly loop?: boolean;
-    readonly disabled?: boolean;
+    readonly orientation?: MenubarOrientation | undefined;
+    readonly loop?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
   }>(),
   {
     as: "div",

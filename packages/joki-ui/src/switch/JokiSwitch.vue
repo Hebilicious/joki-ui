@@ -15,15 +15,15 @@ const props = withDefaults(
     /** Whether the switch starts on when uncontrolled. A form reset returns to it. */
     readonly defaultChecked?: boolean | undefined;
     /** Disables the switch like a native control: it cannot be focused or toggled, and is not submitted. */
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     /** Keeps the switch focusable and submitted, while ignoring user toggles. */
-    readonly readonly?: boolean;
+    readonly readonly?: boolean | undefined;
     /** Blocks form submission until the switch is checked. */
-    readonly required?: boolean;
+    readonly required?: boolean | undefined;
     /** The form field name submitted when checked. */
     readonly name?: string | undefined;
     /** The value submitted when checked. */
-    readonly value?: string;
+    readonly value?: string | undefined;
     /** The id of a form to associate with when rendered outside that form. */
     readonly form?: string | undefined;
     readonly as?: PolymorphicAs | undefined;

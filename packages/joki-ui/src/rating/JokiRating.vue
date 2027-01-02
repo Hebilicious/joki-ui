@@ -26,18 +26,18 @@ const props = withDefaults(
     /** Initial score when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: number | null | undefined;
     /** Total number of stars. */
-    readonly max?: number;
+    readonly max?: number | undefined;
     /** Smallest score increment as a fraction of a star (e.g. `0.5` for half stars). */
-    readonly step?: number;
+    readonly step?: number | undefined;
     /** Whether clicking or pressing Space on the checked star clears the score to `null`. */
-    readonly deselectable?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly deselectable?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     /** Whether arrow keys wrap from the last step to the first. */
-    readonly loop?: boolean;
+    readonly loop?: boolean | undefined;
     /** Custom accessible name for each score and for read-only ratings. */
     readonly getValueLabel?: ((value: number, max: number) => string) | undefined;
     readonly as?: PolymorphicAs | undefined;

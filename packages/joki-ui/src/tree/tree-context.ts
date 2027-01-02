@@ -4,8 +4,8 @@ import type { InjectionKey } from "vue";
 export interface TreeItemData {
   readonly value: string;
   readonly label: string;
-  readonly disabled?: boolean;
-  readonly children?: readonly TreeItemData[];
+  readonly disabled?: boolean | undefined;
+  readonly children?: readonly TreeItemData[] | undefined;
 }
 
 export type TreeValue<Multiple extends boolean = boolean> =

@@ -25,16 +25,16 @@ const props = withDefaults(
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: TokenInputValue | undefined;
     /** Keyboard shortcut that submits: `"enter"` (Shift+Enter inserts a newline), `"mod+enter"`, or `"none"`. */
-    readonly submitOn?: TokenInputSubmitOn;
-    readonly tokenDeletion?: TokenDeletion;
-    readonly copy?: TokenInputCopyMode;
+    readonly submitOn?: TokenInputSubmitOn | undefined;
+    readonly tokenDeletion?: TokenDeletion | undefined;
+    readonly copy?: TokenInputCopyMode | undefined;
     readonly codec?: TokenCodec | undefined;
     /** Screen-reader description appended to each token's label. */
     readonly getTokenDescription?: ((token: Token) => string) | undefined;
     readonly history?: UndoStackOptions | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     /** Form field name. Falls back to an enclosing `JokiField`'s `name`. */
     readonly name?: string | undefined;
     readonly form?: string | undefined;

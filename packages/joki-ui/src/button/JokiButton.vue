@@ -32,9 +32,9 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly type?: ButtonType;
-    readonly disabled?: boolean;
-    readonly focusableWhenDisabled?: boolean;
+    readonly type?: ButtonType | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly focusableWhenDisabled?: boolean | undefined;
     readonly pendingAnnouncement?: string | undefined;
   }>(),
   {

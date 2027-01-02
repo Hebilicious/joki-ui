@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "vue/compiler-sfc";
+import { babelParse, parse } from "vue/compiler-sfc";
 
 const packageDir = fileURLToPath(new URL("../", import.meta.url));
 const srcDir = join(packageDir, "src");
@@ -71,6 +71,196 @@ function findStaticComponentListeners(source: string, filename: string): string[
   return findings;
 }
 
+function hasUndefinedType(typeNode: unknown): boolean {
+  if (!typeNode || typeof typeNode !== "object") return true;
+  const node = typeNode as {
+    readonly type?: string;
+    readonly types?: readonly unknown[];
+    readonly typeAnnotation?: unknown;
+  };
+  if (
+    node.type === "TSUndefinedKeyword" ||
+    node.type === "TSUnknownKeyword" ||
+    node.type === "TSAnyKeyword" ||
+    node.type === "TSNeverKeyword"
+  ) {
+    return true;
+  }
+  if (node.type === "TSUnionType" && Array.isArray(node.types)) {
+    return node.types.some(hasUndefinedType);
+  }
+  if (node.type === "TSParenthesizedType") {
+    return hasUndefinedType(node.typeAnnotation);
+  }
+  return false;
+}
+
+function findMissingUndefinedMembers(members: readonly unknown[]): string[] {
+  const missing: string[] = [];
+  for (const member of members) {
+    const prop = member as {
+      readonly type?: string;
+      readonly optional?: boolean;
+      readonly key?: { readonly name?: string; readonly value?: string };
+      readonly typeAnnotation?: { readonly typeAnnotation?: unknown };
+    };
+    if (
+      prop.type === "TSPropertySignature" &&
+      prop.optional &&
+      prop.typeAnnotation &&
+      !hasUndefinedType(prop.typeAnnotation.typeAnnotation)
+    ) {
+      missing.push(prop.key?.name ?? prop.key?.value ?? "<unknown>");
+    }
+  }
+  return missing;
+}
+
+function findMissingUndefinedOnDefineProps(source: string, filename: string): string[] {
+  const { descriptor } = parse(source, { filename });
+  const scriptContent = descriptor.scriptSetup?.content;
+  if (!scriptContent) return [];
+  const ast = babelParse(scriptContent, { sourceType: "module", plugins: ["typescript"] });
+  const findings: string[] = [];
+
+  const visit = (node: unknown): void => {
+    if (!node || typeof node !== "object") return;
+    const item = node as {
+      readonly type?: string;
+      readonly callee?: { readonly type?: string; readonly name?: string };
+      readonly typeParameters?: { readonly params?: readonly unknown[] };
+      readonly [key: string]: unknown;
+    };
+    if (
+      item.type === "CallExpression" &&
+      item.callee?.type === "Identifier" &&
+      item.callee.name === "defineProps"
+    ) {
+      const firstParam = item.typeParameters?.params?.[0] as
+        | { readonly type?: string; readonly members?: readonly unknown[] }
+        | undefined;
+      if (firstParam?.type === "TSTypeLiteral" && Array.isArray(firstParam.members)) {
+        findings.push(...findMissingUndefinedMembers(firstParam.members));
+      }
+    }
+    for (const value of Object.values(item)) {
+      if (Array.isArray(value)) {
+        for (const child of value) visit(child);
+      } else if (value && typeof value === "object" && "type" in value) {
+        visit(value);
+      }
+    }
+  };
+
+  visit(ast.program);
+  return findings;
+}
+
+function resolveLocalModule(fromFile: string, specifier: string): string | null {
+  if (!specifier.startsWith(".") || specifier.endsWith(".vue")) return null;
+  const base = resolve(dirname(fromFile), specifier.replace(/\.js$/, ".ts"));
+  if (existsSync(base)) return base;
+  const indexCandidate = resolve(dirname(fromFile), specifier.replace(/\.js$/, ""), "index.ts");
+  return existsSync(indexCandidate) ? indexCandidate : null;
+}
+
+function findMissingUndefinedOnPublicTypes(): string[] {
+  const entrypoints = [
+    "index.ts",
+    "color/index.ts",
+    "early/index.ts",
+    "effect/index.ts",
+    "nuxt/index.ts",
+    "token/index.ts",
+  ];
+  const astCache = new Map<string, ReturnType<typeof babelParse>>();
+  const parseTs = (filePath: string): ReturnType<typeof babelParse> => {
+    let ast = astCache.get(filePath);
+    if (!ast) {
+      ast = babelParse(readFileSync(filePath, "utf8"), { sourceType: "module", plugins: ["typescript"] });
+      astCache.set(filePath, ast);
+    }
+    return ast;
+  };
+  const publicSymbolsByFile = new Map<string, Set<string>>();
+  const addPublic = (file: string, name: string): void => {
+    let set = publicSymbolsByFile.get(file);
+    if (!set) {
+      set = new Set<string>();
+      publicSymbolsByFile.set(file, set);
+    }
+    set.add(name);
+  };
+
+  const visitedEntries = new Set<string>();
+  const collectExports = (filePath: string): void => {
+    if (visitedEntries.has(filePath) || !existsSync(filePath)) return;
+    visitedEntries.add(filePath);
+    for (const stmt of parseTs(filePath).program.body) {
+      if (stmt.type === "ExportNamedDeclaration") {
+        if (stmt.source) {
+          const target = resolveLocalModule(filePath, stmt.source.value);
+          if (!target) continue;
+          for (const spec of stmt.specifiers) {
+            if (spec.type === "ExportSpecifier") addPublic(target, spec.local.name);
+          }
+        } else if (stmt.declaration) {
+          const decl = stmt.declaration as { readonly id?: { readonly name?: string } };
+          if (decl.id?.name) addPublic(filePath, decl.id.name);
+        }
+      } else if (stmt.type === "ExportAllDeclaration") {
+        const target = resolveLocalModule(filePath, stmt.source.value);
+        if (target) collectExports(target);
+      }
+    }
+  };
+
+  for (const ep of entrypoints) collectExports(join(srcDir, ep));
+
+  for (const [file, names] of Array.from(publicSymbolsByFile.entries())) {
+    if (!existsSync(file)) continue;
+    for (const stmt of parseTs(file).program.body) {
+      if (stmt.type === "ExportNamedDeclaration" && stmt.source) {
+        const target = resolveLocalModule(file, stmt.source.value);
+        if (!target) continue;
+        for (const spec of stmt.specifiers) {
+          if (spec.type === "ExportSpecifier") {
+            const exportedName = spec.exported.type === "Identifier" ? spec.exported.name : spec.exported.value;
+            if (names.has(exportedName)) addPublic(target, spec.local.name);
+          }
+        }
+      }
+    }
+  }
+
+  const findings: string[] = [];
+  for (const [file, names] of publicSymbolsByFile) {
+    if (!existsSync(file)) continue;
+    const rel = relative(packageDir, file);
+    const report = (typeName: string, members: readonly unknown[]): void => {
+      for (const propName of findMissingUndefinedMembers(members)) {
+        findings.push(
+          `${rel}: optional property "${typeName}.${propName}" must include "| undefined" for exactOptionalPropertyTypes`,
+        );
+      }
+    };
+    for (const stmt of parseTs(file).program.body) {
+      const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+      if (!decl) continue;
+      if (decl.type === "TSInterfaceDeclaration" && names.has(decl.id.name)) {
+        report(decl.id.name, decl.body.body);
+      } else if (
+        decl.type === "TSTypeAliasDeclaration" &&
+        names.has(decl.id.name) &&
+        decl.typeAnnotation.type === "TSTypeLiteral"
+      ) {
+        report(decl.id.name, decl.typeAnnotation.members);
+      }
+    }
+  }
+  return findings;
+}
+
 const problems: string[] = [];
 const srcFiles = walk(srcDir);
 
@@ -88,6 +278,10 @@ for (const file of srcFiles) {
 
     for (const hit of findStaticComponentListeners(content, rel)) {
       problems.push(`${rel}: bind listeners on ${hit} via v-bind instead of static event/model directives`);
+    }
+
+    for (const propName of findMissingUndefinedOnDefineProps(content, rel)) {
+      problems.push(`${rel}: optional prop "${propName}" must include "| undefined" for exactOptionalPropertyTypes`);
     }
 
     if (/\bdefineModel\s*(?:<|\()/.test(content)) {
@@ -177,6 +371,8 @@ for (const file of srcFiles) {
     }
   }
 }
+
+problems.push(...findMissingUndefinedOnPublicTypes());
 
 const indexPath = join(srcDir, "index.ts");
 const indexContent = readFileSync(indexPath, "utf8");

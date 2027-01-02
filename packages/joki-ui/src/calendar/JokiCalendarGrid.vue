@@ -15,7 +15,7 @@ defineSlots<{
 
 const props = withDefaults(
   defineProps<{
-    readonly offset?: number;
+    readonly offset?: number | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

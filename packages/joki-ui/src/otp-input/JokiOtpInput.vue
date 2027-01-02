@@ -30,9 +30,9 @@ const props = withDefaults(
     readonly textAlign?: OtpInputTextAlign | undefined;
     readonly mask?: boolean | string | undefined;
     readonly autoComplete?: string | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: OtpInputController | undefined;

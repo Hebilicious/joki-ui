@@ -21,11 +21,11 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly toaster?: Toaster | undefined;
-    readonly side?: ToastSide;
-    readonly align?: ToastAlign;
-    readonly maxVisible?: number;
-    readonly expanded?: boolean;
-    readonly shortcut?: string | null;
+    readonly side?: ToastSide | undefined;
+    readonly align?: ToastAlign | undefined;
+    readonly maxVisible?: number | undefined;
+    readonly expanded?: boolean | undefined;
+    readonly shortcut?: string | null | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

@@ -28,18 +28,18 @@ defineSlots<{
 const props = withDefaults(
   defineProps<{
     readonly page?: number | undefined;
-    readonly defaultPage?: number;
+    readonly defaultPage?: number | undefined;
     readonly playing?: boolean | undefined;
-    readonly defaultPlaying?: boolean;
-    readonly interval?: number;
-    readonly orientation?: CarouselOrientation;
-    readonly align?: CarouselAlign;
-    readonly slidesPerPage?: CarouselSlidesPerPage;
-    readonly loop?: boolean;
-    readonly skipSnaps?: boolean;
-    readonly dragFree?: boolean;
-    readonly drag?: boolean;
-    readonly disabled?: boolean;
+    readonly defaultPlaying?: boolean | undefined;
+    readonly interval?: number | undefined;
+    readonly orientation?: CarouselOrientation | undefined;
+    readonly align?: CarouselAlign | undefined;
+    readonly slidesPerPage?: CarouselSlidesPerPage | undefined;
+    readonly loop?: boolean | undefined;
+    readonly skipSnaps?: boolean | undefined;
+    readonly dragFree?: boolean | undefined;
+    readonly drag?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
     readonly controller?: CarouselController | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),

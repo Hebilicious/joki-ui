@@ -9,7 +9,7 @@ const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
     /** Milliseconds to wait before showing the fallback so fast images do not flash it. */
-    readonly delay?: number;
+    readonly delay?: number | undefined;
   }>(),
   {
     as: "span",

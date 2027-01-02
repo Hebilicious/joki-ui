@@ -32,9 +32,9 @@ const props = withDefaults(
     readonly max?: string | undefined;
     readonly unavailable?: DateMatchers | undefined;
     readonly locale?: string | undefined;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
-    readonly required?: boolean;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
+    readonly required?: boolean | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
     readonly controller?: DateInputController | undefined;

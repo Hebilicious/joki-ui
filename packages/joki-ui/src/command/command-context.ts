@@ -5,9 +5,9 @@ type Command = ReturnType<typeof useJokiCommand>;
 
 export interface CommandItemData {
   readonly label: string;
-  readonly disabled?: boolean;
+  readonly disabled?: boolean | undefined;
   /** Page opened when this command is chosen, instead of emitting `select`. */
-  readonly page?: string;
+  readonly page?: string | undefined;
 }
 
 export interface CommandInputConnection {

@@ -24,13 +24,13 @@ const props = withDefaults(
     /** Initial value when uncontrolled, and the value restored on form reset. */
     readonly defaultValue?: string | undefined;
     readonly visible?: boolean | undefined;
-    readonly defaultVisible?: boolean;
-    readonly autoComplete?: PasswordInputAutoComplete;
+    readonly defaultVisible?: boolean | undefined;
+    readonly autoComplete?: PasswordInputAutoComplete | undefined;
     readonly name?: string | undefined;
     readonly form?: string | undefined;
-    readonly required?: boolean;
-    readonly disabled?: boolean;
-    readonly readonly?: boolean;
+    readonly required?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly readonly?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),
   {

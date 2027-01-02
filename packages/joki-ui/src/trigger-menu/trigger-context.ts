@@ -25,7 +25,7 @@ export interface StaticTriggerDefinition<Item extends TriggerMenuItemData = Trig
   extends TriggerDefinitionBase<Item> {
   readonly items: readonly Item[];
   /** How typing filters `items`. Defaults to `"contains"`. */
-  readonly filter?: TriggerFilter<Item>;
+  readonly filter?: TriggerFilter<Item> | undefined;
 }
 
 export interface AsyncTriggerDefinition<Item extends TriggerMenuItemData = TriggerMenuItemData>

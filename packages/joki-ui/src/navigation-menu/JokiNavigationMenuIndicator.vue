@@ -8,7 +8,7 @@ import type { PolymorphicAs } from "../shared/polymorphic.js";
 const props = withDefaults(
   defineProps<{
     readonly as?: PolymorphicAs | undefined;
-    readonly followHover?: boolean;
+    readonly followHover?: boolean | undefined;
   }>(),
   { as: "div", followHover: false },
 );

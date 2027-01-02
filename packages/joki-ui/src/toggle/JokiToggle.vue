@@ -19,10 +19,10 @@ const props = withDefaults(
     /** Controlled pressed state bound through `v-model:pressed`. Ignored inside `JokiToggleGroup`. */
     readonly pressed?: boolean | undefined;
     /** Initial pressed state when uncontrolled and standalone. */
-    readonly defaultPressed?: boolean;
+    readonly defaultPressed?: boolean | undefined;
     /** Value identifying this toggle inside a `JokiToggleGroup`. */
     readonly value?: string | undefined;
-    readonly disabled?: boolean;
+    readonly disabled?: boolean | undefined;
     readonly focusableWhenDisabled?: boolean | undefined;
     readonly as?: PolymorphicAs | undefined;
   }>(),

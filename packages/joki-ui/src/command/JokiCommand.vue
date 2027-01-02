@@ -9,11 +9,11 @@ const props = withDefaults(
     /** The results, already filtered by the app: the command filters nothing itself. */
     readonly items: readonly Item[];
     /** Whether the arrow keys wrap from the last result to the first, and back. */
-    readonly loop?: boolean;
+    readonly loop?: boolean | undefined;
     /** Controlled stack of open pages, from the first page opened to the current one. */
     readonly pages?: readonly string[] | undefined;
     /** Initial stack of open pages when uncontrolled. */
-    readonly defaultPages?: readonly string[];
+    readonly defaultPages?: readonly string[] | undefined;
   }>(),
   {
     loop: true,
