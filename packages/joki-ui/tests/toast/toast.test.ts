@@ -156,8 +156,9 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await nextTick();
 
     const region = screen.getByRole("region", { name: "Alerts" });
-    expect(within(region).getByText("Archived")).toBeTruthy();
-    expect(within(region).getByText("Moved to trash.")).toBeTruthy();
+    const list = within(region).getByRole("list");
+    expect(within(list).getByText("Archived")).toBeTruthy();
+    expect(within(list).getByText("Moved to trash.")).toBeTruthy();
     await userEvent.click(within(region).getByRole("button", { name: "Close" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(regionEl().getAttribute("role")).toBeNull());
@@ -878,7 +879,7 @@ describe("JokiToastRegion, SSR, hydration, and out-of-root errors", () => {
     toaster("Hydrated toast");
     await nextTick();
     const region = within(view.container).getByRole("region", { name: "Notifications" });
-    expect(within(region).getByText("Hydrated toast")).toBeTruthy();
+    expect(within(within(region).getByRole("list")).getByText("Hydrated toast")).toBeTruthy();
   });
 
   test("toast.promise transitions loading to error (or dismisses) when the factory throws synchronously", async () => {

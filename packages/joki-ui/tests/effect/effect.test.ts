@@ -1,5 +1,5 @@
 import { AsyncResult, Atom, AtomRegistry } from "@effect/atom-vue";
-import { render, screen, waitFor } from "@joki-ui/vapor-testing";
+import { render, screen, waitFor, within } from "@joki-ui/vapor-testing";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import * as Cause from "effect/Cause";
@@ -812,7 +812,7 @@ describe("JokiToast with effectToast and useEffectToast", () => {
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Run toast" }));
-    await waitFor(() => expect(screen.getByText("Syncing...")).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByRole("list")).getByText("Syncing...")).toBeTruthy());
 
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     await waitFor(() => expect(interruptedCount).toBe(1));
