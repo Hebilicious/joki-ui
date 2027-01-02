@@ -9,7 +9,7 @@ const trigger = () => screen.getByText("Shipping", { selector: "summary" });
 const details = () => trigger().parentElement as HTMLDetailsElement;
 const panel = () => details().querySelector<HTMLElement>(".shipping-panel")!;
 const reported = () => screen.getByRole("status").textContent;
-const panelHeight = () => details().style.getPropertyValue("--joki-panel-height");
+const panelHeight = () => details().style.getPropertyValue("--joki-collapsible-panel-height");
 
 describe("JokiCollapsible", () => {
   test("renders a native details whose summary opens it, and v-model follows both ways", async () => {
@@ -50,7 +50,7 @@ describe("JokiCollapsible", () => {
     });
   });
 
-  describe("--joki-panel-height", () => {
+  describe("--joki-collapsible-panel-height", () => {
     /** Three steps, 0, half and full height, and a delay that starts the transition at its middle: the height shows
      * the transition's two ends without timing it. Chromium neither lists nor reports this pseudo-element's
      * transitions, so the computed height is what a test can read. */
@@ -58,7 +58,7 @@ describe("JokiCollapsible", () => {
       const style = container.appendChild(document.createElement("style"));
       style.textContent = `
         .shipping::details-content { height: 0; overflow: clip; transition: height 600s steps(3, jump-none) -300s; }
-        .shipping[open]::details-content { height: var(--joki-panel-height); }`;
+        .shipping[open]::details-content { height: var(--joki-collapsible-panel-height); }`;
     }
     const contentHeight = () => getComputedStyle(details(), "::details-content").height;
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));

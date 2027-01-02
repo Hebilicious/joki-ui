@@ -10,7 +10,7 @@ export interface JokiCollapsibleOptions {
 }
 
 /** The custom property, on the `<details>`, that holds the panel's height for an open and close animation. */
-export const PANEL_HEIGHT = "--joki-panel-height";
+export const PANEL_HEIGHT = "--joki-collapsible-panel-height";
 
 /**
  * A disclosure on the browser's own `<details>` and `<summary>`. The browser opens and closes it, before hydration

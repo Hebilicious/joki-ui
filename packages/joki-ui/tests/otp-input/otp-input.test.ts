@@ -69,8 +69,8 @@ describe("JokiOtpInput typing, pattern, completion, and slot states", () => {
 
     expect(root().getAttribute("data-state")).toBe("empty");
     expect(root().hasAttribute("data-filled")).toBe(false);
-    expect(getComputedStyle(root()).getPropertyValue("--joki-otp-length").trim()).toBe("6");
-    expect(getComputedStyle(slots()[2]!).getPropertyValue("--joki-otp-index").trim()).toBe("2");
+    expect(getComputedStyle(root()).getPropertyValue("--joki-otp-input-length").trim()).toBe("6");
+    expect(getComputedStyle(slots()[2]!).getPropertyValue("--joki-otp-input-index").trim()).toBe("2");
 
     input.focus();
     await userEvent.keyboard("1a2 3");

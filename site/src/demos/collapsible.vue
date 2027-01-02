@@ -11,7 +11,7 @@ const open = ref(true);
       {{ open ? "▾" : "▸" }} Native &lt;details&gt; disclosure
     </JokiCollapsibleTrigger>
     <JokiCollapsiblePanel style="padding: 0 14px 14px" class="jk-muted">
-      Works before hydration, opens on browser find-in-page, and exposes <code>--joki-panel-height</code>.
+      Works before hydration, opens on browser find-in-page, and exposes <code>--joki-collapsible-panel-height</code>.
     </JokiCollapsiblePanel>
   </JokiCollapsible>
 </template>

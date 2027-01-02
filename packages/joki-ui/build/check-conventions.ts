@@ -26,6 +26,13 @@ const SINGLE_DELAY_ALLOWLIST = new Set(["src/avatar/JokiAvatarFallback.vue"]);
 
 const NON_FAMILY_DIRS = new Set(["shared", "early", "effect", "nuxt", "color", "token"]);
 
+const SHARED_PLACEMENT_CSS_VARS = new Set([
+  "--joki-offset",
+  "--joki-padding",
+  "--joki-anchor-width",
+  "--joki-available-height",
+  "--joki-transform-origin",
+]);
 function walk(dir: string): string[] {
   const results: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -140,10 +147,23 @@ for (const file of srcFiles) {
   }
 
   if (file.endsWith(".vue") || file.endsWith(".ts") || file.endsWith(".css")) {
+    const relFromSrc = relative(srcDir, file).replaceAll("\\", "/");
+    const topDir = relFromSrc.includes("/") ? relFromSrc.slice(0, relFromSrc.indexOf("/")) : null;
+    const familyPrefix = topDir !== null && !NON_FAMILY_DIRS.has(topDir) ? `--joki-${topDir}-` : null;
+
     for (const match of content.matchAll(/(?<![A-Za-z0-9_-])(--[a-z][a-z0-9-]*)(?=\s*[:),'"`])/g)) {
       const prop = match[1];
-      if (prop && !prop.startsWith("--joki-")) {
+      if (!prop) continue;
+      if (!prop.startsWith("--joki-")) {
         problems.push(`${rel}: CSS custom property "${prop}" must start with "--joki-"`);
+      } else if (
+        familyPrefix !== null &&
+        !SHARED_PLACEMENT_CSS_VARS.has(prop) &&
+        !prop.startsWith(familyPrefix)
+      ) {
+        problems.push(
+          `${rel}: component-scoped CSS custom property "${prop}" must start with "${familyPrefix}"`,
+        );
       }
     }
   }

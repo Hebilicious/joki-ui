@@ -5,7 +5,6 @@ type Collapsible = ReturnType<typeof useJokiCollapsible>;
 
 export interface CollapsibleFamily {
   readonly open: Ref<boolean>;
-  /** The panel part's element, which the family measures for `--joki-panel-height`. */
   readonly panelElement: ShallowRef<HTMLElement | null>;
   readonly trigger: Collapsible["trigger"];
   readonly panel: Collapsible["panel"];

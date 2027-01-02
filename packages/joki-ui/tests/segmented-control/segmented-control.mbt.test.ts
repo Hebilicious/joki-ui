@@ -98,7 +98,7 @@ function createSegmentedSut() {
             focusedItem: focused,
             indicatorState: ind.getAttribute("data-state"),
             indicatorDirection: ind.getAttribute("data-activation-direction"),
-            hasIndicatorWidth: ind.style.getPropertyValue("--joki-indicator-width") !== "",
+            hasIndicatorWidth: ind.style.getPropertyValue("--joki-segmented-control-indicator-width") !== "",
           };
         },
         dispose: () => {

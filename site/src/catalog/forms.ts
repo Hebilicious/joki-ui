@@ -165,7 +165,7 @@ export const formsCatalog: readonly ComponentDoc[] = [
       state("Marks the active slot.", "active", "idle"),
       "data-filled", "data-fake-caret", "data-masked",
     ],
-    cssVars: ["--joki-otp-length", "--joki-otp-index", "--joki-otp-badge-space"],
+    cssVars: ["--joki-otp-input-length", "--joki-otp-input-index", "--joki-otp-input-badge-space"],
     keyboard: [
       { key: "0–9 / Paste", action: "Fills slots sequentially and fires @complete." },
       { key: "ArrowLeft / ArrowRight / Backspace", action: "Native caret navigation and deletion across slots." },

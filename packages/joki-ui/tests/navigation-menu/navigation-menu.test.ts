@@ -399,7 +399,7 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
     expect(p2.getAttribute("aria-expanded")).toBe("true");
   });
 
-  test("viewport takes open panel size via --joki-viewport-width/height and moves to newly open trigger", async () => {
+  test("viewport takes open panel size via --joki-navigation-menu-viewport-width/height and moves to newly open trigger", async () => {
     render(SiteNavMenu);
     const products = screen.getByRole("button", { name: "Products" });
     const guides = screen.getByRole("button", { name: "Guides" });
@@ -407,16 +407,16 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
 
     await userEvent.click(products);
     await waitFor(() => {
-      expect(viewport.style.getPropertyValue("--joki-viewport-width")).toBe("204px");
-      expect(viewport.style.getPropertyValue("--joki-viewport-height")).toBe("104px");
+      expect(viewport.style.getPropertyValue("--joki-navigation-menu-viewport-width")).toBe("204px");
+      expect(viewport.style.getPropertyValue("--joki-navigation-menu-viewport-height")).toBe("104px");
     });
     const firstLeft = viewport.getBoundingClientRect().left;
     expect(Math.abs(firstLeft - products.getBoundingClientRect().left)).toBeLessThanOrEqual(2);
 
     await userEvent.click(guides);
     await waitFor(() => {
-      expect(viewport.style.getPropertyValue("--joki-viewport-width")).toBe("264px");
-      expect(viewport.style.getPropertyValue("--joki-viewport-height")).toBe("184px");
+      expect(viewport.style.getPropertyValue("--joki-navigation-menu-viewport-width")).toBe("264px");
+      expect(viewport.style.getPropertyValue("--joki-navigation-menu-viewport-height")).toBe("184px");
     });
     await waitFor(() => {
       expect(Math.abs(viewport.getBoundingClientRect().left - guides.getBoundingClientRect().left)).toBeLessThanOrEqual(
@@ -434,24 +434,24 @@ describe("JokiNavigationMenu links, viewport, indicator, kept content, animation
 
     await waitFor(() => {
       expect(indicator.hasAttribute("data-visible")).toBe(true);
-      expect(indicator.style.getPropertyValue("--joki-active-item-width")).toBe(`${pricing.offsetWidth}px`);
+      expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${pricing.offsetWidth}px`);
     });
 
     guides.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
     await waitFor(() => {
-      expect(indicator.style.getPropertyValue("--joki-active-item-width")).toBe(`${guides.offsetWidth}px`);
+      expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${guides.offsetWidth}px`);
     });
 
     const list = document.querySelector<HTMLElement>(".nav-list")!;
     list.dispatchEvent(new PointerEvent("pointerleave", { bubbles: false, pointerType: "mouse" }));
     await waitFor(() => {
-      expect(indicator.style.getPropertyValue("--joki-active-item-width")).toBe(`${pricing.offsetWidth}px`);
+      expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${pricing.offsetWidth}px`);
     });
 
     await userEvent.click(products);
     await waitFor(() => {
       expect(indicator.dataset.state).toBe("open");
-      expect(indicator.style.getPropertyValue("--joki-active-item-width")).toBe(`${products.offsetWidth}px`);
+      expect(indicator.style.getPropertyValue("--joki-navigation-menu-active-item-width")).toBe(`${products.offsetWidth}px`);
     });
   });
 

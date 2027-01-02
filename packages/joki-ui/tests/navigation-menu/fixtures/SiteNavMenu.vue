@@ -206,8 +206,8 @@ function onNestedChange(value: string | null, details: NavigationMenuValueChange
 }
 
 .nav-viewport {
-  width: var(--joki-viewport-width);
-  height: var(--joki-viewport-height);
+  width: var(--joki-navigation-menu-viewport-width);
+  height: var(--joki-navigation-menu-viewport-height);
   border: 2px solid #999;
   box-sizing: border-box;
   background: #fff;
@@ -236,10 +236,10 @@ function onNestedChange(value: string | null, details: NavigationMenuValueChange
 .nav-indicator {
   position: absolute;
   pointer-events: none;
-  left: var(--joki-active-item-left, 0px);
-  top: var(--joki-active-item-top, 0px);
-  width: var(--joki-active-item-width, 0px);
-  height: var(--joki-active-item-height, 0px);
+  left: var(--joki-navigation-menu-active-item-left, 0px);
+  top: var(--joki-navigation-menu-active-item-top, 0px);
+  width: var(--joki-navigation-menu-active-item-width, 0px);
+  height: var(--joki-navigation-menu-active-item-height, 0px);
 }
 
 .after-button {

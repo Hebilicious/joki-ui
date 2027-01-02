@@ -1865,10 +1865,10 @@ kbd {
 
 .jk-segmented-indicator {
   position: absolute;
-  top: var(--joki-indicator-top, 3px);
-  left: var(--joki-indicator-left, 3px);
-  width: var(--joki-indicator-width, 0px);
-  height: var(--joki-indicator-height, 0px);
+  top: var(--joki-segmented-control-indicator-top, 3px);
+  left: var(--joki-segmented-control-indicator-left, 3px);
+  width: var(--joki-segmented-control-indicator-width, 0px);
+  height: var(--joki-segmented-control-indicator-height, 0px);
   border-radius: 6px;
   background: var(--surface);
   border: 1px solid var(--line-strong);

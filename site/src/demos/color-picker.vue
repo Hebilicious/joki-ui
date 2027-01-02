@@ -18,11 +18,11 @@ const presets = ["#2ee6a6", "#38e8ff", "#ff9f43", "#ff6370", "#a78bfa"] as const
 
 <template>
   <JokiColorPicker v-model="color" space="hsv" format="hex" class="jk-card jk-stack" style="max-width: 300px">
-    <JokiColorPickerArea style="position: relative; width: 100%; height: 124px; border-radius: 8px; background: var(--joki-color-area-background); cursor: crosshair">
-      <JokiColorPickerAreaThumb style="position: absolute; left: var(--joki-color-area-x); top: var(--joki-color-area-y); width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000" />
+    <JokiColorPickerArea style="position: relative; width: 100%; height: 124px; border-radius: 8px; background: var(--joki-color-picker-area-background); cursor: crosshair">
+      <JokiColorPickerAreaThumb style="position: absolute; left: var(--joki-color-picker-area-x); top: var(--joki-color-picker-area-y); width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000" />
     </JokiColorPickerArea>
-    <JokiColorPickerSlider channel="hue" style="position: relative; width: 100%; height: 14px; border-radius: 999px; background: var(--joki-color-slider-background)">
-      <JokiColorPickerSliderThumb style="position: absolute; top: 50%; left: var(--joki-color-slider-thumb-position); width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: var(--joki-color-picker-color); box-shadow: 0 0 0 1px #000" />
+    <JokiColorPickerSlider channel="hue" style="position: relative; width: 100%; height: 14px; border-radius: 999px; background: var(--joki-color-picker-slider-background)">
+      <JokiColorPickerSliderThumb style="position: absolute; top: 50%; left: var(--joki-color-picker-slider-thumb-position); width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px solid #fff; border-radius: 50%; background: var(--joki-color-picker-color); box-shadow: 0 0 0 1px #000" />
     </JokiColorPickerSlider>
     <div class="jk-row" style="flex-wrap: nowrap">
       <JokiColorPickerSwatch style="width: 34px; height: 34px; flex: none; border-radius: 7px; border: 1px solid var(--line-strong); background: var(--joki-color-picker-color)" />

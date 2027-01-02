@@ -44,7 +44,7 @@ const slotProps = computed(() =>
       "data-masked": state.value.masked ? "" : undefined,
       "data-disabled": state.value.disabled ? "" : undefined,
       "data-readonly": state.value.readonly ? "" : undefined,
-      style: { "--joki-otp-index": String(props.index) },
+      style: { "--joki-otp-input-index": String(props.index) },
     },
     attrs,
   ),

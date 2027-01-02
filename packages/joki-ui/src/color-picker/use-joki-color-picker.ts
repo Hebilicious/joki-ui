@@ -810,7 +810,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         "touch-action": "none",
       };
       if (background !== undefined) {
-        style["--joki-color-area-background"] = background;
+        style["--joki-color-picker-area-background"] = background;
       }
       return {
         ...dataAttrs.value,
@@ -827,7 +827,6 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
       const axes = resolveAreaAxes(x, y);
       const xVal = readChannel(color.value, axes.x);
       const yVal = readChannel(color.value, axes.y);
-      const fx = axes.x.max === 0 ? 0 : xVal / axes.x.max;
       const fy = axes.y.max === 0 ? 0 : yVal / axes.y.max;
       return {
         role: "slider",
@@ -846,8 +845,8 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
           position: "absolute",
           "inset-inline-start": `${percentOf(xVal, axes.x.max)}%`,
           top: `${Math.round((1 - fy) * 1e4) / 100}%`,
-          "--joki-color-area-x": String(fx),
-          "--joki-color-area-y": String(fy),
+          "--joki-color-picker-area-x": `${percentOf(xVal, axes.x.max)}%`,
+          "--joki-color-picker-area-y": `${Math.round((1 - fy) * 1e4) / 100}%`,
         },
         onKeydown: (event: KeyboardEvent) => handleAreaKeyDown(event, x, y),
       };
@@ -872,7 +871,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         style: {
           position: "relative",
           "touch-action": "none",
-          "--joki-color-slider-background": channelGradient(color.value, spec, direction),
+          "--joki-color-picker-slider-background": channelGradient(color.value, spec, direction),
         },
         onPointerdown: (event: PointerEvent) => {
           const currentTarget = event.currentTarget;
@@ -904,7 +903,7 @@ export function useJokiColorPicker(options: JokiColorPickerOptions) {
         style: {
           position: "absolute",
           ...(vertical ? { bottom: `${pct}%` } : { "inset-inline-start": `${pct}%` }),
-          "--joki-color-slider-thumb-position": `${pct}%`,
+          "--joki-color-picker-slider-thumb-position": `${pct}%`,
         },
         onKeydown: (event: KeyboardEvent) => handleSliderKeyDown(event, channelName),
       };

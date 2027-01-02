@@ -573,11 +573,11 @@ sliders, free-form and per-channel inputs, color swatch, EyeDropper button, pres
 
 Parts:
 
-- `JokiColorPickerArea` (`x`, `y`, `as`): 2D drag surface publishing `--joki-color-area-background` for HSV/HSL.
-- `JokiColorPickerAreaThumb` (`x`, `y`, `as`): `role="slider"` with `aria-roledescription="2D slider"`, 2D arrow/Shift/Page/Home/End keyboard control, and `--joki-color-area-x`/`--joki-color-area-y`.
+- `JokiColorPickerArea` (`x`, `y`, `as`): 2D drag surface publishing `--joki-color-picker-area-background` for HSV/HSL.
+- `JokiColorPickerAreaThumb` (`x`, `y`, `as`): `role="slider"` with `aria-roledescription="2D slider"`, 2D arrow/Shift/Page/Home/End keyboard control, and `--joki-color-picker-area-x`/`--joki-color-picker-area-y`.
 - `JokiColorPickerAreaCanvas` (`x`, `y`): `<canvas aria-hidden="true">` painting `srgb` or `display-p3` gamut curves with 3x3 edge supersampling.
-- `JokiColorPickerSlider` (`channel`, `orientation`, `as`): 1D channel track publishing `--joki-color-slider-background`, `data-channel`, and `data-orientation`.
-- `JokiColorPickerSliderThumb` (`channel`, `orientation`, `as`): `role="slider"` publishing `--joki-color-slider-thumb-position`.
+- `JokiColorPickerSlider` (`channel`, `orientation`, `as`): 1D channel track publishing `--joki-color-picker-slider-background`, `data-channel`, and `data-orientation`.
+- `JokiColorPickerSliderThumb` (`channel`, `orientation`, `as`): `role="slider"` publishing `--joki-color-picker-slider-thumb-position`.
 - `JokiColorPickerInput`: `<input type="text">` committing any CSS color on Enter (IME-guarded) or blur, reverting invalid text, consuming Escape only while dirty so clean Escape closes an enclosing `JokiPopover`, and adopting pre-hydration typed text on mount.
 - `JokiColorPickerChannelInput` (`channel`): `<input type="number" inputmode="decimal">` editing a single channel in human units (`0..360` deg, `0..100` %, `0..255` RGB, `0..0.4` OKLCH chroma) and syncing back when unfocused.
 - `JokiColorPickerSwatch` (`as`): `role="img"` live preview publishing `--joki-color-picker-color` and an accessible color name from `describeColor()`.
@@ -804,8 +804,8 @@ Parts:
 - `JokiNavigationMenuList` (`<ul>`), `JokiNavigationMenuItem` (`<li>`, optional `value`), `JokiNavigationMenuTrigger` (`<button>`, `disabled`, exposes `focus()`).
 - `JokiNavigationMenuContent` (`<div>`, `placement`, `keepMounted`, `hiddenUntilFound`): renders inside `JokiNavigationMenuViewport` when present, or as its own top-layer popup anchored to its trigger otherwise. Carries `data-state="open" | "closed"` and `data-motion="from-start" | "from-end" | "to-start" | "to-end"` when switching items.
 - `JokiNavigationMenuLink` (`<a>`, `current`, `closeOnSelect`): `current` sets `aria-current="page"` and `data-current`.
-- `JokiNavigationMenuViewport` (`<div>`, `placement`): shared top-layer popup publishing `--joki-viewport-width` and `--joki-viewport-height`.
-- `JokiNavigationMenuIndicator` (`<div>`, `followHover`): decorative (`aria-hidden="true"`) element publishing `--joki-active-item-{left,right,top,bottom,width,height}` and `data-visible` over the open trigger, hovered item (`followHover`), or `current` link.
+- `JokiNavigationMenuViewport` (`<div>`, `placement`): shared top-layer popup publishing `--joki-navigation-menu-viewport-width` and `--joki-navigation-menu-viewport-height`.
+- `JokiNavigationMenuIndicator` (`<div>`, `followHover`): decorative (`aria-hidden="true"`) element publishing `--joki-navigation-menu-active-item-{left,right,top,bottom,width,height}` and `data-visible` over the open trigger, hovered item (`followHover`), or `current` link.
 
 ```vue
 <JokiNavigationMenu aria-label="Main">
@@ -1134,7 +1134,7 @@ closes before hydration stays as it is, and `open` takes its state on mount.
 A disabled trigger carries `aria-disabled` and `data-disabled`. `disabled` stops only the trigger: `v-model:open`, find
 in page and a fragment still open the panel.
 
-The `<details>` carries `--joki-panel-height`, the panel's height in pixels, for an open and close animation of the
+The `<details>` carries `--joki-collapsible-panel-height`, the panel's height in pixels, for an open and close animation of the
 `<details>`'s content box. The closed panel is measured just before a click on the summary or `v-model:open` opens
 it; while open, a `ResizeObserver` follows its size. Mounting reads no layout, so a page with many collapsibles
 hydrates without a forced style and layout pass for each:
@@ -1146,7 +1146,7 @@ hydrates without a forced style and layout pass for each:
   transition: height 0.2s, content-visibility 0.2s allow-discrete;
 }
 .shipping[open]::details-content {
-  height: var(--joki-panel-height, auto);
+  height: var(--joki-collapsible-panel-height, auto);
 }
 ```
 
@@ -1460,7 +1460,7 @@ formatted paste, RTL arrow navigation, HTML5 constraint validation, and `JokiFie
   `data-filled`, `data-disabled`, `data-readonly`, `data-required`, plus `data-invalid` / `data-valid` inside
   `JokiField`. `JokiOtpInputSlot` carries `data-state="active" | "idle"`, `data-filled`, `data-fake-caret`,
   `data-masked`, `data-disabled`, and `data-readonly`.
-- Publishes `--joki-otp-length` on the root, `--joki-otp-index` on each slot, and honors `--joki-otp-badge-space`
+- Publishes `--joki-otp-input-length` on the root, `--joki-otp-input-index` on each slot, and honors `--joki-otp-input-badge-space`
   (default `40px`) when pushing password-manager badges past the last slot.
 - Exposes `getValue()`, `setValue(value, options?)`, `clear(options?)`, and `focus()` on `JokiOtpInput` and on
   controllers returned by `createOtpInputController()`.
@@ -1672,7 +1672,7 @@ Parts: `JokiScrollAreaViewport` (native scroller; gets `tabindex="0"` when overf
 
 ### `JokiSegmentedControl`
 
-Radio-group buttons with a moving `JokiSegmentedControlIndicator` that tracks the checked item (or hovered item when `followHover` is set) via `--joki-indicator-{left,right,top,bottom,width,height}`, `data-activation-direction` (`"none" | "left" | "right" | "up" | "down"`), `data-orientation`, and `data-state` (`"visible" | "hidden"`).
+Radio-group buttons with a moving `JokiSegmentedControlIndicator` that tracks the checked item (or hovered item when `followHover` is set) via `--joki-segmented-control-indicator-{left,right,top,bottom,width,height}`, `data-activation-direction` (`"none" | "left" | "right" | "up" | "down"`), `data-orientation`, and `data-state` (`"visible" | "hidden"`).
 
 | Prop / event   | Type                         | Default        | Meaning                                                               |
 | -------------- | ---------------------------- | -------------- | --------------------------------------------------------------------- |
@@ -2275,7 +2275,7 @@ Single- or multi-item expandable sections built on native `<details>` grouping (
 | `value`       | `JokiAccordionItem` | `string`   |         | Unique item value tracked in `v-model`                                |
 | `disabled`    | `JokiAccordionItem` | `boolean`  | `false` | Disables this item's collapsible `<details>`                          |
 
-`JokiAccordionItem` passes `{ open }` to its default slot and sets `data-state="open" | "closed"`, `data-disabled`, and `--joki-panel-height` via `JokiCollapsible`.
+`JokiAccordionItem` passes `{ open }` to its default slot and sets `data-state="open" | "closed"`, `data-disabled`, and `--joki-collapsible-panel-height` via `JokiCollapsible`.
 
 ```vue
 <JokiAccordion v-model="open">

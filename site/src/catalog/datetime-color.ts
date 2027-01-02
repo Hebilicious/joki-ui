@@ -185,11 +185,11 @@ export const datetimeColorCatalog: readonly ComponentDoc[] = [
     ],
     cssVars: [
       "--joki-color-picker-color",
-      "--joki-color-area-background",
-      "--joki-color-area-x",
-      "--joki-color-area-y",
-      "--joki-color-slider-background",
-      "--joki-color-slider-thumb-position",
+      "--joki-color-picker-area-background",
+      "--joki-color-picker-area-x",
+      "--joki-color-picker-area-y",
+      "--joki-color-picker-slider-background",
+      "--joki-color-picker-slider-thumb-position",
     ],
     keyboard: [
       { key: "Arrow keys (2D area)", action: "Moves X and Y color channels (+Shift for coarse steps)." },

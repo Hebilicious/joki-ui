@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Segmented control: a radio group styled as buttons with a moving indicator that tracks the
-   checked item via `--joki-indicator-*` CSS custom properties.
+   checked item via `--joki-segmented-control-indicator-*` CSS custom properties.
 
    Follows the design of ui-sdk's segmented control (https://github.com/vercel-labs/ui,
    packages/core/src/components/segmented-control/segmented-control.ts, commit c4d98a8). ui-sdk

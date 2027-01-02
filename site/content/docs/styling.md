@@ -58,8 +58,8 @@ Components with exit transitions (`JokiDrawer`, `JokiHoverCard`, `JokiNavigation
 | Variable | Published by |
 | --- | --- |
 | `--joki-anchor-width`, `--joki-available-height`, `--joki-transform-origin` | All anchored popups |
-| `--joki-panel-height` | `JokiCollapsible`, `JokiAccordion` |
-| `--joki-indicator-{left,right,top,bottom,width,height}` | `JokiSegmentedControlIndicator` |
+| `--joki-collapsible-panel-height` | `JokiCollapsible`, `JokiAccordion` |
+| `--joki-segmented-control-indicator-{left,right,top,bottom,width,height}` | `JokiSegmentedControlIndicator` |
 | `--joki-slider-range-start`, `--joki-slider-range-size`, `--joki-slider-thumb-position` | `JokiSlider` |
 | `--joki-progress-percent` / `--joki-meter-percent` | `JokiProgress` / `JokiMeter` |
 | `--joki-drawer-progress` | `JokiDrawerContent` |
