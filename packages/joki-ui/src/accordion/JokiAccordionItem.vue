@@ -15,16 +15,17 @@ const open = computed({
 });
 
 const details = useTemplateRef<HTMLDetailsElement>("details");
+const isDisabled = () => Boolean(props.disabled || accordion.disabled || (open.value && accordion.locked));
 const unregisterItem = accordion.registerItem({
   trigger: () => details.value?.querySelector<HTMLElement>(":scope > summary") ?? null,
-  disabled: () => Boolean(props.disabled),
+  disabled: isDisabled,
 });
 onScopeDispose(unregisterItem);
 const panelElement = shallowRef<HTMLElement | null>(null);
 const collapsible = useJokiCollapsible({
   open,
   isControlled: () => true,
-  disabled: () => props.disabled || accordion.disabled || (open.value && accordion.locked),
+  disabled: isDisabled,
   details,
   panel: panelElement,
 });

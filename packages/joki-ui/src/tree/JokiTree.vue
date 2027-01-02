@@ -94,7 +94,7 @@ const stop = computed(
 );
 
 function focus(index: number) {
-  root.value?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
+  resolveElement(root.value)?.querySelectorAll<HTMLElement>('[role="treeitem"]')[index]?.focus();
 }
 
 // When an external expansion change hides the focused row, keep focus on its closest visible ancestor.
@@ -162,7 +162,7 @@ provideFamily(TREE, {
 });
 
 function leave(event: FocusEvent) {
-  if (!(event.relatedTarget instanceof Node && root.value?.contains(event.relatedTarget)))
+  if (!(event.relatedTarget instanceof Node && resolveElement(root.value)?.contains(event.relatedTarget)))
     actor.send({ type: "BLUR" });
 }
 
@@ -186,7 +186,7 @@ function keydown(event: KeyboardEvent) {
     const target = moveIndex(index, step, list.length, false);
     move(target);
   } else if (key === "ArrowLeft" || key === "ArrowRight") {
-    const forward = key === (isRightToLeft(root.value) ? "ArrowLeft" : "ArrowRight");
+    const forward = key === (isRightToLeft(resolveElement(root.value)) ? "ArrowLeft" : "ArrowRight");
     if (forward && !item.children?.length) return;
     actor.send({
       type: "BRANCH",
