@@ -10,11 +10,13 @@ import {
   JokiToastClose,
   JokiToastDescription,
   JokiToastTitle,
+  toast,
   type ToastAlign,
   type ToastDismissDetails,
   type ToastSide,
   type Toaster,
 } from "../../src/index.ts";
+import { closeToast } from "../../src/toast/toaster.js";
 import ToastFixture from "./fixtures/ToastFixture.vue";
 import ToastModalFixture from "./fixtures/ToastModalFixture.vue";
 
@@ -159,6 +161,39 @@ describe("JokiToastRegion, showing and imperative API", () => {
     await userEvent.click(within(region).getByRole("button", { name: "Close" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(regionEl().getAttribute("role")).toBeNull());
+  });
+
+  test("Toaster is nominally branded to reject non-factory objects at compile time and runtime", () => {
+    const validFromFactory: Toaster = createToaster();
+    const validDefault: Toaster = toast;
+    expect(validFromFactory.toasts()).toEqual([]);
+    expect(validDefault.toasts()).toEqual([]);
+
+    const forged = Object.assign(() => "fake", {
+      success: () => "fake",
+      error: () => "fake",
+      info: () => "fake",
+      warning: () => "fake",
+      loading: () => "fake",
+      promise: () => "fake",
+      update: () => false,
+      dismiss: () => {},
+      toasts: () => [],
+      subscribe: () => () => {},
+    });
+
+    const _checkNominalBrand = () => {
+      // @ts-expect-error structural objects cannot satisfy the branded Toaster type
+      const rejected: Toaster = forged;
+      return rejected;
+    };
+    void _checkNominalBrand;
+    expect(() => closeToast(forged as unknown as Toaster, "id", "imperative")).toThrow(
+      "Expected a toaster created by createToaster().",
+    );
+    expect(() => closeToast(new Proxy(validFromFactory, {}), "id", "imperative")).toThrow(
+      "Expected a toaster created by createToaster().",
+    );
   });
 
   test("JokiToastClose runs a call-site click listener alongside dismissal", async () => {
